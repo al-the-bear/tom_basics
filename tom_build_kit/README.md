@@ -464,7 +464,7 @@ Adding a command is therefore two coordinated edits: a `CommandDefinition` in
 ## Ecosystem
 
 buildkit sits at the top of the build toolchain, built on the shared framework
-and reusing the workspace understanding from `tom_build`.
+`tom_build_base`, which also holds the workspace and project model.
 
 ```
                 buildkit · findproject · wssetup   (this package)
@@ -473,7 +473,7 @@ and reusing the workspace understanding from `tom_build`.
                     ┌──────────────────┐
                     │  tom_build_kit   │  ← you are here
                     └────────┬─────────┘
-              depends on     │  (hosted ^2.6.25)
+              depends on     │  (hosted ^2.41.0)
                              ▼
                     ┌──────────────────┐
                     │  tom_build_base  │  CLI framework: ToolRunner,
@@ -507,7 +507,6 @@ Related packages (don't duplicate — follow the link):
 | Package | Relationship |
 | ------- | ------------ |
 | [`tom_build_base`](../../basics/tom_build_base/) | The CLI / build framework buildkit is built on (`ToolRunner`, traversal, pipelines). |
-| [`tom_build`](../../devops/tom_build/) | The workspace analyzer + metadata buildkit's traversal builds on. |
 | [`tom_test_kit`](../../devops/tom_test_kit/) | Sibling kit — test tracking, same framework. |
 | [`tom_issue_kit`](../../devops/tom_issue_kit/) | Sibling kit — issue tracking, same framework. |
 | [Tom DevOps map](../README.md) | The repository-level index for the whole devops toolchain. |
