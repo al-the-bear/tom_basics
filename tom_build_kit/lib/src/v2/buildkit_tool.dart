@@ -989,7 +989,7 @@ const projectsCommand = CommandDefinition(
     'buildkit :projects',
     'buildkit :projects --json',
     'buildkit :projects --all --json',
-    'buildkit -r --group tom_ai :projects',
+    'buildkit -r --group basics :projects',
   ],
 );
 

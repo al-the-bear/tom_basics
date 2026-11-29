@@ -375,6 +375,9 @@ walk; nothing lists them:
 | A git repository (or submodule checkout) | its folder name, or its path from the workspace root | `--group basics`, `--group tom_ai/basics` |
 | A directory holding `buildkit_group.yaml` | the file's `name:`, else the folder name | `--group reusable_ui` |
 
+In this workspace the groups are the repositories; no folder holds a `buildkit_group.yaml`. It is there for a
+group that is no repository.
+
 ```bash
 buildkit -s . -r --group basics,devops :versioner
 ```
@@ -1269,7 +1272,7 @@ extension among them, learn the workspace's projects.
 bk :projects                 # path, id and natures per project, then the count
 bk :projects --json          # one JSON document on stdout
 bk :projects --all --json    # every project of the tree, past the navigation: excludes
-bk -r --group tom_ai :projects --json
+bk -r --group basics :projects --json
 ```
 
 `--all` leaves out the `navigation:` excludes of `buildkit_master.yaml`
