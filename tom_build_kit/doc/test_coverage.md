@@ -592,7 +592,7 @@ Unit tests for argument parsing and command shorthand resolution.
 
 ### Skipping what another host built
 
-**Test file:** `test/binary_fingerprint_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`, a git repository of its own whose `buildkit_master.yaml` names the binaries layer; a second clone of it stands for another host, and the binaries folder is moved before it builds; a fake `d4rtgen` first on the PATH stands for the generator)
+**Test file:** `test/binary_fingerprint_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`, a git repository of its own whose `buildkit_master.yaml` names the binaries layer; a second clone of it stands for another host, and the binaries folder is moved before it builds; a fake `d4rtgen`, named by its path in `nested_tools:`, stands for the generator)
 
 | ID | Feature | Status | How to Test |
 |----|---------|--------|-------------|
@@ -602,6 +602,16 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-FP-4 | Without `TOM_BINARY_PATH` | ✅ | Nothing is written to the binaries layer; the second clone runs, and its next run skips by its own record. |
 | BK-FP-5 | Outputs relative to their folder | ✅ | An output under the root is kept relative and found there again; one outside stays absolute; a project's label from `-R`. |
 | BK-FP-6 | Which workspaces share | ✅ | Only a workspace whose `buildkit_master.yaml` names `required-environment: binaryPath:`; never a project under `.dart_tool` or `ztmp`; a platform's step in `<platform>/.buildkit/steps`, another in `.buildkit/steps`. |
+
+### A generator built on tom_build_base
+
+**Test file:** `test/generator_step_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`; the generator wired as `:d4rtgen` is a Dart program on tom_build_base, compiled once, whose executor implements only `execute()` as d4rtgen's does; it writes `lib/generated.dart` from the version the project's `pubspec.lock` resolves)
+
+| ID | Feature | Status | How to Test |
+|----|---------|--------|-------------|
+| BK-GEN-1 | The nested generator runs | ✅ | `:d4rtgen` runs the generator with `--nested` in the project and it writes its output; a second run over unchanged inputs skips it (`up to date`). On tom_build_base before 2.53.2 the nested call did nothing. |
+| BK-GEN-2 | A dependency upgrade | ✅ | A changed version in `pubspec.lock` makes the step stale: the generator runs again without `--force` and its output follows the new version. |
+| BK-GEN-3 | `--force` | ✅ | Runs the generator although the inputs are unchanged. |
 
 ### Build cache
 
