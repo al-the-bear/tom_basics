@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
@@ -80,7 +82,71 @@ class _TrackingExecutor extends CommandExecutor {
   }
 }
 
+/// An executor that implements only [execute]: a tool that works on the
+/// project it is run in (d4rtgen, the reflection generators).
+class _ProjectOnly extends CommandExecutor {
+  final paths = <String>[];
+
+  @override
+  Future<ItemResult> execute(CommandContext context, CliArgs args) async {
+    paths.add(Directory(context.path).resolveSymbolicLinksSync());
+    return ItemResult.success(path: context.path, name: context.name);
+  }
+}
+
+/// Runs [body] with a temporary current directory; answers its resolved path.
+Future<String> _inTempDir(Future<void> Function() body) async {
+  final dir = Directory(
+    Directory.systemTemp
+        .createTempSync('bb_run_nested_')
+        .resolveSymbolicLinksSync(),
+  );
+  final previous = Directory.current.path;
+  Directory.current = dir.path;
+  try {
+    await body();
+  } finally {
+    Directory.current = previous;
+    dir.deleteSync(recursive: true);
+  }
+  return dir.path;
+}
+
 void main() {
+  group('ToolRunner --nested mode, an executor with only execute()', () {
+    test('BB-RUN-75: --nested runs a single-command tool whose executor '
+        'implements only execute() on the current directory, once '
+        '[2026-11-30]', () async {
+      final executor = _ProjectOnly();
+      late ToolResult result;
+      final dir = await _inTempDir(() async {
+        result = await ToolRunner(
+          tool: _singleCommandTool,
+          output: StringBuffer(),
+          executors: {'default': executor},
+        ).run(['--nested']);
+      });
+      expect(result.success, isTrue);
+      expect(executor.paths, [dir]);
+    });
+
+    test('BB-RUN-76: --nested runs a command without traversal whose '
+        'executor implements only execute() on the current directory '
+        '[2026-11-30]', () async {
+      final executor = _ProjectOnly();
+      late ToolResult result;
+      final dir = await _inTempDir(() async {
+        result = await ToolRunner(
+          tool: _baseTool,
+          output: StringBuffer(),
+          executors: {'native': executor},
+        ).run(['--nested', ':native']);
+      });
+      expect(result.success, isTrue);
+      expect(executor.paths, [dir]);
+    });
+  });
+
   group('ToolRunner --dump-definitions', () {
     test('BB-RUN-25: --dump-definitions outputs YAML and returns success '
         '[2026-02-22]', () async {

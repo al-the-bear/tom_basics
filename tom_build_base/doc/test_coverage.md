@@ -28,7 +28,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 13 | [Pipeline Config](#13-pipeline-config) | 11 | 11✅ | `v2/core/pipeline_config_test.dart` | [→](#13-pipeline-config) |
 | 14 | [Pipeline Executor](#14-pipeline-executor) | 11 | 11✅ | `v2/core/pipeline_executor_test.dart` | [→](#14-pipeline-executor) |
 | 15 | [ToolRunner](#15-toolrunner) | 64 | 64✅ | `v2/core/tool_runner_test.dart` | [→](#15-toolrunner) |
-| 16 | [ToolRunner — Nested Tools](#16-toolrunner--nested-tools) | 20 | 20✅ | `v2/core/tool_runner_nested_test.dart` | [→](#16-toolrunner--nested-tools) |
+| 16 | [ToolRunner — Nested Tools](#16-toolrunner--nested-tools) | 22 | 22✅ | `v2/core/tool_runner_nested_test.dart` | [→](#16-toolrunner--nested-tools) |
 | 17 | [Nested Tool Executor](#17-nested-tool-executor) | 16 | 16✅ | `v2/core/nested_tool_executor_test.dart` | [→](#17-nested-tool-executor) |
 | 18 | [Folder Scanner](#18-folder-scanner) | 27 | 27✅ | `v2/traversal/folder_scanner_test.dart` | [→](#18-folder-scanner) |
 | 19 | [Nature Detector](#19-nature-detector) | 39 | 39✅ | `v2/traversal/nature_detector_test.dart` | [→](#19-nature-detector) |
@@ -81,7 +81,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 66 | [Wired Executor Wrapper](#66-wired-executor-wrapper) | 2 | 2✅ | `v2/core/wired_executor_wrapper_test.dart` | [→](#66-wired-executor-wrapper) |
 | 67 | [Repository Set](#67-repository-set) | 11 | 11✅ | `v2/repos/repo_set_test.dart` | [→](#67-repository-set) |
 | 68 | [Run Report](#68-run-report) | 9 | 9✅ | `v2/report/run_report_test.dart` | [→](#68-run-report) |
-| — | **Total** | **1221** | **1221✅** | | | | |
+| — | **Total** | **1223** | **1223✅** | | | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -437,6 +437,8 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_NTR_6–10 | Option inheritance | ✅ | Parent options forwarded to child. |
 | BB_NTR_11–15 | Nested help | ✅ | `help` for nested commands. |
 | BB_NTR_16–20 | Multi-level hierarchies | ✅ | Deeply nested tool chains. |
+| BB-RUN-75 | `--nested`, single command, only `execute` | ✅ | A single-command tool whose executor implements only `execute` runs it once on the current directory (a generator buildkit runs nested). |
+| BB-RUN-76 | `--nested`, a command without traversal, only `execute` | ✅ | The same for a command of a multi-command tool that does not require traversal. |
 
 ---
 

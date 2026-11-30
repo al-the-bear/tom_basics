@@ -1748,12 +1748,25 @@ class ToolRunner {
     }
 
     // Single command: nested mode skips traversal, so run the default
-    // executor's non-traversal entry point.
+    // executor's non-traversal entry point; an executor that implements only
+    // execute() (a tool that works on the project it is run in, as the
+    // generators buildkit runs nested) gets the current directory.
     final executor = _listing(executors['default'], 'default');
     if (executor == null) {
       return const ToolResult.failure('No default executor configured');
     }
-    return executor.executeWithoutTraversal(cliArgs);
+    return _runNestedWithoutTraversal(executor, cliArgs);
+  }
+
+  /// [executor]'s run without traversal, or its [CommandExecutor.execute] on
+  /// the current directory when it has none ([hasNoRunWithoutTraversal]).
+  Future<ToolResult> _runNestedWithoutTraversal(
+    CommandExecutor executor,
+    CliArgs cliArgs,
+  ) async {
+    final result = await executor.executeWithoutTraversal(cliArgs);
+    if (!hasNoRunWithoutTraversal(result)) return result;
+    return _executeNestedInCwd(executor, cliArgs);
   }
 
   /// Run a single command in nested mode (no traversal).
@@ -1773,7 +1786,7 @@ class ToolRunner {
     // `!cmd.requiresTraversal` branch in the main run flow). Only commands that
     // genuinely require per-folder logic fall through to a cwd-scoped execute.
     if (!cmd.requiresTraversal) {
-      return executor.executeWithoutTraversal(cliArgs);
+      return _runNestedWithoutTraversal(executor, cliArgs);
     }
     return _executeNestedInCwd(executor, cliArgs);
   }

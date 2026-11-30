@@ -1,3 +1,15 @@
+## 2.53.2
+
+### Fixed
+
+- `--nested`: an executor that implements only `execute()` runs it on the
+  current directory again, for a single-command tool and for a command that
+  does not require traversal (BB-RUN-75, BB-RUN-76). Since 2.30.0 the nested
+  call returned success and did nothing, so a generator buildkit runs nested
+  (`buildkit :d4rtgen`, `:reflectiongenerator`, `:reflector`) generated
+  nothing, `--force` included, while buildkit recorded the step as done.
+  2.39.2 fixed the same for a run without `--nested`.
+
 ## 2.53.1
 
 ### Fixed
