@@ -1,3 +1,21 @@
+## 1.43.0
+
+- `:textresources` is now `:tom-resources`, and its `buildkit.yaml` section
+  `text-resources:` is now `tom-resources:` (no alias). The command assembles
+  every resource file of an application, not only its texts.
+- `:tom-resources` also writes the application's authorization file,
+  `assets/resources/{app}_auth.json` (`auth-output`). It holds `catalogue`,
+  each mounted package's `lib/resources/<package>_auth.json` under its scope
+  (with the texts' collision rules), and then `policy`, the application's
+  `auth_policy.yaml` (`auth-policy`, optional) as written. Every package's
+  file and the policy are read with `tom_core_kernel`'s
+  `TomCatalogueAuthorization`, the parser the application uses at run time.
+  An unknown grade, tag or fallback, a role without a fallback, an invalid
+  pattern, or a pattern that matches no element of the assembled catalogue
+  fails with the file and the entry. `--check` covers the file. With no
+  package file and no policy, no file is written.
+- New dependency: `tom_core_kernel` ^1.3.0 (pure Dart).
+
 ## 1.42.0
 
 - `:textresources`: an application's text resource files, one per language,

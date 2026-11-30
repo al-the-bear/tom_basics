@@ -1,7 +1,7 @@
-/// Native v2 executor for the `:textresources` command: an application's
-/// text resource files assembled from its packages' files
-/// ([runTextResources]), per project of the traversal that has a
-/// `text-resources:` section.
+/// Native v2 executor for the `:tom-resources` command: an application's
+/// resource files (texts, authorization) assembled from its packages' files
+/// ([runTomResources]), per project of the traversal that has a
+/// `tom-resources:` section.
 library;
 
 import 'dart:io';
@@ -9,21 +9,21 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
-import '../../textresources/text_resources.dart';
+import '../../tomresources/tom_resources.dart';
 
-/// Assembles (or, with `--check`, compares) one project's text resources.
-class TextresourcesExecutor extends CommandExecutor {
+/// Assembles (or, with `--check`, compares) one project's resource files.
+class TomResourcesExecutor extends CommandExecutor {
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
-    final check = args.optionsFor('textresources')['check'] == true;
-    return runTextResourcesStep(context, check: check, dryRun: args.dryRun);
+    final check = args.optionsFor('tom-resources')['check'] == true;
+    return runTomResourcesStep(context, check: check, dryRun: args.dryRun);
   }
 }
 
-/// The step of [context]'s project: what `:textresources` does, and what
-/// `:build` does first. A project without a `text-resources:` section
+/// The step of [context]'s project: what `:tom-resources` does, and what
+/// `:build` does first. A project without a `tom-resources:` section
 /// succeeds with nothing to do.
-Future<ItemResult> runTextResourcesStep(
+Future<ItemResult> runTomResourcesStep(
   CommandContext context, {
   bool check = false,
   bool dryRun = false,
@@ -32,22 +32,22 @@ Future<ItemResult> runTextResourcesStep(
   final rel = relative == '.' ? context.name : relative;
   final projectDir = p.normalize(p.absolute(context.path));
   // Straight to stdout: print() runs through the console-markdown zone.
-  final TextResourcesRun? run;
+  final TomResourcesRun? run;
   try {
-    run = runTextResources(projectDir, check: check || dryRun);
-  } on TextResourcesException catch (e) {
-    stdout.writeln('  $rel: text resources: $e');
+    run = runTomResources(projectDir, check: check || dryRun);
+  } on TomResourcesException catch (e) {
+    stdout.writeln('  $rel: resources: $e');
     return ItemResult.failure(
       path: context.path,
       name: context.name,
-      error: 'text resources: $e',
+      error: 'resources: $e',
     );
   }
   if (run == null) {
     return ItemResult.success(
       path: context.path,
       name: context.name,
-      message: 'no text-resources',
+      message: 'no tom-resources section',
     );
   }
   for (final warning in run.warnings) {
@@ -67,15 +67,15 @@ Future<ItemResult> runTextResourcesStep(
         path: context.path,
         name: context.name,
         error:
-            '${run.differing.length} text resource file(s) differ from a fresh '
-            'assembly: run buildkit :textresources',
+            '${run.differing.length} resource file(s) differ from a fresh '
+            'assembly: run buildkit :tom-resources',
       );
     }
   }
   final summary =
       '${run.written.length} written, ${run.unchanged.length} unchanged'
       '${run.warnings.isEmpty ? '' : ', ${run.warnings.length} warning(s)'}';
-  stdout.writeln('  $rel: text resources: $summary');
+  stdout.writeln('  $rel: resources: $summary');
   return ItemResult.success(
     path: context.path,
     name: context.name,

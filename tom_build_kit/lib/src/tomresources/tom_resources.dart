@@ -1,17 +1,25 @@
-/// `buildkit :textresources`: an application's text resource files, one per
-/// language, assembled from the `lib/resources/<package>_<language>.json`
-/// files of the packages it uses, each package's block placed under the
-/// scope the application mounts it with (the workspace guideline
-/// `_agent_guidelines/i18n.md`, section 8).
+/// `buildkit :tom-resources`: an application's resource files assembled from
+/// the packages it uses, each package's block placed under the scope the
+/// application mounts it with:
+///
+/// - the **texts**, one file per language, from the packages'
+///   `lib/resources/<package>_<language>.json` (the workspace guideline
+///   `_agent_guidelines/i18n.md`, section 8);
+/// - the **authorization file** (`{app}_auth.json`), from the packages'
+///   `lib/resources/<package>_auth.json` and the application's policy
+///   (`auth_policy.yaml`), checked with Tom Core's own parser (the workspace
+///   guideline `_agent_guidelines/ui_authorization.md`, section 6).
 ///
 /// The application's `buildkit.yaml` says what to assemble:
 ///
 /// ```yaml
-/// text-resources:
+/// tom-resources:
 ///   languages: [en, de]          # the first is the reference language
 ///   output: assets/resources/{app}_{language}.json   # the default
 ///   dart: lib/generated/{app}_texts.g.dart           # optional
 ///   overrides: lib/resources/overrides_{language}.json # optional
+///   auth-output: assets/resources/{app}_auth.json      # the default
+///   auth-policy: auth_policy.yaml                      # the default; optional
 ///   mounts:
 ///     - scope: app
 ///       package: my_app
@@ -29,15 +37,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_core_kernel/tom_core_kernel.dart'
+    show TomCatalogueAuthorization, TomCatalogueAuthorizationException;
 import 'package:yaml/yaml.dart';
 
 /// The key of the section in a project's `buildkit.yaml`.
-const String textResourcesKey = 'text-resources';
+const String tomResourcesKey = 'tom-resources';
 
 /// The default output path; `{app}` is the pubspec name, `{language}` the
 /// language code.
 const String defaultTextResourcesOutput =
     'assets/resources/{app}_{language}.json';
+
+/// The default path of the authorization file; `{app}` is the pubspec name.
+const String defaultAuthOutput = 'assets/resources/{app}_auth.json';
+
+/// The default path of the application's policy, beside its `buildkit.yaml`.
+const String defaultAuthPolicy = 'auth_policy.yaml';
 
 /// The top-level sections of an overrides file that may add entries the
 /// packages do not have: Tom Core's global captions (`TomFormLabels`,
@@ -46,8 +62,8 @@ const Set<String> tomCoreGlobalSections = {'form', 'file'};
 
 /// Something that stops the assembly; the message names the package, the
 /// scope and the entry.
-class TextResourcesException implements Exception {
-  TextResourcesException(this.message);
+class TomResourcesException implements Exception {
+  TomResourcesException(this.message);
 
   /// What is wrong.
   final String message;
@@ -57,8 +73,8 @@ class TextResourcesException implements Exception {
 }
 
 /// One package mounted under a scope.
-class TextMount {
-  const TextMount({required this.scope, required this.package});
+class ResourceMount {
+  const ResourceMount({required this.scope, required this.package});
 
   /// The scope path (`workbench.explorer`).
   final String scope;
@@ -70,21 +86,29 @@ class TextMount {
   String toString() => '$package at "$scope"';
 }
 
-/// The `text-resources:` section of a project's `buildkit.yaml`.
-class TextResourcesConfig {
-  const TextResourcesConfig({
+/// The `tom-resources:` section of a project's `buildkit.yaml`.
+class TomResourcesConfig {
+  const TomResourcesConfig({
     required this.languages,
     required this.mounts,
     this.output = defaultTextResourcesOutput,
     this.dart,
     this.overrides,
+    this.authOutput = defaultAuthOutput,
+    this.authPolicy = defaultAuthPolicy,
   });
+
+  /// Where the authorization file is written (`{app}`).
+  final String authOutput;
+
+  /// The application's policy (YAML), relative to the project; optional.
+  final String authPolicy;
 
   /// The languages, the reference language first.
   final List<String> languages;
 
   /// The packages and their scopes, in order.
-  final List<TextMount> mounts;
+  final List<ResourceMount> mounts;
 
   /// Where each language's JSON file is written (`{app}`, `{language}`).
   final String output;
@@ -100,29 +124,29 @@ class TextResourcesConfig {
   String get referenceLanguage => languages.first;
 
   /// The section of the `buildkit.yaml` in [projectDir], or null when it
-  /// has none. Throws a [TextResourcesException] for a section that is not
+  /// has none. Throws a [TomResourcesException] for a section that is not
   /// well formed.
-  static TextResourcesConfig? load(String projectDir) {
+  static TomResourcesConfig? load(String projectDir) {
     final file = File(p.join(projectDir, 'buildkit.yaml'));
     if (!file.existsSync()) return null;
     final Object? yaml;
     try {
       yaml = loadYaml(file.readAsStringSync());
     } on YamlException catch (e) {
-      throw TextResourcesException('${file.path}: ${e.message}');
+      throw TomResourcesException('${file.path}: ${e.message}');
     }
-    if (yaml is! YamlMap || !yaml.containsKey(textResourcesKey)) return null;
-    return parse(yaml[textResourcesKey], where: file.path);
+    if (yaml is! YamlMap || !yaml.containsKey(tomResourcesKey)) return null;
+    return parse(yaml[tomResourcesKey], where: file.path);
   }
 
-  /// [section] read as a `text-resources:` section ([where] names it in
+  /// [section] read as a `tom-resources:` section ([where] names it in
   /// messages).
-  static TextResourcesConfig parse(
+  static TomResourcesConfig parse(
     Object? section, {
-    String where = textResourcesKey,
+    String where = tomResourcesKey,
   }) {
-    TextResourcesException bad(String message) =>
-        TextResourcesException('$where: $textResourcesKey: $message');
+    TomResourcesException bad(String message) =>
+        TomResourcesException('$where: $tomResourcesKey: $message');
     if (section is! Map) throw bad('must be a map');
     for (final key in section.keys) {
       if (!const {
@@ -130,6 +154,8 @@ class TextResourcesConfig {
         'output',
         'dart',
         'overrides',
+        'auth-output',
+        'auth-policy',
         'mounts',
       }.contains(key)) {
         throw bad('unknown key "$key"');
@@ -149,7 +175,7 @@ class TextResourcesConfig {
     if (mountsValue is! List || mountsValue.isEmpty) {
       throw bad('mounts must be a non-empty list of scope + package');
     }
-    final mounts = <TextMount>[];
+    final mounts = <ResourceMount>[];
     for (final entry in mountsValue) {
       if (entry is! Map ||
           entry['scope'] is! String ||
@@ -162,7 +188,7 @@ class TextResourcesConfig {
       if (problem != null) {
         throw bad('the scope "$scope" of the mount of $package $problem');
       }
-      mounts.add(TextMount(scope: scope, package: package));
+      mounts.add(ResourceMount(scope: scope, package: package));
     }
     String? path(String key) {
       final value = section[key];
@@ -171,12 +197,14 @@ class TextResourcesConfig {
       return value;
     }
 
-    return TextResourcesConfig(
+    return TomResourcesConfig(
       languages: languages,
       mounts: mounts,
       output: path('output') ?? defaultTextResourcesOutput,
       dart: path('dart'),
       overrides: path('overrides'),
+      authOutput: path('auth-output') ?? defaultAuthOutput,
+      authPolicy: path('auth-policy') ?? defaultAuthPolicy,
     );
   }
 }
@@ -200,16 +228,14 @@ String? scopeProblem(String scope) {
 
 /// The resource files of the packages an application uses, found through
 /// its package configuration.
-class TextResourceSources {
-  TextResourceSources(this.packageRoots);
+class ResourceSources {
+  ResourceSources(this.packageRoots);
 
   /// Reads `.dart_tool/package_config.json` of [projectDir].
-  factory TextResourceSources.ofProject(String projectDir) {
+  factory ResourceSources.ofProject(String projectDir) {
     final file = File(p.join(projectDir, '.dart_tool', 'package_config.json'));
     if (!file.existsSync()) {
-      throw TextResourcesException(
-        '${file.path} is missing: run pub get first',
-      );
+      throw TomResourcesException('${file.path} is missing: run pub get first');
     }
     final json = jsonDecode(file.readAsStringSync());
     final roots = <String, String>{};
@@ -221,7 +247,7 @@ class TextResourceSources {
           : p.normalize(p.join(p.dirname(file.path), rootUri.toFilePath()));
       roots[entry['name'] as String] = root;
     }
-    return TextResourceSources(roots);
+    return ResourceSources(roots);
   }
 
   /// Each package's root folder, by name.
@@ -231,7 +257,7 @@ class TextResourceSources {
   String fileOf(String package, String language) {
     final root = packageRoots[package];
     if (root == null) {
-      throw TextResourcesException(
+      throw TomResourcesException(
         'the package $package is mounted but not among the application\'s '
         'dependencies (its package configuration)',
       );
@@ -249,12 +275,12 @@ class TextResourceSources {
     try {
       json = jsonDecode(file.readAsStringSync());
     } on FormatException catch (e) {
-      throw TextResourcesException('$path is not JSON: ${e.message}');
+      throw TomResourcesException('$path is not JSON: ${e.message}');
     }
     if (json is! Map<String, Object?> ||
         json.length != 1 ||
         json[package] is! Map<String, Object?>) {
-      throw TextResourcesException(
+      throw TomResourcesException(
         '$path: its top level must be the one key "$package" holding an '
         'object',
       );
@@ -276,7 +302,7 @@ class TextResourcesResult {
 
 /// Assembles every language of [config] from [sources].
 ///
-/// Throws a [TextResourcesException] naming package, scope and entry for: a
+/// Throws a [TomResourcesException] naming package, scope and entry for: a
 /// mounted package without a file for the reference language; two mounts
 /// whose blocks would overwrite each other (an entry both place, or a scope
 /// that is an entry of a package mounted before it); an override for an
@@ -284,8 +310,8 @@ class TextResourcesResult {
 /// reference language, entry by entry, with a warning. [readOverrides]
 /// answers the overrides map of a language (null: none).
 TextResourcesResult assembleTextResources(
-  TextResourcesConfig config,
-  TextResourceSources sources, {
+  TomResourcesConfig config,
+  ResourceSources sources, {
   Map<String, Object?>? Function(String language)? readOverrides,
 }) {
   final warnings = <String>[];
@@ -295,7 +321,7 @@ TextResourcesResult assembleTextResources(
         references[mount.package] ??
         sources.blockOf(mount.package, config.referenceLanguage);
     if (block == null) {
-      throw TextResourcesException(
+      throw TomResourcesException(
         'the package ${mount.package} (mounted at "${mount.scope}") has no '
         '${p.basename(sources.fileOf(mount.package, config.referenceLanguage))} '
         '(${sources.fileOf(mount.package, config.referenceLanguage)})',
@@ -306,7 +332,7 @@ TextResourcesResult assembleTextResources(
   final byLanguage = <String, Map<String, Object?>>{};
   for (final language in config.languages) {
     final result = <String, Object?>{};
-    final owners = <String, TextMount>{};
+    final owners = <String, ResourceMount>{};
     for (final mount in config.mounts) {
       final reference = references[mount.package]!;
       Map<String, Object?> block;
@@ -380,8 +406,8 @@ Map<String, Object?> _fill(
 /// mount that placed each entry (dotted path), so a collision names both.
 void _place(
   Map<String, Object?> result,
-  Map<String, TextMount> owners,
-  TextMount mount,
+  Map<String, ResourceMount> owners,
+  ResourceMount mount,
   Map<String, Object?> block,
 ) {
   final segments = mount.scope.split('.');
@@ -394,7 +420,7 @@ void _place(
     final existing = node[segment];
     final owner = owners[path];
     if (last && existing != null && owner != null) {
-      throw TextResourcesException(
+      throw TomResourcesException(
         'the mount of ${mount.package} at "${mount.scope}" would overwrite '
         '${owner.scope == mount.scope ? 'the mount of ${owner.package} at the same scope' : 'the entry "$path" of ${owner.package} (mounted at "${owner.scope}")'}',
       );
@@ -406,7 +432,7 @@ void _place(
     } else if (existing is Map<String, Object?>) {
       node = existing;
     } else {
-      throw TextResourcesException(
+      throw TomResourcesException(
         'the mount of ${mount.package} at "${mount.scope}" runs into the '
         'text "$path" of ${owner?.package ?? 'another mount'}',
       );
@@ -419,8 +445,8 @@ void _merge(
   Map<String, Object?> into,
   Map<String, Object?> block,
   String path,
-  TextMount mount,
-  Map<String, TextMount> owners,
+  ResourceMount mount,
+  Map<String, ResourceMount> owners,
 ) {
   owners.putIfAbsent(path, () => mount);
   for (final entry in block.entries) {
@@ -437,7 +463,7 @@ void _merge(
       _merge(existing, value, at, mount, owners);
     } else {
       final owner = owners[at];
-      throw TextResourcesException(
+      throw TomResourcesException(
         'the mounts of ${mount.package} at "${mount.scope}" and '
         '${owner == null ? 'another package' : '${owner.package} at "${owner.scope}"'} '
         'both place the entry "$at"',
@@ -449,8 +475,8 @@ void _merge(
 void _own(
   String path,
   Object? value,
-  TextMount mount,
-  Map<String, TextMount> owners,
+  ResourceMount mount,
+  Map<String, ResourceMount> owners,
 ) {
   owners[path] = mount;
   if (value is Map<String, Object?>) {
@@ -492,7 +518,7 @@ void _override(
       } else if (existing == null && adds) {
         result[entry.key] = _copy(value);
       } else {
-        throw TextResourcesException(
+        throw TomResourcesException(
           'the overrides for $language name "$at", which the assembled file '
           'does not have',
         );
@@ -501,18 +527,160 @@ void _override(
       if (existing is String || (existing == null && adds)) {
         result[entry.key] = value;
       } else {
-        throw TextResourcesException(
+        throw TomResourcesException(
           'the overrides for $language name "$at", which the assembled file '
           'does not have as a text',
         );
       }
     } else {
-      throw TextResourcesException(
+      throw TomResourcesException(
         'the overrides for $language hold "$at" as ${value.runtimeType}; '
         'texts and maps only',
       );
     }
   }
+}
+
+/// The language slot of a package's authorization file:
+/// `lib/resources/<package>_auth.json`.
+const String authFileSlot = 'auth';
+
+/// The assembled authorization file: the [catalogue] (every mount's block
+/// under its scope) and the application's [policy] as it was read.
+class AuthResourcesResult {
+  AuthResourcesResult(this.catalogue, this.policy);
+
+  /// The packages' declarations under their scopes, in mount order.
+  final Map<String, Object?> catalogue;
+
+  /// The policy, or null when the application has none.
+  final Map<String, Object?>? policy;
+
+  /// The file's content: `catalogue`, then `policy` when there is one.
+  Map<String, Object?> toJson() => {
+    'catalogue': catalogue,
+    if (policy != null) 'policy': policy,
+  };
+}
+
+/// Assembles the authorization file of [config] from [sources] and the
+/// application's [policy] (read from [policyFile]), or answers null when no
+/// mounted package has an authorization file and there is no policy.
+///
+/// Each mounted package's `lib/resources/<package>_auth.json` (optional) is
+/// checked with Tom Core's parser ([TomCatalogueAuthorization]) and placed
+/// under the mount's scope with the texts' collision rules. The policy is
+/// checked with the same parser against the assembled catalogue, and every
+/// path pattern must match at least one element. Throws a
+/// [TomResourcesException] naming the file and the entry for: an unknown
+/// grade, tag or fallback, a role without a fallback, an invalid pattern, a
+/// pattern that matches no element, two mounts placing the same entry.
+AuthResourcesResult? assembleAuthorization(
+  TomResourcesConfig config,
+  ResourceSources sources, {
+  Map<String, Object?>? policy,
+  String policyFile = defaultAuthPolicy,
+}) {
+  final catalogue = <String, Object?>{};
+  final owners = <String, ResourceMount>{};
+  final checked = <String>{};
+  for (final mount in config.mounts) {
+    final block = sources.blockOf(mount.package, authFileSlot);
+    if (block == null) continue;
+    final file = sources.fileOf(mount.package, authFileSlot);
+    if (checked.add(mount.package)) {
+      try {
+        TomCatalogueAuthorization.fromJson({
+          'catalogue': {mount.package: block},
+        });
+      } on TomCatalogueAuthorizationException catch (e) {
+        throw TomResourcesException(
+          '$file: ${_withoutPrefix(e.path, 'catalogue')}: ${e.message}',
+        );
+      }
+    }
+    _place(catalogue, owners, mount, block);
+  }
+  if (catalogue.isEmpty && policy == null) return null;
+  final TomCatalogueAuthorization parsed;
+  try {
+    parsed = TomCatalogueAuthorization.fromJson({
+      'catalogue': catalogue,
+      'policy': ?policy,
+    });
+  } on TomCatalogueAuthorizationException catch (e) {
+    throw TomResourcesException(
+      '$policyFile: ${_withoutPrefix(e.path, 'policy')}: ${e.message}',
+    );
+  }
+  final rules = parsed.policy;
+  if (rules != null) {
+    final elements = parsed.elementPaths;
+    void requireMatch(String where, String pattern, bool Function(String) m) {
+      if (!elements.any(m)) {
+        throw TomResourcesException(
+          '$policyFile: $where: the pattern "$pattern" matches no element of '
+          'the assembled catalogue',
+        );
+      }
+    }
+
+    for (final rule in rules.globalPaths) {
+      requireMatch(
+        'global.paths.${rule.pattern}',
+        '${rule.pattern}',
+        rule.pattern.matches,
+      );
+    }
+    for (final role in rules.roles.entries) {
+      for (final rule in role.value.paths) {
+        requireMatch(
+          'roles.${role.key}.paths.${rule.pattern}',
+          '${rule.pattern}',
+          rule.pattern.matches,
+        );
+      }
+    }
+  }
+  return AuthResourcesResult(catalogue, policy);
+}
+
+String _withoutPrefix(String path, String prefix) {
+  if (path == prefix) return '(top)';
+  return path.startsWith('$prefix.') ? path.substring(prefix.length + 1) : path;
+}
+
+/// Reads the application's policy ([TomResourcesConfig.authPolicy]) in
+/// [projectDir] as plain JSON data, or null when there is no such file.
+Map<String, Object?>? readAuthPolicy(
+  String projectDir,
+  TomResourcesConfig config,
+) {
+  final path = p.join(projectDir, config.authPolicy);
+  final file = File(path);
+  if (!file.existsSync()) return null;
+  final Object? yaml;
+  try {
+    yaml = loadYaml(file.readAsStringSync());
+  } on YamlException catch (e) {
+    throw TomResourcesException('$path: ${e.message}');
+  }
+  final plain = _plain(yaml);
+  if (plain is! Map<String, Object?>) {
+    throw TomResourcesException('$path must hold a map (global, roles)');
+  }
+  return plain;
+}
+
+/// [yaml] as plain JSON data: maps with string keys, lists, scalars.
+Object? _plain(Object? yaml) {
+  if (yaml is Map) {
+    return <String, Object?>{
+      for (final entry in yaml.entries) '${entry.key}': _plain(entry.value),
+    };
+  }
+  if (yaml is List) return [for (final item in yaml) _plain(item)];
+  return yaml;
 }
 
 /// [map] as the JSON a file holds: two-space indent, a final line break.
@@ -527,8 +695,8 @@ String dartTextResources(
   required String app,
 }) {
   final out = StringBuffer()
-    ..writeln('// GENERATED by `buildkit :textresources` from the')
-    ..writeln("// `text-resources:` section of $app's buildkit.yaml: do not")
+    ..writeln('// GENERATED by `buildkit :tom-resources` from the')
+    ..writeln("// `tom-resources:` section of $app's buildkit.yaml: do not")
     ..writeln('// edit, change the packages\' resource files and run it again.')
     ..writeln()
     ..writeln("/// $app's texts per language code, assembled from the")
@@ -570,11 +738,12 @@ String _dartString(String text) {
 /// The files an assembly of the project in [projectDir] writes, by path
 /// relative to it, with their contents: each language's JSON file and, when
 /// configured, the Dart source.
-Map<String, String> textResourceFiles(
+Map<String, String> tomResourceFiles(
   String projectDir,
-  TextResourcesConfig config,
-  TextResourcesResult result,
-) {
+  TomResourcesConfig config,
+  TextResourcesResult result, {
+  AuthResourcesResult? authorization,
+}) {
   final app = _pubspecName(projectDir);
   String expand(String template, [String? language]) => template
       .replaceAll('{app}', app)
@@ -589,13 +758,18 @@ Map<String, String> textResourceFiles(
   if (dart != null) {
     files[expand(dart)] = dartTextResources(result.byLanguage, app: app);
   }
+  if (authorization != null) {
+    files[expand(config.authOutput)] = encodeTextResources(
+      authorization.toJson(),
+    );
+  }
   return files;
 }
 
 /// Reads the overrides file of [language] in [projectDir], or null.
 Map<String, Object?>? readTextOverrides(
   String projectDir,
-  TextResourcesConfig config,
+  TomResourcesConfig config,
   String language,
 ) {
   final template = config.overrides;
@@ -607,10 +781,10 @@ Map<String, Object?>? readTextOverrides(
   try {
     json = jsonDecode(file.readAsStringSync());
   } on FormatException catch (e) {
-    throw TextResourcesException('$path is not JSON: ${e.message}');
+    throw TomResourcesException('$path is not JSON: ${e.message}');
   }
   if (json is! Map<String, Object?>) {
-    throw TextResourcesException('$path must hold a JSON object');
+    throw TomResourcesException('$path must hold a JSON object');
   }
   return json;
 }
@@ -622,9 +796,9 @@ String _pubspecName(String projectDir) {
   return name is String ? name : p.basename(p.normalize(projectDir));
 }
 
-/// What [runTextResources] did.
-class TextResourcesRun {
-  TextResourcesRun({
+/// What [runTomResources] did.
+class TomResourcesRun {
+  TomResourcesRun({
     required this.written,
     required this.unchanged,
     required this.differing,
@@ -646,17 +820,29 @@ class TextResourcesRun {
 
 /// Assembles the text resources of the project in [projectDir] and writes
 /// them; with [check], writes nothing and reports the files that differ from
-/// a fresh assembly. Null when the project has no `text-resources:` section.
-TextResourcesRun? runTextResources(String projectDir, {bool check = false}) {
-  final config = TextResourcesConfig.load(projectDir);
+/// a fresh assembly. Null when the project has no `tom-resources:` section.
+TomResourcesRun? runTomResources(String projectDir, {bool check = false}) {
+  final config = TomResourcesConfig.load(projectDir);
   if (config == null) return null;
+  final sources = ResourceSources.ofProject(projectDir);
   final result = assembleTextResources(
     config,
-    TextResourceSources.ofProject(projectDir),
+    sources,
     readOverrides: (language) =>
         readTextOverrides(projectDir, config, language),
   );
-  final files = textResourceFiles(projectDir, config, result);
+  final authorization = assembleAuthorization(
+    config,
+    sources,
+    policy: readAuthPolicy(projectDir, config),
+    policyFile: config.authPolicy,
+  );
+  final files = tomResourceFiles(
+    projectDir,
+    config,
+    result,
+    authorization: authorization,
+  );
   final written = <String>[];
   final unchanged = <String>[];
   final differing = <String>[];
@@ -673,7 +859,7 @@ TextResourcesRun? runTextResources(String projectDir, {bool check = false}) {
       written.add(entry.key);
     }
   }
-  return TextResourcesRun(
+  return TomResourcesRun(
     written: written,
     unchanged: unchanged,
     differing: differing,

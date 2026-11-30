@@ -292,8 +292,8 @@ const doccheckOptions = <OptionDefinition>[
   ),
 ];
 
-/// Options for the textresources command.
-const textresourcesOptions = <OptionDefinition>[
+/// Options for the tom-resources command.
+const tomResourcesOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'check',
     description:
@@ -921,23 +921,25 @@ const doccheckCommand = CommandDefinition(
   ],
 );
 
-const textresourcesCommand = CommandDefinition(
-  name: 'textresources',
+const tomResourcesCommand = CommandDefinition(
+  name: 'tom-resources',
   description:
-      'Assemble an application\'s text resource files (one per language) '
-      'from the lib/resources/<package>_<language>.json files of the '
-      'packages its buildkit.yaml text-resources: section mounts, each under '
-      'its scope; :build runs it first',
-  options: textresourcesOptions,
+      'Assemble an application\'s resource files from the packages its '
+      'buildkit.yaml tom-resources: section mounts, each under its scope: '
+      'the texts (one file per language, from lib/resources/<package>_'
+      '<language>.json) and the authorization file (from lib/resources/'
+      '<package>_auth.json and the application\'s auth_policy.yaml, '
+      'checked); :build runs it first',
+  options: tomResourcesOptions,
   worksWithNatures: {DartProjectFolder},
   supportsProjectTraversal: true,
   supportsGitTraversal: false,
   requiresTraversal: true,
   canRunStandalone: true,
   examples: [
-    'buildkit :textresources',
-    'buildkit :textresources --check',
-    'buildkit -p tom_forge_app :textresources',
+    'buildkit :tom-resources',
+    'buildkit :tom-resources --check',
+    'buildkit -p tom_forge_app :tom-resources',
   ],
 );
 
@@ -2201,7 +2203,7 @@ final buildkitTool = ToolDefinition(
     apisummaryCommand,
     apireferenceCommand,
     doccheckCommand,
-    textresourcesCommand,
+    tomResourcesCommand,
     docsiteCommand,
     publisherCommand,
     projectsCommand,

@@ -50,7 +50,7 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Apisummary Command](#apisummary-command)
   - [Apireference Command](#apireference-command)
   - [Doccheck Command](#doccheck-command)
-  - [Textresources Command](#textresources-command)
+  - [Tom-resources Command](#tom-resources-command)
   - [Docsite Command](#docsite-command)
   - [Projects Command](#projects-command)
   - [Status Command](#status-command)
@@ -612,7 +612,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `apisummary` | Compare each Dart package's public API with its hand-authored `doc/api/api_summary_*.md`: API the summary misses, and names it gives that do not exist (see [Apisummary Command](#apisummary-command)) |
 | `apireference` | Render each documented package's combined API reference PDF (index, module summaries, guides) with tom_md2pdf into `build/api_reference` (see [Apireference Command](#apireference-command)) |
 | `doccheck` | Report the documents each package lacks: README and its required sections, attribution, CHANGELOG, example, `doc/`, a guidelines index (see [Doccheck Command](#doccheck-command)) |
-| `textresources` | Assemble an application's text resource files, one per language, from the `lib/resources/<package>_<language>.json` files of the packages its `text-resources:` section mounts, each under its scope; `:build` runs it first (see [Textresources Command](#textresources-command)) |
+| `tom-resources` | Assemble an application's resource files from the packages its `tom-resources:` section mounts, each under its scope: the texts (one file per language, from `lib/resources/<package>_<language>.json`) and the authorization file (from `lib/resources/<package>_auth.json` and the application's `auth_policy.yaml`, checked); `:build` runs it first (see [Tom-resources Command](#tom-resources-command)) |
 | `docsite` | Assemble the selected packages' dartdoc output into one browsable site with an index page, in `build/doc_site` (see [Docsite Command](#docsite-command)) |
 | `pubget` | Run `dart pub get` on projects |
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
@@ -1154,31 +1154,39 @@ not parse never passes silently.
 
 Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck --strict`); it is never scheduled.
 
-### Textresources Command
+### Tom-resources Command
 
-The `textresources` command assembles an application's text resource files: one JSON file per language, built from
-the `lib/resources/<package>_<language>.json` files of the packages the application uses, each package's block placed
-under the scope the application mounts it with instead of under the package name (the workspace guideline
-`_agent_guidelines/i18n.md`, section 8). A package mounted under two scopes appears twice; a nested scope `a.b` nests
-its block one level deeper. `:build` runs it first in every project with a `text-resources:` section, so the files
-are current before the Flutter build.
+The `tom-resources` command assembles an application's resource files from the packages it uses, each package's block
+placed under the scope the application mounts it with instead of under the package name. A package mounted under two
+scopes appears twice; a nested scope `a.b` nests its block one level deeper. It writes:
+
+- **the texts**: one JSON file per language, from the packages' `lib/resources/<package>_<language>.json` (the
+  workspace guideline `_agent_guidelines/i18n.md`, section 8);
+- **the authorization file**: from the packages' `lib/resources/<package>_auth.json` and the application's policy
+  (`auth_policy.yaml`), checked with Tom Core's own parser (the workspace guideline
+  `_agent_guidelines/ui_authorization.md`, section 6).
+
+`:build` runs it first in every project with a `tom-resources:` section, so the files are current before the Flutter
+build.
 
 **Syntax:**
 
 ```bash
-bk :textresources                  # assemble and write
-bk :textresources --check          # write nothing; exit 1 when a committed file differs
-bk -p tom_forge_app :textresources
+bk :tom-resources                  # assemble and write
+bk :tom-resources --check          # write nothing; exit 1 when a committed file differs
+bk -p tom_forge_app :tom-resources
 ```
 
 **Configuration** (the project's `buildkit.yaml`):
 
 ```yaml
-text-resources:
+tom-resources:
   languages: [en, de]                                  # the first is the reference language (default [en])
   output: assets/resources/{app}_{language}.json       # the default; {app} is the pubspec name
   dart: lib/generated/{app}_texts.g.dart               # optional: every language as a Dart const map
   overrides: lib/resources/overrides_{language}.json   # optional: laid over the result last
+  auth-output: assets/resources/{app}_auth.json        # the default
+  auth-policy: auth_policy.yaml                        # the default; the file is optional
   mounts:
     - scope: app
       package: my_app                                  # the application's own texts
@@ -1198,21 +1206,34 @@ that cannot read a file at start, such as a compiled command-line tool; install 
 An overrides file has the output's shape. Each of its texts must replace one the assembly produced, except under the
 top-level sections `form` and `file`, Tom Core's global captions, which are added.
 
+**The authorization file** (`{app}_auth.json`) holds `catalogue`, every mounted package's
+`lib/resources/<package>_auth.json` block under its scope in the mounts' order, and then `policy`, the
+application's `auth_policy.yaml` as written (left out when there is none). A package without an authorization file is
+skipped; with no such package and no policy, no file is written. The text files hold nothing of it. Each package's
+file and the policy are read with `TomCatalogueAuthorization` of `tom_core_kernel`, the parser the application loads
+the file with at run time, so the build refuses what the application would. Application code installs it with
+`TomCatalogueAuthorization.load` and `TomCatalogueAuthorizationAdapter`.
+
 The command fails, naming package, scope and entry, for:
 
 - a mounted package without a file for the reference language;
 - two mounts whose blocks would overwrite each other: the same scope, an entry both place, or a scope that is an entry
   of a package mounted before it (a scope inside another package's block where that block has no such entry is
-  allowed);
+  allowed) — for the texts and the authorization file alike;
 - an override for an entry that does not exist;
 - a scope Tom Core refuses (an empty segment) or a segment that is no identifier;
-- a mounted package that is not a dependency, a malformed section.
+- a mounted package that is not a dependency, a malformed section;
+- a package's authorization file Tom Core refuses (an unknown grade or tag, a node that is no object), naming the file
+  and the entry (`rename_demo_auth.json: rename_demo.rename.renameButton.tags[0]: unknown tag ...`);
+- a policy Tom Core refuses — an unknown tag, grade or fallback, a role without a `fallback`, an invalid pattern, an
+  unknown key — or a path pattern that matches no element of the assembled catalogue, naming the policy file and the
+  entry (`auth_policy.yaml: roles.viewer.paths.files.*: ...`).
 
 A language a package lacks is filled from the reference language, entry by entry, and reported as a warning.
 
 | Option | Description |
 | ------ | ----------- |
-| `--check` | Write nothing; exit 1 when a committed file differs from a fresh assembly |
+| `--check` | Write nothing; exit 1 when a committed file (texts or authorization) differs from a fresh assembly |
 
 Run it by hand, as part of `:build`, or as a pipeline step; it is never scheduled.
 

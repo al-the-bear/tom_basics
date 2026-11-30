@@ -515,28 +515,36 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-DOCCHK-7 | Opted out | ✅ | A skipped package reported with its reason and no gaps; an excluded check named; `--strict` passes. |
 | BK-DOCCHK-8 | A configuration error | ✅ | Fails the package without `--strict`. |
 
-### Textresources
+### Tom-resources
 
-**Test file:** `test/textresources_test.dart` (BK-TXTRES-1..13 call the assembly on fixture packages written under `.dart_tool`; 14..16 run `bin/buildkit.dart` on them)
+**Test file:** `test/tom_resources_test.dart` (BK-TOMRES-1..13 and 17..22 call the assembly on fixture packages written under `.dart_tool`; 14..16 and 23..24 run `bin/buildkit.dart` on them)
 
 | ID | Feature | Status | How to Test |
 | --- | --- | --- | --- |
-| BK-TXTRES-1 | Mounts and output | ✅ | The application's own texts and a package under their scopes, written to the default output in the mounts' order, each block in its file's order. |
-| BK-TXTRES-2 | Two scopes, a nested scope | ✅ | A package mounted twice appears twice; `workbench.explorer` nests one level deeper. |
-| BK-TXTRES-3 | Stable output, `check` | ✅ | A second run writes nothing; the check passes, then reports a changed file and writes nothing. |
-| BK-TXTRES-4 | Overrides | ✅ | An override replaces a text; Tom Core's `form` captions are added. |
-| BK-TXTRES-5 | A missing language | ✅ | A package without the language and one lacking entries are filled from English, in English's order, each with a warning. |
-| BK-TXTRES-6 | The Dart source | ✅ | `dart:` writes `textResources` with every language's map. |
-| BK-TXTRES-7 | Dart escaping | ✅ | Quotes, dollars and line breaks are escaped. |
-| BK-TXTRES-8 | No reference file | ✅ | A mounted package without its English file is reported with package and scope. |
-| BK-TXTRES-9 | The same scope twice | ✅ | Reported, naming both packages. |
-| BK-TXTRES-10 | A scope that is another package's entry | ✅ | Reported in either order of the mounts. |
-| BK-TXTRES-11 | Inside another block, no such entry | ✅ | Allowed: the package is placed beside the block's own entries. |
-| BK-TXTRES-12 | An override for nothing | ✅ | Reported with its path. |
-| BK-TXTRES-13 | Malformed input | ✅ | Scopes Tom Core refuses, an unknown key, no mounts, a package that is no dependency. |
-| BK-TXTRES-14 | The command | ✅ | `:textresources` writes the file; `--check` passes, then fails once the file is changed. |
-| BK-TXTRES-15 | A report fails the command | ✅ | Exit 1 with the message. |
-| BK-TXTRES-16 | `:build` assembles first | ✅ | The build step finds the assembled file. |
+| BK-TOMRES-1 | Mounts and output | ✅ | The application's own texts and a package under their scopes, written to the default output in the mounts' order, each block in its file's order. |
+| BK-TOMRES-2 | Two scopes, a nested scope | ✅ | A package mounted twice appears twice; `workbench.explorer` nests one level deeper. |
+| BK-TOMRES-3 | Stable output, `check` | ✅ | A second run writes nothing; the check passes, then reports a changed file and writes nothing. |
+| BK-TOMRES-4 | Overrides | ✅ | An override replaces a text; Tom Core's `form` captions are added. |
+| BK-TOMRES-5 | A missing language | ✅ | A package without the language and one lacking entries are filled from English, in English's order, each with a warning. |
+| BK-TOMRES-6 | The Dart source | ✅ | `dart:` writes `textResources` with every language's map. |
+| BK-TOMRES-7 | Dart escaping | ✅ | Quotes, dollars and line breaks are escaped. |
+| BK-TOMRES-8 | No reference file | ✅ | A mounted package without its English file is reported with package and scope. |
+| BK-TOMRES-9 | The same scope twice | ✅ | Reported, naming both packages. |
+| BK-TOMRES-10 | A scope that is another package's entry | ✅ | Reported in either order of the mounts. |
+| BK-TOMRES-11 | Inside another block, no such entry | ✅ | Allowed: the package is placed beside the block's own entries. |
+| BK-TOMRES-12 | An override for nothing | ✅ | Reported with its path. |
+| BK-TOMRES-13 | Malformed input | ✅ | Scopes Tom Core refuses, an unknown key, no mounts, a package that is no dependency. |
+| BK-TOMRES-14 | The command | ✅ | `:tom-resources` writes the file; `--check` passes, then fails once the file is changed. |
+| BK-TOMRES-15 | A report fails the command | ✅ | Exit 1 with the message. |
+| BK-TOMRES-16 | `:build` assembles first | ✅ | The build step finds the assembled file. |
+| BK-TOMRES-17 | The authorization file | ✅ | Each package's `_auth.json` under its scopes (twice for a package mounted twice), a package without one skipped, no `policy` key without a policy; the text files hold none of it. |
+| BK-TOMRES-18 | Nothing to authorize | ✅ | No package file and no policy: no authorization file. |
+| BK-TOMRES-19 | The policy, stable output, other paths | ✅ | The policy follows the catalogue as written (key order kept); a second run leaves the file unchanged; `auth-output` and `auth-policy` move both files. |
+| BK-TOMRES-20 | Collisions | ✅ | Two mounts at one scope, a mount inside another's entry: the texts' rules and messages. |
+| BK-TOMRES-21 | A package file Tom Core refuses | ✅ | The message names the package's file and the entry. |
+| BK-TOMRES-22 | The policy checked | ✅ | An unknown tag, an unknown grade, a role without a fallback, a pattern matching no element (a typo, a package without elements, a section), each naming the policy file and the entry. |
+| BK-TOMRES-23 | `--check` and the authorization file | ✅ | Passes after a run, fails once the policy changes, naming the file. |
+| BK-TOMRES-24 | A refused policy fails the command | ✅ | Exit 1 with the policy file and entry. |
 
 ### Docsite
 

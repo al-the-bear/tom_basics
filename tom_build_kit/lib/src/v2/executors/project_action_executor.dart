@@ -24,7 +24,7 @@ import 'package:tom_build_base/tom_build_base.dart'
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
-import 'textresources_executor.dart';
+import 'tom_resources_executor.dart';
 
 /// The actions that behave the same in every language.
 enum ProjectAction {
@@ -330,11 +330,11 @@ class ProjectActionExecutor extends CommandExecutor {
       );
     }
 
-    // An application's text resources are assembled before its build
-    // (`text-resources:`, buildkit :textresources).
+    // An application's resource files (texts, authorization) are assembled
+    // before its build (`tom-resources:`, buildkit :tom-resources).
     if (action == ProjectAction.build) {
-      final texts = await runTextResourcesStep(context);
-      if (!texts.success) return texts;
+      final resources = await runTomResourcesStep(context);
+      if (!resources.success) return resources;
     }
     for (final command in step.commands) {
       print('  \$ $command');
