@@ -9,14 +9,18 @@
 /// maps that prefix onto the remotes with an `insteadOf` rule of its own git
 /// configuration. Then:
 ///
-/// - status and dirty scan: the command's rows are compared with what the
-///   skill's script (`status_probe.sh`, `tom_dirty_work.sh --scan`) prints on
-///   the same tree, and the fixture tests' expectations are checked on the
-///   JSON;
+/// - status and dirty scan: the command's rows are checked against the
+///   rows this test expects on the fixture, and the fixture tests'
+///   expectations on the JSON. While the skills still carry their shell
+///   implementation (`_lib/status_probe.sh`, the shell scan
+///   `_tom_dw_scan_tree_shell` of `_lib/dirty_scan_lib.sh`), the rows are also
+///   compared with what it prints, run with `TOM_SKILL_SHELL=1` so the skill
+///   takes its shell path and not the buildkit it would find;
 /// - reconcile: the cases of `test_reconcile_code.sh`, with its expectations.
 ///
 /// Without the skills (a tom_build_kit cloned on its own) the tests are
-/// skipped.
+/// skipped; without their shell implementations only the comparison with
+/// them is.
 ///
 /// Test IDs: BK-SKS-1..3, BK-SKD-1..3, BK-SKR-1..14.
 @TestOn('vm')
@@ -211,19 +215,31 @@ Map<String, List<String>> doneOf(Map<String, dynamic>? json) {
   return o;
 }
 
-/// The skill's rows of a script run in [host].
+/// Whether the skills still carry the shell status probe.
+bool get hasShellProbe =>
+    File(p.join(skills!, '_lib', 'status_probe.sh')).existsSync();
+
+/// Whether the skills still carry the shell dirty scan.
+bool get hasShellScan {
+  final lib = File(p.join(skills!, '_lib', 'dirty_scan_lib.sh'));
+  return lib.existsSync() &&
+      lib.readAsStringSync().contains('_tom_dw_scan_tree_shell()');
+}
+
+/// The skill's rows of a script run in [host], on its shell path
+/// (`TOM_SKILL_SHELL=1`: not the buildkit the skill would find).
 String skillRun(String host, List<String> command, {String? stdin}) {
   final r = Process.runSync(
     'bash',
     command,
     workingDirectory: host,
-    environment: {...env, 'TOM_WS_ROOT': host},
+    environment: {...env, 'TOM_WS_ROOT': host, 'TOM_SKILL_SHELL': '1'},
   );
   return '${r.stdout}'.trim();
 }
 
-/// What `tom_fleet_status` sends to a host: status_probe.sh on stdin with the
-/// host's entries.
+/// What `tom_fleet_status` sends to a host on its shell path: status_probe.sh
+/// on stdin with the host's entries.
 Future<String> skillProbe(String host) async {
   final entries = Process.runSync('python3', [
     p.join(skills!, '_lib', 'repos.py'),
@@ -240,7 +256,11 @@ Future<String> skillProbe(String host) async {
         ].join('|'),
   ];
   String q(String s) => "'${s.replaceAll("'", r"'\''")}'";
-  final proc = await Process.start('bash', ['-s'], environment: env);
+  final proc = await Process.start(
+    'bash',
+    ['-s'],
+    environment: {...env, 'TOM_SKILL_SHELL': '1'},
+  );
   proc.stdin.write('TFS_ROOT=${q(host)}\nTFS_ENTRIES=${q(lines.join('\n'))}\n');
   proc.stdin.write(
     File(p.join(skills!, '_lib', 'status_probe.sh')).readAsStringSync(),
@@ -250,6 +270,47 @@ Future<String> skillProbe(String host) async {
   await proc.exitCode;
   return o.trim();
 }
+
+/// Status rows with what moves between two runs masked: a repository's last
+/// sync time (`S`) and an old tree's size (`K`).
+String maskStatus(String rows) => [
+  for (final l in rows.trim().split('\n'))
+    () {
+      final f = l.split('\t');
+      if (f[0] == 'REPO' && f[10] != '-') f[10] = 'S';
+      if (f[0] == 'OLDTREE') f[2] = 'K';
+      return f.join('\t');
+    }(),
+].join('\n');
+
+/// The short SHA [repo] (relative to [host]) has checked out.
+String shortHead(String host, String repo) =>
+    out(p.join(host, repo), ['rev-parse', '--short=7', 'HEAD']);
+
+/// A status row as `:skill-status --rows` writes it, the sync time masked.
+String statusRow(
+  String host,
+  String repo,
+  String kind,
+  String state, {
+  String behind = '0',
+  String lagAt = '-',
+  String ahead = '0',
+  String aheadAt = '-',
+  String dirty = '0',
+}) => [
+  'REPO',
+  repo,
+  kind,
+  state,
+  shortHead(host, repo),
+  behind,
+  lagAt,
+  ahead,
+  aheadAt,
+  dirty,
+  'S',
+].join('\t');
 
 /// Scan rows with the ages (seconds since a change: they move between two
 /// runs) replaced by `A` where a file exists.
@@ -349,14 +410,63 @@ void main() {
       ]);
       write(p.join('${h1}_old', 'sub', 'file'), 'old');
 
-      final probe = await skillProbe(h1);
       final rows = await bk(h1, 'skill-status', ['--rows'], json: false);
       expect(rows.exit, 0);
+      final forkAt = out(p.join(h1, 'forks/fork'), [
+        'log',
+        '-1',
+        '--format=%ct',
+      ]);
       expect(
-        rows.text.trim(),
-        probe,
-        reason: 'the same rows as status_probe.sh',
+        maskStatus(rows.text),
+        [
+          statusRow(h1, '.', 'root', 'ok'),
+          statusRow(h1, 'code/app/inner', 'code', 'ok', dirty: '1'),
+          [
+            'REPO',
+            'bin/tom_binaries',
+            'binaries',
+            'missing',
+          ].followedBy(List.filled(7, '-')).join('\t'),
+          statusRow(
+            h1,
+            'code/app',
+            'code',
+            'ok',
+            behind: '1',
+            lagAt: '${now - 600}',
+          ),
+          'RUNBRANCH\tcode/app\trun1\t1\t${p.join(h1, '.worktrees/run1/code/app')}',
+          statusRow(
+            h1,
+            'forks/fork',
+            'fork',
+            'ok',
+            ahead: '1',
+            aheadAt: forkAt,
+          ),
+          statusRow(
+            h1,
+            'libs/lib',
+            'code',
+            'ok',
+            behind: '1',
+            lagAt: '${now - 60 * 86400}',
+            dirty: '1',
+          ),
+          statusRow(h1, 'state/_ai', 'ai', 'ok'),
+          statusRow(h1, 'up/up', 'upstream', 'offpin'),
+          'OLDTREE\t${h1}_old\tK',
+          'PROBED\t8',
+        ].join('\n'),
       );
+      if (hasShellProbe) {
+        expect(
+          rows.text.trim(),
+          await skillProbe(h1),
+          reason: 'the same rows as status_probe.sh',
+        );
+      }
 
       final r = await bk(h1, 'skill-status', []);
       expect(r.exit, 0, reason: r.text);
@@ -404,7 +514,27 @@ void main() {
         ),
       );
       final rows = await bk(h1, 'skill-status', ['--rows'], json: false);
-      expect(rows.text.trim(), await skillProbe(h1));
+      expect(
+        maskStatus(
+          rows.text,
+        ).split('\n').firstWhere((l) => l.startsWith('REPO\tlibs/lib\t')),
+        [
+          'REPO',
+          'libs/lib',
+          'code',
+          'nobranch',
+          shortHead(h1, 'libs/lib'),
+          '-',
+          '-',
+          '-',
+          '-',
+          '0',
+          'S',
+        ].join('\t'),
+      );
+      if (hasShellProbe) {
+        expect(rows.text.trim(), await skillProbe(h1));
+      }
       final r = await bk(h1, 'skill-status', []);
       expect(hasMessage(r.json, 'skill-no-branch', 'libs/lib'), isTrue);
     });
@@ -463,17 +593,47 @@ void main() {
     test('BK-SKD-1: the rows equal tom_dirty_work --scan: groups, '
         'fingerprints, run worktrees, unknown, SCANNED [2026-11-25]', () async {
       dirty();
-      final skill = skillRun(h1, [
-        p.join(skills!, 'tom_dirty_work', 'tom_dirty_work.sh'),
-        '--scan',
-      ]);
       final rows = await bk(h1, 'skill-dirty-scan', ['--rows'], json: false);
       expect(rows.exit, 0);
       expect(
         maskAges(rows.text.trim()),
-        maskAges(skill),
-        reason: 'the same rows (ages aside)',
+        [
+          'DIRTY\thost1\tcode/app/inner\tmodified\t M\tA\tREADME.md',
+          'GROUP\thost1\tcode/app/inner\tmodified\t1\tA\t46de882252cb',
+          'DIRTY\thost1\tcode/app\tsecret\t??\tA\t.env',
+          'GROUP\thost1\tcode/app\tsecret\t1\tA\t7fe9a51158c6',
+          'DIRTY\thost1\tcode/app\tgenerated\t M\tA\tlib/app.versioner.dart',
+          'GROUP\thost1\tcode/app\tgenerated\t1\tA\t53a6c6f8301f',
+          'DIRTY\thost1\t.worktrees/run1/code/app\tgenerated\t M\tA\t'
+              'lib/app.versioner.dart',
+          'GROUP\thost1\t.worktrees/run1/code/app\tgenerated\t1\tA\t'
+              '53a6c6f8301f',
+          'DIRTY\thost1\t.worktrees/run1/code/app\tnew\t??\tA\trun.txt',
+          'GROUP\thost1\t.worktrees/run1/code/app\tnew\t1\tA\te4e1d639fdd0',
+          'DIRTY\thost1\tlibs/lib\tmodified\t M\tA\tREADME.md',
+          'GROUP\thost1\tlibs/lib\tmodified\t1\tA\t46de882252cb',
+          'DIRTY\thost1\tlibs/lib\tnew\t??\tA\tadded.txt',
+          'GROUP\thost1\tlibs/lib\tnew\t1\tA\tbd24831b84f0',
+          'DIRTY\thost1\tup/up\tmodified\t M\tA\tREADME.md',
+          'GROUP\thost1\tup/up\tmodified\t1\tA\t46de882252cb',
+          'DIRTY\thost1\thost1\tnew\t??\tA\tnote.md',
+          'GROUP\thost1\thost1\tnew\t1\tA\te8b9023a595f',
+          'UNKNOWN\thost1\tstray/repo',
+          'SCANNED\t7',
+        ].join('\n'),
+        reason: 'groups, fingerprints, run worktree, unknown',
       );
+      if (hasShellScan) {
+        final skill = skillRun(h1, [
+          p.join(skills!, 'tom_dirty_work', 'tom_dirty_work.sh'),
+          '--scan',
+        ]);
+        expect(
+          maskAges(rows.text.trim()),
+          maskAges(skill),
+          reason: 'the same rows as the shell scan (ages aside)',
+        );
+      }
 
       final r = await bk(h1, 'skill-dirty-scan', []);
       expect(r.exit, 0, reason: r.text);
@@ -547,11 +707,6 @@ void main() {
     test('BK-SKD-3: --baseline records what tom_dirty_work --baseline '
         'records [2026-11-25]', () async {
       dirty();
-      skillRun(h1, [
-        p.join(skills!, 'tom_dirty_work', 'tom_dirty_work.sh'),
-        '--baseline',
-        p.join(h1, 'ztmp', 'skill.tsv'),
-      ]);
       final r = await bk(h1, 'skill-dirty-scan', [
         '--baseline',
         'ztmp/bk.tsv',
@@ -560,7 +715,28 @@ void main() {
       Set<String> lines(String f) => File(
         p.join(h1, 'ztmp', f),
       ).readAsLinesSync().where((l) => l.isNotEmpty).toSet();
-      expect(lines('bk.tsv'), lines('skill.tsv'));
+      expect(lines('bk.tsv'), {
+        for (final (repo, file) in [
+          ('code/app/inner', 'README.md'),
+          ('code/app', 'lib/app.versioner.dart'),
+          ('code/app', '.env'),
+          ('.worktrees/run1/code/app', 'lib/app.versioner.dart'),
+          ('.worktrees/run1/code/app', 'run.txt'),
+          ('libs/lib', 'README.md'),
+          ('libs/lib', 'added.txt'),
+          ('up/up', 'README.md'),
+          ('', 'note.md'),
+        ])
+          '${repo.isEmpty ? h1 : p.join(h1, repo)}\t$file',
+      });
+      if (hasShellScan) {
+        skillRun(h1, [
+          p.join(skills!, 'tom_dirty_work', 'tom_dirty_work.sh'),
+          '--baseline',
+          p.join(h1, 'ztmp', 'skill.tsv'),
+        ]);
+        expect(lines('bk.tsv'), lines('skill.tsv'));
+      }
     });
   });
 

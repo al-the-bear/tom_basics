@@ -831,16 +831,16 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 
 ### :skill-reconcile-code, :skill-status, :skill-dirty-scan
 
-**Test file:** `test/skill_commands_test.dart` (the fleet skills' own fixture, `.claude/skills/_lib/fixtures/make_fixture_repos.sh`, two hosts with shared bare remotes in a temporary folder; its URLs rewritten to `git@fixture:<name>.git` and mapped onto the remotes with `insteadOf`; compared with the skills' scripts on the same tree; skipped without the skills)
+**Test file:** `test/skill_commands_test.dart` (the fleet skills' own fixture, `.claude/skills/_lib/fixtures/make_fixture_repos.sh`, two hosts with shared bare remotes in a temporary folder; its URLs rewritten to `git@fixture:<name>.git` and mapped onto the remotes with `insteadOf`; the rows checked against the test's own expectations and, while the skills carry their shell implementation, compared with it on the same tree, run with `TOM_SKILL_SHELL=1`; skipped without the skills)
 
 | ID | Feature | Status | How to Test |
 |----|---------|--------|-------------|
-| BK-SKS-1 | Status rows | ✅ | On a tree with a stale, a behind and an ahead clone, an upstream off its pin, a missing clone, run branches and an old tree, `--rows` equals `status_probe.sh`; the JSON carries what `test_fleet_status.sh` case 11 checks; messages for off pin, missing, the run branch, the old tree. |
-| BK-SKS-2 | `nobranch` | ✅ | A branch origin lacks: the same row as the probe, `skill-no-branch`. |
+| BK-SKS-1 | Status rows | ✅ | On a tree with a stale, a behind and an ahead clone, an upstream off its pin, a missing clone, run branches and an old tree, `--rows` are the expected rows (SHAs and commit times read from the fixture, the sync time and the old tree's size masked), and equal `status_probe.sh` while the skills carry it; the JSON carries what `test_fleet_status.sh` case 11 checks; messages for off pin, missing, the run branch, the old tree. |
+| BK-SKS-2 | `nobranch` | ✅ | A branch origin lacks: the expected `nobranch` row (and the probe's while the skills carry it), `skill-no-branch`. |
 | BK-SKS-3 | `-n` | ✅ | Nothing fetched. |
-| BK-SKD-1 | Scan rows | ✅ | `--rows` equals `tom_dirty_work --scan` (ages aside): groups, fingerprints, a nested clone under its own path, an upstream, a run worktree, the root's own file, `_ai` and the binaries left out, the unknown repository, SCANNED; the JSON and messages. |
+| BK-SKD-1 | Scan rows | ✅ | `--rows` are the expected rows (ages masked), and equal the shell scan of `tom_dirty_work --scan` while the skills carry it: groups, fingerprints, a nested clone under its own path, an upstream, a run worktree, the root's own file, `_ai` and the binaries left out, the unknown repository, SCANNED; the JSON and messages. |
 | BK-SKD-2 | Fingerprints | ✅ | A group's fingerprint moves with that group only. |
-| BK-SKD-3 | `--baseline` | ✅ | The same lines as `tom_dirty_work --baseline`. |
+| BK-SKD-3 | `--baseline` | ✅ | The expected lines (each dirty path with its repository), and the same as `tom_dirty_work --baseline` on its shell path while the skills carry it. |
 | BK-SKR-1 | converge | ✅ | A local and a remote commit on origin and both hosts; only the changed repository reported. |
 | BK-SKR-2 | ask | ✅ | Uncommitted work: exit 3, `skill-decision` with the groups and `--dirty=hold`, nothing changed. |
 | BK-SKR-3 | hold | ✅ | The repository the merge would overwrite held, the file kept and not committed; another reconciled; exit 0. |
