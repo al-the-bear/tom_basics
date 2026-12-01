@@ -42,8 +42,8 @@ class ResourceFinding {
   final ResourceFindingLevel level;
 
   /// What kind of finding: `malformed_text`, `unknown_function`,
-  /// `script_without_evaluator`, `parameter_not_passed`, `parameter_unused`,
-  /// `required_key_missing`, `key_not_read`.
+  /// `script_without_evaluator`, `named_hierarchy`, `parameter_not_passed`,
+  /// `parameter_unused`, `required_key_missing`, `key_not_read`.
   final String kind;
 
   /// The finding in words, naming the language, the path and the package.
@@ -108,6 +108,17 @@ List<ResourceFinding> checkTomResources(
             'script_without_evaluator',
             '$language "$path" holds a !{ } script, and the application '
                 'declares no evaluator (script-evaluator: true)',
+          ),
+        );
+      }
+      for (final stem in template.hierarchyNames) {
+        findings.add(
+          ResourceFinding(
+            ResourceFindingLevel.warning,
+            'named_hierarchy',
+            '$language "$path" imports from the named hierarchy "$stem", '
+                'which an assembled file does not hold: the application must '
+                'read it from a source at run time',
           ),
         );
       }

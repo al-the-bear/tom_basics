@@ -434,6 +434,43 @@ final item = TomPopupMenuItem<String>(
       ]);
     });
 
+    test(
+      'BK-TOMRES-38: a named hierarchy is no stem of an assembly: @ref into '
+      'one fails as a missing target, a text importing from one is a warning',
+      () async {
+        package('rename_demo', {
+          'en': {
+            'mail': {'hello': 'Hello @{mail.hello@tom_default}'},
+          },
+        });
+        application(mounts, packages: ['rename_demo']);
+        final run = (await runTomResources(app))!;
+        expect(run.findings.map((f) => f.toString()), [
+          allOf(
+            contains('warning'),
+            contains('named_hierarchy'),
+            contains('"files.mail.hello"'),
+            contains('tom_default'),
+          ),
+        ]);
+        expect(run.written, isNotEmpty);
+
+        package('rename_demo', {
+          'en': {'ok': '@ref:buttons.ok@tom_default'},
+        });
+        await expectLater(
+          runTomResources(app),
+          throwsA(
+            isA<TomResourcesException>().having(
+              (e) => e.message,
+              'message',
+              allOf(contains('the en texts'), contains('buttons.ok')),
+            ),
+          ),
+        );
+      },
+    );
+
     test('BK-TOMRES-34: the code is read lexically: comments, strings, '
         'interpolation and nested widgets do not mislead it', () {
       const source = r'''

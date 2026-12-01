@@ -31,7 +31,9 @@ const String overridesStem = 'overrides';
 const String policyStem = 'policy';
 
 /// The stem of the mount at [index].
-String mountStem(int index) => 'mount$index';
+String mountStem(int index) => '$_mountPrefix$index';
+
+const String _mountPrefix = 'mount';
 
 /// The resource files of one assembly as a resolver source, for one
 /// [language] (null: the authorization file, read without a locale chain).
@@ -82,7 +84,13 @@ class _AssemblySource extends TomResourceSource {
         source: 'the application',
       );
     }
-    final mount = config.mounts[int.parse(stem.substring('mount'.length))];
+    // Why: the resolver also asks for the named hierarchies a reference or a
+    // text names (`@ref:x@tom_default`, `@{x@tom_default}`). An assembly has
+    // no such stem: a reference into one is a missing target, and the
+    // resource check reports a text that imports from one.
+    final index = _mountIndex(stem);
+    if (index == null) return null;
+    final mount = config.mounts[index];
     final reference = config.referenceLanguage;
     // Texts: the chain's first file is the reference language's, then the
     // language's own (none for the reference language itself). The
@@ -101,6 +109,15 @@ class _AssemblySource extends TomResourceSource {
       file: p.normalize(p.absolute(sources.fileOf(mount.package, fileSlot))),
       source: mount.package,
     );
+  }
+
+  int? _mountIndex(String stem) {
+    if (!stem.startsWith(_mountPrefix)) return null;
+    final index = int.tryParse(stem.substring(_mountPrefix.length));
+    if (index == null || index < 0 || index >= config.mounts.length) {
+      return null;
+    }
+    return index;
   }
 
   @override

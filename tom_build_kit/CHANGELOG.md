@@ -1,3 +1,11 @@
+## 1.45.0
+
+- `:tom-resources` no longer crashes on a named hierarchy (`@ref:key@tom_default`,
+  `@{key@tom_default}`): an assembly holds only its mounts, so a reference into one
+  fails as a missing target, and the resource check reports a text that imports
+  from one as `named_hierarchy` (a warning: the application must read it at run
+  time).
+
 ## 1.44.0
 
 - `:tom-resources` assembles with Tom Core's structural resolver
