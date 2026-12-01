@@ -20,6 +20,8 @@
 ///   overrides: lib/resources/overrides_{language}.json # optional
 ///   auth-output: assets/resources/{app}_auth.json      # the default
 ///   auth-policy: auth_policy.yaml                      # the default; optional
+///   functions: [dealerLine]        # text functions the application registers
+///   script-evaluator: false        # whether it installs a !{ } evaluator
 ///   mounts:
 ///     - scope: app
 ///       package: my_app
@@ -40,6 +42,9 @@ import 'package:path/path.dart' as p;
 import 'package:tom_core_kernel/tom_core_kernel.dart'
     show TomCatalogueAuthorization, TomCatalogueAuthorizationException;
 import 'package:yaml/yaml.dart';
+
+import 'tom_resources_check.dart';
+import 'tom_resources_resolve.dart';
 
 /// The key of the section in a project's `buildkit.yaml`.
 const String tomResourcesKey = 'tom-resources';
@@ -96,7 +101,17 @@ class TomResourcesConfig {
     this.overrides,
     this.authOutput = defaultAuthOutput,
     this.authPolicy = defaultAuthPolicy,
+    this.functions = const [],
+    this.scriptEvaluator = false,
   });
+
+  /// The text functions the application registers itself
+  /// (`TomTextFunctions.register`), besides Tom Core's.
+  final List<String> functions;
+
+  /// Whether the application installs a `TomTextScriptEvaluator`, so a text
+  /// may hold `!{ … }` scripts.
+  final bool scriptEvaluator;
 
   /// Where the authorization file is written (`{app}`).
   final String authOutput;
@@ -156,6 +171,8 @@ class TomResourcesConfig {
         'overrides',
         'auth-output',
         'auth-policy',
+        'functions',
+        'script-evaluator',
         'mounts',
       }.contains(key)) {
         throw bad('unknown key "$key"');
@@ -197,7 +214,18 @@ class TomResourcesConfig {
       return value;
     }
 
+    final functionsValue = section['functions'] ?? const <Object?>[];
+    if (functionsValue is! List ||
+        functionsValue.any(
+          (f) => f is! String || !RegExp(r'^[A-Za-z_]\w*$').hasMatch(f),
+        )) {
+      throw bad('functions must be a list of function names');
+    }
+    final evaluator = section['script-evaluator'] ?? false;
+    if (evaluator is! bool) throw bad('script-evaluator must be true or false');
     return TomResourcesConfig(
+      functions: [for (final f in functionsValue) '$f'],
+      scriptEvaluator: evaluator,
       languages: languages,
       mounts: mounts,
       output: path('output') ?? defaultTextResourcesOutput,
@@ -291,7 +319,12 @@ class ResourceSources {
 
 /// The result of an assembly: each language's map, and the warnings.
 class TextResourcesResult {
-  TextResourcesResult(this.byLanguage, this.warnings);
+  TextResourcesResult(this.byLanguage, this.warnings, {this.contract});
+
+  /// The reference language assembled from the packages alone (no
+  /// overrides), resolved: the texts the code passes its parameters to.
+  /// Null for an assembly that was not resolved.
+  final Map<String, Object?>? contract;
 
   /// The assembled map per language, in the configured order.
   final Map<String, Map<String, Object?>> byLanguage;
@@ -366,6 +399,50 @@ TextResourcesResult assembleTextResources(
     byLanguage[language] = result;
   }
   return TextResourcesResult(byLanguage, warnings);
+}
+
+/// Assembles every language of [config] from [sources] as
+/// [assembleTextResources] does, then resolves each with Tom Core's
+/// structural resolver: `@ref:`, `@file:`, `@tree:`, `...` and `@remove`
+/// are carried out, so the result holds none. The packages' blocks are the
+/// stems, under their scopes, and a language's overrides the last stem
+/// ([readOverrides]; [overridesFileOf] names its file, which `@file:` and
+/// `@tree:` start from). Context stems are not assembled.
+///
+/// The checks of [assembleTextResources] (collisions, an override naming an
+/// entry that does not exist) run on the packages' files and the resolved
+/// texts; a directive that cannot be resolved (a missing target or file, a
+/// cycle) throws a [TomResourcesException] naming the language, the key and
+/// the file.
+Future<TextResourcesResult> assembleResolvedTextResources(
+  TomResourcesConfig config,
+  ResourceSources sources, {
+  Map<String, Object?>? Function(String language)? readOverrides,
+  String? Function(String language)? overridesFileOf,
+}) async {
+  final checked = assembleTextResources(config, sources);
+  final byLanguage = <String, Map<String, Object?>>{};
+  Map<String, Object?>? contract;
+  for (final language in config.languages) {
+    final base = await resolveTexts(config, sources, language);
+    if (language == config.referenceLanguage) contract = base;
+    final overrides = readOverrides?.call(language);
+    if (overrides == null) {
+      byLanguage[language] = base;
+      continue;
+    }
+    // The override rules, on the resolved texts: an entry must exist (or be
+    // in one of Tom Core's global sections).
+    _override(_copy(base), overrides, '', language);
+    byLanguage[language] = await resolveTexts(
+      config,
+      sources,
+      language,
+      overrides: overrides,
+      overridesFile: overridesFileOf?.call(language),
+    );
+  }
+  return TextResourcesResult(byLanguage, checked.warnings, contract: contract);
 }
 
 /// [own] with every entry of [reference] it lacks added (in [reference]'s
@@ -645,6 +722,59 @@ AuthResourcesResult? assembleAuthorization(
   return AuthResourcesResult(catalogue, policy);
 }
 
+/// Assembles the authorization file as [assembleAuthorization] does, from
+/// the packages' files and [policy] resolved with Tom Core's structural
+/// resolver (without a locale chain): the packages' blocks are stems under
+/// their scopes, the policy the last stem.
+Future<AuthResourcesResult?> assembleResolvedAuthorization(
+  TomResourcesConfig config,
+  ResourceSources sources, {
+  Map<String, Object?>? policy,
+  String policyFile = defaultAuthPolicy,
+  String? policyPath,
+}) async {
+  final resolved = await resolveAuthorization(
+    config,
+    sources,
+    policy: policy,
+    policyFile: policyPath ?? policyFile,
+  );
+  final catalogue = resolved['catalogue'];
+  return assembleAuthorization(
+    config,
+    _ResolvedAuthSources(
+      sources,
+      config,
+      catalogue is Map<String, Object?> ? catalogue : const {},
+    ),
+    policy: resolved['policy'] as Map<String, Object?>?,
+    policyFile: policyFile,
+  );
+}
+
+/// [sources] whose authorization blocks are the resolved catalogue's, each
+/// read at the scope its package is first mounted at.
+class _ResolvedAuthSources extends ResourceSources {
+  _ResolvedAuthSources(this.files, this.config, this.catalogue)
+    : super(files.packageRoots);
+
+  final ResourceSources files;
+  final TomResourcesConfig config;
+  final Map<String, Object?> catalogue;
+
+  @override
+  Map<String, Object?>? blockOf(String package, String language) {
+    final own = files.blockOf(package, language);
+    if (language != authFileSlot || own == null) return own;
+    final mount = config.mounts.firstWhere((m) => m.package == package);
+    Object? node = catalogue;
+    for (final segment in mount.scope.split('.')) {
+      node = node is Map<String, Object?> ? node[segment] : null;
+    }
+    return node is Map<String, Object?> ? node : own;
+  }
+}
+
 String _withoutPrefix(String path, String prefix) {
   if (path == prefix) return '(top)';
   return path.startsWith('$prefix.') ? path.substring(prefix.length + 1) : path;
@@ -803,7 +933,15 @@ class TomResourcesRun {
     required this.unchanged,
     required this.differing,
     required this.warnings,
+    this.findings = const [],
   });
+
+  /// What the resource check found. With an error among them nothing is
+  /// written.
+  final List<ResourceFinding> findings;
+
+  /// Whether the check found an error.
+  bool get hasErrors => findings.any((f) => f.isError);
 
   /// Files written (relative paths).
   final List<String> written;
@@ -818,25 +956,52 @@ class TomResourcesRun {
   final List<String> warnings;
 }
 
-/// Assembles the text resources of the project in [projectDir] and writes
-/// them; with [check], writes nothing and reports the files that differ from
-/// a fresh assembly. Null when the project has no `tom-resources:` section.
-TomResourcesRun? runTomResources(String projectDir, {bool check = false}) {
+/// Assembles the resource files of the project in [projectDir] (resolved,
+/// [assembleResolvedTextResources], [assembleResolvedAuthorization]), runs
+/// the resource check ([checkTomResources]) and writes them; with [check],
+/// writes nothing and reports the files that differ from a fresh assembly.
+/// A check that finds an error writes nothing either. Null when the project
+/// has no `tom-resources:` section.
+Future<TomResourcesRun?> runTomResources(
+  String projectDir, {
+  bool check = false,
+}) async {
   final config = TomResourcesConfig.load(projectDir);
   if (config == null) return null;
   final sources = ResourceSources.ofProject(projectDir);
-  final result = assembleTextResources(
+  final overrides = config.overrides;
+  final result = await assembleResolvedTextResources(
     config,
     sources,
     readOverrides: (language) =>
         readTextOverrides(projectDir, config, language),
+    overridesFileOf: overrides == null
+        ? null
+        : (language) =>
+              p.join(projectDir, overrides.replaceAll('{language}', language)),
   );
-  final authorization = assembleAuthorization(
+  final authorization = await assembleResolvedAuthorization(
     config,
     sources,
     policy: readAuthPolicy(projectDir, config),
     policyFile: config.authPolicy,
+    policyPath: p.join(projectDir, config.authPolicy),
   );
+  final findings = checkTomResources(
+    config,
+    byLanguage: result.byLanguage,
+    contract: result.contract ?? const {},
+    packageRoots: sources.packageRoots,
+  );
+  if (findings.any((f) => f.isError)) {
+    return TomResourcesRun(
+      written: const [],
+      unchanged: const [],
+      differing: const [],
+      warnings: result.warnings,
+      findings: findings,
+    );
+  }
   final files = tomResourceFiles(
     projectDir,
     config,
@@ -864,5 +1029,6 @@ TomResourcesRun? runTomResources(String projectDir, {bool check = false}) {
     unchanged: unchanged,
     differing: differing,
     warnings: result.warnings,
+    findings: findings,
   );
 }

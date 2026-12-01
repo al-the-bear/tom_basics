@@ -741,10 +741,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_core_kernel
-      sha256: "78a9f888908e45a1c094114151f4d2dbe96ac99b12d7f6d22c90da2a5981ea5b"
+      sha256: "53d3837d0e319e37f4c234e64cd9b53a1d4b44c9105066bb3ec5b9db56d0828e"
       url: "https://pub.dev"
     source: hosted
-    version: "1.4.0"
+    version: "1.9.0"
   tom_crypto:
     dependency: transitive
     description:

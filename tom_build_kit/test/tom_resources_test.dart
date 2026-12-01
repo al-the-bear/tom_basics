@@ -108,7 +108,7 @@ void main() {
   );
 
   test('BK-TOMRES-1: the packages under their scopes, the application\'s own '
-      'too; written to the default output in the mounts\' order', () {
+      'too; written to the default output in the mounts\' order', () async {
     package('rename_demo', {'en': _rename});
     application(
       '''
@@ -120,7 +120,7 @@ void main() {
 ''',
       packages: ['rename_demo'],
     );
-    final run = runTomResources(app)!;
+    final run = (await runTomResources(app))!;
     expect(run.written, ['assets/resources/my_app_en.json']);
     final texts = read('assets/resources/my_app_en.json');
     expect(texts.keys, ['app', 'files']);
@@ -132,7 +132,7 @@ void main() {
   });
 
   test('BK-TOMRES-2: a package under two scopes appears twice; a nested '
-      'scope nests one level deeper', () {
+      'scope nests one level deeper', () async {
     package('rename_demo', {'en': _rename});
     application(
       '''
@@ -144,7 +144,7 @@ void main() {
 ''',
       packages: ['rename_demo'],
     );
-    runTomResources(app);
+    await runTomResources(app);
     expect(read('assets/resources/my_app_en.json'), {
       'files': _rename,
       'workbench': {'explorer': _rename},
@@ -152,7 +152,7 @@ void main() {
   });
 
   test('BK-TOMRES-3: an unchanged input gives an unchanged file; --check '
-      'reports a file that differs and writes nothing', () {
+      'reports a file that differs and writes nothing', () async {
     package('rename_demo', {'en': _rename});
     application(
       '''
@@ -162,23 +162,23 @@ void main() {
 ''',
       packages: ['rename_demo'],
     );
-    runTomResources(app);
+    await runTomResources(app);
     final file = File(p.join(app, 'assets/resources/my_app_en.json'));
     final first = file.readAsStringSync();
-    final again = runTomResources(app)!;
+    final again = (await runTomResources(app))!;
     expect(again.written, isEmpty);
     expect(again.unchanged, ['assets/resources/my_app_en.json']);
     expect(file.readAsStringSync(), first);
-    expect(runTomResources(app, check: true)!.differing, isEmpty);
+    expect((await runTomResources(app, check: true))!.differing, isEmpty);
 
     file.writeAsStringSync('{}\n');
-    final checked = runTomResources(app, check: true)!;
+    final checked = (await runTomResources(app, check: true))!;
     expect(checked.differing, ['assets/resources/my_app_en.json']);
     expect(file.readAsStringSync(), '{}\n', reason: '--check writes nothing');
   });
 
   test('BK-TOMRES-4: the overrides file is laid over the result; Tom Core\'s '
-      'global captions are added', () {
+      'global captions are added', () async {
     package('rename_demo', {'en': _rename});
     application(
       '''
@@ -199,7 +199,7 @@ void main() {
         'form': {'cancel': 'Abort'},
       }),
     );
-    runTomResources(app);
+    await runTomResources(app);
     final texts = read('assets/resources/my_app_en.json');
     expect(((texts['files']! as Map)['rename'] as Map)['renameDialog'], {
       'title': 'Rename this file',
@@ -208,7 +208,7 @@ void main() {
   });
 
   test('BK-TOMRES-5: a language a package lacks is filled from the reference '
-      'language, a missing entry too, each with a warning', () {
+      'language, a missing entry too, each with a warning', () async {
     package('rename_demo', {
       'en': _rename,
       'de': {
@@ -235,7 +235,7 @@ void main() {
 ''',
       packages: ['rename_demo', 'other_demo'],
     );
-    final run = runTomResources(app)!;
+    final run = (await runTomResources(app))!;
     expect(run.written, [
       'assets/resources/my_app_en.json',
       'assets/resources/my_app_de.json',
@@ -256,7 +256,7 @@ void main() {
     expect(run.warnings[1], contains('other_demo has no other_demo_de.json'));
   });
 
-  test('BK-TOMRES-6: the Dart source holds every language\'s map', () {
+  test('BK-TOMRES-6: the Dart source holds every language\'s map', () async {
     package('rename_demo', {'en': _rename});
     application(
       r'''
@@ -268,7 +268,7 @@ void main() {
 ''',
       packages: ['rename_demo'],
     );
-    final run = runTomResources(app)!;
+    final run = (await runTomResources(app))!;
     expect(run.written, contains('lib/generated/my_app_texts.g.dart'));
     final source = File(
       p.join(app, 'lib/generated/my_app_texts.g.dart'),
@@ -298,7 +298,7 @@ void main() {
 
   group('the reports', () {
     test('BK-TOMRES-8: a mounted package without a file for the reference '
-        'language', () {
+        'language', () async {
       package('rename_demo', {'de': _rename});
       application(
         '''
@@ -308,8 +308,8 @@ void main() {
 ''',
         packages: ['rename_demo'],
       );
-      expect(
-        () => runTomResources(app),
+      await expectLater(
+        runTomResources(app),
         fails(
           'the package rename_demo (mounted at "files") has no '
           'rename_demo_en.json',
@@ -317,7 +317,7 @@ void main() {
       );
     });
 
-    test('BK-TOMRES-9: two mounts at the same scope', () {
+    test('BK-TOMRES-9: two mounts at the same scope', () async {
       package('rename_demo', {'en': _rename});
       package('other_demo', {'en': _rename});
       application(
@@ -330,8 +330,8 @@ void main() {
 ''',
         packages: ['rename_demo', 'other_demo'],
       );
-      expect(
-        () => runTomResources(app),
+      await expectLater(
+        runTomResources(app),
         fails(
           'the mount of other_demo at "files" would overwrite the mount '
           'of rename_demo at the same scope',
@@ -340,7 +340,7 @@ void main() {
     });
 
     test('BK-TOMRES-10: a scope that is an entry of a package mounted above '
-        'it, in either order', () {
+        'it, in either order', () async {
       package('rename_demo', {'en': _rename});
       application(
         '''
@@ -352,8 +352,8 @@ void main() {
 ''',
         packages: ['rename_demo'],
       );
-      expect(
-        () => runTomResources(app),
+      await expectLater(
+        runTomResources(app),
         fails(
           'the mount of rename_demo at "app.main" would overwrite the '
           'entry "app.main" of my_app (mounted at "app")',
@@ -369,14 +369,14 @@ void main() {
 ''',
         packages: ['rename_demo'],
       );
-      expect(
-        () => runTomResources(app),
+      await expectLater(
+        runTomResources(app),
         fails('both place the entry "app.main"'),
       );
     });
 
     test('BK-TOMRES-11: a package mounted inside another\'s block where the '
-        'block has no such entry is no conflict', () {
+        'block has no such entry is no conflict', () async {
       package('rename_demo', {'en': _rename});
       application(
         '''
@@ -388,44 +388,47 @@ void main() {
 ''',
         packages: ['rename_demo'],
       );
-      runTomResources(app);
+      await runTomResources(app);
       expect((read('assets/resources/my_app_en.json')['app']! as Map).keys, [
         'main',
         'files',
       ]);
     });
 
-    test('BK-TOMRES-12: an override for an entry that does not exist', () {
-      package('rename_demo', {'en': _rename});
-      application(
-        '''
+    test(
+      'BK-TOMRES-12: an override for an entry that does not exist',
+      () async {
+        package('rename_demo', {'en': _rename});
+        application(
+          '''
   overrides: lib/resources/overrides_{language}.json
   mounts:
     - scope: files
       package: rename_demo
 ''',
-        packages: ['rename_demo'],
-      );
-      File(p.join(app, 'lib/resources/overrides_en.json')).writeAsStringSync(
-        jsonEncode({
-          'files': {
-            'rename': {
-              'deleteButton': {'label': 'Delete'},
+          packages: ['rename_demo'],
+        );
+        File(p.join(app, 'lib/resources/overrides_en.json')).writeAsStringSync(
+          jsonEncode({
+            'files': {
+              'rename': {
+                'deleteButton': {'label': 'Delete'},
+              },
             },
-          },
-        }),
-      );
-      expect(
-        () => runTomResources(app),
-        fails(
-          'the overrides for en name "files.rename.deleteButton", which '
-          'the assembled file does not have',
-        ),
-      );
-    });
+          }),
+        );
+        await expectLater(
+          runTomResources(app),
+          fails(
+            'the overrides for en name "files.rename.deleteButton", which '
+            'the assembled file does not have',
+          ),
+        );
+      },
+    );
 
     test('BK-TOMRES-13: a scope Tom Core refuses, a package the application '
-        'does not depend on, a section without mounts', () {
+        'does not depend on, a section without mounts', () async {
       for (final scope in ['a..b', '.a', 'a.', 'a-b']) {
         expect(
           () => TomResourcesConfig.parse({
@@ -454,8 +457,8 @@ void main() {
     - scope: files
       package: missing_demo
 ''');
-      expect(
-        () => runTomResources(app),
+      await expectLater(
+        runTomResources(app),
         fails(
           'the package missing_demo is mounted but not among the '
           'application\'s dependencies',
@@ -485,47 +488,53 @@ void main() {
       }
     }
 
-    test('BK-TOMRES-17: each package\'s declarations under its scopes, a '
-        'package without a file skipped; the text files hold none of it', () {
-      appWithAuth();
-      final run = runTomResources(app)!;
-      expect(run.written, [
-        'assets/resources/my_app_en.json',
-        'assets/resources/my_app_auth.json',
-      ]);
-      final auth = read('assets/resources/my_app_auth.json');
-      expect(auth.keys, ['catalogue'], reason: 'no policy, no policy key');
-      expect(auth['catalogue'], {
-        'files': _renameAuth,
-        'workbench': {'explorer': _renameAuth},
-      });
-      final texts = read('assets/resources/my_app_en.json');
-      expect(jsonEncode(texts), isNot(contains('tags')));
-      expect(texts['files'], _rename);
-    });
+    test(
+      'BK-TOMRES-17: each package\'s declarations under its scopes, a '
+      'package without a file skipped; the text files hold none of it',
+      () async {
+        appWithAuth();
+        final run = (await runTomResources(app))!;
+        expect(run.written, [
+          'assets/resources/my_app_en.json',
+          'assets/resources/my_app_auth.json',
+        ]);
+        final auth = read('assets/resources/my_app_auth.json');
+        expect(auth.keys, ['catalogue'], reason: 'no policy, no policy key');
+        expect(auth['catalogue'], {
+          'files': _renameAuth,
+          'workbench': {'explorer': _renameAuth},
+        });
+        final texts = read('assets/resources/my_app_en.json');
+        expect(jsonEncode(texts), isNot(contains('tags')));
+        expect(texts['files'], _rename);
+      },
+    );
 
-    test('BK-TOMRES-18: no package with a file and no policy: no file', () {
-      package('plain_demo', {'en': _rename});
-      application(
-        '''
+    test(
+      'BK-TOMRES-18: no package with a file and no policy: no file',
+      () async {
+        package('plain_demo', {'en': _rename});
+        application(
+          '''
   mounts:
     - scope: plain
       package: plain_demo
 ''',
-        packages: ['plain_demo'],
-      );
-      expect(runTomResources(app)!.written, [
-        'assets/resources/my_app_en.json',
-      ]);
-      expect(
-        File(p.join(app, 'assets/resources/my_app_auth.json')).existsSync(),
-        isFalse,
-      );
-    });
+          packages: ['plain_demo'],
+        );
+        expect((await runTomResources(app))!.written, [
+          'assets/resources/my_app_en.json',
+        ]);
+        expect(
+          File(p.join(app, 'assets/resources/my_app_auth.json')).existsSync(),
+          isFalse,
+        );
+      },
+    );
 
     test('BK-TOMRES-19: the policy follows the catalogue as written; an '
         'unchanged input gives an unchanged file; auth-output and '
-        'auth-policy move them', () {
+        'auth-policy move them', () async {
       appWithAuth(
         policy: '''
 global:
@@ -542,7 +551,7 @@ roles:
       "workbench.explorer.*": read
 ''',
       );
-      runTomResources(app);
+      await runTomResources(app);
       final file = File(p.join(app, 'assets/resources/my_app_auth.json'));
       final first = file.readAsStringSync();
       final auth = jsonDecode(first) as Map<String, Object?>;
@@ -551,7 +560,7 @@ roles:
       expect(policy.keys, ['global', 'roles']);
       expect((policy['roles']! as Map).keys, ['viewer', '*']);
       expect(
-        runTomResources(app)!.unchanged,
+        (await runTomResources(app))!.unchanged,
         contains('assets/resources/my_app_auth.json'),
       );
       expect(file.readAsStringSync(), first);
@@ -567,7 +576,7 @@ roles:
       File(p.join(app, 'config', 'policy.yaml'))
         ..createSync(recursive: true)
         ..writeAsStringSync('roles:\n  editor:\n    fallback: default\n');
-      runTomResources(app);
+      await runTomResources(app);
       expect(read('build/my_app_grades.json')['policy'], {
         'roles': {
           'editor': {'fallback': 'default'},
@@ -620,7 +629,7 @@ roles:
     });
 
     test('BK-TOMRES-21: a package file Tom Core refuses names the file and '
-        'the entry', () {
+        'the entry', () async {
       package('rename_demo', {
         'en': _rename,
         'auth': {
@@ -639,8 +648,8 @@ roles:
 ''',
         packages: ['rename_demo'],
       );
-      expect(
-        () => runTomResources(app),
+      await expectLater(
+        runTomResources(app),
         fails(
           'rename_demo_auth.json: rename_demo.rename.renameButton.tags[0]: '
           'unknown tag',
@@ -649,36 +658,36 @@ roles:
     });
 
     group('BK-TOMRES-22: the policy is checked against the catalogue', () {
-      void expectRefused(String policy, String text) {
+      Future<void> expectRefused(String policy, String text) async {
         appWithAuth(policy: policy);
-        expect(() => runTomResources(app), fails(text));
+        await expectLater(runTomResources(app), fails(text));
       }
 
-      test('an unknown tag', () {
-        expectRefused(
+      test('an unknown tag', () async {
+        await expectRefused(
           'roles:\n  viewer:\n    fallback: default\n'
               '    tags:\n      danger: none\n',
           'auth_policy.yaml: roles.viewer.tags.danger: unknown tag',
         );
       });
 
-      test('an unknown grade', () {
-        expectRefused(
+      test('an unknown grade', () async {
+        await expectRefused(
           'roles:\n  viewer:\n    fallback: default\n'
               '    paths:\n      "files.*": hidden\n',
           'auth_policy.yaml: roles.viewer.paths.files.*: unknown grade',
         );
       });
 
-      test('a role without a fallback', () {
-        expectRefused(
+      test('a role without a fallback', () async {
+        await expectRefused(
           'roles:\n  viewer:\n    tags:\n      edit: read\n',
           'auth_policy.yaml: roles.viewer: a role must state its fallback',
         );
       });
 
-      test('a pattern that matches no element', () {
-        expectRefused(
+      test('a pattern that matches no element', () async {
+        await expectRefused(
           'roles:\n  viewer:\n    fallback: default\n'
               '    paths:\n      "files.rename.renameButon": none\n',
           'auth_policy.yaml: roles.viewer.paths.files.rename.renameButon: '
@@ -686,16 +695,16 @@ roles:
         );
       });
 
-      test('a pattern under a package without elements', () {
-        expectRefused(
+      test('a pattern under a package without elements', () async {
+        await expectRefused(
           'global:\n  paths:\n    "plain.*": none\n',
           'auth_policy.yaml: global.paths.plain.*: the pattern "plain.*" '
               'matches no element',
         );
       });
 
-      test('an exact path naming a section', () {
-        expectRefused(
+      test('an exact path naming a section', () async {
+        await expectRefused(
           'global:\n  paths:\n    "files.rename": none\n',
           'the pattern "files.rename" matches no element',
         );

@@ -1,3 +1,27 @@
+## 1.44.0
+
+- `:tom-resources` assembles with Tom Core's structural resolver
+  (`TomResourceHierarchy`, `tom_core_kernel` 1.9.0): each mount is a stem
+  placed under its scope (the reference language below the language's own
+  file), the application's overrides the last stem, and the authorization
+  file is resolved the same way without a locale chain. `@ref:`, `@file:`,
+  `@tree:`, the `...` spread and `@remove` are carried out at build time, so
+  the shipped files hold none; a missing target or file and a cycle fail the
+  command naming the language, the key and the file. Context stems are not
+  assembled.
+- The resource check runs after every assembly and under `--check`: texts
+  that do not parse, functions neither Tom Core nor the application
+  (`functions:`) registers, `!{ }` scripts without `script-evaluator: true`,
+  parameters a translation or override uses that the package's reference
+  text does not (the code never passes them), and the keys of Tom widgets
+  built with a literal `tomId` against `tom_flutter_ui`'s text-key
+  catalogues (`lib/resources/tom_flutter_ui_text_keys.json`): a required key
+  missing is an error, a text no widget with that id reads a warning
+  (widgets sharing an id read their keys together). An error fails the
+  command and nothing is written.
+- New `tom-resources:` keys `functions` and `script-evaluator`.
+- `tom_core_kernel` constraint `^1.9.0`.
+
 ## 1.43.0
 
 - `:textresources` is now `:tom-resources`, and its `buildkit.yaml` section

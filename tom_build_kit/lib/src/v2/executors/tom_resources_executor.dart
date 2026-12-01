@@ -1,7 +1,8 @@
 /// Native v2 executor for the `:tom-resources` command: an application's
 /// resource files (texts, authorization) assembled from its packages' files
-/// ([runTomResources]), per project of the traversal that has a
-/// `tom-resources:` section.
+/// with Tom Core's structural resolver and checked against the text
+/// language and the code ([runTomResources]), per project of the traversal
+/// that has a `tom-resources:` section.
 library;
 
 import 'dart:io';
@@ -34,7 +35,7 @@ Future<ItemResult> runTomResourcesStep(
   // Straight to stdout: print() runs through the console-markdown zone.
   final TomResourcesRun? run;
   try {
-    run = runTomResources(projectDir, check: check || dryRun);
+    run = await runTomResources(projectDir, check: check || dryRun);
   } on TomResourcesException catch (e) {
     stdout.writeln('  $rel: resources: $e');
     return ItemResult.failure(
@@ -52,6 +53,19 @@ Future<ItemResult> runTomResourcesStep(
   }
   for (final warning in run.warnings) {
     stdout.writeln('  $rel: warning: $warning');
+  }
+  for (final finding in run.findings) {
+    stdout.writeln(
+      '  $rel: ${finding.level.name}: ${finding.kind}: ${finding.message}',
+    );
+  }
+  if (run.hasErrors) {
+    final errors = run.findings.where((f) => f.isError).length;
+    return ItemResult.failure(
+      path: context.path,
+      name: context.name,
+      error: 'resources: the check found $errors error(s); nothing was written',
+    );
   }
   for (final file in run.written) {
     stdout.writeln('  $rel: wrote $file');

@@ -51,6 +51,7 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Apireference Command](#apireference-command)
   - [Doccheck Command](#doccheck-command)
   - [Tom-resources Command](#tom-resources-command)
+    - [The resource check](#the-resource-check)
   - [Docsite Command](#docsite-command)
   - [Projects Command](#projects-command)
   - [Status Command](#status-command)
@@ -612,7 +613,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `apisummary` | Compare each Dart package's public API with its hand-authored `doc/api/api_summary_*.md`: API the summary misses, and names it gives that do not exist (see [Apisummary Command](#apisummary-command)) |
 | `apireference` | Render each documented package's combined API reference PDF (index, module summaries, guides) with tom_md2pdf into `build/api_reference` (see [Apireference Command](#apireference-command)) |
 | `doccheck` | Report the documents each package lacks: README and its required sections, attribution, CHANGELOG, example, `doc/`, a guidelines index (see [Doccheck Command](#doccheck-command)) |
-| `tom-resources` | Assemble an application's resource files from the packages its `tom-resources:` section mounts, each under its scope: the texts (one file per language, from `lib/resources/<package>_<language>.json`) and the authorization file (from `lib/resources/<package>_auth.json` and the application's `auth_policy.yaml`, checked); `:build` runs it first (see [Tom-resources Command](#tom-resources-command)) |
+| `tom-resources` | Assemble an application's resource files from the packages its `tom-resources:` section mounts, each under its scope: the texts (one file per language, from `lib/resources/<package>_<language>.json`) and the authorization file (from `lib/resources/<package>_auth.json` and the application's `auth_policy.yaml`, checked), with Tom Core's structural resolver, then the resource check; `:build` runs it first (see [Tom-resources Command](#tom-resources-command)) |
 | `docsite` | Assemble the selected packages' dartdoc output into one browsable site with an index page, in `build/doc_site` (see [Docsite Command](#docsite-command)) |
 | `pubget` | Run `dart pub get` on projects |
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
@@ -1166,6 +1167,10 @@ scopes appears twice; a nested scope `a.b` nests its block one level deeper. It 
   (`auth_policy.yaml`), checked with Tom Core's own parser (the workspace guideline
   `_agent_guidelines/ui_authorization.md`, section 6).
 
+Both are assembled with Tom Core's structural resolver (`TomResourceHierarchy`, `tom_core_kernel`'s
+`doc/resources/text_language.md`, "Structure of the resources"), so the shipped files hold no `@` directive, and the
+texts are then checked (see [The resource check](#the-resource-check)).
+
 `:build` runs it first in every project with a `tom-resources:` section, so the files are current before the Flutter
 build.
 
@@ -1187,6 +1192,8 @@ tom-resources:
   overrides: lib/resources/overrides_{language}.json   # optional: laid over the result last
   auth-output: assets/resources/{app}_auth.json        # the default
   auth-policy: auth_policy.yaml                        # the default; the file is optional
+  functions: [dealerLine]                              # optional: text functions the application registers
+  script-evaluator: false                              # the default: the application installs no !{ } evaluator
   mounts:
     - scope: app
       package: my_app                                  # the application's own texts
@@ -1231,9 +1238,49 @@ The command fails, naming package, scope and entry, for:
 
 A language a package lacks is filled from the reference language, entry by entry, and reported as a warning.
 
+**Structural values are resolved at build time.** Each mount is a stem: the package's block placed under its scope,
+read from the package's own file (the reference language below the language's own file); the application's overrides
+are the last stem, and for the authorization file the policy. Values that begin with `@` are carried out:
+
+| Value | In a package's resource file |
+| ----- | ---------------------------- |
+| `"@ref:.sibling"`, `"@ref:..up"`, `"@ref:app.main.title"` | the value at that key of the assembled file: relative to the key that holds it, or absolute across mounts (by the scopes) |
+| `"@file:mails/welcome.tpl"` | the file's text, beside the package's resource file |
+| `"@tree:shared/address.yaml"` | the file's tree (JSON or YAML), beside the package's resource file |
+| `"...": "@ref:..buttons"` | the entries of that map added to this one; its own keys win |
+| `"@remove"` | the key deleted from the stems below (in an overrides file: from the packages' texts) |
+| `"@@…"` | a text that begins with `@` |
+
+A missing target or file and a cycle fail the command, naming the language, the key and the file. Context stems
+(`forge_app@EU`) are not assembled: they come from a source the application reads at run time.
+
+#### The resource check
+
+After the assembly, and with `--check` too, every text of every language is checked; an error fails the command and
+nothing is written:
+
+| Finding | Level | When |
+| ------- | ----- | ---- |
+| `malformed_text` | error | a text that does not parse in the text language |
+| `unknown_function` | error | a function that neither Tom Core's registry (`TomTextFunctions`) nor `functions:` names |
+| `script_without_evaluator` | error | a `!{ … }` script while `script-evaluator` is not `true` |
+| `parameter_not_passed` | error | a translation or an override that uses a `${name}` the package's reference text does not: the code renders the package's text with the reference text's parameters, so the value is never passed |
+| `parameter_unused` | warning | a translation or an override that leaves out a parameter the reference text uses |
+| `required_key_missing` | error | an element of a Tom widget lacks a key the widget requires |
+| `key_not_read` | warning | an element of a Tom widget holds a text no widget with that id reads (widgets sharing an id, such as a menu item and its text, read their keys together) |
+
+The parameters are compared with the package's reference text because that is the code's contract: the package's own
+coverage test (`tom_resource_testing`) holds its reference texts to the calls that render them.
+
+The widget keys come from `tom_flutter_ui`'s catalogues (`tomWrapperTextKeys`, `tomFormFieldTextKeys`), which it
+ships as data in `lib/resources/tom_flutter_ui_text_keys.json`; the check runs when the application depends on
+`tom_flutter_ui`. The mounted packages' `lib/` is read lexically for Tom widgets built with a literal `tomId`
+(`TomTextField(tomId: 'nameField', …)`, at the call's own level, not in a nested widget), and every element under the
+package's scope whose path ends in that `tomId` is held to the widget's keys.
+
 | Option | Description |
 | ------ | ----------- |
-| `--check` | Write nothing; exit 1 when a committed file (texts or authorization) differs from a fresh assembly |
+| `--check` | Write nothing; exit 1 when a committed file (texts or authorization) differs from a fresh assembly, or the resource check finds an error |
 
 Run it by hand, as part of `:build`, or as a pipeline step; it is never scheduled.
 
