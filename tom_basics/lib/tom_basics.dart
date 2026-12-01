@@ -9,6 +9,8 @@
 ///   [TomDiagnosticsLogOutput], which sends `TomLogger` lines into a sink
 /// - [TomPlatformUtils] - Cross-platform utility abstractions
 /// - [TomEnvironment] - Runtime environment configuration
+/// - [TomDevMode] - Development mode (`TOM_DEV_MODE`): refusals made for
+///   safety become warnings
 /// - utilities: [TomCancellationSource], [tomSha256Hex], [tomSlugify],
 ///   [tomDecodeTextBytes], [TomGlob] / [TomGitignore], and YAML writing
 ///   ([tomEmitYamlDocument], [tomYamlEntry], [TomYamlConfigWriter])
@@ -29,4 +31,5 @@ export 'src/exceptions/exception_base.dart';
 export 'utilities.dart';
 export 'src/logging/logging.dart';
 export 'src/runtime/platform_neutral.dart';
+export 'src/runtime/dev_mode.dart';
 export 'src/runtime/platform_environment_runtime.dart';

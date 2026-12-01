@@ -62,7 +62,7 @@ Add the dependency with its hosted version constraint:
 
 ```yaml
 dependencies:
-  tom_basics: ^3.4.0
+  tom_basics: ^3.5.0
 ```
 
 or from the command line:
@@ -156,6 +156,7 @@ native or Flutter requirement.
 | Runtime registry | `TomRuntime` | Holds current env / platform + hierarchy resolution. |
 | Platform constants | `platformWeb` `platformMacos` `platformWindows` `platformLinux` `platformAndroid` `platformIos` `platformFuchsia` | Predefined targets. |
 | Env constants | `defaultTomEnvironment` `noTomEnvironment` | Defaults / sentinels. |
+| Development mode | `TomDevMode` | `TOM_DEV_MODE=TRUE` (or `TomDevMode.enabled = true`) turns refusals made for safety into warnings. |
 
 ---
 
@@ -659,6 +660,28 @@ print(TomRuntime.printReport());
 // TomRuntime: Platform TomPlatform: linux Root Environment ... Current Environment ...
 ```
 
+#### Development mode
+
+Some framework code refuses what is only safe on a developer's machine, such
+as tom_crypto signing a token with its published sample keys. `TomDevMode`
+is the one switch that turns such a refusal into a warning:
+
+```dart
+// TOM_DEV_MODE=TRUE,tenant=demo dart run bin/main.dart
+print(TomDevMode.isEnabled);  // true
+print(TomDevMode.details);    // {tenant: demo}
+
+TomDevMode.enabled = true;    // the same switch in code; false forces it off
+if (TomDevMode.permitsDevelopmentFallbacks) {
+  // development mode, or a development or test TomRuntime environment
+}
+```
+
+The variable is `TRUE` (any case), optionally followed by comma-separated
+`key=value` details. A process with no `TomRuntime` environment set and not in
+development mode counts as production. On the web only `enabled` switches it
+on.
+
 ---
 
 ## Architecture
@@ -720,6 +743,7 @@ not re-exported.
 | `TomEnvironment` | A named runtime environment with optional parent + initializer. |
 | `TomPlatform` | A named target platform with an initializer hook. |
 | `TomRuntime` | Registry of current environment/platform and hierarchy resolution. |
+| `TomDevMode` | Development mode: `TOM_DEV_MODE` or a flag in code turns safety refusals into warnings. |
 
 ---
 

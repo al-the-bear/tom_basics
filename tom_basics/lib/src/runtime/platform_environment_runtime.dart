@@ -323,6 +323,9 @@ class TomRuntime {
     _currentEnvironment = _root;
   }
 
+  /// The current environment, or null when none has been set.
+  static TomEnvironment? get currentEnvironmentOrNull => _currentEnvironment;
+
   /// Returns the current environment.
   ///
   /// Throws [Exception] if no environment has been initialized.

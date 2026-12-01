@@ -1,3 +1,21 @@
+## 3.5.0
+
+- **Added: `TomDevMode`**, the development mode. Framework code that refuses
+  what is only safe on a developer's machine (tom_crypto signing with its
+  published sample keys, a server booting without signing keys) asks
+  `TomDevMode.permitsDevelopmentFallbacks` and then warns instead of refusing.
+  - On when `TomDevMode.enabled` is `true`, or, with `enabled` unset, when the
+    environment variable `TOM_DEV_MODE` is `TRUE` (any case), alone or first of
+    comma-separated parts; `enabled = false` forces it off.
+  - `TomDevMode.details`: the `key=value` parts after the switch
+    (`TOM_DEV_MODE=TRUE,tenant=demo` gives `{tenant: demo}`).
+  - `permitsDevelopmentFallbacks`: development mode, or a development or test
+    `TomRuntime` environment. No environment set counts as production.
+  - Reads the environment through a conditional import, so the barrel stays
+    web-safe; on the web only `enabled` switches it on.
+- **Added: `TomRuntime.currentEnvironmentOrNull`**, the current environment
+  without the exception `getCurrentEnvironment` throws when none is set.
+
 ## 3.4.0
 
 - **Added: `package:tom_basics/native_binaries.dart`**, finding an external

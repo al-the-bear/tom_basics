@@ -11,6 +11,7 @@ The Tom Runtime System provides platform-neutral abstractions and runtime config
   - [TomEnvironment](#tomenvironment)
   - [TomPlatform](#tomplatform)
   - [TomRuntime](#tomruntime)
+  - [TomDevMode](#tomdevmode)
 - [Initialization Sequence](#initialization-sequence)
 - [Environment Configuration](#environment-configuration)
 - [Platform Configuration](#platform-configuration)
@@ -244,13 +245,31 @@ Central manager for runtime state. Manages the global state for environments and
 | `addEnvironment(env)` | Registers a new environment |
 | `setRootEnvironment(env)` | Sets the root (ultimate fallback) environment |
 | `setCurrentEnvironment(name, [fallback])` | Sets current environment by name with optional fallback |
-| `getCurrentEnvironment()` | Returns the current environment |
+| `getCurrentEnvironment()` | Returns the current environment; throws when none is set |
+| `currentEnvironmentOrNull` | The current environment, or null when none is set |
 | `getEnvironmentHierarchy()` | Returns environments from root to current |
 | `addPlatform(platform)` | Registers a platform |
 | `setCurrentPlatform(platform)` | Sets the current platform |
 | `getCurrentPlatform()` | Returns the current platform |
 | `initializePlatform()` | Auto-detects and initializes the current platform |
 | `printReport()` | Returns a diagnostic report of runtime state |
+
+### TomDevMode
+
+Development mode: the one switch that turns a refusal made for safety (such as
+tom_crypto signing with its published sample keys) into a warning.
+
+| Member | Description |
+|--------|-------------|
+| `variable` | `TOM_DEV_MODE`, the environment variable that switches it on |
+| `enabled` | Set in code: `true` on, `false` off, `null` (default) as the variable says |
+| `isEnabled` | Whether development mode is on |
+| `details` | The `key=value` details after the switch: `TOM_DEV_MODE=TRUE,tenant=demo` gives `{tenant: demo}` |
+| `permitsDevelopmentFallbacks` | Development mode, or a development or test `TomRuntime` environment; a process with no environment set counts as production |
+| `parse(value)` | The switch and the details of a variable value |
+
+The variable is `TRUE` (any case), alone or as the first comma-separated part.
+On the web there is no process environment, so only `enabled` switches it on.
 
 ## Initialization Sequence
 
