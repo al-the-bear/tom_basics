@@ -27,8 +27,8 @@ bool _bytesEqual(Uint8List a, Uint8List b) {
 }
 
 void main() {
-  final pub = TomJwtConfiguration.rsaPubKey;
-  final priv = TomJwtConfiguration.rsaPrivKey;
+  final pub = TomJwtConfiguration.sampleRsaPublicKey;
+  final priv = TomJwtConfiguration.sampleRsaPrivateKey;
 
   const plaintext = 'attack at dawn';
   final bytes = Uint8List.fromList(utf8.encode(plaintext));

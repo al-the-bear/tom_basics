@@ -213,7 +213,7 @@ key can produce. `tom_crypto` signs with the key in
 shared secret); verification is `dart_jsonwebtoken`'s `JWT.verify`.
 
 ```dart
-final verified = JWT.verify(token, TomJwtConfiguration.hmacKey);   // ok
+final verified = JWT.verify(token, TomJwtConfiguration.sampleHmacKey); // ok
 try {
   JWT.verify(token, SecretKey('attacker-guess'));                  // throws
 } on JWTException catch (e) {
@@ -242,11 +242,8 @@ as `encryptedData` is RSA-encrypted into a single opaque `encrypted` claim,
 recoverable only with the private key.
 
 ```dart
-final config = TomJwtConfiguration(
-  TomJwtConfiguration.hmacKey, JWTAlgorithm.HS256,
-  TomJwtConfiguration.rsaPrivKey, TomJwtConfiguration.rsaPubKey,
-  false, // not a dummy configuration -> no warning
-);
+TomDevMode.enabled = true; // the sample keys are refused outside development mode
+final config = TomJwtConfiguration.sampleConfiguration;
 
 final token = TomServerJwtToken(
   {'userId': 'u-9', 'role': 'user'},
@@ -267,10 +264,10 @@ scopes: [read, write]
 
 The public payload carries an opaque `encrypted` blob and **never** the plaintext
 `sessionSecret`; only a client holding the private key recovers it as
-`secretData`. Two practical notes: the example builds a **non-dummy**
-`TomJwtConfiguration` from the development keys so the library does not print its
-"dummy configuration" warning (the default config is flagged dummy on purpose);
-and in production you would replace those development keys with your own.
+`secretData`. The example uses tom_crypto's published sample keys
+(`TomJwtConfiguration.sampleConfiguration`), which tom_crypto refuses outside
+development mode, so it switches development mode on; in production you install
+a configuration of your own keys instead.
 
 ### Example 6 — RSA encrypt / decrypt
 
@@ -355,11 +352,14 @@ written to assert only the stable facts:
   token string and timestamps are never printed; only stable claims (`issuer`,
   `userId`, `role`) and structure (3 segments) are.
 - **No network, no key servers.** Everything runs in-process: Argon2 hashing, JWT
-  signing/verifying, RSA with the bundled development keys or a freshly generated
+  signing/verifying, RSA with the published sample keys or a freshly generated
   pair.
-- **The dummy-config warning is silenced deliberately.** Example 5 constructs a
-  non-dummy `TomJwtConfiguration` so the encrypted round trip does not emit the
-  library's development-key warning into the captured output.
+- **The sample keys are an explicit opt-in.** Examples 3 to 5 sign with
+  tom_crypto's published sample keys, which it refuses outside development mode,
+  so each sets `TomDevMode.enabled = true`. tom_crypto then logs one warning per
+  operation and process (`signing`, `encrypting`, `decrypting` with the
+  published sample keys); those log lines are not part of the expected-output
+  blocks.
 
 The result: `dart run example/run_all_examples.dart` is hermetic and repeatable,
 and every `// expected output` block matches byte for byte.
@@ -375,7 +375,8 @@ and every `// expected output` block matches byte for byte.
 | `TomPasswordHasher.toHexString` / `toUint8List` | Hex codec for the storage format | 2 |
 | `TomServerJwtToken` | Issue (sign) a token | 3, 4, 5 |
 | `TomClientJwtToken` | Read (decode + decrypt) a token | 3, 5 |
-| `TomJwtConfiguration` | Signing keys + algorithm; dummy flag | 4, 5 |
+| `TomJwtConfiguration` | Signing keys + algorithm; the sample keys (`sampleConfiguration`, `sampleHmacKey`) | 4, 5 |
+| `TomDevMode` (`tom_basics`) | Development mode: permits the sample keys, with a warning | 3, 4, 5 |
 | `JWT.verify` / `JWT.decode` (`dart_jsonwebtoken`) | Verify signature vs. read only | 4 |
 | `rsaEncrypt` / `rsaDecrypt` | RSA-OAEP confidentiality | 6, 7 |
 | `rsaSign` / `rsaVerify` | RSA + SHA-256 integrity | 7 |
@@ -389,7 +390,8 @@ and every `// expected output` block matches byte for byte.
 - Read [`tom_ai/basics/tom_crypto/README.md`](../../tom_crypto/README.md) for the
   full API, including PKCS#1 vs PKCS#8 parsing, RSA-signed (RS256) JWTs, and the
   Argon2 variants.
-- In production, replace the development keys in `TomJwtConfiguration` with your
-  own and construct non-dummy configurations — the examples flag exactly where.
+- In production, install a `TomJwtConfiguration` of your own keys as
+  `TomJwtConfiguration.defaultSignConfiguration`, and never set `TOM_DEV_MODE`;
+  the examples flag exactly where they opt into the sample keys.
 - Browse the [samples index](../README.md) for the other `tom_basics` libraries,
   each with a walkthrough in this same shape.

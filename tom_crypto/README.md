@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.5.0](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.6.0](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -46,7 +46,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.5.0
+  tom_crypto: ^1.6.0
 ```
 
 or from the command line:
@@ -90,7 +90,8 @@ import 'package:pointycastle/export.dart';
 | Parse a token | `TomClientJwtToken(jwt)` | Decodes claims, auto-decrypts secrets |
 | Read public claims | `.payload`, `.issuer`, `.subject`, `.audience`, `.jwtId` | Standard JWT accessors |
 | Read decrypted claims | `.secretData` | Populated when `decrypt: true` |
-| Configure keys/algorithm | `TomJwtConfiguration(...)`, `defaultSignConfiguration` | Swap dummy keys for production keys |
+| Configure keys/algorithm | `TomJwtConfiguration(...)`, `defaultSignConfiguration` | Install your keys; there is no usable default outside development and test |
+| Sample keys (tests, examples) | `sampleConfiguration`, `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey`, `isSampleKey`, `isDummy` | Published, so refused outside development mode or a development/test runtime |
 | Name the signing key | `TomJwtConfiguration.keyId` | Written as the `kid` header, for verifiers holding several keys |
 | Name the audience | `audience:` constructor argument | Written as the `aud` claim |
 
@@ -259,10 +260,8 @@ Skip decryption when you only need the public claims (and have no private key):
 final parsed = TomClientJwtToken(jwtString, decrypt: false);
 ```
 
-Signing and encryption keys come from a `TomJwtConfiguration`. The bundled
-`TomJwtConfiguration.defaultSignConfiguration` uses **development keys** and
-logs a warning every time it encrypts or decrypts. Replace it once, at startup,
-with your real keys:
+Signing and encryption keys come from a `TomJwtConfiguration`. Install yours
+once, at startup; a token given no configuration uses this one:
 
 ```dart
 TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
@@ -270,8 +269,31 @@ TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
   JWTAlgorithm.HS256,
   myRsaPrivateKey,
   myRsaPublicKey,
-  false,                       // isDummy = false → no warning
 );
+```
+
+**There is no usable default.** tom_crypto ships sample keys
+(`TomJwtConfiguration.sampleConfiguration`, `sampleHmacKey`,
+`sampleRsaPrivateKey`, `sampleRsaPublicKey`) for tests and examples, and they
+are published in its sources: anyone can forge a token made with them. So,
+unless development mode is on (`TOM_DEV_MODE=TRUE`, or
+`TomDevMode.enabled = true`) or the `TomRuntime` environment is a development
+or test one:
+
+- reading `defaultSignConfiguration` before one is installed throws a
+  `TomJwtTokenException` (`jwt_token.error.not_configured`), so does signing or
+  decrypting a token that was given no configuration;
+- signing, encrypting or decrypting with a configuration that holds a sample
+  key (`isDummy`, `TomJwtConfiguration.isSampleKey`) throws
+  `jwt_token.error.sample_keys`, installed as the default or not.
+
+In development mode or a development/test runtime the default is the sample
+configuration, and using the sample keys logs one warning per operation and
+process. Tests that sign with them say so:
+
+```dart
+setUpAll(() => TomDevMode.enabled = true);
+tearDownAll(() => TomDevMode.enabled = null);
 ```
 
 For asymmetric signing, pass the private key and an RS/ES algorithm, and name
@@ -407,10 +429,12 @@ means a bound cannot go stale in a copy that nobody is reading.
 This package provides correct primitives. Using them safely is on you — these
 are the caveats that matter most:
 
-- **Replace the development keys.** `TomJwtConfiguration.defaultSignConfiguration`
-  ships with hard-coded HMAC and RSA keys (flagged in `false_secrets:`) purely
-  so examples run. They are public — anyone can forge tokens against them. Set
-  your own configuration with `isDummy: false` before issuing real tokens.
+- **Install your own keys.** The sample keys (`TomJwtConfiguration.sample*`,
+  flagged in `false_secrets:`) exist so tests and examples run. They are
+  public — anyone can forge tokens against them — and tom_crypto refuses them
+  outside development mode and development/test runtimes. Install your own
+  configuration as `defaultSignConfiguration` before issuing real tokens.
+  Never set `TOM_DEV_MODE` on a production host.
 - **Store the hash *and* the spec together.** `verifyPassword` cannot work
   without the spec that produced the hash. Tune cost factors
   (`globalSettingDefaultHashSpec`) on production hardware; the defaults target
@@ -470,7 +494,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.5.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.6.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the

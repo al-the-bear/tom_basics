@@ -7,23 +7,18 @@
 ///
 /// The server packs `sessionSecret` and `scopes` into the encrypted section;
 /// the public payload then carries only the opaque blob, never the plaintext.
-/// A client that decrypts recovers them as `secretData`. We use a *non-dummy*
-/// [TomJwtConfiguration] built from the development keys so the round trip runs
-/// without the library's "dummy configuration" warning.
+/// A client that decrypts recovers them as `secretData`. The example uses
+/// tom_crypto's published sample keys ([TomJwtConfiguration.sampleConfiguration])
+/// and opts into development mode, without which tom_crypto refuses them.
 library;
 
 import 'package:tom_crypto/tom_crypto.dart';
 
 void main() {
-  // Reuse the development keys, but mark the config non-dummy (last arg false)
-  // so encrypt/decrypt do not print a warning.
-  final config = TomJwtConfiguration(
-    TomJwtConfiguration.hmacKey,
-    JWTAlgorithm.HS256,
-    TomJwtConfiguration.rsaPrivKey,
-    TomJwtConfiguration.rsaPubKey,
-    false,
-  );
+  // The published sample keys, refused outside development mode: this sample
+  // opts in. A real program builds the configuration from its own keys.
+  TomDevMode.enabled = true;
+  final config = TomJwtConfiguration.sampleConfiguration;
 
   final token = TomServerJwtToken(
     {'userId': 'u-9', 'role': 'user'},

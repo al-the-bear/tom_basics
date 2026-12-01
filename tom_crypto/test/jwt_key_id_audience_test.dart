@@ -10,13 +10,18 @@ import 'package:test/test.dart';
 import 'package:tom_crypto/tom_crypto.dart';
 
 TomJwtConfiguration _rsaConfiguration({String? keyId}) => TomJwtConfiguration(
-  jwt.RSAPrivateKey.raw(TomJwtConfiguration.rsaPrivKey),
+  jwt.RSAPrivateKey.raw(TomJwtConfiguration.sampleRsaPrivateKey),
   jwt.JWTAlgorithm.RS256,
-  TomJwtConfiguration.rsaPrivKey,
-  TomJwtConfiguration.rsaPubKey,
+  TomJwtConfiguration.sampleRsaPrivateKey,
+  TomJwtConfiguration.sampleRsaPublicKey,
 )..keyId = keyId;
 
 void main() {
+  // These tests sign with tom_crypto's published sample keys (the default
+  // configuration, or the sample pair by name): an explicit opt-in.
+  setUpAll(() => TomDevMode.enabled = true);
+  tearDownAll(() => TomDevMode.enabled = null);
+
   group('the key id', () {
     test('is written as the kid header when the configuration has one', () {
       final token = TomServerJwtToken(
@@ -41,7 +46,7 @@ void main() {
       }, signingConfiguration: _rsaConfiguration(keyId: 'k')).getJWT('tom');
       final verified = jwt.JWT.verify(
         token,
-        jwt.RSAPublicKey.raw(TomJwtConfiguration.rsaPubKey),
+        jwt.RSAPublicKey.raw(TomJwtConfiguration.sampleRsaPublicKey),
         issuer: 'tom',
       );
       expect((verified.payload as Map)['username'], 'ada');

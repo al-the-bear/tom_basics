@@ -54,14 +54,13 @@ Future<void> main() async {
   ); // true
 
   // --- JWT tokens --------------------------------------------------------------
-  // A configuration with the keys generated above (`false`: not the bundled
-  // development keys, so no warning is printed).
+  // A configuration with the keys generated above: not the published sample
+  // keys, so tom_crypto signs with it in any runtime.
   final configuration = TomJwtConfiguration(
     SecretKey('example-hmac-secret'),
     JWTAlgorithm.HS256,
     privateKey,
     publicKey,
-    false,
   );
   final jwtString = TomServerJwtToken(
     {'userId': '123', 'role': 'admin'},

@@ -1,6 +1,6 @@
 name: tom_crypto
 description: Cryptographic utilities for secure authentication and data protection including JWT tokens, password hashing, and RSA encryption.
-version: 1.5.0
+version: 1.6.0
 repository: https://github.com/al-the-bear/tom_basics
 
 environment:
@@ -8,7 +8,7 @@ environment:
 
 dependencies:
   # The content hash the protected value identifies a secret by.
-  tom_basics: ^3.3.0
+  tom_basics: ^3.5.0
   dart_jsonwebtoken: ^3.4.1
   pointycastle: ^4.0.0
   asn1lib: ^1.5.8

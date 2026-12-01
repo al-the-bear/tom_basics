@@ -19,9 +19,9 @@ import 'dart:typed_data';
 import 'package:tom_crypto/tom_crypto.dart';
 
 Future<void> main() async {
-  // --- Signatures with the development keys ---
-  final priv = TomJwtConfiguration.rsaPrivKey;
-  final pub = TomJwtConfiguration.rsaPubKey;
+  // --- Signatures with the published sample keys ---
+  final priv = TomJwtConfiguration.sampleRsaPrivateKey;
+  final pub = TomJwtConfiguration.sampleRsaPublicKey;
 
   final data = Uint8List.fromList(utf8.encode('release v1.0.0'));
   final signature = rsaSign(priv, data);

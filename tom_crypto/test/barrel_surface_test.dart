@@ -28,7 +28,7 @@ TomJwtConfiguration _configuration(
   JWTAlgorithm algorithm,
   RSAPrivateKey rsaPrivateKey,
   RSAPublicKey rsaPublicKey,
-) => TomJwtConfiguration(key, algorithm, rsaPrivateKey, rsaPublicKey, false);
+) => TomJwtConfiguration(key, algorithm, rsaPrivateKey, rsaPublicKey);
 
 /// Every type named by the public surface of [TomClientJwtToken].
 ///
@@ -39,16 +39,21 @@ TomJwtConfiguration _configuration(
 
 void main() {
   group('the tom_crypto barrel', () {
-    test('exports the types its own public API names', () {
+    test('exports the types its own public API names', () async {
       // Reaching this line means the declarations above compiled, which is the
       // assertion. The body then shows the surface is usable in practice and
       // not merely nameable: a configuration is built from exported names
       // only, and a token signed with it round-trips.
+      // A pair of our own: the published sample pair would be refused
+      // outside development mode, which this test does not switch on.
+      final pair = await RsaKeyHelper.computeRSAKeyPair(
+        RsaKeyHelper.getSecureRandom(),
+      );
       final custom = _configuration(
         SecretKey('a-secret-of-our-own'),
         JWTAlgorithm.HS512,
-        TomJwtConfiguration.rsaPrivKey,
-        TomJwtConfiguration.rsaPubKey,
+        pair.privateKey as RSAPrivateKey,
+        pair.publicKey as RSAPublicKey,
       );
       expect(custom.isDummy, isFalse);
 

@@ -46,6 +46,11 @@ Map<String, dynamic> _payload({
 ).payload!;
 
 void main() {
+  // These tests sign with tom_crypto's published sample keys (the default
+  // configuration, or the sample pair by name): an explicit opt-in.
+  setUpAll(() => TomDevMode.enabled = true);
+  tearDownAll(() => TomDevMode.enabled = null);
+
   group('a token validity window', () {
     test('is exactly as wide as expiresIn when notBefore is zero', () {
       final (from, until) = _window(expiresIn: const Duration(hours: 2));

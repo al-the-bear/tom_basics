@@ -96,18 +96,33 @@ JWT (JSON Web Token) support for stateless authentication.
 Holds cryptographic keys and algorithms for JWT operations.
 
 ```dart
-// Default configuration (development only!)
-TomJwtConfiguration.defaultSignConfiguration;
-
-// Custom configuration
-final config = TomJwtConfiguration(
-  SecretKey('my-production-secret'),
+// Your configuration, installed as the default
+TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
+  SecretKey(productionSecret),
   JWTAlgorithm.HS256,
   productionPrivateKey,
   productionPublicKey,
-  false, // Not a dummy configuration
 );
+
+// The published sample keys, for tests and examples only
+TomDevMode.enabled = true; // or TOM_DEV_MODE=TRUE, or a dev/test TomRuntime
+TomJwtConfiguration.sampleConfiguration;
 ```
+
+| Member | Description |
+| ------ | ----------- |
+| `defaultSignConfiguration` | The installed configuration; before one is installed, the sample configuration in development mode or a development/test runtime, else it throws `jwt_token.error.not_configured` |
+| `clearDefaultSignConfiguration()` | Removes the installed configuration |
+| `sampleConfiguration` | The published sample keys (HS256) |
+| `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey` | The published sample keys |
+| `isSampleKey(key)` | Whether a key is one of them, however wrapped or re-parsed |
+| `isDummy` | Whether the configuration holds a sample key |
+| `keyId` | Written as the `kid` header |
+
+Signing, encrypting or decrypting with a configuration that holds a sample key
+throws `jwt_token.error.sample_keys` outside development mode
+(`TomDevMode`, `TOM_DEV_MODE=TRUE`) and outside a development or test
+`TomRuntime` environment; inside them it logs one warning per operation.
 
 **Supported Algorithms:**
 - HMAC: HS256, HS384, HS512

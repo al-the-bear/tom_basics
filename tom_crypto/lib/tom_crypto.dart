@@ -54,3 +54,8 @@ export 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart'
     show Audience, JWT, JWTAlgorithm, JWTKey, SecretKey;
 export 'package:pointycastle/asymmetric/api.dart'
     show RSAPrivateKey, RSAPublicKey;
+
+// `TomJwtConfiguration` refuses its published sample keys unless development
+// mode or a development/test runtime permits them; development mode is the
+// opt-in its documentation names, so a consumer can switch it on from here.
+export 'package:tom_basics/tom_basics.dart' show TomDevMode;

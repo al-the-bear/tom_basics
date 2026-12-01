@@ -21,6 +21,11 @@ TomClientJwtToken _token([
 );
 
 void main() {
+  // These tests sign with tom_crypto's published sample keys (the default
+  // configuration, or the sample pair by name): an explicit opt-in.
+  setUpAll(() => TomDevMode.enabled = true);
+  tearDownAll(() => TomDevMode.enabled = null);
+
   group('TomClientJwtToken.payload is unmodifiable', () {
     test('assigning to an existing claim throws', () {
       final payload = _token({'userId': 'u', 'role': 'user'}).payload!;

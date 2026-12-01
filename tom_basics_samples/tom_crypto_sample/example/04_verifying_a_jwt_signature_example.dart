@@ -17,13 +17,18 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:tom_crypto/tom_crypto.dart';
 
 void main() {
+  // The token is signed with tom_crypto's published sample keys, which it
+  // refuses outside development mode: this sample opts in. A real program
+  // installs its own keys (TomJwtConfiguration.defaultSignConfiguration = ...).
+  TomDevMode.enabled = true;
+
   final token =
       TomServerJwtToken({'userId': 'u-7'}, expiresIn: const Duration(hours: 1))
           .getJWT('tom-auth');
 
   // Correct secret: verification succeeds and returns the decoded token. The
-  // signing secret lives in TomJwtConfiguration.hmacKey.
-  final verified = JWT.verify(token, TomJwtConfiguration.hmacKey);
+  // sample signing secret is TomJwtConfiguration.sampleHmacKey.
+  final verified = JWT.verify(token, TomJwtConfiguration.sampleHmacKey);
   print('verified issuer: ${verified.issuer}');
 
   // Wrong secret: the signature does not match, so verify throws.

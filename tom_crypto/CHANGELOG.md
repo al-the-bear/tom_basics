@@ -1,3 +1,31 @@
+## 1.6.0
+
+- **The published sample keys are no longer a silent default.** tom_crypto's
+  JWT keys are in its public sources, so a token signed with them can be
+  forged by anyone. Outside development mode (tom_basics 3.5.0 `TomDevMode`,
+  `TOM_DEV_MODE=TRUE`) and outside a development or test `TomRuntime`
+  environment:
+  - reading `TomJwtConfiguration.defaultSignConfiguration` before one is
+    installed throws `TomJwtTokenException` `jwt_token.error.not_configured`;
+    a token given no configuration reads it only when it signs or decrypts
+    (a `TomClientJwtToken` with `decrypt: false` never does);
+  - signing, encrypting or decrypting with a configuration that holds a
+    sample key throws `jwt_token.error.sample_keys`, also when that
+    configuration was installed as the default.
+
+  Inside them the default is the sample configuration and each operation
+  logs one warning per process (the old `print` on every encrypt and decrypt
+  is gone).
+- **Renamed:** `hmacKey`, `rsaPrivKey`, `rsaPubKey` are `sampleHmacKey`,
+  `sampleRsaPrivateKey`, `sampleRsaPublicKey`. New: `sampleConfiguration`,
+  `isSampleKey(key)` (the sample secret, or the sample RSA modulus, however
+  wrapped or re-parsed), `clearDefaultSignConfiguration()`.
+- **`isDummy` is derived:** whether the configuration holds a sample key. The
+  constructor's fifth positional parameter `isDummy` is gone.
+- The barrel exports tom_basics' `TomDevMode`, the opt-in the documentation
+  names. tom_basics constraint `^3.5.0`.
+- The commented-out EC and EdDSA key block is removed.
+
 ## 1.5.0
 
 - **Added to `TomProtectedValue`:** `fromBytes` (protects any bytes and

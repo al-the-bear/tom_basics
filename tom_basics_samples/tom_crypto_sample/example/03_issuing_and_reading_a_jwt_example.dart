@@ -15,6 +15,11 @@ library;
 import 'package:tom_crypto/tom_crypto.dart';
 
 void main() {
+  // The token is signed with tom_crypto's published sample keys, which it
+  // refuses outside development mode: this sample opts in. A real program
+  // installs its own keys (TomJwtConfiguration.defaultSignConfiguration = ...).
+  TomDevMode.enabled = true;
+
   // Server side: pack public claims and sign.
   final server = TomServerJwtToken(
     {'userId': 'u-123', 'role': 'admin'},
