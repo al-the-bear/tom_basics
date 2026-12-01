@@ -1,3 +1,11 @@
+## 1.45.1
+
+- `:tom-resources` places a package mounted below another package's scope (a
+  component and the core it carries, `scope: editor.core`) in the
+  authorization file as it does in the texts: the outer package's block is no
+  longer read back with the inner one's, which made the inner mount collide
+  with itself.
+
 ## 1.45.0
 
 - `:tom-resources` no longer crashes on a named hierarchy (`@ref:key@tom_default`,

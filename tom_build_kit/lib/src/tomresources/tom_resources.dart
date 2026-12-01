@@ -771,7 +771,42 @@ class _ResolvedAuthSources extends ResourceSources {
     for (final segment in mount.scope.split('.')) {
       node = node is Map<String, Object?> ? node[segment] : null;
     }
-    return node is Map<String, Object?> ? node : own;
+    if (node is! Map<String, Object?>) return own;
+    // The resolved catalogue holds, below this scope, the blocks of the
+    // packages mounted further down (a component and the core it carries):
+    // they are placed by their own mounts, so they are left out here.
+    final below = [
+      for (final other in config.mounts)
+        if (other.scope.startsWith('${mount.scope}.'))
+          other.scope.substring(mount.scope.length + 1).split('.'),
+    ];
+    return below.isEmpty ? node : _without(node, below);
+  }
+
+  /// [block] without the entries at the relative [paths].
+  static Map<String, Object?> _without(
+    Map<String, Object?> block,
+    List<List<String>> paths,
+  ) {
+    final out = <String, Object?>{};
+    for (final entry in block.entries) {
+      final matching = [
+        for (final path in paths)
+          if (path.first == entry.key) path,
+      ];
+      if (matching.isEmpty) {
+        out[entry.key] = entry.value;
+      } else if (matching.any((path) => path.length == 1)) {
+        continue;
+      } else if (entry.value is Map<String, Object?>) {
+        out[entry.key] = _without(entry.value as Map<String, Object?>, [
+          for (final path in matching) path.sublist(1),
+        ]);
+      } else {
+        out[entry.key] = entry.value;
+      }
+    }
+    return out;
   }
 }
 

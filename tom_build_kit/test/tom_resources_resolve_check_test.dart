@@ -238,6 +238,59 @@ void main() {
       });
       expect(jsonEncode(auth), isNot(contains('@ref:')));
     });
+
+    test('BK-TOMRES-39: a package mounted below another package\'s scope '
+        '(a component and the core it carries) is placed there in the texts '
+        'and in the authorization file', () async {
+      package('editor_pkg', {
+        'en': {
+          'views': {
+            'mainView': {'title': 'Main'},
+          },
+        },
+        'auth': {
+          'views': {'mainView': <String, Object?>{}},
+        },
+      });
+      package('core_pkg', {
+        'en': {
+          'checks': {
+            'failedMessage': {'text': 'Failed'},
+          },
+        },
+        'auth': <String, Object?>{},
+      });
+      application(
+        '''
+  mounts:
+    - scope: app
+      package: my_app
+    - scope: editor
+      package: editor_pkg
+    - scope: editor.core
+      package: core_pkg
+''',
+        packages: ['editor_pkg', 'core_pkg'],
+      );
+      final run = (await runTomResources(app))!;
+      expect(run.findings.where((f) => f.isError), isEmpty);
+      final en = read('assets/resources/my_app_en.json');
+      expect(en['editor'], {
+        'views': {
+          'mainView': {'title': 'Main'},
+        },
+        'core': {
+          'checks': {
+            'failedMessage': {'text': 'Failed'},
+          },
+        },
+      });
+      final auth = read('assets/resources/my_app_auth.json');
+      expect((auth['catalogue'] as Map)['editor'], {
+        'views': {'mainView': <String, Object?>{}},
+        'core': <String, Object?>{},
+      });
+    });
   });
 
   group('the resource check', () {
