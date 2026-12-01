@@ -1,3 +1,11 @@
+## 1.6.1
+
+- **`TomJwtConfiguration.installedSignConfiguration`** (get and set): the
+  installed default or null, what `defaultSignConfiguration` answers without
+  its fallback or its refusal, so code that saves and restores the default (a
+  test) can do so outside development mode. Assigning null removes it; it
+  replaces `clearDefaultSignConfiguration()`, which is gone.
+
 ## 1.6.0
 
 - **The published sample keys are no longer a silent default.** tom_crypto's
@@ -19,7 +27,7 @@
 - **Renamed:** `hmacKey`, `rsaPrivKey`, `rsaPubKey` are `sampleHmacKey`,
   `sampleRsaPrivateKey`, `sampleRsaPublicKey`. New: `sampleConfiguration`,
   `isSampleKey(key)` (the sample secret, or the sample RSA modulus, however
-  wrapped or re-parsed), `clearDefaultSignConfiguration()`.
+  wrapped or re-parsed), `clearDefaultSignConfiguration()` (replaced in 1.6.1).
 - **`isDummy` is derived:** whether the configuration holds a sample key. The
   constructor's fifth positional parameter `isDummy` is gone.
 - The barrel exports tom_basics' `TomDevMode`, the opt-in the documentation

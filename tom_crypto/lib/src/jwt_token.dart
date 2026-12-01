@@ -160,8 +160,6 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   // The default configuration
   // ---------------------------------------------------------------------------
 
-  static TomJwtConfiguration? _installed;
-
   /// A configuration of the sample keys (HS256), for tests and examples.
   ///
   /// Using it is refused like any configuration holding a sample key; see the
@@ -183,7 +181,7 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// (`jwt_token.error.not_configured`): a program that never installed keys
   /// must not sign with keys anyone can read.
   static TomJwtConfiguration get defaultSignConfiguration {
-    final installed = _installed;
+    final installed = installedSignConfiguration;
     if (installed != null) return installed;
     if (!TomDevMode.permitsDevelopmentFallbacks) {
       throw TomJwtTokenException(
@@ -200,14 +198,13 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
 
   /// Installs [configuration] as the default.
   static set defaultSignConfiguration(TomJwtConfiguration configuration) {
-    _installed = configuration;
+    installedSignConfiguration = configuration;
   }
 
-  /// Removes the installed default, so [defaultSignConfiguration] answers as
-  /// before one was installed.
-  static void clearDefaultSignConfiguration() {
-    _installed = null;
-  }
+  /// The installed default, or null when none is installed: what
+  /// [defaultSignConfiguration] answers without its fallback. Assigning null
+  /// removes the installed one (a test restoring the state it found).
+  static TomJwtConfiguration? installedSignConfiguration;
 
   /// Whether [key] is one of the published sample keys: [sampleHmacKey]'s
   /// secret, or the modulus of the sample RSA pair, however the key is

@@ -112,7 +112,7 @@ TomJwtConfiguration.sampleConfiguration;
 | Member | Description |
 | ------ | ----------- |
 | `defaultSignConfiguration` | The installed configuration; before one is installed, the sample configuration in development mode or a development/test runtime, else it throws `jwt_token.error.not_configured` |
-| `clearDefaultSignConfiguration()` | Removes the installed configuration |
+| `installedSignConfiguration` | The installed configuration or null, without the fallback; assigning null removes it |
 | `sampleConfiguration` | The published sample keys (HS256) |
 | `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey` | The published sample keys |
 | `isSampleKey(key)` | Whether a key is one of them, however wrapped or re-parsed |

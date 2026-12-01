@@ -43,13 +43,13 @@ void main() {
     TomDevMode.enabled = null;
     TomDevMode.environmentReader = () => variable;
     TomRuntime.reset();
-    TomJwtConfiguration.clearDefaultSignConfiguration();
+    TomJwtConfiguration.installedSignConfiguration = null;
   });
   tearDown(() {
     TomDevMode.enabled = null;
     TomDevMode.environmentReader = realReader;
     TomRuntime.reset();
-    TomJwtConfiguration.clearDefaultSignConfiguration();
+    TomJwtConfiguration.installedSignConfiguration = null;
   });
 
   /// A token signed (and its secret part encrypted) with the sample keys,
@@ -213,8 +213,10 @@ void main() {
         pair.publicKey as RSAPublicKey,
       );
       expect(own.isDummy, isFalse);
+      expect(TomJwtConfiguration.installedSignConfiguration, isNull);
       TomJwtConfiguration.defaultSignConfiguration = own;
       expect(TomJwtConfiguration.defaultSignConfiguration, same(own));
+      expect(TomJwtConfiguration.installedSignConfiguration, same(own));
 
       final token = TomServerJwtToken(
         {'userId': 'u-1'},
@@ -222,7 +224,7 @@ void main() {
       ).getJWT('issuer');
       expect(TomClientJwtToken(token).secretData, {'secret': 's-1'});
 
-      TomJwtConfiguration.clearDefaultSignConfiguration();
+      TomJwtConfiguration.installedSignConfiguration = null;
       expect(
         () => TomJwtConfiguration.defaultSignConfiguration,
         _refused('not_configured'),

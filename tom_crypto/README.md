@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.6.0](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.6.1](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -46,7 +46,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.6.0
+  tom_crypto: ^1.6.1
 ```
 
 or from the command line:
@@ -90,7 +90,7 @@ import 'package:pointycastle/export.dart';
 | Parse a token | `TomClientJwtToken(jwt)` | Decodes claims, auto-decrypts secrets |
 | Read public claims | `.payload`, `.issuer`, `.subject`, `.audience`, `.jwtId` | Standard JWT accessors |
 | Read decrypted claims | `.secretData` | Populated when `decrypt: true` |
-| Configure keys/algorithm | `TomJwtConfiguration(...)`, `defaultSignConfiguration` | Install your keys; there is no usable default outside development and test |
+| Configure keys/algorithm | `TomJwtConfiguration(...)`, `defaultSignConfiguration`, `installedSignConfiguration` | Install your keys; there is no usable default outside development and test. `installedSignConfiguration` is the installed one or null, for saving and restoring it |
 | Sample keys (tests, examples) | `sampleConfiguration`, `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey`, `isSampleKey`, `isDummy` | Published, so refused outside development mode or a development/test runtime |
 | Name the signing key | `TomJwtConfiguration.keyId` | Written as the `kid` header, for verifiers holding several keys |
 | Name the audience | `audience:` constructor argument | Written as the `aud` claim |
@@ -494,7 +494,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.6.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.6.1`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the
