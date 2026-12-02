@@ -80,6 +80,10 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
   /// (`projectGroupsOf`).
   final List<String> groups;
 
+  /// Natures to select (`--nature`, empty = all). A project is selected when
+  /// it has one of them, detected or custom (`natureNamesOf`).
+  final List<String> natureSelectors;
+
   /// Sort by dependency order (based on pubspec.yaml dependencies).
   final bool buildOrder;
 
@@ -105,6 +109,7 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
     this.projectPatterns = const [],
     this.excludeProjects = const [],
     this.groups = const [],
+    this.natureSelectors = const [],
     this.buildOrder = true,
     this.includeDevDependencies = false,
     this.ignoreSkipMarkers = false,
@@ -122,6 +127,7 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
     List<String>? projectPatterns,
     List<String>? excludeProjects,
     List<String>? groups,
+    List<String>? natureSelectors,
     bool? buildOrder,
     bool? includeDevDependencies,
     bool? ignoreSkipMarkers,
@@ -137,6 +143,7 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
       projectPatterns: projectPatterns ?? this.projectPatterns,
       excludeProjects: excludeProjects ?? this.excludeProjects,
       groups: groups ?? this.groups,
+      natureSelectors: natureSelectors ?? this.natureSelectors,
       buildOrder: buildOrder ?? this.buildOrder,
       includeDevDependencies:
           includeDevDependencies ?? this.includeDevDependencies,

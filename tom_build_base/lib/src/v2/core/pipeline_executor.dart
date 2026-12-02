@@ -33,6 +33,7 @@ class PipelineOptionResolver {
     if (cliArgs.excludePatterns.isNotEmpty) return true;
     if (cliArgs.excludeProjects.isNotEmpty) return true;
     if (cliArgs.groups.isNotEmpty) return true;
+    if (cliArgs.natureSelectors.isNotEmpty) return true;
     return false;
   }
 
@@ -432,6 +433,11 @@ class ToolPipelineExecutor {
           'Error: ${describeUnmatchedGroups(result.unmatchedGroups, scanRoot: traversal.absoluteScanRoot)}',
         );
       }
+      if (result.unmatchedNatures.isNotEmpty) {
+        output.writeln(
+          'Error: ${describeUnmatchedNatures(result.unmatchedNatures, scanRoot: traversal.absoluteScanRoot)}',
+        );
+      }
       output.writeln('Use --allow-empty if matching nothing is intended.');
       return false;
     }
@@ -500,6 +506,8 @@ class ToolPipelineExecutor {
       if (cliArgs.excludeProjects.isNotEmpty)
         'exclude-projects': cliArgs.excludeProjects.join(','),
       if (cliArgs.groups.isNotEmpty) 'group': cliArgs.groups.join(','),
+      if (cliArgs.natureSelectors.isNotEmpty)
+        'nature': cliArgs.natureSelectors.join(','),
       if (cliArgs.modes.isNotEmpty) 'modes': cliArgs.modes.join(','),
     };
     return map;

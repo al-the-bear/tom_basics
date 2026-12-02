@@ -1442,6 +1442,8 @@ class ToolRunner {
         ),
       if (result.unmatchedGroups.isNotEmpty)
         describeUnmatchedGroups(result.unmatchedGroups, scanRoot: scanRoot),
+      if (result.unmatchedNatures.isNotEmpty)
+        describeUnmatchedNatures(result.unmatchedNatures, scanRoot: scanRoot),
     ].join('\n');
     output.writeln('Error: $message');
     output.writeln('Use --allow-empty if matching nothing is intended.');

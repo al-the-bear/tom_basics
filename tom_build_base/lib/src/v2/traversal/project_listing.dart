@@ -18,6 +18,10 @@ class ListedProject {
   /// `project_id` from the project's `buildkit.yaml`, else [name].
   final String id;
 
+  /// Whether [id] is the `project_id` of `buildkit.yaml` (false: the name
+  /// stands in for it).
+  final bool idFromBuildkit;
+
   /// `name` from `buildkit.yaml`, else the name its project file states
   /// (pubspec, package.json, ...), else the folder name.
   final String name;
@@ -37,8 +41,12 @@ class ListedProject {
   /// `dart_package`, `python`.
   final String type;
 
-  /// Names of every nature of the folder ([natureName]), in detection order.
+  /// Names of every nature of the folder ([natureName]), in detection order,
+  /// then the custom natures of `buildkit.yaml` ([customNatures]).
   final List<String> natures;
+
+  /// The custom natures `buildkit.yaml` declares (`natures:`), as written.
+  final List<String> customNatures;
 
   /// The version the project file states, if it does.
   final String? version;
@@ -48,12 +56,14 @@ class ListedProject {
 
   const ListedProject({
     required this.id,
+    this.idFromBuildkit = false,
     required this.name,
     required this.path,
     required this.absolutePath,
     required this.language,
     required this.type,
     required this.natures,
+    this.customNatures = const [],
     this.version,
     this.description,
   });
@@ -81,14 +91,18 @@ class ListedProject {
     }
     final name =
         _nonEmpty(buildkit?.projectName) ?? _nonEmpty(fileName) ?? context.name;
+    final projectId = _nonEmpty(buildkit?.projectId);
+    final custom = buildkit?.customNatures ?? const <String>[];
     return ListedProject(
-      id: _nonEmpty(buildkit?.projectId) ?? name,
+      id: projectId ?? name,
+      idFromBuildkit: projectId != null,
       name: name,
       path: context.relativePath.isEmpty ? '.' : context.relativePath,
       absolutePath: p.normalize(p.absolute(context.path)),
       language: language,
       type: natureName(primary),
-      natures: [for (final n in context.natures) natureName(n)],
+      natures: [for (final n in context.natures) natureName(n), ...custom],
+      customNatures: custom,
       version: _nonEmpty(version),
       description: _nonEmpty(buildkit?.description),
     );
@@ -97,12 +111,14 @@ class ListedProject {
   /// The JSON object of this entry; absent optional fields are left out.
   Map<String, Object> toJson() => {
     'id': id,
+    'idFromBuildkit': idFromBuildkit,
     'name': name,
     'path': path,
     'absolutePath': absolutePath,
     'language': language,
     'type': type,
     'natures': natures,
+    'customNatures': customNatures,
     'version': ?version,
     'description': ?description,
   };
@@ -153,6 +169,14 @@ String natureName(RunFolder nature) => switch (nature) {
   BuildkitMasterFolder() => 'workspace_root',
   _ => nature.runtimeType.toString(),
 };
+
+/// The names of every nature of [natures] ([natureName]) and the custom
+/// natures of its `buildkit.yaml`: what `--nature` selects by.
+List<String> natureNamesOf(List<RunFolder> natures) => [
+  for (final n in natures) natureName(n),
+  for (final n in natures)
+    if (n is BuildkitFolder) ...n.customNatures,
+];
 
 /// Every project the traversal [info] selects, in its order (build order by
 /// default): exactly the folders a command working on Dart and other language

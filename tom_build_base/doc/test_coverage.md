@@ -82,7 +82,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 67 | [Repository Set](#67-repository-set) | 11 | 11✅ | `v2/repos/repo_set_test.dart` | [→](#67-repository-set) |
 | 68 | [Run Report](#68-run-report) | 9 | 9✅ | `v2/report/run_report_test.dart` | [→](#68-run-report) |
 | 69 | [Folders with `@`](#69-folders-with-) | 9 | 9✅ | `v2/traversal/at_folder_skip_test.dart` | [→](#69-folders-with-) |
-| — | **Total** | **1232** | **1232✅** | | | | |
+| 70 | [Project Identity](#70-project-identity) | 8 | 8✅ | `v2/traversal/project_identity_test.dart` | [→](#70-project-identity) |
+| — | **Total** | **1240** | **1240✅** | | | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1426,6 +1427,21 @@ independent clones).
 | BB-ATF-7 | Repository set | ✅ | A worktree beside its main clone is no member of the set. |
 | BB-ATF-8 | A run inside a worktree | ✅ | `RepoSet.discover` started in an `@` folder answers null (a tree of its own). |
 | BB-ATF-9 | Repository id lookup | ✅ | A `tom_repository.yaml` under an `@` folder registers no id. |
+
+## 70. Project Identity
+
+**Test file:** `test/v2/traversal/project_identity_test.dart` (the rules as functions; the listing and the selector on a workspace in a temporary folder with a `project_id`, list and scalar `natures:` and a project without `buildkit.yaml`)
+
+| ID | Feature | Status | Description |
+|----|---------|--------|-------------|
+| BB-PID-1 | `projectIdError` | ✅ | 2 to 8 upper-case letters and digits, starting with a letter; empty, too short, too long, lower-case, underscore, a leading digit and a hyphen each named. |
+| BB-PID-2 | `projectNameError` | ✅ | Empty or blank, and a name another project has. |
+| BB-PID-3 | `customNatureError` | ✅ | The pattern `^[a-z][a-z0-9-]*$`; a detected nature's name (`detectedNatureNames`). |
+| BB-PID-4 | `idFromBuildkit` | ✅ | True for a `project_id`, false where the name stands in; in the JSON. |
+| BB-PID-5 | `customNatures` | ✅ | After the detected natures in `natures` and on their own; a list or one name; `[]` without; in the JSON. |
+| BB-PID-6 | `--nature` | ✅ | Selects by custom and detected natures alike, several as a union; without it every project. |
+| BB-PID-7 | An unmatched `--nature` | ✅ | Reported (`unmatchedNatures`, `describeUnmatchedNatures`), nothing runs. |
+| BB-PID-8 | Parsing | ✅ | Comma-separated and repeated, carried into the project traversal. |
 
 ---
 

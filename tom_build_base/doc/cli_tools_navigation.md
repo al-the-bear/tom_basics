@@ -117,7 +117,8 @@ astgen -i                    # Inner-first git mode
 | `--exclude-dev` | | Leave `dev_dependencies` out of build-order sorting (the default; wins over `--include-dev`) |
 | `--project=<pattern>` | `-p` | Project(s) to run (comma-separated, globs supported) |
 | `--group=<name>` | | Only the projects of these groups (comma-separated or repeated; see below) |
-| `--allow-empty` | | Succeed even if a `--project` or `--group` selector matches nothing |
+| `--nature=<name>` | | Only the projects with one of these natures, detected or custom (comma-separated or repeated; see below) |
+| `--allow-empty` | | Succeed even if a `--project`, `--group` or `--nature` selector matches nothing |
 
 #### A `--project` selector that matches nothing is an error
 
@@ -167,6 +168,24 @@ name: reusable_ui
 must hold. A `--group` name that no scanned project belongs to fails the run
 like an unmatched `--project` selector (`--allow-empty` accepts it). `--group`
 is a global option and may stand before or after the command name.
+
+#### Natures (`--nature`)
+
+`--nature a,b` selects the projects that have one of the natures, by the names
+`buildkit :projects --json` lists: the detected ones (`flutter`, `dart_package`,
+`dart_console`, `dart`, `typescript`, `python`, `go`, `rust`, `c`, `cpp`, ...,
+`git`, `buildkit`, `vscode_extension`) and the custom natures a project declares
+in its `buildkit.yaml`:
+
+```yaml
+# tom_ai/core/tom_core_server/buildkit.yaml
+natures: [tom-framework, tom-server]
+```
+
+A custom nature selects nothing unless a selector names it. Together with
+`--project` or `--group` all must hold; a `--nature` no scanned project has
+fails the run like an unmatched `--project` selector (`--allow-empty` accepts
+it).
 
 ### Workspace Root
 
@@ -352,7 +371,7 @@ The navigation and framework options of a run apply to all of its commands, wher
 
 There is no way to take an option away from one command. `-X-` (one letter, e.g. `-s-`, `-v-`) and `--name-` (e.g. `--scan-`) are refused with an error before anything runs, rather than read as an option with the value `-`; run that command on its own without the option instead. A value ending in a dash is still a value: `-sdir-` scans `dir-`. `CliArgs.argumentErrors` holds the refusals for a caller that parses arguments itself.
 
-An option that takes one value is given once. Given twice — `-s a -s b`, `-R x -R y`, `--config` twice, a command's own one-value option twice in that command — the run is refused before anything runs, with an error naming the option and both values (`` `--scan` given twice (`a`, then `b`) ``), even when both values are the same. Several scan roots are written once, comma-separated: `--scan a,b`. Options that take several values (`--project`, `--exclude`, `--exclude-projects`, `--recursion-exclude`, `--group`, `--modes`, a declared multi option) may be repeated, and so may flags; the same one-value option in two different commands of a run (`:a --out x :b --out y`) is one value each.
+An option that takes one value is given once. Given twice — `-s a -s b`, `-R x -R y`, `--config` twice, a command's own one-value option twice in that command — the run is refused before anything runs, with an error naming the option and both values (`` `--scan` given twice (`a`, then `b`) ``), even when both values are the same. Several scan roots are written once, comma-separated: `--scan a,b`. Options that take several values (`--project`, `--exclude`, `--exclude-projects`, `--recursion-exclude`, `--group`, `--nature`, `--modes`, a declared multi option) may be repeated, and so may flags; the same one-value option in two different commands of a run (`:a --out x :b --out y`) is one value each.
 
 ## Implementation Guide
 

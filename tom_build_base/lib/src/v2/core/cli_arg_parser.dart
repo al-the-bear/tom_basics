@@ -109,6 +109,11 @@ class CliArgs {
   /// directory walk: git repositories and `buildkit_group.yaml` directories).
   final List<String> groups;
 
+  /// `--nature` names: select the projects with one of these natures, the
+  /// detected ones by their listing names (`dart_package`, `python`, ...) and
+  /// the custom ones of `buildkit.yaml`'s `natures:`.
+  final List<String> natureSelectors;
+
   /// Accept `--project` selectors that match no project (`--allow-empty`).
   ///
   /// Off by default: an unmatched selector is normally a typo and fails the
@@ -192,6 +197,7 @@ class CliArgs {
     this.recursionExclude = const [],
     this.projectPatterns = const [],
     this.groups = const [],
+    this.natureSelectors = const [],
     this.allowEmpty = false,
     this.modes = const [],
     this.modules = const [],
@@ -285,6 +291,7 @@ class CliArgs {
       recursionExclude: mergedRecursionExclude,
       projectPatterns: projectPatterns,
       groups: groups,
+      natureSelectors: natureSelectors,
       buildOrder: buildOrder,
       // Dev dependencies stay out of the build order unless --include-dev;
       // --exclude-dev (the default) wins when both are given.
@@ -409,6 +416,7 @@ class CliArgs {
     List<String>? recursionExclude,
     List<String>? projectPatterns,
     List<String>? groups,
+    List<String>? natureSelectors,
     bool? allowEmpty,
     List<String>? modes,
     List<String>? modules,
@@ -457,6 +465,7 @@ class CliArgs {
       recursionExclude: recursionExclude ?? this.recursionExclude,
       projectPatterns: projectPatterns ?? this.projectPatterns,
       groups: groups ?? this.groups,
+      natureSelectors: natureSelectors ?? this.natureSelectors,
       allowEmpty: allowEmpty ?? this.allowEmpty,
       modes: modes ?? this.modes,
       modules: modules ?? this.modules,
@@ -884,6 +893,9 @@ class CliArgParser {
       case 'group':
         if (value != null) state.groups.addAll(_splitValue(value));
         break;
+      case 'nature':
+        if (value != null) state.natureSelectors.addAll(_splitValue(value));
+        break;
       case 'allow-empty':
         state.allowEmpty = true;
         break;
@@ -1221,6 +1233,7 @@ class CliArgParser {
       'top-repo', 'T',
       'recursion-exclude',
       'group',
+      'nature',
       'allow-empty',
       'modes',
       'modules', 'm',
@@ -1283,6 +1296,7 @@ class CliArgParser {
       'project',
       'p',
       'group',
+      'nature',
       'modes',
       'modules',
       'm',
@@ -1488,6 +1502,7 @@ class _ParseState {
   final List<String> recursionExclude = [];
   final List<String> projectPatterns = [];
   final List<String> groups = [];
+  final List<String> natureSelectors = [];
   bool allowEmpty = false;
   final List<String> modes = [];
   final List<String> modules = [];
@@ -1536,6 +1551,7 @@ class _ParseState {
       recursionExclude: recursionExclude,
       projectPatterns: projectPatterns,
       groups: groups,
+      natureSelectors: natureSelectors,
       allowEmpty: allowEmpty,
       modes: modes,
       modules: modules,

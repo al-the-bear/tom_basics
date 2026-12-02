@@ -10,6 +10,8 @@ import '../folder/natures/git_folder.dart';
 import 'project_groups.dart';
 import 'repository_id_lookup.dart';
 import 'traversal_info.dart';
+import '../folder/run_folder.dart';
+import 'project_listing.dart' show natureNamesOf;
 
 /// Applies filters to folder lists based on TraversalInfo configuration.
 class FilterPipeline {
@@ -56,6 +58,19 @@ class FilterPipeline {
             (f) => projectGroupsOf(
               f.path,
               info.executionRoot,
+            ).any(wanted.contains),
+          )
+          .toList();
+    }
+
+    // 2c. Nature include (--nature): projects with one of the named natures,
+    // detected or custom.
+    if (info.natureSelectors.isNotEmpty) {
+      final wanted = info.natureSelectors.toSet();
+      result = result
+          .where(
+            (f) => natureNamesOf(
+              f.natures.whereType<RunFolder>().toList(),
             ).any(wanted.contains),
           )
           .toList();

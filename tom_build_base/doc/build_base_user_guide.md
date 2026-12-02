@@ -420,7 +420,18 @@ Flutter, Dart, then TypeScript, JavaScript, Python, Java, Go, Rust, C++, C),
 `dart_package`, `dart`, the language of a language project, `git`, `buildkit`,
 `build_runner`, `vscode_extension`, `workspace_root`), `version` and
 `description`; `toJson()` leaves absent fields out. `buildkit :projects --json`
-prints it for callers outside Dart.
+prints it for callers outside Dart. `idFromBuildkit` says whether `id` is a
+`project_id` (false: the name stands in for it), and `customNatures` lists the
+custom natures of `buildkit.yaml`'s `natures:`, which `natures` carries too,
+after the detected ones; both are always in the JSON.
+
+**The identity rules** (`project_identity.dart`): `projectIdError(id)` (a
+`project_id` is `^[A-Z][A-Z0-9]{1,7}$`: 2 to 8 upper-case letters and digits,
+starting with a letter), `projectNameError(name, others)` (not empty, not the
+name of another project) and `customNatureError(name)` (`^[a-z][a-z0-9-]*$`,
+and none of `detectedNatureNames`) answer null when valid, else the reason.
+`buildkit :projects --check-ids` reports what breaks them among the projects
+of one workspace folder.
 
 No walk enters a hidden folder or a folder with `@` in its name (a feature
 worktree beside its main clone, `<main clone folder>@<branch>`;
@@ -714,6 +725,7 @@ if (config.hasProjectOptions) {
 | `TomBuildConfig.loadMaster()` | build_config | Read `buildkit_master.yaml` |
 | `hasTomBuildConfig()` | build_config | Check for tool section |
 | `isSkippedFolderName()` | workspace_utils | A folder no walk enters: hidden, or with `@` (a feature worktree) |
+| `projectIdError()` / `projectNameError()` / `customNatureError()` | project_identity | The rules of a project's id, name and custom natures (null when valid, else why not) |
 | `ProcessRunner` | tool_logging | Run processes with logging |
 | `ToolLogger` | tool_logging | Structured tool logging |
 | `yamlToMap()` | yaml_utils | Convert YAML to `Map<String, dynamic>` |

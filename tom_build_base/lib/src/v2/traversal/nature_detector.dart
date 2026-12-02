@@ -332,6 +332,7 @@ class NatureDetector {
     String? projectName;
     String? description;
     String? license;
+    var customNatures = const <String>[];
     bool recursive = true;
     Map<String, dynamic> config = {};
 
@@ -345,6 +346,7 @@ class NatureDetector {
         projectName = _string(config['name']);
         description = _string(config['description']);
         license = _string(config['license']);
+        customNatures = _strings(config['natures']);
         recursive = config['recursive'] as bool? ?? true;
       }
     } catch (_) {}
@@ -355,10 +357,17 @@ class NatureDetector {
       projectName: projectName,
       description: description,
       license: license,
+      customNatures: customNatures,
       recursive: recursive,
       config: config,
     );
   }
+
+  /// A YAML list of scalars (or one scalar) as trimmed, non-empty strings.
+  static List<String> _strings(Object? value) => [
+    for (final item in value is List ? value : [?value])
+      ?_string(item),
+  ];
 
   /// A YAML scalar as a trimmed string, or null when absent or empty.
   static String? _string(Object? value) {

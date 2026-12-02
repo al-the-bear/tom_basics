@@ -117,6 +117,8 @@ server, and CLI hosts, not the web.
 | `CommandContext` | class | Per-folder context: path, natures, `getNature<T>()` |
 | `DartProjectFolder` / `GitFolder` / `BuildkitFolder` / `ExtensionFolder` | nature | Detected folder kinds with typed metadata |
 | `FilterPipeline` / `FolderSorter` | class | Project/module filtering and build-order/git-depth ordering |
+| `ListedProject` / `listProjects` | class / function | The projects a traversal selects, with `id`, `idFromBuildkit`, `name`, `natures`, `customNatures` (`buildkit :projects --json`) |
+| `projectIdError` / `projectNameError` / `customNatureError` | function | The identity rules: `project_id` `^[A-Z][A-Z0-9]{1,7}$`, a name not empty and unique, a custom nature `^[a-z][a-z0-9-]*$` and not a detected one |
 | `isSkippedFolderName` / `kAlwaysSkipDirectories` | function / const | The folders no walk enters: hidden ones and feature worktrees (`<clone>@<branch>`), and the always-skipped names (`build`, `ztmp`, `_ai`, ...) |
 
 ### Pipelines, configuration & utilities
@@ -455,12 +457,31 @@ final git = ctx.tryGetNature<GitFolder>();              // null if absent
 | --- | --- | --- |
 | `DartProjectFolder` | folder has `pubspec.yaml` | `projectName`, `version`, `dependencies`, `devDependencies`, `pubspec` |
 | `GitFolder` | folder has `.git/` | git repository metadata |
-| `BuildkitFolder` | folder has `buildkit.yaml` | tool configuration presence |
+| `BuildkitFolder` | folder has `buildkit.yaml` | `projectId`, `projectName`, `description`, `license`, `customNatures`, the raw configuration |
 | `ExtensionFolder` | a VS Code / tool extension folder | extension metadata |
 
 `DartProjectFolder` is hierarchy-aware: a Flutter package is a
 `FlutterProjectFolder` *and* matches `DartProjectFolder`, so a
 `requiredNatures: {DartProjectFolder}` filter catches every Dart project subtype.
+
+**Custom natures.** A project may declare natures of its own in its
+`buildkit.yaml`: what kind of component it is beyond what can be detected.
+They select nothing unless a selector names them (`--nature=tom-server`, which
+matches detected natures by their listing names the same way):
+
+```yaml
+# buildkit.yaml (top level)
+project_id: TCS          # the short id: ^[A-Z][A-Z0-9]{1,7}$, unique in the workspace folder
+name: tom_core_server    # the listed name, when the derived one is not unique or says nothing
+natures: [tom-framework, tom-server]   # custom natures: ^[a-z][a-z0-9-]*$, no detected nature
+```
+
+`project_id` is the short id test ids and the issue flow use; without it the
+listing's `id` is the name (`ListedProject.idFromBuildkit` says which). `name`
+overrides the name the project file states (pubspec, `package.json`, ...).
+`buildkit :projects --check-ids` reports a missing or invalid id, an id or
+name used twice, and a custom nature that breaks its pattern or takes a
+detected nature's name.
 
 ### Configuration
 

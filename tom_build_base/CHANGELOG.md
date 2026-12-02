@@ -1,3 +1,25 @@
+## 2.55.0
+
+### Added
+
+- **Project identity.** `projectIdError(id)` (a `project_id` is
+  `^[A-Z][A-Z0-9]{1,7}$`), `projectNameError(name, others)` (not empty, not
+  another project's name) and `customNatureError(name)`
+  (`^[a-z][a-z0-9-]*$`, none of `detectedNatureNames`): null when valid,
+  else the reason (`project_identity.dart`). BB-PID-1..3.
+- **`ListedProject.idFromBuildkit`**: whether `id` is a `project_id`; an
+  added JSON field. BB-PID-4.
+- **Custom natures**: the `natures:` key of `buildkit.yaml` (a list of names,
+  or one name) is read with the project's identity
+  (`BuildkitFolder.customNatures`) and carried in `ListedProject.natures`
+  after the detected natures and on its own in `customNatures`, an added
+  JSON field. BB-PID-5.
+- **`--nature=<name>`**, a project traversal option of every tool: only the
+  projects with one of the natures, detected (by their listing names) or
+  custom. A nature no scanned project has fails the run like an unmatched
+  `--project` (`unmatchedNatures`, `describeUnmatchedNatures`;
+  `--allow-empty`). BB-PID-6..8.
+
 ## 2.54.0
 
 ### Changed

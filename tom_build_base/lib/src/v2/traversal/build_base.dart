@@ -15,6 +15,7 @@ import 'nature_detector.dart';
 import '../repos/repo_set.dart';
 import 'project_groups.dart';
 import 'traversal_info.dart';
+import 'project_listing.dart' show natureNamesOf;
 
 /// Result of a traversal operation.
 class ProcessingResult {
@@ -40,9 +41,17 @@ class ProcessingResult {
   /// `--project` selector, nothing is executed while one is present.
   List<String> get unmatchedGroups => List.unmodifiable(_unmatchedGroups);
 
-  /// Whether a `--project` or `--group` selector matched nothing.
+  List<String> _unmatchedNatures = const [];
+
+  /// `--nature` names no scanned project has. Like an unmatched `--project`
+  /// selector, nothing is executed while one is present.
+  List<String> get unmatchedNatures => List.unmodifiable(_unmatchedNatures);
+
+  /// Whether a `--project`, `--group` or `--nature` selector matched nothing.
   bool get hasUnmatchedSelectors =>
-      _unmatchedProjectPatterns.isNotEmpty || _unmatchedGroups.isNotEmpty;
+      _unmatchedProjectPatterns.isNotEmpty ||
+      _unmatchedGroups.isNotEmpty ||
+      _unmatchedNatures.isNotEmpty;
 
   /// Paths that were processed successfully.
   List<String> get successes => List.unmodifiable(_successes);
@@ -87,6 +96,9 @@ class ProcessingResult {
   void recordUnmatchedGroups(List<String> groups) =>
       _unmatchedGroups = List<String>.of(groups);
 
+  void recordUnmatchedNatures(List<String> natures) =>
+      _unmatchedNatures = List<String>.of(natures);
+
   @override
   String toString() =>
       'ProcessingResult(success: $successCount, failed: $failureCount, total: $total)';
@@ -117,6 +129,18 @@ String describeUnmatchedGroups(
   final label = groups.length == 1 ? 'selector' : 'selectors';
   return '--group $label matched no project: $quoted (scanned $scanRoot; '
       'groups are git repositories and $kBuildkitGroupYaml directories)';
+}
+
+/// The error message for [ProcessingResult.unmatchedNatures], worded like
+/// [describeUnmatchedProjectPatterns].
+String describeUnmatchedNatures(
+  List<String> natures, {
+  required String scanRoot,
+}) {
+  final quoted = natures.map((nature) => "'$nature'").join(', ');
+  final label = natures.length == 1 ? 'selector' : 'selectors';
+  return '--nature $label matched no project: $quoted (scanned $scanRoot; '
+      'natures are the detected ones and buildkit.yaml\'s natures:)';
 }
 
 /// Main entry point for workspace traversal.
@@ -240,6 +264,16 @@ abstract class BuildBase {
           pi.executionRoot,
         ),
       );
+      if (pi.natureSelectors.isNotEmpty) {
+        final present = <String>{
+          for (final f in allScannedFolders)
+            ...natureNamesOf(f.natures.whereType<RunFolder>().toList()),
+        };
+        result.recordUnmatchedNatures([
+          for (final n in pi.natureSelectors)
+            if (!present.contains(n)) n,
+        ]);
+      }
     }
 
     // Apply filters AFTER nature detection (so ID/name matching works)

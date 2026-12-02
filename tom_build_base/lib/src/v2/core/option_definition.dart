@@ -181,6 +181,13 @@ const List<OptionDefinition> projectTraversalOptions = [
         'directories)',
     valueName: 'name',
   ),
+  OptionDefinition.multi(
+    name: 'nature',
+    description:
+        'Only projects with one of these natures (dart_package, python, ... '
+        'or a custom one of buildkit.yaml\'s natures:)',
+    valueName: 'name',
+  ),
   OptionDefinition.flag(
     name: 'allow-empty',
     description: 'Succeed even if a --project selector matches nothing',

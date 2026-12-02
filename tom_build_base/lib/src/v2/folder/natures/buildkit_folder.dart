@@ -6,7 +6,7 @@ import '../run_folder.dart';
 ///
 /// Detected when folder contains `buildkit.yaml`, the one project file. Its top
 /// level carries the project's identity: `project_id`, `name`, `description`,
-/// `license`.
+/// `license`, and the custom natures it declares (`natures:`).
 class BuildkitFolder extends RunFolder {
   /// Project ID from buildkit.yaml's `project_id` (short mnemonic like "BB",
   /// "D4G").
@@ -21,6 +21,10 @@ class BuildkitFolder extends RunFolder {
   /// Licence from buildkit.yaml's `license` (an SPDX id, e.g. "BSD-3-Clause").
   final String? license;
 
+  /// Custom natures from buildkit.yaml's `natures:` (a list of names, or one
+  /// name), as written; `customNatureError` says which break the rule.
+  final List<String> customNatures;
+
   /// Recursive flag from buildkit.yaml (default: true).
   final bool recursive;
 
@@ -33,6 +37,7 @@ class BuildkitFolder extends RunFolder {
     this.projectName,
     this.description,
     this.license,
+    this.customNatures = const [],
     this.recursive = true,
     this.config = const {},
   });
