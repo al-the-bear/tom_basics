@@ -1,0 +1,92 @@
+# What the packages of tom_basics need beyond Dart: the GitHub credentials of tom_github_api and of the live
+# test suites (tom_test_support's github_live.dart, used by tom_git and others), and Docker for the Gitea and
+# platform checks. Secrets are named, never stored here.
+# Format: _agent_guidelines/prerequisites_yaml.md (root guidelines); schema: the Tom AI extension's
+# prerequisites.schema.json.
+formatVersion: 1
+sections:
+  - id: tom_github_api
+    title: tom_github_api
+    description: >-
+      The GitHub REST client. GitHubAuth.resolveToken takes an explicit token, else GITHUB_TOKEN, else the file
+      ~/.tom/github_token; a call that needs authentication fails without one.
+    secrets:
+      - id: github_token
+        title: The GitHub token of the API client
+        type: access_token
+        required: false
+        description: >-
+          Authenticates every call that needs it (private repositories, writing issues and contents) and raises
+          the rate limit. Without one, resolveTokenOrThrow throws GitHubAuthError.
+        obtain: >-
+          A fine-grained personal access token (GitHub › Settings › Developer settings) with the repository
+          permissions the calling tool needs, or `gh auth token` of a gh login.
+        options:
+          - via: env
+            name: GITHUB_TOKEN
+          - via: file
+            path: ~/.tom/github_token
+            description: The token alone on one line; the file readable by you only (chmod 600).
+      - id: github_test_token
+        title: The token of the integration tests (tool/)
+        type: access_token
+        required: false
+        description: >-
+          tool/integration_test.dart and tool/api_integration_test.dart run against GitHub with it and a scratch
+          repository named by GITHUB_TEST_REPO (owner/repo); without it they do nothing.
+        obtain: The live tests' token, as for tom_test_support below.
+        options:
+          - via: env
+            name: GITHUB_TEST_TOKEN
+    tools: []
+  - id: live_tests
+    title: The live test suites (tom_test_support, tom_git)
+    description: >-
+      tom_test_support's github_live.dart and gitea.dart: suites that write to a real GitHub scratch repository
+      or to a Gitea in Docker. A live suite runs only with TOM_LIVE=1 set as well; without the token it is
+      skipped.
+    secrets:
+      - id: github_test_token
+        title: The GitHub token of the live suites
+        type: access_token
+        required: false
+        description: >-
+          GITHUB_TEST_TOKEN with GITHUB_TEST_REPO (owner/repo of a scratch repository it can write to). Without it
+          every GitHub live suite skips.
+        obtain: >-
+          A fine-grained personal access token on the scratch repository only, with Contents and Issues read &
+          write (Metadata read comes with it). A classic PAT with `repo` is refused unless TOM_ALLOW_WIDE_TOKEN=1
+          is set too, since it can write to every repository of the account.
+        options:
+          - via: env
+            name: GITHUB_TEST_TOKEN
+    tools:
+      - id: docker
+        title: Docker
+        command: docker
+        required: false
+        description: >-
+          gitea.dart starts a Gitea container for the Git suites (tom_git's live_gitea_test); without Docker they
+          skip.
+        obtain: Docker Desktop (macOS, Windows) or the distribution's docker engine.
+        check: docker info --format '{{.ID}}'
+  - id: tom_file_system
+    title: tom_file_system's platform check
+    description: >-
+      tool/platform_check/run.sh runs the local file system's platform parts on Linux (a container) and Windows
+      (Wine in a container) from this machine.
+    secrets: []
+    tools:
+      - id: docker
+        title: Docker
+        command: docker
+        required: false
+        description: Both halves run in containers; without Docker the platform check cannot run (the unit tests can).
+        obtain: Docker Desktop (macOS, Windows) or the distribution's docker engine.
+        check: docker info --format '{{.ID}}'
+      - id: python3
+        title: Python 3
+        command: python3
+        required: false
+        description: closure.py lists the files the containers need.
+        obtain: macOS ships it with the Xcode command line tools; elsewhere the distribution's python3 package.
