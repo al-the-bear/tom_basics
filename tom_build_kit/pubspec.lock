@@ -725,10 +725,10 @@ packages:
     dependency: transitive
     description:
       name: tom_basics
-      sha256: a50f7dd1f2d5fea06fb909173ee8a8af7f7fa1638c6cc69ebfc86d006396327f
+      sha256: "4b88293273173c3f245f69e83ff335f1256da85248c07daa8ff1f46c526fd499"
       url: "https://pub.dev"
     source: hosted
-    version: "3.4.0"
+    version: "3.5.0"
   tom_build_base:
     dependency: "direct main"
     description:
@@ -741,18 +741,18 @@ packages:
     dependency: "direct main"
     description:
       name: tom_core_kernel
-      sha256: "53d3837d0e319e37f4c234e64cd9b53a1d4b44c9105066bb3ec5b9db56d0828e"
+      sha256: "158703be756afecddb0607eb10d78a42519902f9cc0d9d7f8e73aea8388b440c"
       url: "https://pub.dev"
     source: hosted
-    version: "1.9.0"
+    version: "1.11.0"
   tom_crypto:
     dependency: transitive
     description:
       name: tom_crypto
-      sha256: "46e35500acab7a4eed7e19a9fdf31da88ba8ed544315607f0d35c796969a5d75"
+      sha256: c9f2a6682bc28cfd38d5aea95e7e6d8ee8fc5a666777263e417d39b3f08c2cef
       url: "https://pub.dev"
     source: hosted
-    version: "1.5.0"
+    version: "1.6.1"
   tom_dcli:
     dependency: "direct main"
     description:

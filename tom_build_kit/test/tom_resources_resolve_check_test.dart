@@ -524,6 +524,40 @@ final item = TomPopupMenuItem<String>(
       },
     );
 
+    test(
+      'BK-TOMRES-39: a raw text is shipped as written and never checked; '
+      'a translation that differs from its reference in being raw is a warning',
+      () async {
+        package('rename_demo', {
+          'en': {
+            'help': r'@raw:Write ${name} and @{x}; ${ stays.',
+            'greeting': r'Hello ${name}',
+          },
+          'de': {
+            'help': r'@raw:Schreibe ${name} und @{x}; ${ bleibt.',
+            'greeting': r'@raw:Hallo ${name}',
+          },
+        });
+        application(
+          '$mounts  languages: [en, de]\n',
+          packages: ['rename_demo'],
+        );
+        final run = (await runTomResources(app))!;
+        expect(run.findings.map((f) => f.toString()), [
+          allOf(
+            contains('warning'),
+            contains('raw_mismatch'),
+            contains('de "files.greeting" is a raw text'),
+          ),
+        ]);
+        final de = read('assets/resources/my_app_de.json');
+        expect(
+          (de['files'] as Map)['help'],
+          r'@raw:Schreibe ${name} und @{x}; ${ bleibt.',
+        );
+      },
+    );
+
     test('BK-TOMRES-34: the code is read lexically: comments, strings, '
         'interpolation and nested widgets do not mislead it', () {
       const source = r'''

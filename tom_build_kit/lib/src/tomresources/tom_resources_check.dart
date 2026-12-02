@@ -43,7 +43,8 @@ class ResourceFinding {
 
   /// What kind of finding: `malformed_text`, `unknown_function`,
   /// `script_without_evaluator`, `named_hierarchy`, `parameter_not_passed`,
-  /// `parameter_unused`, `required_key_missing`, `key_not_read`.
+  /// `parameter_unused`, `raw_mismatch`, `required_key_missing`,
+  /// `key_not_read`.
   final String kind;
 
   /// The finding in words, naming the language, the path and the package.
@@ -124,6 +125,27 @@ List<ResourceFinding> checkTomResources(
       }
       final reference = contractTexts[path];
       if (reference == null) continue;
+      final raw = TomTextTemplate.isRawText(text.value);
+      if (raw != TomTextTemplate.isRawText(reference)) {
+        findings.add(
+          ResourceFinding(
+            ResourceFindingLevel.warning,
+            'raw_mismatch',
+            raw
+                ? '$language "$path" is a raw text (@raw:), and the '
+                      '${config.referenceLanguage} text of '
+                      '${_ownerOf(config, path)} is not: one of them is '
+                      'rendered and the other shown as written'
+                : '$language "$path" is not a raw text, and the '
+                      '${config.referenceLanguage} text of '
+                      '${_ownerOf(config, path)} is (@raw:): one of them is '
+                      'rendered and the other shown as written',
+          ),
+        );
+        continue;
+      }
+      // Why: a raw text is never rendered, so it passes no parameter.
+      if (raw) continue;
       final Set<String> expected;
       try {
         expected = TomTextTemplate.parse(reference).parameterNames;

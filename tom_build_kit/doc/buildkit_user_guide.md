@@ -1249,6 +1249,7 @@ are the last stem, and for the authorization file the policy. Values that begin 
 | `"@tree:shared/address.yaml"` | the file's tree (JSON or YAML), beside the package's resource file |
 | `"...": "@ref:..buttons"` | the entries of that map added to this one; its own keys win |
 | `"@remove"` | the key deleted from the stems below (in an overrides file: from the packages' texts) |
+| `"@raw:…"` | a raw text: kept as written in the shipped file; every reader delivers it without the prefix, unrendered |
 | `"@@…"` | a text that begins with `@` |
 
 A missing target or file and a cycle fail the command, naming the language, the key and the file. Context stems
@@ -1269,6 +1270,7 @@ nothing is written:
 | `named_hierarchy` | warning | a text that imports from a named hierarchy (`@{key@tom_default}`): the assembled file does not hold it, so the application must read it from a source at run time |
 | `parameter_not_passed` | error | a translation or an override that uses a `${name}` the package's reference text does not: the code renders the package's text with the reference text's parameters, so the value is never passed |
 | `parameter_unused` | warning | a translation or an override that leaves out a parameter the reference text uses |
+| `raw_mismatch` | warning | a translation or an override that is a raw text (`@raw:`) where the reference text is not, or the reverse: one is rendered, the other shown as written. A raw text is otherwise not checked: it is never parsed and passes no parameter |
 | `required_key_missing` | error | an element of a Tom widget lacks a key the widget requires |
 | `key_not_read` | warning | an element of a Tom widget holds a text no widget with that id reads (widgets sharing an id, such as a menu item and its text, read their keys together) |
 

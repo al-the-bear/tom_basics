@@ -1,3 +1,12 @@
+## 1.46.0
+
+- **Raw texts** (`@raw:…`, tom_core_kernel 1.11.0) are shipped as written and
+  never parsed by the resource check. A translation or override that is raw
+  where its reference text is not, or the reverse, is a warning
+  (`raw_mismatch`): one of them would be rendered and the other shown as
+  written.
+- `tom_core_kernel` constraint `^1.11.0`.
+
 ## 1.45.1
 
 - `:tom-resources` places a package mounted below another package's scope (a
