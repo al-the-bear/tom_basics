@@ -1338,7 +1338,7 @@ dart pub global run dhttpd --path build/doc_site     # then http://localhost:808
 `:projects` (alias `proj`) lists the projects buildkit works on: exactly the
 folders a project command such as `:build` visits, with the same selection
 (`buildkit_master.yaml` `navigation:` defaults, skip markers, `-p`, `-r`,
-`--exclude-projects`, `--group`). It is how tools outside Dart, the VS Code
+`--exclude-projects`, `--group`, `--nature`). It is how tools outside Dart, the VS Code
 extension among them, learn the workspace's projects.
 
 ```bash
@@ -1346,6 +1346,9 @@ bk :projects                 # path, id and natures per project, then the count
 bk :projects --json          # one JSON document on stdout
 bk :projects --all --json    # every project of the tree, past the navigation: excludes
 bk -r --group basics :projects --json
+bk :projects --all --check-ids   # the identity check: run it after adding a project
+bk :projects --all --natures     # every nature in use with its project count
+bk --nature tom-server :projects # the projects with a (custom) nature
 ```
 
 `--all` leaves out the `navigation:` excludes of `buildkit_master.yaml`
@@ -1357,14 +1360,42 @@ check of `buildkit_master.yaml` does not stop it: it lists also from a
 process without `TOM_BINARY_PATH` or dart on its PATH (as the extension's).
 
 The JSON document is `{formatVersion, tool, root, all, count, projects}`; each
-project is `{id, name, path, absolutePath, language, type, natures, version?,
-description?}`: `id` and `name` from the project's `buildkit.yaml`
-(`project_id`, `name`), else the name its project file states, else the folder
-name; `path` relative to the root with `/`; `type` the primary nature (e.g.
-`flutter`, `dart_package`, `python`); `natures` every nature (e.g. `git`,
-`buildkit`). Messages of the walk (skipped folders) go to stderr, so stdout
-holds the document alone. `formatVersion` is raised only for a change that is
-not backwards compatible.
+project is `{id, idFromBuildkit, name, path, absolutePath, language, type,
+natures, customNatures, version?, description?}`: `id` and `name` from the
+project's `buildkit.yaml` (`project_id`, `name`), else the name its project
+file states, else the folder name (`idFromBuildkit` says whether `id` is a
+`project_id`); `path` relative to the root with `/`; `type` the primary nature
+(e.g. `flutter`, `dart_package`, `python`); `natures` every nature (e.g. `git`,
+`buildkit`), then the custom natures of `buildkit.yaml`'s `natures:`, which
+`customNatures` lists on their own. Messages of the walk (skipped folders) go
+to stderr, so stdout holds the document alone. `formatVersion` is raised only
+for a change that is not backwards compatible.
+
+**Project identity** lives at the top level of `buildkit.yaml`:
+
+```yaml
+project_id: TCS                      # 2 to 8 upper-case letters and digits, starting with a letter
+name: tom_core_server                # the listed name, where the derived one is not unique or says nothing
+natures: [tom-framework, tom-server] # custom natures: lower-case letters, digits and hyphens
+```
+
+**`--check-ids`** is the check to run after adding a project (with `--all`:
+every project of the tree). It reports each project without a `project_id`
+(`missing-id`), each `project_id` that breaks the rule with the reason
+(`invalid-id`), each id and each name used by more than one project with all
+their paths (`duplicate-id`, `duplicate-name`), and each custom nature that
+breaks its pattern or takes the name of a nature buildkit detects itself
+(`invalid-nature`). It exits 1 when it reports anything, 0 otherwise; with
+`--json` the findings are a list, `{formatVersion, tool, check: "ids", root,
+all, count, findings: [{kind, paths, id?, name?, nature?, reason?}]}`.
+"Unique" is measured among the projects buildkit lists, the projects of one
+workspace folder.
+
+**`--natures`** prints every nature in use, detected and custom, with the
+number of projects that have it; with `--json`, `{..., natures: [{name, count,
+custom}]}`. A custom nature selects nothing in buildkit's commands unless a
+selector names it: `--nature=<name>` (a traversal option of every tool)
+selects the projects with one of the named natures, detected or custom.
 
 ### Status Command
 

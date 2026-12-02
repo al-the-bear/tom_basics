@@ -326,8 +326,23 @@ const projectsOptions = <OptionDefinition>[
     name: 'json',
     description:
         'One JSON document on stdout: {formatVersion, tool, root, count, '
-        'projects: [{id, name, path, absolutePath, language, type, natures, '
-        'version?, description?}]}',
+        'projects: [{id, idFromBuildkit, name, path, absolutePath, language, '
+        'type, natures, customNatures, version?, description?}]}; with '
+        '--check-ids {findings: [...]}, with --natures {natures: [...]}',
+  ),
+  OptionDefinition.flag(
+    name: 'check-ids',
+    description:
+        'Check the projects\' identity: a missing project_id, an id breaking '
+        '^[A-Z][A-Z0-9]{1,7}\$, an id or name used twice (with every path), a '
+        'custom nature breaking ^[a-z][a-z0-9-]*\$ or taking a detected '
+        'nature\'s name; exit 1 on findings. Run it after adding a project',
+  ),
+  OptionDefinition.flag(
+    name: 'natures',
+    description:
+        'Every nature in use, detected and custom (buildkit.yaml natures:), '
+        'with its project count',
   ),
   OptionDefinition.flag(
     name: 'all',
@@ -992,6 +1007,9 @@ const projectsCommand = CommandDefinition(
     'buildkit :projects --json',
     'buildkit :projects --all --json',
     'buildkit -r --group basics :projects',
+    'buildkit :projects --all --check-ids',
+    'buildkit :projects --all --natures',
+    'buildkit --nature tom-framework :projects',
   ],
 );
 

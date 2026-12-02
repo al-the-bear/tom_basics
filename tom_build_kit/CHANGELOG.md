@@ -1,3 +1,21 @@
+## 1.48.0
+
+- **`:projects --check-ids`** checks the listed projects' identity (with
+  `--all`: every project of the tree): each project without a `project_id`,
+  each `project_id` breaking `^[A-Z][A-Z0-9]{1,7}$` (with the reason), each
+  id and each name used by more than one project (with every path), each
+  custom nature breaking `^[a-z][a-z0-9-]*$` or taking a detected nature's
+  name. Exit 1 on findings; `--json` gives them as a list. The check to run
+  after adding a project; unique means among the projects of one workspace
+  folder.
+- **`:projects --natures`** prints every nature in use, detected and custom,
+  with its project count (`--json`: `natures: [{name, count, custom}]`).
+- On tom_build_base 2.55.0: the listing carries `idFromBuildkit` and
+  `customNatures` (`buildkit.yaml`'s `natures:`, also at the end of
+  `natures`), and `--nature=<name>` selects projects by detected or custom
+  nature in every command. The listing's `formatVersion` stays 1.
+  BK-PRJ-7..11.
+
 ## 1.47.0
 
 - On tom_build_base 2.54.0: no walk enters a folder with `@` in its name, a

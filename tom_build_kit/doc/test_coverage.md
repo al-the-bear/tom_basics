@@ -29,13 +29,13 @@ This document lists all testable features across buildkit tools and tracks test 
 | 14 | [Built-in Commands — Parsing & Resolution](#14-built-in-commands--parsing--resolution) | 19 | 19✅ | `builtin_commands_test.dart` | [→](#14-built-in-commands--parsing--resolution) |
 | 15 | [Unreferenced — Export Audit](#15-unreferenced--export-audit) | 9 | 9✅ | `unreferenced_exports_test.dart` | [→](#15-unreferenced--export-audit) |
 | 16 | [Build, Test, Clean — Per Nature](#16-build-test-clean--per-nature) | 7 | 7✅ | `project_action_test.dart` | [→](#16-build-test-clean--per-nature) |
-| 17 | [Projects — The Project Listing](#17-projects--the-project-listing) | 6 | 6✅ | `projects_command_test.dart` | [→](#17-projects--the-project-listing) |
+| 17 | [Projects — The Project Listing](#17-projects--the-project-listing) | 11 | 11✅ | `projects_command_test.dart` | [→](#17-projects--the-project-listing) |
 | 18 | [Versioner — Build Number](#2-versioner--version-file-generation) | 5 | 5✅ | `versioner_build_number_test.dart` | [→](#2-versioner--version-file-generation) |
 | 19 | [Help Footer](#19-help-footer) | 1 | 1✅ | `help_footer_test.dart` | [→](#19-help-footer) |
 | 20 | [Pub Get — Stale Git Refs](#20-pub-get--stale-git-refs) | 3 | 3✅ | `pubget_git_ref_test.dart` | [→](#20-pub-get--stale-git-refs) |
 | 21 | [Status — Git Mode](#21-status--git-mode) | 1 | 1✅ | `status_git_mode_test.dart` | [→](#21-status--git-mode) |
 | 21 | [wssetup — Tree Setup](#21-wssetup--tree-setup) | 11 | 11✅ | `wssetup_test.dart` | [→](#21-wssetup--tree-setup) |
-| — | **Total** | **196** | **196✅** | | |
+| — | **Total** | **201** | **201✅** | | |
 
 ---
 
@@ -720,6 +720,11 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-PRJ-4 | `-R` | ✅ | Run from another directory with `-R` and `-s`, the listing is of that root. |
 | BK-PRJ-5 | `--all` | ✅ | The `navigation:` excludes of `buildkit_master.yaml` apply by default and not with `--all`. |
 | BK-PRJ-6 | No environment needed | ✅ | A missing `required-environment` entry does not stop `:projects` / `:proj`; it still stops `:versioner`. |
+| BK-PRJ-7 | `--check-ids`, clean | ✅ | No findings: `no findings`, exit 0; `--json` an empty list. |
+| BK-PRJ-8 | `--check-ids`, findings | ✅ | A missing `project_id`, `TOM_SPEC_ENGINE` (with the reason), an id and a name used twice (with every path), a custom nature breaking the pattern and one taking a detected name; exit 1; `--json`. |
+| BK-PRJ-9 | `--check-ids`, text | ✅ | Each finding with its subject, paths and reason; the count last. |
+| BK-PRJ-10 | `--natures` | ✅ | Every nature in use with its project count, detected and custom; `--json` marks the custom ones. |
+| BK-PRJ-11 | `--nature` | ✅ | `--nature tom-framework :projects` lists the project declaring it. |
 
 ---
 
