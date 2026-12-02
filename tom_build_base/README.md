@@ -117,6 +117,7 @@ server, and CLI hosts, not the web.
 | `CommandContext` | class | Per-folder context: path, natures, `getNature<T>()` |
 | `DartProjectFolder` / `GitFolder` / `BuildkitFolder` / `ExtensionFolder` | nature | Detected folder kinds with typed metadata |
 | `FilterPipeline` / `FolderSorter` | class | Project/module filtering and build-order/git-depth ordering |
+| `isSkippedFolderName` / `kAlwaysSkipDirectories` | function / const | The folders no walk enters: hidden ones and feature worktrees (`<clone>@<branch>`), and the always-skipped names (`build`, `ztmp`, `_ai`, ...) |
 
 ### Pipelines, configuration & utilities
 

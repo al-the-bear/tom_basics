@@ -224,8 +224,9 @@ disk below the folder holding it, each in its class:
 | missing | an entry for this host (`hosts:`) that is not on disk | – |
 
 - `_ai` is a repository of the set (it stays out of project mode); the workspace folders' `_ai` links are not
-  followed. Hidden folders (but `.worktrees/` and `_ai/.quest-repos/`), `ztmp/`, `build/`, `node_modules/` and the
-  other always-skipped folders are never looked at.
+  followed. Hidden folders (but `.worktrees/` and `_ai/.quest-repos/`), folders with `@` in their name (feature
+  worktrees beside their main clone), `ztmp/`, `build/`, `node_modules/` and the other always-skipped folders are
+  never looked at.
 - Build skip markers (`tom_skip.yaml`, `{basename}_skip.yaml`) do not hide a repository: `repos.yaml` decides.
 - The host is `TOM_REPOS_HOST`, else `.tom/machine_id` at the root, else derived from the host name (as `wssetup`).
 - **Nested workspaces:** the run stops at a repository below the start folder that holds a workspace of its own
@@ -246,7 +247,7 @@ The `:ws-*` commands take the whole tree from the folder holding `repos.yaml`: `
 
 #### Without `repos.yaml`
 
-Git mode skips what project mode skips: hidden folders and the
+Git mode skips what project mode skips: hidden folders, folders with `@` in their name and the
 [always-skipped folders](#always-skipped-folders) (`ztmp`, `_ai`, `build`, ...), folders holding a
 [skip file](#skip-files) with everything below them (a repository holding one is not listed), and nested
 workspaces (a `{basename}_master.yaml` below the execution root). `--no-skip` lists the marked folders and the
@@ -587,6 +588,16 @@ Some folder names never hold a project to process, at any depth and for every to
 stale constraints) and `_ai` (the AI state mount, symlinked or not). The traversal (`FolderScanner`) and
 `scanForDartProjects` never descend into them, nor does git mode (`GitRepoFinder.findAll`), so a nested `ztmp/<copy>/pubspec.yaml` is not discovered, pub-updated
 or built. No skip file is needed for them, and `--no-skip` does not reach them: it lifts skip markers only.
+
+**Folders skipped by name.** Besides these names, two kinds of folder are left out by every walk of tom_build_base
+(`isSkippedFolderName`, `workspace_utils.dart`): hidden folders (`.…`), and every folder with `@` in its name, a
+feature worktree beside its main clone (`<main clone folder>@<branch>`, e.g. `vscode@fix-issue-42`), which is a
+second copy of that clone's projects and links to the clones inside it. The traversal (`FolderScanner`), git mode
+(`GitRepoFinder`), `scanForDartProjects`, the nested-workspace walk of pipelines, the package search
+(`prefixedPackagesIn`), the repository set (`RepoSet`) and the repository id lookup all share the rule, so a walk
+from the root sees each project once and a worktree needs no skip file; `--no-skip` does not enter them either. A
+walk started inside such a folder (`dart analyze`, `testkit :test` or `buildkit` run in a worktree) works on it
+as usual: the rule is for the folders a walk enters, not the one it starts in.
 
 In git mode over a `repos.yaml` `_ai` is no longer skipped (it is a repository of the set). In project mode, with a
 `repos.yaml` at or above the scan, every `kind: upstream` entry (a third-party project pinned to a SHA) is skipped

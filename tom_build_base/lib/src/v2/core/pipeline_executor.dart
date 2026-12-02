@@ -12,6 +12,7 @@ import 'cli_arg_parser.dart';
 import 'pipeline_config.dart';
 import 'tool_definition.dart';
 import 'tool_runner.dart' show formatDuration;
+import '../workspace_utils.dart' show isSkippedFolderName;
 
 class PipelineOptionResolver {
   static Map<String, String> resolveEffectiveOptions({
@@ -621,7 +622,7 @@ class ToolPipelineExecutor {
         for (final entity in dir.listSync(followLinks: false)) {
           if (entity is! Directory) continue;
           final name = p.basename(entity.path);
-          if (name.startsWith('.') || _nestedWsSkipNames.contains(name)) {
+          if (isSkippedFolderName(name) || _nestedWsSkipNames.contains(name)) {
             continue;
           }
           // A skip file leaves the folder out, a workspace in it included.

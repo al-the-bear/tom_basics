@@ -8,6 +8,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../v2/workspace_utils.dart' show isSkippedFolderName;
+
 /// A parsed `pubspec.yaml`: the package name plus every declared dependency,
 /// across all three blocks.
 class Pubspec {
@@ -120,7 +122,8 @@ List<Pubspec> prefixedPackagesIn(
     }
     for (final entity in children.whereType<Directory>()) {
       final name = p.basename(entity.path);
-      if (name.startsWith('.') || unsearchedPackageFolders.contains(name)) {
+      if (isSkippedFolderName(name) ||
+          unsearchedPackageFolders.contains(name)) {
         continue;
       }
       if (name.startsWith(prefix)) {

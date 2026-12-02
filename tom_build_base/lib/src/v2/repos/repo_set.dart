@@ -27,7 +27,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../workspace_utils.dart' show kAlwaysSkipDirectories;
+import '../workspace_utils.dart'
+    show isSkippedFolderName, kAlwaysSkipDirectories;
 import 'repos_manifest.dart';
 
 /// The class of a repository in a [RepoSet] (see the library comment).
@@ -272,7 +273,9 @@ class RepoSet {
           name == kWorktreesFolder) {
         return false;
       }
-      if (name.startsWith('.') || skippedFolders.contains(name)) return false;
+      if (isSkippedFolderName(name) || skippedFolders.contains(name)) {
+        return false;
+      }
     }
     return true;
   }
@@ -359,7 +362,7 @@ class RepoSet {
         _toolOwned(child.path, childRel, add);
         continue;
       }
-      if (name.startsWith('.') || skippedFolders.contains(name)) continue;
+      if (isSkippedFolderName(name) || skippedFolders.contains(name)) continue;
       if (_isClone(child.path)) {
         add(childRel);
         if (unmanaged.contains(childRel)) continue;

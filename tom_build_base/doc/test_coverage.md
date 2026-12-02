@@ -81,7 +81,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 66 | [Wired Executor Wrapper](#66-wired-executor-wrapper) | 2 | 2✅ | `v2/core/wired_executor_wrapper_test.dart` | [→](#66-wired-executor-wrapper) |
 | 67 | [Repository Set](#67-repository-set) | 11 | 11✅ | `v2/repos/repo_set_test.dart` | [→](#67-repository-set) |
 | 68 | [Run Report](#68-run-report) | 9 | 9✅ | `v2/report/run_report_test.dart` | [→](#68-run-report) |
-| — | **Total** | **1223** | **1223✅** | | | | |
+| 69 | [Folders with `@`](#69-folders-with-) | 9 | 9✅ | `v2/traversal/at_folder_skip_test.dart` | [→](#69-folders-with-) |
+| — | **Total** | **1232** | **1232✅** | | | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1409,6 +1410,22 @@ independent clones).
 | BB-REP-7 | Exit codes | ✅ | 0 (warnings, notes), 1 (an error), 2 (a refusal), 3 (a decision), the highest wins. |
 | BB-REP-8 | JSON | ✅ | The header, summary, every message with code, level, repository, branch, evidence by kind, state and options `{option, explanation, commandLine}`, done, unchanged. |
 | BB-REP-9 | Help topics | ✅ | One per code from the catalog, with summary, section, exit code and each option's syntax; duplicate and unknown codes refused; `<tool> help <code>` through ToolRunner. |
+
+## 69. Folders with `@`
+
+**Test file:** `test/v2/traversal/at_folder_skip_test.dart` (a main clone `code/` and its feature worktree `code@feature-x/` beside it, with a link from the worktree to a project of the main clone, in a temporary folder)
+
+| ID | Feature | Status | Description |
+|----|---------|--------|-------------|
+| BB-ATF-1 | The shared predicate | ✅ | `isSkippedFolderName`: a name with `@` or a hidden name is skipped, others are not. |
+| BB-ATF-2 | Folder scanner | ✅ | No project under the `@` folder from the root, with and without `--no-skip`; the project the link there points to is found once. |
+| BB-ATF-3 | Started inside | ✅ | A scan started in the `@` folder finds its projects. |
+| BB-ATF-4 | Git repository finder | ✅ | The worktree is not listed from the root (`--no-skip` too); started inside it, it is. |
+| BB-ATF-5 | Dart project scan | ✅ | `scanForDartProjects` skips an `@` folder recursively and one level deep; started inside it finds its projects. |
+| BB-ATF-6 | Package search | ✅ | `prefixedPackagesIn` finds no package under an `@` folder. |
+| BB-ATF-7 | Repository set | ✅ | A worktree beside its main clone is no member of the set. |
+| BB-ATF-8 | A run inside a worktree | ✅ | `RepoSet.discover` started in an `@` folder answers null (a tree of its own). |
+| BB-ATF-9 | Repository id lookup | ✅ | A `tom_repository.yaml` under an `@` folder registers no id. |
 
 ---
 

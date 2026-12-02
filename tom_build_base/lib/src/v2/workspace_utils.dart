@@ -44,6 +44,19 @@ const kAlwaysSkipDirectories = <String>{
   '_ai',
 };
 
+/// Whether a walk from above leaves out a folder named [name], whatever
+/// else it skips: a hidden folder (`.…`), or a feature worktree beside its
+/// main clone (`<main clone folder>@<branch>`, any name with `@`), which is a
+/// second copy of that clone's projects and holds links to the clones inside
+/// it. Every walk of tom_build_base shares this rule (the folder scanner, the
+/// git repository finder, the Dart project scan, the nested-workspace walk,
+/// the package search, the repository set), each with its own list of
+/// skipped names on top ([kAlwaysSkipDirectories], ...). `--no-skip` does not
+/// change it. A walk started inside such a folder works normally: the rule is
+/// for the folders it enters, not the one it starts in.
+bool isSkippedFolderName(String name) =>
+    name.startsWith('.') || name.contains('@');
+
 /// The workspace root: the nearest directory at or above [startPath] that
 /// holds `buildkit_master.yaml`, or null when there is none.
 ///
@@ -264,7 +277,7 @@ List<String> scanForDartProjects(
       for (final entity in root.listSync()) {
         if (entity is Directory) {
           final name = p.basename(entity.path);
-          if (name.startsWith('.')) continue;
+          if (isSkippedFolderName(name)) continue;
           if (kAlwaysSkipDirectories.contains(name)) continue;
           if (!includeTestProjects && name.startsWith('zom_')) continue;
           final pubspec = File(p.join(entity.path, 'pubspec.yaml'));
@@ -289,8 +302,8 @@ void _scanRecursive(
 }) {
   final name = p.basename(dir.path);
 
-  // Skip hidden directories
-  if (!isRoot && name.startsWith('.')) return;
+  // Skip hidden directories and feature worktrees (`<clone>@<branch>`)
+  if (!isRoot && isSkippedFolderName(name)) return;
 
   // Skip always-skip directories (build, node_modules, etc.)
   if (kAlwaysSkipDirectories.contains(name)) return;

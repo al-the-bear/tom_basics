@@ -1,3 +1,19 @@
+## 2.54.0
+
+### Changed
+
+- **Folders with `@` are skipped by every walk.** A feature worktree beside
+  its main clone (`<main clone folder>@<branch>`) is a second copy of that
+  clone's projects and links to the clones inside it; no walk enters a folder
+  with `@` in its name from above: the folder scanner, git mode
+  (`GitRepoFinder`), `scanForDartProjects`, the nested-workspace walk of
+  pipelines, the package search (`prefixedPackagesIn`), the repository set
+  (`RepoSet`) and the repository id lookup. `--no-skip` does not enter them
+  either. A walk started inside such a folder works on it as usual.
+  `isSkippedFolderName` (hidden or `@`) is the one rule they share; each
+  keeps its own list of skipped names on top. A folder of yours with `@` in
+  its name is no longer seen by the tools. BB-ATF-1..9.
+
 ## 2.53.2
 
 ### Fixed

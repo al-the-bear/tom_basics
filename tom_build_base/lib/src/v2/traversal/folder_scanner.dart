@@ -6,7 +6,8 @@ import 'package:yaml/yaml.dart';
 
 import '../folder/fs_folder.dart';
 import 'project_files.dart';
-import '../workspace_utils.dart' show kAlwaysSkipDirectories;
+import '../workspace_utils.dart'
+    show isSkippedFolderName, kAlwaysSkipDirectories;
 
 /// Global skip file that blocks all tools.
 const kTomSkipYaml = 'tom_skip.yaml';
@@ -178,8 +179,9 @@ class FolderScanner {
         if (entity is Directory) {
           final name = p.basename(entity.path);
 
-          // Skip hidden directories
-          if (name.startsWith('.')) continue;
+          // Skip hidden directories and feature worktrees
+          // (`<clone>@<branch>`).
+          if (isSkippedFolderName(name)) continue;
 
           // Build outputs, caches, scratch copies (ztmp) and the AI state
           // mount (_ai) never hold projects to process — the same list
@@ -402,7 +404,7 @@ class GitRepoFinder {
       await for (final entity in dir.list()) {
         if (entity is Directory) {
           final name = p.basename(entity.path);
-          if (name.startsWith('.')) continue; // Skip hidden
+          if (isSkippedFolderName(name)) continue; // hidden, worktree
           if (kAlwaysSkipDirectories.contains(name)) continue;
           await _findGitRepos(entity, results);
         }

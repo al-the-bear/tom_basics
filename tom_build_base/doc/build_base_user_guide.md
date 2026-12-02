@@ -422,6 +422,14 @@ Flutter, Dart, then TypeScript, JavaScript, Python, Java, Go, Rust, C++, C),
 `description`; `toJson()` leaves absent fields out. `buildkit :projects --json`
 prints it for callers outside Dart.
 
+No walk enters a hidden folder or a folder with `@` in its name (a feature
+worktree beside its main clone, `<main clone folder>@<branch>`;
+`isSkippedFolderName`), so a worktree's projects are not listed a second time;
+a walk started inside one lists its projects. The always-skipped names
+(`kAlwaysSkipDirectories`: `build`, `node_modules`, `ztmp`, `_ai`, ...) come on
+top; `--no-skip` lifts skip files only (`cli_tools_navigation.md`, Always-Skipped
+Folders).
+
 ### Common Options
 
 All tools automatically include these options (from `commonOptions`):
@@ -705,6 +713,7 @@ if (config.hasProjectOptions) {
 | `TomBuildConfig.load()` | build_config | Read `buildkit.yaml` |
 | `TomBuildConfig.loadMaster()` | build_config | Read `buildkit_master.yaml` |
 | `hasTomBuildConfig()` | build_config | Check for tool section |
+| `isSkippedFolderName()` | workspace_utils | A folder no walk enters: hidden, or with `@` (a feature worktree) |
 | `ProcessRunner` | tool_logging | Run processes with logging |
 | `ToolLogger` | tool_logging | Structured tool logging |
 | `yamlToMap()` | yaml_utils | Convert YAML to `Map<String, dynamic>` |

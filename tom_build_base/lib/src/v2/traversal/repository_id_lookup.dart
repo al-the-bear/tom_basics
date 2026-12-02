@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../workspace_utils.dart' show isSkippedFolderName;
+
 /// Lookup helper for repository IDs.
 ///
 /// Reads metadata from `tom_repository.yaml` files in the workspace and
@@ -99,7 +101,7 @@ class RepositoryIdLookup {
       for (final entity in entities) {
         if (entity is! File) continue;
         if (p.basename(entity.path) != _metadataFileName) continue;
-        if (_isInIgnoredPath(entity.path)) continue;
+        if (_isInIgnoredPath(entity.path, rootDir.path)) continue;
         result.add(entity);
       }
     } on FileSystemException {
@@ -109,7 +111,12 @@ class RepositoryIdLookup {
     return result;
   }
 
-  static bool _isInIgnoredPath(String filePath) {
+  static bool _isInIgnoredPath(String filePath, String rootPath) {
+    // Below the root: hidden folders and feature worktrees
+    // (`<clone>@<branch>`) are skipped as by every walk.
+    final below = p.split(p.dirname(p.relative(filePath, from: rootPath)));
+    if (below.any((d) => d != '.' && isSkippedFolderName(d))) return true;
+
     final normalizedPath = p.normalize(filePath);
     final parts = p.split(normalizedPath).map((x) => x.toLowerCase()).toList();
 
