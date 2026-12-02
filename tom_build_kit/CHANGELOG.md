@@ -1,3 +1,12 @@
+## 1.47.0
+
+- On tom_build_base 2.54.0: no walk enters a folder with `@` in its name, a
+  feature worktree beside its main clone (`<main clone folder>@<branch>`):
+  the project traversal, git mode, `:projects`, the pipelines' nested
+  workspaces, and `:skill-build-binaries`' release set (BK-BIN-13). A run
+  started inside such a folder works on it as usual. A folder of yours with
+  `@` in its name is no longer seen.
+
 ## 1.46.0
 
 - **Raw texts** (`@raw:…`, tom_core_kernel 1.11.0) are shipped as written and

@@ -7,7 +7,7 @@
 /// ignored folder are checked in seconds; the real build is run by hand on
 /// each platform.
 ///
-/// Test IDs: BK-BIN-1..12.
+/// Test IDs: BK-BIN-1..13.
 @TestOn('vm')
 @Timeout(Duration(minutes: 3))
 library;
@@ -760,5 +760,21 @@ void main() {
     for (final d in binAllMessages.definitions) {
       expect(topics.where((t) => t == d.code), hasLength(1), reason: d.code);
     }
+  });
+
+  test('BK-BIN-13: the release projects leave out a feature worktree '
+      '(<clone>@<branch>) and hidden folders [2026-12-02]', () {
+    final root = Directory(
+      Directory.systemTemp
+          .createTempSync('bk_bin13_')
+          .resolveSymbolicLinksSync(),
+    );
+    addTearDown(() => root.deleteSync(recursive: true));
+    for (final rel in ['app', 'app@feature-x', '.hidden/tool']) {
+      File(p.join(root.path, rel, 'buildkit.yaml'))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('compiler: {}\n');
+    }
+    expect(releaseProjects(root.path), [p.join(root.path, 'app')]);
   });
 }

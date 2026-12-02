@@ -15,6 +15,7 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_build_base/tom_build_base_v2.dart' show isSkippedFolderName;
 import 'package:yaml/yaml.dart';
 
 /// How a release binary gets into tom_binaries.
@@ -257,7 +258,8 @@ const _skipped = {
 };
 
 /// Every project folder (one holding a `buildkit.yaml`) below [root]: not
-/// inside a hidden, build, scratch, test or example folder, a `zom_` fixture
+/// inside a hidden folder or a feature worktree (`<clone>@<branch>`,
+/// [isSkippedFolderName]), a build, scratch, test or example folder, a `zom_` fixture
 /// or a folder marked `buildkit_skip.yaml` / `tom_skip.yaml`; links are not
 /// followed.
 List<String> releaseProjects(String root) {
@@ -280,7 +282,7 @@ List<String> releaseProjects(String root) {
     for (final c in children) {
       if (c is! Directory) continue;
       final name = p.basename(c.path);
-      if (name.startsWith('.') ||
+      if (isSkippedFolderName(name) ||
           name.startsWith('zom_') ||
           _skipped.contains(name)) {
         continue;
