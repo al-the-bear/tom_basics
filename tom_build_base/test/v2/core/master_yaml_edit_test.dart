@@ -9,7 +9,7 @@ import 'package:yaml/yaml.dart';
 /// in place: only the entry they change is written, so the file's comments,
 /// its schema line, its key order and every other section stay as they were.
 ///
-/// Test IDs: BB-MYE-1..3.
+/// Test IDs: BLDBAS-MYE-1..3.
 
 const _tool = ToolDefinition(
   name: 'edittool',
@@ -81,7 +81,7 @@ void main() {
   }
 
   test(
-    'BB-MYE-1: :define and :undefine keep the comments [2026-11-16]',
+    'BLDBAS-MYE-1: :define and :undefine keep the comments [2026-11-16]',
     () async {
       await run([':define', 'A=one']);
       await run([':define', '-m', 'DEV', 'A=dev']);
@@ -104,7 +104,7 @@ void main() {
   );
 
   test(
-    'BB-MYE-2: :macro and :unmacro keep the comments [2026-11-16]',
+    'BLDBAS-MYE-2: :macro and :unmacro keep the comments [2026-11-16]',
     () async {
       await run([':macro', 'b=:simple -v']);
       expectCommentsKept();
@@ -117,7 +117,7 @@ void main() {
     },
   );
 
-  test('BB-MYE-3: adding and removing a define leaves the file as it was '
+  test('BLDBAS-MYE-3: adding and removing a define leaves the file as it was '
       '[2026-11-16]', () async {
     await run([':define', 'A=one']);
     await run([':undefine', 'A']);

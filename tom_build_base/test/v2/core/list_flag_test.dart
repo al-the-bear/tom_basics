@@ -8,7 +8,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// with a command it lists the projects that command would visit; with a
 /// pipeline it lists the pipeline's steps.
 ///
-/// Test IDs: BB-LIST-1..9.
+/// Test IDs: BLDBAS-LIST-1..9.
 
 const _tool = ToolDefinition(
   name: 'listtool',
@@ -87,7 +87,7 @@ void main() {
 
   List<String> nav() => ['-R', root.path, '-s', root.path, '-r'];
 
-  test('BB-LIST-1: --list with a command lists the projects it would visit '
+  test('BLDBAS-LIST-1: --list with a command lists the projects it would visit '
       'and runs nothing [2026-11-13]', () async {
     final result = await runner().run([...nav(), '--list', ':write']);
 
@@ -99,7 +99,7 @@ void main() {
     expect(text, contains('not run (--list)'));
   });
 
-  test('BB-LIST-2: --list with several commands, -l, and a command placed '
+  test('BLDBAS-LIST-2: --list with several commands, -l, and a command placed '
       'after the flag run nothing [2026-11-13]', () async {
     await runner().run([...nav(), '--list', ':write', ':stamp']);
     await runner().run([...nav(), ':stamp', '-l']);
@@ -108,7 +108,7 @@ void main() {
     expect(out.toString(), contains(':stamp'));
   });
 
-  test('BB-LIST-3: a command that runs without traversal is named, not run '
+  test('BLDBAS-LIST-3: a command that runs without traversal is named, not run '
       '[2026-11-13]', () async {
     final result = await runner().run([...nav(), '--list', ':once']);
     expect(once.calls, isEmpty);
@@ -116,7 +116,7 @@ void main() {
     expect(out.toString(), contains(':once'));
   });
 
-  test('BB-LIST-4: --list alone lists the commands [2026-11-13]', () async {
+  test('BLDBAS-LIST-4: --list alone lists the commands [2026-11-13]', () async {
     final result = await runner().run([...nav(), '--list']);
     expect(result.success, isTrue);
     final text = out.toString();
@@ -125,7 +125,7 @@ void main() {
     expect(text, isNot(contains('No command specified')));
   });
 
-  test('BB-LIST-7: an executor with its own list mode is called with '
+  test('BLDBAS-LIST-7: an executor with its own list mode is called with '
       'listOnly set; the others are not called [2026-11-13]', () async {
     final listed = <bool>[];
     final r = ToolRunner(
@@ -141,7 +141,7 @@ void main() {
     expect(out.toString(), contains(':stamp  not run (--list)'));
   });
 
-  test('BB-LIST-8: a single-command tool\'s --list lines name the tool, '
+  test('BLDBAS-LIST-8: a single-command tool\'s --list lines name the tool, '
       'never the executor key `:default` [2026-11-15]', () async {
     for (final (features, args, line) in [
       (
@@ -179,7 +179,7 @@ void main() {
     }
   });
 
-  test('BB-LIST-9: a multi-command tool\'s --list lines keep `:<command>` '
+  test('BLDBAS-LIST-9: a multi-command tool\'s --list lines keep `:<command>` '
       '[2026-11-15]', () async {
     await runner().run([...nav(), '--list', ':write']);
     await runner().run([...nav(), '--list', ':once']);
@@ -198,7 +198,7 @@ void main() {
     });
     tearDown(() => Directory.current = previousCwd);
 
-    test('BB-LIST-5: --list :define writes nothing [2026-11-13]', () async {
+    test('BLDBAS-LIST-5: --list :define writes nothing [2026-11-13]', () async {
       final master = File(p.join(root.path, 'listtool_master.yaml'))
         ..writeAsStringSync('listtool:\n  defines: {}\n');
       final before = master.readAsStringSync();
@@ -210,7 +210,7 @@ void main() {
       expect(out.toString(), contains('not run (--list)'));
     });
 
-    test('BB-LIST-6: --list with a pipeline lists its steps and runs none '
+    test('BLDBAS-LIST-6: --list with a pipeline lists its steps and runs none '
         '[2026-11-13]', () async {
       final marker = p.join(root.path, 'ran.txt');
       File(p.join(root.path, 'listtool_master.yaml')).writeAsStringSync('''

@@ -6,7 +6,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// from for one of them. The parser refuses the syntax instead of reading
 /// `-s-` as `--scan -`, and ToolRunner stops before anything runs.
 ///
-/// Test IDs: BB-SUPP-1..4.
+/// Test IDs: BLDBAS-SUPP-1..4.
 
 const _tool = ToolDefinition(
   name: 'supptool',
@@ -42,7 +42,7 @@ void main() {
       CliArgParser(toolDefinition: _tool).parse(args);
 
   group('option suppression is refused', () {
-    test('BB-SUPP-1: `:cmd -s-` is an argument error, not `--scan -` '
+    test('BLDBAS-SUPP-1: `:cmd -s-` is an argument error, not `--scan -` '
         '[2026-11-13]', () {
       final args = parse([':write', '-s-']);
 
@@ -53,7 +53,7 @@ void main() {
       expect(args.scanExplicitlySet, isFalse);
     });
 
-    test('BB-SUPP-2: every -X- and --name- form, before or after a command '
+    test('BLDBAS-SUPP-2: every -X- and --name- form, before or after a command '
         '[2026-11-13]', () {
       for (final form in ['-v-', '-n-', '-r-', '--scan-', '--verbose-']) {
         expect(
@@ -70,7 +70,7 @@ void main() {
       expect(parse(['-s-', ':write', '-v-']).argumentErrors, hasLength(2));
     });
 
-    test('BB-SUPP-3: values ending in a dash and a lone dash stay what they '
+    test('BLDBAS-SUPP-3: values ending in a dash and a lone dash stay what they '
         'were [2026-11-13]', () {
       final attached = parse(['-sdir-', ':write']);
       expect(attached.argumentErrors, isEmpty);
@@ -88,7 +88,7 @@ void main() {
       expect(parse(['-s', '.', '-v', ':write']).argumentErrors, isEmpty);
     });
 
-    test('BB-SUPP-4: ToolRunner refuses the run before any command runs '
+    test('BLDBAS-SUPP-4: ToolRunner refuses the run before any command runs '
         '[2026-11-13]', () async {
       final ex = _RecordingExecutor();
       final out = StringBuffer();

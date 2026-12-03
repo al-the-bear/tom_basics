@@ -45,7 +45,7 @@ void main() {
       ],
     );
 
-    group('BB-CPM-01: Exact name match', () {
+    group('BLDBAS-CPM-01: Exact name match', () {
       test('finds command by exact name', () {
         final cmd = tool.findCommand('versioner');
         expect(cmd, isNotNull);
@@ -65,7 +65,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-02: Exact alias match', () {
+    group('BLDBAS-CPM-02: Exact alias match', () {
       test('finds command by single-char alias', () {
         final cmd = tool.findCommand('v');
         expect(cmd, isNotNull);
@@ -85,7 +85,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-03: Unambiguous name prefix', () {
+    group('BLDBAS-CPM-03: Unambiguous name prefix', () {
       test('vers matches versioner (unambiguous)', () {
         final cmd = tool.findCommand('vers');
         expect(cmd, isNotNull);
@@ -111,7 +111,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-04: Ambiguous prefix returns null', () {
+    group('BLDBAS-CPM-04: Ambiguous prefix returns null', () {
       test('co matches both compiler and config - returns null', () {
         final cmd = tool.findCommand('co');
         expect(cmd, isNull);
@@ -137,7 +137,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-05: findCommandsWithPrefix', () {
+    group('BLDBAS-CPM-05: findCommandsWithPrefix', () {
       test('returns all commands starting with prefix', () {
         final matches = tool.findCommandsWithPrefix('co');
         expect(
@@ -168,7 +168,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-06: Unknown command returns null', () {
+    group('BLDBAS-CPM-06: Unknown command returns null', () {
       test('xyz returns null', () {
         final cmd = tool.findCommand('xyz');
         expect(cmd, isNull);
@@ -180,7 +180,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-07: Exact match takes priority over prefix', () {
+    group('BLDBAS-CPM-07: Exact match takes priority over prefix', () {
       // Add a command whose name is a prefix of another
       final toolWithPrefix = ToolDefinition(
         name: 'testtool',
@@ -207,7 +207,7 @@ void main() {
       });
     });
 
-    group('BB-CPM-08: Alias prefix matching', () {
+    group('BLDBAS-CPM-08: Alias prefix matching', () {
       test('com matches compiler via comp alias', () {
         final cmd = tool.findCommand('com');
         expect(cmd, isNotNull);

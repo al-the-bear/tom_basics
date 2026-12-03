@@ -22,7 +22,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('SCE8: the version banner names the copy that answered', () {
-    test('BB-ORIGIN-1: an AOT binary reports the executable that is running '
+    test('BLDBAS-ORIGIN-1: an AOT binary reports the executable that is running '
         '[2026-09-18] (PASS)', () {
       expect(
         toolOriginLine(
@@ -33,7 +33,7 @@ void main() {
       );
     });
 
-    test('BB-ORIGIN-2: a JIT run reports the SCRIPT, not the dart that ran it '
+    test('BLDBAS-ORIGIN-2: a JIT run reports the SCRIPT, not the dart that ran it '
         '[2026-09-18] (PASS)', () {
       // The discriminating case. Both forms have a `resolvedExecutable`; only
       // one of them is the tool. Printing it unconditionally would name
@@ -49,7 +49,7 @@ void main() {
       );
     });
 
-    test('BB-ORIGIN-3: the three source origins that matter are '
+    test('BLDBAS-ORIGIN-3: the three source origins that matter are '
         'distinguishable [2026-09-18] (PASS)', () {
       // Not three code paths — one path, and the three inputs a reader needs
       // to tell apart. A pub-cache copy and a working tree differ only in the
@@ -76,7 +76,7 @@ void main() {
       expect(snapshot, contains('.dart_tool/pub/bin'));
     });
 
-    test('BB-ORIGIN-4: a Windows dart is recognised as an interpreter '
+    test('BLDBAS-ORIGIN-4: a Windows dart is recognised as an interpreter '
         '[2026-09-18] (PASS)', () {
       expect(
         toolOriginLine(
@@ -108,7 +108,7 @@ void main() {
   // bomb once the flag became default-on.
   group('resolveDartExecutable', () {
     test(
-      'BB-DARTEXE-1: the Dart runtime resolves to itself [2026-09-18] (PASS)',
+      'BLDBAS-DARTEXE-1: the Dart runtime resolves to itself [2026-09-18] (PASS)',
       () {
         expect(
           resolveDartExecutable(
@@ -122,7 +122,7 @@ void main() {
     );
 
     test(
-      'BB-DARTEXE-2: an AOT tool never resolves to ITSELF [2026-09-18] (PASS)',
+      'BLDBAS-DARTEXE-2: an AOT tool never resolves to ITSELF [2026-09-18] (PASS)',
       () {
         // The whole point. Any answer but the tool's own path is survivable;
         // this one re-enters the tool.
@@ -140,7 +140,7 @@ void main() {
     );
 
     test(
-      'BB-DARTEXE-3: DART_SDK is used when it holds a dart [2026-09-18] (PASS)',
+      'BLDBAS-DARTEXE-3: DART_SDK is used when it holds a dart [2026-09-18] (PASS)',
       () {
         expect(
           resolveDartExecutable(
@@ -154,7 +154,7 @@ void main() {
     );
 
     test(
-      'BB-DARTEXE-4: FLUTTER_ROOT supplies the bundled SDK [2026-09-18] (PASS)',
+      'BLDBAS-DARTEXE-4: FLUTTER_ROOT supplies the bundled SDK [2026-09-18] (PASS)',
       () {
         expect(
           resolveDartExecutable(
@@ -167,7 +167,7 @@ void main() {
       },
     );
 
-    test('BB-DARTEXE-5: PATH is searched in order [2026-09-18] (PASS)', () {
+    test('BLDBAS-DARTEXE-5: PATH is searched in order [2026-09-18] (PASS)', () {
       expect(
         resolveDartExecutable(
           resolvedExecutable: '/bin/d4rtgen',
@@ -178,7 +178,7 @@ void main() {
       );
     });
 
-    test('BB-DARTEXE-6: with nothing to find, the bare name is the answer '
+    test('BLDBAS-DARTEXE-6: with nothing to find, the bare name is the answer '
         '[2026-09-18] (PASS)', () {
       // A command that cannot be found fails loudly; one that re-enters the
       // tool does not fail at all, which is the failure being avoided.
@@ -193,7 +193,7 @@ void main() {
     });
 
     test(
-      'BB-DARTEXE-7: an SDK named in the environment beats PATH [2026-09-18] '
+      'BLDBAS-DARTEXE-7: an SDK named in the environment beats PATH [2026-09-18] '
       '(PASS)',
       () {
         expect(

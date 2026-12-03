@@ -28,7 +28,7 @@ Map<String, dynamic> repoJson({
 
 void main() {
   group('GitHubApiClient — Repository Operations', () {
-    test('GH-REPO-1: getRepository returns the typed repository [2026-08-02 10:00]',
+    test('TOMGH-REPO-1: getRepository returns the typed repository [2026-08-02 10:00]',
         () async {
       final api = GitHubApiClient(
         token: 'test-token',
@@ -50,7 +50,7 @@ void main() {
     });
 
     test(
-        'GH-REPO-2: a rename redirect answers with the current name, not the one asked for [2026-08-02 10:00]',
+        'TOMGH-REPO-2: a rename redirect answers with the current name, not the one asked for [2026-08-02 10:00]',
         () async {
       // This is the whole reason the model surfaces `full_name`. GitHub keeps a
       // redirect from a repository's pre-rename name, so the request succeeds
@@ -74,7 +74,7 @@ void main() {
       api.close();
     });
 
-    test('GH-REPO-3: getDefaultBranch reads through getRepository [2026-08-02 10:00]',
+    test('TOMGH-REPO-3: getDefaultBranch reads through getRepository [2026-08-02 10:00]',
         () async {
       final api = GitHubApiClient(
         token: 'test-token',
@@ -88,7 +88,7 @@ void main() {
       api.close();
     });
 
-    test('GH-REPO-4: getRepositoryNodeId reads through getRepository [2026-08-02 10:00]',
+    test('TOMGH-REPO-4: getRepositoryNodeId reads through getRepository [2026-08-02 10:00]',
         () async {
       final api = GitHubApiClient(
         token: 'test-token',
@@ -105,7 +105,7 @@ void main() {
       api.close();
     });
 
-    test('GH-REPO-5: a missing repository surfaces as a not-found exception [2026-08-02 10:00]',
+    test('TOMGH-REPO-5: a missing repository surfaces as a not-found exception [2026-08-02 10:00]',
         () async {
       final api = GitHubApiClient(
         token: 'test-token',
@@ -124,7 +124,7 @@ void main() {
 
   group('GitHubApiClient — Repository Lifecycle', () {
     test(
-        'GH-REPO-6: createUserRepository posts to the user endpoint and defaults '
+        'TOMGH-REPO-6: createUserRepository posts to the user endpoint and defaults '
         'to an empty private repository [2026-09-05 10:00]', () async {
       // The body is the subject, not the response. `auto_init: false` is what
       // leaves the repository with no commits and therefore no refs — the state
@@ -157,7 +157,7 @@ void main() {
     });
 
     test(
-        'GH-REPO-7: createUserRepository carries description and the '
+        'TOMGH-REPO-7: createUserRepository carries description and the '
         'non-default flags [2026-09-05 10:00]', () async {
       Map<String, dynamic>? sent;
       final api = GitHubApiClient(
@@ -185,7 +185,7 @@ void main() {
       api.close();
     });
 
-    test('GH-REPO-8: deleteRepository issues a DELETE on the repository '
+    test('TOMGH-REPO-8: deleteRepository issues a DELETE on the repository '
         '[2026-09-05 10:00]', () async {
       var deleted = <String>[];
       final api = GitHubApiClient(
@@ -204,7 +204,7 @@ void main() {
     });
 
     test(
-        'GH-REPO-9: deleting a repository the token may not delete surfaces as '
+        'TOMGH-REPO-9: deleting a repository the token may not delete surfaces as '
         'an exception, not a silent success [2026-09-05 10:00]', () async {
       // A classic PAT carrying `repo` can *create* a repository and cannot
       // delete one — `delete_repo` is a separate scope. So the asymmetric case

@@ -121,7 +121,7 @@ Tests for `ToolDefinition.findCommand` prefix matching logic.
 
 Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all placeholder types.
 
-### Path Placeholders (BB-EPH-01–04)
+### Path Placeholders (BLDBAS-EPH-01–04)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
@@ -130,7 +130,7 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 | BB_EPH_03 | `%{folder.name}` resolves to basename | ✅ | Folder basename only. |
 | BB_EPH_04 | `%{folder.relative}` resolves to relative path | ✅ | Path relative to workspace root. |
 
-### Platform Placeholders (BB-EPH-05–07)
+### Platform Placeholders (BLDBAS-EPH-05–07)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
@@ -138,14 +138,14 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 | BB_EPH_06 | `%{current-arch}` | ✅ | Architecture name. |
 | BB_EPH_07 | `%{current-platform}` | ✅ | Combined os-arch platform. |
 
-### Nature Existence (BB-EPH-08–11, 44–53)
+### Nature Existence (BLDBAS-EPH-08–11, 44–53)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
 | BB_EPH_08–11 | `dart.exists`, `git.exists`, `flutter.exists`, `package.exists` | ✅ | Nature existence checks. |
 | BB_EPH_44–53 | `console.exists`, `typescript.exists`, `vscode-extension.exists`, `buildkit.exists` + negatives | ✅ | All nature types covered. |
 
-### Attribute Placeholders (BB-EPH-12–24)
+### Attribute Placeholders (BLDBAS-EPH-12–24)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
@@ -154,13 +154,13 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 | BB_EPH_21–22 | Flutter: `flutter.platforms`, `flutter.isPlugin` | ✅ | Flutter project attributes. |
 | BB_EPH_23–24 | VS Code: `vscode-extension.name`, `vscode-extension.publisher` | ✅ | VS Code extension attributes. |
 
-### Convenience Aliases (BB-EPH-39–43)
+### Convenience Aliases (BLDBAS-EPH-39–43)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
 | BB_EPH_39–43 | `project-name`, `project-version` and variants | ✅ | Shorthand aliases for common properties. |
 
-### Expression & Error Handling (BB-EPH-25–38, 54–55)
+### Expression & Error Handling (BLDBAS-EPH-25–38, 54–55)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
@@ -320,9 +320,9 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_HLP_1–10 | Tool help output | ✅ | Name, version, description, usage, options, commands, aliases, hidden, footer, hint. |
 | BB_HLP_11–20 | Command help output | ✅ | Name, description, aliases, options, traversal, per-command filters, examples, usage. |
 | BB_HLP_21–33 | Summary help | ✅ | Basic usage, multi-command list, truncation, flag/option formatting, defaults. |
-| BB-HLP-34 | Details and exit codes | ✅ | A command's `details` follow its description and its `exitCodes` get their own section before the examples; neither without them. |
-| BB-HLP-35 | Prefixless commands | ✅ | Tool help, command help and the usage summary of a tool with `prefixlessCommands` name the commands without the colon. |
-| BB-HLP-36 | Wide options | ✅ | An option wider than the column gets its description on the next line at the column; one that fits stays on its line. |
+| BLDBAS-HLP-34 | Details and exit codes | ✅ | A command's `details` follow its description and its `exitCodes` get their own section before the examples; neither without them. |
+| BLDBAS-HLP-35 | Prefixless commands | ✅ | Tool help, command help and the usage summary of a tool with `prefixlessCommands` name the commands without the colon. |
+| BLDBAS-HLP-36 | Wide options | ✅ | An option wider than the column gets its description on the next line at the column; one that fits stays on its line. |
 
 ---
 
@@ -367,7 +367,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_SER_6–10 | Minimal/full fields | ✅ | Handles sparse and complete definitions. |
 | BB_SER_11–15 | Commands and options | ✅ | Nested structures serialize correctly. |
 | BB_SER_16–19 | Nested tools, aliases, edge cases | ✅ | Complex definition scenarios. |
-| BB-SER-18 | Command natures | ✅ | A command's `works_with_natures` and `required_natures` survive the dump, so a wired multi-command tool runs in its projects. |
+| BLDBAS-SER-18 | Command natures | ✅ | A command's `works_with_natures` and `required_natures` survive the dump, so a wired multi-command tool runs in its projects. |
 
 ---
 
@@ -381,9 +381,9 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_WIR_6–10 | Command wiring | ✅ | Wire commands from parent to nested tools. |
 | BB_WIR_11–14 | Option resolution | ✅ | Resolve options across wired tools. |
 | BB_WIR_15–17 | Configuration merging | ✅ | Merge wiring config with tool definitions. |
-| BB-WRL-18 | A standalone entry named by its key | ✅ | `fakegen: {binary: <absolute path>}` wires `:fakegen` and runs that binary. |
-| BB-WRL-19 | YAML replaces the code default of the same command | ✅ | Also with another binary (a path). |
-| BB-WRL-20 | A standalone entry's command | ✅ | Its `name`, else the base name of its binary (folder and `.exe` stripped). |
+| BLDBAS-WRL-18 | A standalone entry named by its key | ✅ | `fakegen: {binary: <absolute path>}` wires `:fakegen` and runs that binary. |
+| BLDBAS-WRL-19 | YAML replaces the code default of the same command | ✅ | Also with another binary (a path). |
+| BLDBAS-WRL-20 | A standalone entry's command | ✅ | Its `name`, else the base name of its binary (folder and `.exe` stripped). |
 
 ---
 
@@ -409,7 +409,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_PPE_2 | Error handling | ✅ | Step failures propagate correctly. |
 | BB_PPE_3 | Dry-run behavior | ✅ | Preview without execution. |
 | BB_PPE_4 | Multi-step execution | ✅ | Sequential step processing. |
-| BB-PLX-9 | A step's short-form options | ✅ | A step written with `-s` / `-R` keeps its own value; the run's is not appended (it would be the option twice). |
+| BLDBAS-PLX-9 | A step's short-form options | ✅ | A step written with `-s` / `-R` keeps its own value; the run's is not appended (it would be the option twice). |
 
 ---
 
@@ -439,8 +439,8 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_NTR_6–10 | Option inheritance | ✅ | Parent options forwarded to child. |
 | BB_NTR_11–15 | Nested help | ✅ | `help` for nested commands. |
 | BB_NTR_16–20 | Multi-level hierarchies | ✅ | Deeply nested tool chains. |
-| BB-RUN-75 | `--nested`, single command, only `execute` | ✅ | A single-command tool whose executor implements only `execute` runs it once on the current directory (a generator buildkit runs nested). |
-| BB-RUN-76 | `--nested`, a command without traversal, only `execute` | ✅ | The same for a command of a multi-command tool that does not require traversal. |
+| BLDBAS-RUN-75 | `--nested`, single command, only `execute` | ✅ | A single-command tool whose executor implements only `execute` runs it once on the current directory (a generator buildkit runs nested). |
+| BLDBAS-RUN-76 | `--nested`, a command without traversal, only `execute` | ✅ | The same for a command of a multi-command tool that does not require traversal. |
 
 ---
 
@@ -468,13 +468,13 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_FSC_9–12 | Exclusion patterns | ✅ | Glob-based dir exclusion during scan. |
 | BB_FSC_13–15 | Hidden folder handling | ✅ | `.hidden` directories skipped. |
 | BB_FSC_16–17 | Symlink behavior | ✅ | Symlinks not followed by default. |
-| BB-V2-SCN-ALWAYS-1 | Always-skip folders at any depth | ✅ | Nested `ztmp/`, `build/`, `node_modules/` and `_ai/` holding a `pubspec.yaml` are never scanned. |
-| BB-V2-SCN-ALWAYS-2 | Symlinked `_ai` mount | ✅ | A `_ai` link is not followed. |
-| BB-V2-SCN-ALWAYS-3 | The set | ✅ | `kAlwaysSkipDirectories` holds `ztmp`, `_ai`, `build`. |
-| BB-V2-SCN-ALWAYS-4 | `--no-skip` | ✅ | `ignoreSkipMarkers` walks into a marked folder but still not into `ztmp/` or `build/`. |
-| BB-REC-1 | `recursive: false` | ✅ | A project whose `buildkit.yaml` says `recursive: false` keeps every tool's walk out of its subfolders, also with `-r`. |
-| BB-REC-2 | Other values | ✅ | `recursive: true`, and a `recursive: false` nested under a tool section, do not stop the walk. |
-| BB-V2-GIT-7 | `findTopRepo`, both shapes | ✅ | Nested repositories as submodule checkouts and as independent clones: the topmost repository is found from a nested project and from a nested repository (one run per shape). |
+| BLDBAS-V2-SCN-ALWAYS-1 | Always-skip folders at any depth | ✅ | Nested `ztmp/`, `build/`, `node_modules/` and `_ai/` holding a `pubspec.yaml` are never scanned. |
+| BLDBAS-V2-SCN-ALWAYS-2 | Symlinked `_ai` mount | ✅ | A `_ai` link is not followed. |
+| BLDBAS-V2-SCN-ALWAYS-3 | The set | ✅ | `kAlwaysSkipDirectories` holds `ztmp`, `_ai`, `build`. |
+| BLDBAS-V2-SCN-ALWAYS-4 | `--no-skip` | ✅ | `ignoreSkipMarkers` walks into a marked folder but still not into `ztmp/` or `build/`. |
+| BLDBAS-REC-1 | `recursive: false` | ✅ | A project whose `buildkit.yaml` says `recursive: false` keeps every tool's walk out of its subfolders, also with `-r`. |
+| BLDBAS-REC-2 | Other values | ✅ | `recursive: true`, and a `recursive: false` nested under a tool section, do not stop the walk. |
+| BLDBAS-V2-GIT-7 | `findTopRepo`, both shapes | ✅ | Nested repositories as submodule checkouts and as independent clones: the topmost repository is found from a nested project and from a nested repository (one run per shape). |
 
 ---
 
@@ -491,7 +491,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_NAT_25–30 | VS Code extension detection | ✅ | `package.json` with VS Code fields. |
 | BB_NAT_31–34 | BuildKit project detection | ✅ | `buildkit.yaml` / `buildkit_master.yaml`. |
 | BB_NAT_35–38 | Tom project detection | ✅ | `buildkit.yaml` / `tom_master.yaml`. |
-| BB-NAT-39–41 | Project identity | ✅ | `project_id`, `name`, `description`, `license` from `buildkit.yaml`; `project-id` / `short-id` are no id; `tom_project.yaml` marks nothing. |
+| BLDBAS-NAT-39–41 | Project identity | ✅ | `project_id`, `name`, `description`, `license` from `buildkit.yaml`; `project-id` / `short-id` are no id; `tom_project.yaml` marks nothing. |
 
 ---
 
@@ -514,16 +514,16 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-FLT-1–4, 30–34 | Project filter | ✅ | `--project` by folder pattern, `project_id` and name from `buildkit.yaml`, case-insensitive, mixed. |
-| BB-FLT-41–47 | Project filter by path | ✅ | Absolute paths (native, forward-slash, backslash) and paths through links. |
-| BB-FLT-5–8, 35–36 | Exclude filter | ✅ | Path patterns, names, globs, project ids and names. |
-| BB-FLT-9–14 | Test projects and combinations | ✅ | `zom_*` excluded by default, `--test`, `--test-only`; include and exclude together. |
-| BB-FLT-15–20 | Git-mode filters | ✅ | `--modules`, `--skip-modules`, path exclude and `zom_*` on the repositories of a workspace-shaped fixture, once with submodule checkouts and once with independent clones (each run counted). |
-| BB-FLT-21–24 | FolderScanner | ✅ | Recursive and root-only scans, recursion excludes, hidden folders. |
-| BB-FLT-25–27 | GitRepoFinder | ✅ | On a fixture tree, never the live workspace, in both shapes: nested repositories found, as submodule checkouts (`.git` file) and as independent clones (`.git` folder the parent ignores); those under `build/`, `node_modules/` and hidden folders not; none in a plain folder. The skips of git mode: [§ 63](#63-git-mode-skips). |
-| BB-FLT-28–29 | FolderSorter | ✅ | Inner-first and outer-first order. |
-| BB-FLT-48 | FolderSorter ties | ✅ | Repositories at the same depth are ordered by path, whatever the order of the walk. |
-| BB-FLT-37–40 | RepositoryIdLookup | ✅ | Id to name, case-insensitive, unknown ids unchanged, `isRepositoryId`. |
+| BLDBAS-FLT-1–4, 30–34 | Project filter | ✅ | `--project` by folder pattern, `project_id` and name from `buildkit.yaml`, case-insensitive, mixed. |
+| BLDBAS-FLT-41–47 | Project filter by path | ✅ | Absolute paths (native, forward-slash, backslash) and paths through links. |
+| BLDBAS-FLT-5–8, 35–36 | Exclude filter | ✅ | Path patterns, names, globs, project ids and names. |
+| BLDBAS-FLT-9–14 | Test projects and combinations | ✅ | `zom_*` excluded by default, `--test`, `--test-only`; include and exclude together. |
+| BLDBAS-FLT-15–20 | Git-mode filters | ✅ | `--modules`, `--skip-modules`, path exclude and `zom_*` on the repositories of a workspace-shaped fixture, once with submodule checkouts and once with independent clones (each run counted). |
+| BLDBAS-FLT-21–24 | FolderScanner | ✅ | Recursive and root-only scans, recursion excludes, hidden folders. |
+| BLDBAS-FLT-25–27 | GitRepoFinder | ✅ | On a fixture tree, never the live workspace, in both shapes: nested repositories found, as submodule checkouts (`.git` file) and as independent clones (`.git` folder the parent ignores); those under `build/`, `node_modules/` and hidden folders not; none in a plain folder. The skips of git mode: [§ 63](#63-git-mode-skips). |
+| BLDBAS-FLT-28–29 | FolderSorter | ✅ | Inner-first and outer-first order. |
+| BLDBAS-FLT-48 | FolderSorter ties | ✅ | Repositories at the same depth are ordered by path, whatever the order of the walk. |
+| BLDBAS-FLT-37–40 | RepositoryIdLookup | ✅ | Id to name, case-insensitive, unknown ids unchanged, `isRepositoryId`. |
 
 ---
 
@@ -598,14 +598,14 @@ which reads as an upstream rename (scd8_aicx).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-PCI-1 | Complete cache | ✅ | Every locked package present reports nothing. |
-| BB-PCI-2 | Missing directory | ✅ | Reported with package, version and expected path. |
-| BB-PCI-3 | Directory without `pubspec.yaml` | ✅ | Reported; repair deletes it first, since pub walks past a directory that exists. |
-| BB-PCI-4 | Non-hosted sources | ✅ | `path` / `sdk` entries are not checked. |
-| BB-PCI-5 | Unusual host directory | ✅ | Found under any host directory, so pub's encoding is not reproduced. |
-| BB-PCI-6 | Unresolved project | ✅ | No lock file means nothing to check. |
-| BB-PCI-7 | Report content | ✅ | Names package, path and remedy, and says it is not an API change. |
-| BB-PCI-8 | `PUB_CACHE` | ✅ | The environment decides where the cache is. |
+| BLDBAS-PCI-1 | Complete cache | ✅ | Every locked package present reports nothing. |
+| BLDBAS-PCI-2 | Missing directory | ✅ | Reported with package, version and expected path. |
+| BLDBAS-PCI-3 | Directory without `pubspec.yaml` | ✅ | Reported; repair deletes it first, since pub walks past a directory that exists. |
+| BLDBAS-PCI-4 | Non-hosted sources | ✅ | `path` / `sdk` entries are not checked. |
+| BLDBAS-PCI-5 | Unusual host directory | ✅ | Found under any host directory, so pub's encoding is not reproduced. |
+| BLDBAS-PCI-6 | Unresolved project | ✅ | No lock file means nothing to check. |
+| BLDBAS-PCI-7 | Report content | ✅ | Names package, path and remedy, and says it is not an API change. |
+| BLDBAS-PCI-8 | `PUB_CACHE` | ✅ | The environment decides where the cache is. |
 
 ---
 
@@ -641,16 +641,16 @@ path in the file half would otherwise be cut at its drive letter.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-OUT-1 | Canonical names | ✅ | Parsed case-insensitively. |
-| BB-OUT-2 | Aliases | ✅ | `text` / `markdown` resolve to their canonical formats. |
-| BB-OUT-3 | Null, empty, unknown | ✅ | Return null rather than a default. |
-| BB-OUT-4 | Format-only spec | ✅ | Targets stdout. |
-| BB-OUT-5 | `format:file` | ✅ | The file path is captured. |
-| BB-OUT-6 | Aliases inside a spec | ✅ | Resolve as they do standalone. |
-| BB-OUT-7 | Trailing empty file part | ✅ | Yields no file, not an empty filename. |
-| BB-OUT-8 | Only the first colon splits | ✅ | The file half may itself contain colons. |
-| BB-OUT-9 | Null / empty / unknown format | ✅ | The whole spec returns null. |
-| BB-OUT-10 | `defaultSpec` | ✅ | Plain format to stdout. |
+| BLDBAS-OUT-1 | Canonical names | ✅ | Parsed case-insensitively. |
+| BLDBAS-OUT-2 | Aliases | ✅ | `text` / `markdown` resolve to their canonical formats. |
+| BLDBAS-OUT-3 | Null, empty, unknown | ✅ | Return null rather than a default. |
+| BLDBAS-OUT-4 | Format-only spec | ✅ | Targets stdout. |
+| BLDBAS-OUT-5 | `format:file` | ✅ | The file path is captured. |
+| BLDBAS-OUT-6 | Aliases inside a spec | ✅ | Resolve as they do standalone. |
+| BLDBAS-OUT-7 | Trailing empty file part | ✅ | Yields no file, not an empty filename. |
+| BLDBAS-OUT-8 | Only the first colon splits | ✅ | The file half may itself contain colons. |
+| BLDBAS-OUT-9 | Null / empty / unknown format | ✅ | The whole spec returns null. |
+| BLDBAS-OUT-10 | `defaultSpec` | ✅ | Plain format to stdout. |
 
 ---
 
@@ -772,12 +772,12 @@ dropped. `CliArgs.optionsFor` merges both.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-OPTPOS-1 | Option before the command | ✅ | Found. |
-| BB-OPTPOS-2 | Option after the command | ✅ | Found — this is the case that was dropped. |
-| BB-OPTPOS-3 | Abbreviated option after the command | ✅ | Keeps its value. |
-| BB-OPTPOS-4 | Both positions | ✅ | The per-command one wins. |
-| BB-OPTPOS-5 | Aliases | ✅ | Options land under the name the caller typed, so a short form must be named; the lookup finds nothing without it. |
-| BB-OPTPOS-6 | Command with no options | ✅ | Yields the globals. |
+| BLDBAS-OPTPOS-1 | Option before the command | ✅ | Found. |
+| BLDBAS-OPTPOS-2 | Option after the command | ✅ | Found — this is the case that was dropped. |
+| BLDBAS-OPTPOS-3 | Abbreviated option after the command | ✅ | Keeps its value. |
+| BLDBAS-OPTPOS-4 | Both positions | ✅ | The per-command one wins. |
+| BLDBAS-OPTPOS-5 | Aliases | ✅ | Options land under the name the caller typed, so a short form must be named; the lookup finds nothing without it. |
+| BLDBAS-OPTPOS-6 | Command with no options | ✅ | Yields the globals. |
 
 ---
 
@@ -793,19 +793,19 @@ that tool supports it.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-DRYRUN-1 | `-n` and `--dry-run` refused | ✅ | A tool declaring `dryRun: false` refuses both spellings and writes nothing. |
-| BB-DRYRUN-2 | The refusal message | ✅ | Names the tool and says it has no dry-run mode. |
-| BB-DRYRUN-3 | Supporting tool | ✅ | The guard does not fire. |
-| BB-DRYRUN-4 | Without the flag | ✅ | The same tool still runs normally. |
-| BB-DRYRUN-5 | `-n` with `--help` | ✅ | Shows help rather than refusing. |
-| BB-DRYRUN-6 | Help, no dry-run mode | ✅ | The flag is not advertised. |
-| BB-DRYRUN-7 | Help, dry-run mode | ✅ | The flag is advertised. |
-| BB-DRYRUN-8 | `allGlobalOptions` | ✅ | Omits dry-run when the feature is off. |
-| BB-DRYRUN-9 | Nested, unsupported | ✅ | `--dry-run` is not forwarded. |
-| BB-DRYRUN-10 | Nested, supported | ✅ | `--dry-run` is forwarded. |
-| BB-DRYRUN-11 | Host dry run, unsupported nested tool | ✅ | Reported instead of being run. |
-| BB-DRYRUN-12 | Host dry run, supported nested tool | ✅ | Still run. |
-| BB-DRYRUN-13 | Command-scoped help | ✅ | Follows the flag too. |
+| BLDBAS-DRYRUN-1 | `-n` and `--dry-run` refused | ✅ | A tool declaring `dryRun: false` refuses both spellings and writes nothing. |
+| BLDBAS-DRYRUN-2 | The refusal message | ✅ | Names the tool and says it has no dry-run mode. |
+| BLDBAS-DRYRUN-3 | Supporting tool | ✅ | The guard does not fire. |
+| BLDBAS-DRYRUN-4 | Without the flag | ✅ | The same tool still runs normally. |
+| BLDBAS-DRYRUN-5 | `-n` with `--help` | ✅ | Shows help rather than refusing. |
+| BLDBAS-DRYRUN-6 | Help, no dry-run mode | ✅ | The flag is not advertised. |
+| BLDBAS-DRYRUN-7 | Help, dry-run mode | ✅ | The flag is advertised. |
+| BLDBAS-DRYRUN-8 | `allGlobalOptions` | ✅ | Omits dry-run when the feature is off. |
+| BLDBAS-DRYRUN-9 | Nested, unsupported | ✅ | `--dry-run` is not forwarded. |
+| BLDBAS-DRYRUN-10 | Nested, supported | ✅ | `--dry-run` is forwarded. |
+| BLDBAS-DRYRUN-11 | Host dry run, unsupported nested tool | ✅ | Reported instead of being run. |
+| BLDBAS-DRYRUN-12 | Host dry run, supported nested tool | ✅ | Still run. |
+| BLDBAS-DRYRUN-13 | Command-scoped help | ✅ | Follows the flag too. |
 
 ---
 
@@ -820,11 +820,11 @@ would name the same path for every tool on the machine.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-ORIGIN-1 | AOT binary | ✅ | Reports the executable that is running. |
-| BB-ORIGIN-2 | JIT run | ✅ | Reports the script, not the `dart` that ran it. |
-| BB-ORIGIN-3 | The three source origins | ✅ | Distinguishable from one another. |
-| BB-ORIGIN-4 | Windows `dart` | ✅ | Recognised as an interpreter. |
-| BB-DARTEXE-1–7 | `resolveDartExecutable` | ✅ | The same question asked where getting it wrong re-enters the tool: an AOT tool must never resolve to itself. DART_SDK, FLUTTER_ROOT, PATH, and the bare-name last resort. |
+| BLDBAS-ORIGIN-1 | AOT binary | ✅ | Reports the executable that is running. |
+| BLDBAS-ORIGIN-2 | JIT run | ✅ | Reports the script, not the `dart` that ran it. |
+| BLDBAS-ORIGIN-3 | The three source origins | ✅ | Distinguishable from one another. |
+| BLDBAS-ORIGIN-4 | Windows `dart` | ✅ | Recognised as an interpreter. |
+| BLDBAS-DARTEXE-1–7 | `resolveDartExecutable` | ✅ | The same question asked where getting it wrong re-enters the tool: an AOT tool must never resolve to itself. DART_SDK, FLUTTER_ROOT, PATH, and the bare-name last resort. |
 
 ---
 
@@ -840,12 +840,12 @@ state of the real `~/.pub-cache`.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-PCPF-1 | Complete cache | ✅ | Returns null — nothing to stop for. |
-| BB-PCPF-2 | Missing package | ✅ | Names the package, its location and the repair, and does not name a package the cache can supply. |
-| BB-PCPF-3 | Unresolved project | ✅ | No lock means nothing can be missing from it, so this is not a finding. |
-| BB-PCPF-4 | Executor, complete cache | ✅ | The executor proceeds to its real work. |
-| BB-PCPF-5 | Executor, missing package | ✅ | Stopped with a failure naming the package, before its real work. |
-| BB-PCPF-6 | Failure content | ✅ | Carries the full report — expected path, repair, and that it is not an API change. |
+| BLDBAS-PCPF-1 | Complete cache | ✅ | Returns null — nothing to stop for. |
+| BLDBAS-PCPF-2 | Missing package | ✅ | Names the package, its location and the repair, and does not name a package the cache can supply. |
+| BLDBAS-PCPF-3 | Unresolved project | ✅ | No lock means nothing can be missing from it, so this is not a finding. |
+| BLDBAS-PCPF-4 | Executor, complete cache | ✅ | The executor proceeds to its real work. |
+| BLDBAS-PCPF-5 | Executor, missing package | ✅ | Stopped with a failure naming the package, before its real work. |
+| BLDBAS-PCPF-6 | Failure content | ✅ | Carries the full report — expected path, repair, and that it is not an API change. |
 
 ---
 
@@ -865,8 +865,8 @@ measure with `dart test --reporter json -j 1`.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-COVDOC-1 | Every test file has a row | ✅ | A new test file with no row fails here — the drift that actually happened. |
-| BB-COVDOC-2 | The total matches its rows | ✅ | Catches a row updated without the footer, or the reverse. |
+| BLDBAS-COVDOC-1 | Every test file has a row | ✅ | A new test file with no row fails here — the drift that actually happened. |
+| BLDBAS-COVDOC-2 | The total matches its rows | ✅ | Catches a row updated without the footer, or the reverse. |
 
 ---
 
@@ -948,14 +948,14 @@ detector, `ci.dart` and the tools (testkit's choice of `flutter test`) share.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-FLP-1 | Flutter SDK dependency | ✅ | `dependencies: flutter: sdk: flutter` counts. |
-| BB-FLP-2 | Plain Dart package | ✅ | No Flutter dependency, or none at all. |
-| BB-FLP-3 | `flutter_test` alone | ✅ | A dev dependency on `flutter_test` does not count. |
-| BB-FLP-4 | `flutter` from pub.dev | ✅ | A hosted `flutter` constraint is not the SDK. |
-| BB-FLP-5 | Map input | ✅ | A plain `Map` works like a `YamlMap`; null and text are false. |
-| BB-FLP-6 | From disk | ✅ | `isFlutterPackage` reads the pubspec. |
-| BB-FLP-7 | Missing or unreadable pubspec | ✅ | False, no exception. |
-| BB-FLP-8 | One rule | ✅ | `ciIsFlutterPackage` and `NatureDetector` agree on a Flutter package. |
+| BLDBAS-FLP-1 | Flutter SDK dependency | ✅ | `dependencies: flutter: sdk: flutter` counts. |
+| BLDBAS-FLP-2 | Plain Dart package | ✅ | No Flutter dependency, or none at all. |
+| BLDBAS-FLP-3 | `flutter_test` alone | ✅ | A dev dependency on `flutter_test` does not count. |
+| BLDBAS-FLP-4 | `flutter` from pub.dev | ✅ | A hosted `flutter` constraint is not the SDK. |
+| BLDBAS-FLP-5 | Map input | ✅ | A plain `Map` works like a `YamlMap`; null and text are false. |
+| BLDBAS-FLP-6 | From disk | ✅ | `isFlutterPackage` reads the pubspec. |
+| BLDBAS-FLP-7 | Missing or unreadable pubspec | ✅ | False, no exception. |
+| BLDBAS-FLP-8 | One rule | ✅ | `ciIsFlutterPackage` and `NatureDetector` agree on a Flutter package. |
 
 ---
 
@@ -968,20 +968,20 @@ directive scanner it reads imports with.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-CB-1 | Directives | ✅ | Imports, exports, parts, `part of` and conditional imports, with their URIs and lines. |
-| BB-CB-2 | Comments and strings | ✅ | A directive inside a comment, a string or an interpolation does not count. |
-| BB-CB-3 | Clean package | ✅ | Public entries, shared code and a part file: clean, with library and import counts. |
-| BB-CB-4 | `internal-import` | ✅ | Importing another context's internal library names file, line, imported library and context. |
-| BB-CB-5 | `undeclared-dependency` | ✅ | Importing a context not in `dependsOn`, even its public entry. |
-| BB-CB-6 | Exports | ✅ | An export crosses a boundary like an import. |
-| BB-CB-7 | Part files | ✅ | A part file's imports belong to its library's context. |
-| BB-CB-8 | Shared code | ✅ | Libraries no context claims import and are imported freely. |
-| BB-CB-9 | Rotted rules | ✅ | A glob, a public entry and a dependency that match nothing are rule errors. |
-| BB-CB-10 | Overlap | ✅ | A library two contexts claim is a rule error. |
-| BB-CB-11 | No rules | ✅ | Not measured, never clean. |
-| BB-CB-12 | Invalid section | ✅ | A section without contexts, or a context defined twice. |
-| BB-CB-13 | Tests | ✅ | `test/` is read only when asked; its context globs can rot too. |
-| BB-CB-14 | JSON | ✅ | The report renders every finding with file, line and imported library. |
+| BLDBAS-CB-1 | Directives | ✅ | Imports, exports, parts, `part of` and conditional imports, with their URIs and lines. |
+| BLDBAS-CB-2 | Comments and strings | ✅ | A directive inside a comment, a string or an interpolation does not count. |
+| BLDBAS-CB-3 | Clean package | ✅ | Public entries, shared code and a part file: clean, with library and import counts. |
+| BLDBAS-CB-4 | `internal-import` | ✅ | Importing another context's internal library names file, line, imported library and context. |
+| BLDBAS-CB-5 | `undeclared-dependency` | ✅ | Importing a context not in `dependsOn`, even its public entry. |
+| BLDBAS-CB-6 | Exports | ✅ | An export crosses a boundary like an import. |
+| BLDBAS-CB-7 | Part files | ✅ | A part file's imports belong to its library's context. |
+| BLDBAS-CB-8 | Shared code | ✅ | Libraries no context claims import and are imported freely. |
+| BLDBAS-CB-9 | Rotted rules | ✅ | A glob, a public entry and a dependency that match nothing are rule errors. |
+| BLDBAS-CB-10 | Overlap | ✅ | A library two contexts claim is a rule error. |
+| BLDBAS-CB-11 | No rules | ✅ | Not measured, never clean. |
+| BLDBAS-CB-12 | Invalid section | ✅ | A section without contexts, or a context defined twice. |
+| BLDBAS-CB-13 | Tests | ✅ | `test/` is read only when asked; its context globs can rot too. |
+| BLDBAS-CB-14 | JSON | ✅ | The report renders every finding with file, line and imported library. |
 
 ---
 
@@ -991,11 +991,11 @@ directive scanner it reads imports with.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-EXIT-1 | Default exit codes | ✅ | A success is 0, a failure without its own code 1. |
-| BB-EXIT-2 | Items' own codes | ✅ | Failed items' `exitCode`s add up; one without a code counts 1. |
-| BB-EXIT-3 | Cap | ✅ | Capped at 125, so a count of 256 never reads as success. |
-| BB-EXIT-4 | Through the runner | ✅ | The tagged results keep an executor's code; `runToCompletion` sets the process exit code to it. |
-| BB-KILL-1 | `killProcessTree` | ✅ | A shell and the two processes it started are all gone. |
+| BLDBAS-EXIT-1 | Default exit codes | ✅ | A success is 0, a failure without its own code 1. |
+| BLDBAS-EXIT-2 | Items' own codes | ✅ | Failed items' `exitCode`s add up; one without a code counts 1. |
+| BLDBAS-EXIT-3 | Cap | ✅ | Capped at 125, so a count of 256 never reads as success. |
+| BLDBAS-EXIT-4 | Through the runner | ✅ | The tagged results keep an executor's code; `runToCompletion` sets the process exit code to it. |
+| BLDBAS-KILL-1 | `killProcessTree` | ✅ | A shell and the two processes it started are all gone. |
 
 ---
 
@@ -1005,11 +1005,11 @@ directive scanner it reads imports with.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-MULTI-1 | After the command | ✅ | `--module a --module b` keeps both, `=` form too. |
-| BB-MULTI-2 | Before the command | ✅ | The same for an option written before the command name. |
-| BB-MULTI-3 | Once | ✅ | A single occurrence stays a plain string. |
-| BB-MULTI-4 | Single-value option | ✅ | Still takes the last value. |
-| BB-MULTI-5 | Alias | ✅ | Repeated after a command alias as well. |
+| BLDBAS-MULTI-1 | After the command | ✅ | `--module a --module b` keeps both, `=` form too. |
+| BLDBAS-MULTI-2 | Before the command | ✅ | The same for an option written before the command name. |
+| BLDBAS-MULTI-3 | Once | ✅ | A single occurrence stays a plain string. |
+| BLDBAS-MULTI-4 | Single-value option | ✅ | Still takes the last value. |
+| BLDBAS-MULTI-5 | Alias | ✅ | Repeated after a command alias as well. |
 
 ---
 
@@ -1018,19 +1018,19 @@ directive scanner it reads imports with.
 **Test file:** `test/v2/traversal/project_groups_test.dart`
 
 Groups are derived from the directory walk: git repositories and
-`buildkit_group.yaml` directories (`--group`). BB-GRP-1–8 run on both shapes
+`buildkit_group.yaml` directories (`--group`). BLDBAS-GRP-1–8 run on both shapes
 of nested repositories (submodule checkouts, independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-GRP-1 | Repository group | ✅ | A git repository selects its projects by its folder name. |
-| BB-GRP-2 | Nested repository | ✅ | A submodule checkout (`.git` file) and an independent clone (`.git` folder) count; the root-relative path names the group too. |
-| BB-GRP-3 | `buildkit_group.yaml` | ✅ | Named by its `name:`, else its folder; a named group is not known by its folder. |
-| BB-GRP-4 | Several groups | ✅ | Their union is selected. |
-| BB-GRP-5 | No `--group` | ✅ | Every project is selected. |
-| BB-GRP-6 | Unknown group | ✅ | Reported as an unmatched selector; nothing runs. |
-| BB-GRP-7 | Parsing | ✅ | Global, before or after the command, comma-separated or repeated; reaches `ProjectTraversalInfo.groups`. |
-| BB-GRP-8 | `tom_ai` group | ✅ | A `buildkit_group.yaml` with `name: tom_ai` in a plain folder (no repository) is the group `tom_ai`; the repository inside is a group by its name and path. |
+| BLDBAS-GRP-1 | Repository group | ✅ | A git repository selects its projects by its folder name. |
+| BLDBAS-GRP-2 | Nested repository | ✅ | A submodule checkout (`.git` file) and an independent clone (`.git` folder) count; the root-relative path names the group too. |
+| BLDBAS-GRP-3 | `buildkit_group.yaml` | ✅ | Named by its `name:`, else its folder; a named group is not known by its folder. |
+| BLDBAS-GRP-4 | Several groups | ✅ | Their union is selected. |
+| BLDBAS-GRP-5 | No `--group` | ✅ | Every project is selected. |
+| BLDBAS-GRP-6 | Unknown group | ✅ | Reported as an unmatched selector; nothing runs. |
+| BLDBAS-GRP-7 | Parsing | ✅ | Global, before or after the command, comma-separated or repeated; reaches `ProjectTraversalInfo.groups`. |
+| BLDBAS-GRP-8 | `tom_ai` group | ✅ | A `buildkit_group.yaml` with `name: tom_ai` in a plain folder (no repository) is the group `tom_ai`; the repository inside is a group by its name and path. |
 
 ---
 
@@ -1043,25 +1043,25 @@ fixtures copy the `tom_som_<lang>_runtime` layouts.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-LNG-1 | JavaScript | ✅ | `package.json` without `tsconfig.json`: name, version, scripts. |
-| BB-LNG-2 | TypeScript | ✅ | `tsconfig.json`: a language project, never also JavaScript. |
-| BB-LNG-3 | Python | ✅ | `pyproject.toml` `[project]`; `setup.py` / `setup.cfg`. |
-| BB-LNG-4 | Java | ✅ | `pom.xml` own artifactId / version (not parent, comment or dependency); Gradle. |
-| BB-LNG-5 | Go | ✅ | `go.mod` module path. |
-| BB-LNG-6 | Rust | ✅ | `Cargo.toml` `[package]`. |
-| BB-LNG-7 | C / C++ | ✅ | Makefile or CMake; any C++ source makes it C++. |
-| BB-LNG-8 | Docs Makefile | ✅ | No sources: no project. |
-| BB-LNG-9 | Dart | ✅ | No language nature on a Dart project. |
-| BB-LNG-10 | Selection | ✅ | `LanguageProjectFolder` / `NativeProjectFolder` select their subtypes; Dart natures none. |
-| BB-LNG-11 | YAML tool definition | ✅ | Every nature name parses. |
-| BB-LNG-12 | Placeholders | ✅ | `%{<lang>.exists}`, `%{language}`. |
-| BB-LNG-13 | Scan | ✅ | A language project is not descended into without `-r`. |
-| BB-LNG-14 | Version files | ✅ | Read and write in pubspec, package.json, pyproject, Cargo, pom, build.sbt; nothing else changes. |
-| BB-LNG-15 | No version | ✅ | Go and C state none. |
-| BB-LNG-16 | ToolRunner | ✅ | A command's abstract natures select the same folders through ToolRunner as through traversal. |
-| BB-LNG-17 | Scala | ✅ | `build.sbt`: `name :=` and `version :=`; a project folder. |
-| BB-LNG-18 | C / C++ built with Meson or Bazel | ✅ | a `meson.build` with `project(` (not a subdir's), `MODULE.bazel` / `WORKSPACE.bazel` / `WORKSPACE`; a Makefile wins. |
-| BB-LNG-19 | C built by Ceedling | ✅ | a `project.yml` with Ceedling's `:project:` section; another `project.yml` is none; a Makefile wins. |
+| BLDBAS-LNG-1 | JavaScript | ✅ | `package.json` without `tsconfig.json`: name, version, scripts. |
+| BLDBAS-LNG-2 | TypeScript | ✅ | `tsconfig.json`: a language project, never also JavaScript. |
+| BLDBAS-LNG-3 | Python | ✅ | `pyproject.toml` `[project]`; `setup.py` / `setup.cfg`. |
+| BLDBAS-LNG-4 | Java | ✅ | `pom.xml` own artifactId / version (not parent, comment or dependency); Gradle. |
+| BLDBAS-LNG-5 | Go | ✅ | `go.mod` module path. |
+| BLDBAS-LNG-6 | Rust | ✅ | `Cargo.toml` `[package]`. |
+| BLDBAS-LNG-7 | C / C++ | ✅ | Makefile or CMake; any C++ source makes it C++. |
+| BLDBAS-LNG-8 | Docs Makefile | ✅ | No sources: no project. |
+| BLDBAS-LNG-9 | Dart | ✅ | No language nature on a Dart project. |
+| BLDBAS-LNG-10 | Selection | ✅ | `LanguageProjectFolder` / `NativeProjectFolder` select their subtypes; Dart natures none. |
+| BLDBAS-LNG-11 | YAML tool definition | ✅ | Every nature name parses. |
+| BLDBAS-LNG-12 | Placeholders | ✅ | `%{<lang>.exists}`, `%{language}`. |
+| BLDBAS-LNG-13 | Scan | ✅ | A language project is not descended into without `-r`. |
+| BLDBAS-LNG-14 | Version files | ✅ | Read and write in pubspec, package.json, pyproject, Cargo, pom, build.sbt; nothing else changes. |
+| BLDBAS-LNG-15 | No version | ✅ | Go and C state none. |
+| BLDBAS-LNG-16 | ToolRunner | ✅ | A command's abstract natures select the same folders through ToolRunner as through traversal. |
+| BLDBAS-LNG-17 | Scala | ✅ | `build.sbt`: `name :=` and `version :=`; a project folder. |
+| BLDBAS-LNG-18 | C / C++ built with Meson or Bazel | ✅ | a `meson.build` with `project(` (not a subdir's), `MODULE.bazel` / `WORKSPACE.bazel` / `WORKSPACE`; a Makefile wins. |
+| BLDBAS-LNG-19 | C built by Ceedling | ✅ | a `project.yml` with Ceedling's `:project:` section; another `project.yml` is none; a Makefile wins. |
 
 ## 48. Project Listing
 
@@ -1071,17 +1071,17 @@ The projects a traversal selects, as `buildkit :projects --json` prints them.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-PLS-1 | Listing | ✅ | Dart and language projects with identity from `buildkit.yaml` (else the project file), version, language, type and natures; skipped, nested and `zom_` projects are left out. |
-| BB-PLS-2 | `-r` | ✅ | Fixture projects inside a project are listed with recursion. |
-| BB-PLS-3 | Navigation defaults | ✅ | `listProjectsFor` applies `buildkit_master.yaml` `navigation:` (`exclude-projects`); `navigationDefaults: false` leaves them out. |
-| BB-PLS-4 | `TraversalDefaults.load` | ✅ | Reads the navigation section; null without one. |
-| BB-PLS-5 | JSON | ✅ | Absent fields are left out. |
-| BB-PLS-6 | Primary nature | ✅ | Flutter before Dart before the other languages. |
-| BB-PLS-7 | Nature names | ✅ | The short names of the natures. |
+| BLDBAS-PLS-1 | Listing | ✅ | Dart and language projects with identity from `buildkit.yaml` (else the project file), version, language, type and natures; skipped, nested and `zom_` projects are left out. |
+| BLDBAS-PLS-2 | `-r` | ✅ | Fixture projects inside a project are listed with recursion. |
+| BLDBAS-PLS-3 | Navigation defaults | ✅ | `listProjectsFor` applies `buildkit_master.yaml` `navigation:` (`exclude-projects`); `navigationDefaults: false` leaves them out. |
+| BLDBAS-PLS-4 | `TraversalDefaults.load` | ✅ | Reads the navigation section; null without one. |
+| BLDBAS-PLS-5 | JSON | ✅ | Absent fields are left out. |
+| BLDBAS-PLS-6 | Primary nature | ✅ | Flutter before Dart before the other languages. |
+| BLDBAS-PLS-7 | Nature names | ✅ | The short names of the natures. |
 
 ## 49. Broken Pipe
 
-**Test file:** `test/v2/core/broken_pipe_test.dart` (BB-PIPE-1 and 3 run the fixture tools in `test/fixtures/broken_pipe/`, compiled once with `dart compile exe`)
+**Test file:** `test/v2/core/broken_pipe_test.dart` (BLDBAS-PIPE-1 and 3 run the fixture tools in `test/fixtures/broken_pipe/`, compiled once with `dart compile exe`)
 
 A tool whose output is piped into something that stops reading (`head -1`,
 `grep -m1`, a pager) must end quietly with the exit code it has so far, not
@@ -1090,9 +1090,9 @@ die with an uncaught EPIPE and a stack trace. The fixtures in
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-PIPE-1 | `stdout.writeln` into `head -1` | ✅ | One line, nothing on stderr, exit 0. |
-| BB-PIPE-2 | `isBrokenPipe` | ✅ | EPIPE (and the Windows codes) yes, other errors no. |
-| BB-PIPE-3 | A ToolRunner tool's `--help` into `head -1` | ✅ | Through ConsoleMarkdownSink: one line, nothing on stderr, exit 0. |
+| BLDBAS-PIPE-1 | `stdout.writeln` into `head -1` | ✅ | One line, nothing on stderr, exit 0. |
+| BLDBAS-PIPE-2 | `isBrokenPipe` | ✅ | EPIPE (and the Windows codes) yes, other errors no. |
+| BLDBAS-PIPE-3 | A ToolRunner tool's `--help` into `head -1` | ✅ | Through ConsoleMarkdownSink: one line, nothing on stderr, exit 0. |
 
 ---
 
@@ -1106,10 +1106,10 @@ option with the value `-`.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-SUPP-1 | `:cmd -s-` | ✅ | One argument error naming `-s-`; `scan` stays unset (not `-`). |
-| BB-SUPP-2 | Every form, either side of a command | ✅ | `-v-`, `-n-`, `-r-`, `--scan-`, `--verbose-` before and after a command; two at once give two errors. |
-| BB-SUPP-3 | Values are untouched | ✅ | `-sdir-`, `--scan dir-`, `--scan=-`, a lone `-` and ordinary options give no error. |
-| BB-SUPP-4 | ToolRunner refuses the run | ✅ | An `Error:` line naming `-v-`, a failed result, no command runs. |
+| BLDBAS-SUPP-1 | `:cmd -s-` | ✅ | One argument error naming `-s-`; `scan` stays unset (not `-`). |
+| BLDBAS-SUPP-2 | Every form, either side of a command | ✅ | `-v-`, `-n-`, `-r-`, `--scan-`, `--verbose-` before and after a command; two at once give two errors. |
+| BLDBAS-SUPP-3 | Values are untouched | ✅ | `-sdir-`, `--scan dir-`, `--scan=-`, a lone `-` and ordinary options give no error. |
+| BLDBAS-SUPP-4 | ToolRunner refuses the run | ✅ | An `Error:` line naming `-v-`, a failed result, no command runs. |
 
 ---
 
@@ -1122,15 +1122,15 @@ command the projects it would run on, with a pipeline its steps.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-LIST-1 | `--list :cmd` | ✅ | Each project the command would visit is listed; its executor is never called. |
-| BB-LIST-2 | Several commands, `-l`, flag after the command | ✅ | No executor called. |
-| BB-LIST-3 | A command without traversal | ✅ | Named, not run. |
-| BB-LIST-4 | `--list` alone | ✅ | Lists the commands (no "No command specified"). |
-| BB-LIST-5 | `--list :define` | ✅ | The master file is unchanged. |
-| BB-LIST-6 | `--list <pipeline>` | ✅ | Its steps are listed; its shell step does not run. |
-| BB-LIST-7 | `handlesListMode` | ✅ | An executor with its own list mode is called with `listOnly` set; the others are not. |
-| BB-LIST-8 | A single-command tool | ✅ | Its `--list` lines name the tool (`alpha  singletool  not run (--list)`, `singletool runs once, ...`), never the executor key `:default`. |
-| BB-LIST-9 | A multi-command tool | ✅ | Its `--list` lines keep `:<command>`. |
+| BLDBAS-LIST-1 | `--list :cmd` | ✅ | Each project the command would visit is listed; its executor is never called. |
+| BLDBAS-LIST-2 | Several commands, `-l`, flag after the command | ✅ | No executor called. |
+| BLDBAS-LIST-3 | A command without traversal | ✅ | Named, not run. |
+| BLDBAS-LIST-4 | `--list` alone | ✅ | Lists the commands (no "No command specified"). |
+| BLDBAS-LIST-5 | `--list :define` | ✅ | The master file is unchanged. |
+| BLDBAS-LIST-6 | `--list <pipeline>` | ✅ | Its steps are listed; its shell step does not run. |
+| BLDBAS-LIST-7 | `handlesListMode` | ✅ | An executor with its own list mode is called with `listOnly` set; the others are not. |
+| BLDBAS-LIST-8 | A single-command tool | ✅ | Its `--list` lines name the tool (`alpha  singletool  not run (--list)`, `singletool runs once, ...`), never the executor key `:default`. |
+| BLDBAS-LIST-9 | A multi-command tool | ✅ | Its `--list` lines keep `:<command>`. |
 
 ---
 
@@ -1143,12 +1143,12 @@ and its own global options keep their short forms.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-STA-1 | Runs once | ✅ | `executeWithoutTraversal` once, no project visited; its failure is the run's. |
-| BB-STA-2 | Own short forms win | ✅ | `-p` is the tool's `--port`, `-f` its `--foreground`; no `--project`, no `--force`. |
-| BB-STA-3 | Value forms, hidden option, stray argument | ✅ | `--instance watcher` and `--instance=watcher`; a positional argument does not stop the run. |
-| BB-STA-4 | `--version` | ✅ | Prints the `versionString`; nothing runs. |
-| BB-STA-5 | `--help` | ✅ | The tool's and the shared options; no hidden option, no traversal-only option. |
-| BB-STA-6 | Only `execute` | ✅ | An executor that does not implement `executeWithoutTraversal` has `execute` run once on the current directory. |
+| BLDBAS-STA-1 | Runs once | ✅ | `executeWithoutTraversal` once, no project visited; its failure is the run's. |
+| BLDBAS-STA-2 | Own short forms win | ✅ | `-p` is the tool's `--port`, `-f` its `--foreground`; no `--project`, no `--force`. |
+| BLDBAS-STA-3 | Value forms, hidden option, stray argument | ✅ | `--instance watcher` and `--instance=watcher`; a positional argument does not stop the run. |
+| BLDBAS-STA-4 | `--version` | ✅ | Prints the `versionString`; nothing runs. |
+| BLDBAS-STA-5 | `--help` | ✅ | The tool's and the shared options; no hidden option, no traversal-only option. |
+| BLDBAS-STA-6 | Only `execute` | ✅ | An executor that does not implement `executeWithoutTraversal` has `execute` run once on the current directory. |
 
 ---
 
@@ -1161,11 +1161,11 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-AFT-1 | Called once | ✅ | After the traversal, with every visited project's result. |
-| BB-AFT-2 | Per command | ✅ | With two commands each gets only the results tagged with its own name. |
-| BB-AFT-3 | Its failure counts | ✅ | A returned failure fails the run; an exception becomes a failure item. |
-| BB-AFT-4 | Not under `--list` | ✅ | The executor neither runs nor sums up. |
-| BB-AFT-5 | Default | ✅ | Answers nothing; the run's results are unchanged. |
+| BLDBAS-AFT-1 | Called once | ✅ | After the traversal, with every visited project's result. |
+| BLDBAS-AFT-2 | Per command | ✅ | With two commands each gets only the results tagged with its own name. |
+| BLDBAS-AFT-3 | Its failure counts | ✅ | A returned failure fails the run; an exception becomes a failure item. |
+| BLDBAS-AFT-4 | Not under `--list` | ✅ | The executor neither runs nor sums up. |
+| BLDBAS-AFT-5 | Default | ✅ | Answers nothing; the run's results are unchanged. |
 
 ---
 
@@ -1177,11 +1177,11 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-JOBS-1 | At once, at most `--jobs` | ✅ | Four sleeping projects with `--jobs 2`: two at a time, in under 80 % of the time of `--jobs 1`, which runs them one after another (relative, so machine load slows both alike). |
-| BB-JOBS-2 | Output and results | ✅ | Each project's lines together; results in traversal order; a failure does not stop the others. |
-| BB-JOBS-3 | Not parallel | ✅ | A command without `parallel` ignores `--jobs`. |
-| BB-JOBS-4 | Several commands | ✅ | Folders at once only when every command is parallel. |
-| BB-JOBS-5 | `--list`; default | ✅ | `--list` runs nothing; without `--jobs` more than one job on a machine with several CPUs. |
+| BLDBAS-JOBS-1 | At once, at most `--jobs` | ✅ | Four sleeping projects with `--jobs 2`: two at a time, in under 80 % of the time of `--jobs 1`, which runs them one after another (relative, so machine load slows both alike). |
+| BLDBAS-JOBS-2 | Output and results | ✅ | Each project's lines together; results in traversal order; a failure does not stop the others. |
+| BLDBAS-JOBS-3 | Not parallel | ✅ | A command without `parallel` ignores `--jobs`. |
+| BLDBAS-JOBS-4 | Several commands | ✅ | Folders at once only when every command is parallel. |
+| BLDBAS-JOBS-5 | `--list`; default | ✅ | `--list` runs nothing; without `--jobs` more than one job on a machine with several CPUs. |
 
 ---
 
@@ -1191,10 +1191,10 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-WINX-1–2 | `navigation: exclude` on Windows paths | ✅ | Each pattern form (`dir/**`, `a/b/**`, `**/x`) excludes its `C:\...` folder; all together keep only the other projects. |
-| BB-WINX-3–4 | Relative path patterns on Windows paths | ✅ | `--exclude-projects` (also with the drive letter in another case) and `--project` match the relative Windows path. |
-| BB-WINX-5 | `--recursion-exclude` | ✅ | A Windows path matches as the POSIX one does. |
-| BB-WINX-6 | POSIX parity | ✅ | The same patterns give the same result on POSIX paths. |
+| BLDBAS-WINX-1–2 | `navigation: exclude` on Windows paths | ✅ | Each pattern form (`dir/**`, `a/b/**`, `**/x`) excludes its `C:\...` folder; all together keep only the other projects. |
+| BLDBAS-WINX-3–4 | Relative path patterns on Windows paths | ✅ | `--exclude-projects` (also with the drive letter in another case) and `--project` match the relative Windows path. |
+| BLDBAS-WINX-5 | `--recursion-exclude` | ✅ | A Windows path matches as the POSIX one does. |
+| BLDBAS-WINX-6 | POSIX parity | ✅ | The same patterns give the same result on POSIX paths. |
 
 ---
 
@@ -1204,44 +1204,44 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-REP-1 | `-s a -s b` refused | ✅ | In every written form; the error names `--scan`, both values and the comma form `--scan a,b`. |
-| BB-REP-2 | Other one-value options | ✅ | `--root`, `--config`, a tool option, a command option and `--jobs` given twice are refused, also with the same value. |
-| BB-REP-3 | What may repeat | ✅ | `--project`, `--exclude`, flags, a declared multi option; one value per command. |
-| BB-REP-4 | `scanRoots` | ✅ | `--scan a,b` gives two roots and no error; no `--scan` gives `.`. |
-| BB-REP-5 | The run stops | ✅ | A repeated option fails the run before any project. |
-| BB-REP-6–7 | Several roots | ✅ | `--scan a,b` visits the projects of both; overlapping roots visit a project once. |
-| BB-REP-8 | Roots in the workspace | ✅ | A root outside the workspace refuses the run. |
+| BLDBAS-REP-1 | `-s a -s b` refused | ✅ | In every written form; the error names `--scan`, both values and the comma form `--scan a,b`. |
+| BLDBAS-REP-2 | Other one-value options | ✅ | `--root`, `--config`, a tool option, a command option and `--jobs` given twice are refused, also with the same value. |
+| BLDBAS-REP-3 | What may repeat | ✅ | `--project`, `--exclude`, flags, a declared multi option; one value per command. |
+| BLDBAS-REP-4 | `scanRoots` | ✅ | `--scan a,b` gives two roots and no error; no `--scan` gives `.`. |
+| BLDBAS-REP-5 | The run stops | ✅ | A repeated option fails the run before any project. |
+| BLDBAS-REP-6–7 | Several roots | ✅ | `--scan a,b` visits the projects of both; overlapping roots visit a project once. |
+| BLDBAS-REP-8 | Roots in the workspace | ✅ | A root outside the workspace refuses the run. |
 
 ---
 
 ## 57. Console Styling
 
-**Test file:** `test/v2/core/console_styling_test.dart` (BB-STYLE-1–4 run the fixture tool `test/fixtures/console_styling/styled_tool.dart` as a process, compiled once with `dart compile exe`)
+**Test file:** `test/v2/core/console_styling_test.dart` (BLDBAS-STYLE-1–4 run the fixture tool `test/fixtures/console_styling/styled_tool.dart` as a process, compiled once with `dart compile exe`)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-STYLE-1 | Piped output | ✅ | `--help` and an `Error:` line through a pipe carry no escape code; the markers are removed. |
-| BB-STYLE-2 | `NO_COLOR` | ✅ | No escape code, also with `FORCE_COLOR` set. |
-| BB-STYLE-3 | `FORCE_COLOR` | ✅ | Styles a pipe; `FORCE_COLOR=0` does not. |
-| BB-STYLE-4 | A terminal | ✅ | Under `script` (a pseudo-terminal) the help is styled. |
-| BB-STYLE-5 | The decision | ✅ | Terminal on, no terminal off, `NO_COLOR` off (empty means unset), `FORCE_COLOR` on unless `0` / `false`. |
-| BB-STYLE-6 | Rendering | ✅ | Styled output has escape codes; plain output keeps the text, drops markers and a tool's own codes; `ConsoleMarkdownSink(styled: false)`. |
+| BLDBAS-STYLE-1 | Piped output | ✅ | `--help` and an `Error:` line through a pipe carry no escape code; the markers are removed. |
+| BLDBAS-STYLE-2 | `NO_COLOR` | ✅ | No escape code, also with `FORCE_COLOR` set. |
+| BLDBAS-STYLE-3 | `FORCE_COLOR` | ✅ | Styles a pipe; `FORCE_COLOR=0` does not. |
+| BLDBAS-STYLE-4 | A terminal | ✅ | Under `script` (a pseudo-terminal) the help is styled. |
+| BLDBAS-STYLE-5 | The decision | ✅ | Terminal on, no terminal off, `NO_COLOR` off (empty means unset), `FORCE_COLOR` on unless `0` / `false`. |
+| BLDBAS-STYLE-6 | Rendering | ✅ | Styled output has escape codes; plain output keeps the text, drops markers and a tool's own codes; `ConsoleMarkdownSink(styled: false)`. |
 
 
 ## 58. Help Command
 
-**Test file:** `test/v2/core/help_command_test.dart` (BB-HELPCMD-8 runs the fixture tools `test/fixtures/help_command/host_tool.dart` and `nested_tool.dart` as processes, compiled once with `dart compile exe`)
+**Test file:** `test/v2/core/help_command_test.dart` (BLDBAS-HELPCMD-8 runs the fixture tools `test/fixtures/help_command/host_tool.dart` and `nested_tool.dart` as processes, compiled once with `dart compile exe`)
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-HELPCMD-1 | `help <command>` | ✅ | Prints what `:<command> --help` prints. |
-| BB-HELPCMD-2 | Alias, prefix | ✅ | An alias and an unambiguous prefix name the command. |
-| BB-HELPCMD-3 | `help :<command>` | ✅ | The command's help, not the tool overview. |
-| BB-HELPCMD-4 | Topics, built-ins | ✅ | A help topic is found as before; `help macro` / `help :macro` print the built-in macro help. |
-| BB-HELPCMD-5 | Unknown, ambiguous | ✅ | A name that is no topic and no command (with or without colon) is an unknown help topic; an ambiguous prefix lists its commands. |
-| BB-HELPCMD-6 | `help` alone | ✅ | Prints the tool overview. |
-| BB-HELPCMD-7 | `--nested help <command>` | ✅ | A nested tool answers with the command's help (how a host delegates a wired command's help) and runs nothing. |
-| BB-HELPCMD-8 | `help <wired command>` | ✅ | A host takes the help of a wired command from its nested tool (`help fakegen`, `help :fakegen`); with the binary missing it names the command and reports the binary missing, and its own commands' help still works. |
+| BLDBAS-HELPCMD-1 | `help <command>` | ✅ | Prints what `:<command> --help` prints. |
+| BLDBAS-HELPCMD-2 | Alias, prefix | ✅ | An alias and an unambiguous prefix name the command. |
+| BLDBAS-HELPCMD-3 | `help :<command>` | ✅ | The command's help, not the tool overview. |
+| BLDBAS-HELPCMD-4 | Topics, built-ins | ✅ | A help topic is found as before; `help macro` / `help :macro` print the built-in macro help. |
+| BLDBAS-HELPCMD-5 | Unknown, ambiguous | ✅ | A name that is no topic and no command (with or without colon) is an unknown help topic; an ambiguous prefix lists its commands. |
+| BLDBAS-HELPCMD-6 | `help` alone | ✅ | Prints the tool overview. |
+| BLDBAS-HELPCMD-7 | `--nested help <command>` | ✅ | A nested tool answers with the command's help (how a host delegates a wired command's help) and runs nothing. |
+| BLDBAS-HELPCMD-8 | `help <wired command>` | ✅ | A host takes the help of a wired command from its nested tool (`help fakegen`, `help :fakegen`); with the binary missing it names the command and reports the binary missing, and its own commands' help still works. |
 
 ---
 
@@ -1251,16 +1251,16 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-ENV-1 | Errors stop a run | ✅ | A missing variable at error level stops a regular run before any command; the output says how to fix it: the setup instructions and `<tool> <setup-pipeline>`. |
-| BB-ENV-2 | Not checked | ✅ | Help, version, `--nested` and the setup pipeline itself run despite the error. |
-| BB-ENV-3 | Warnings | ✅ | Warnings do not stop a run and show only with `--verbose`. |
-| BB-ENV-4 | `binaryPath` | ✅ | A binary in `binaryPath` or its `<os>-<arch>/` folder counts as present. |
-| BB-ENV-5 | `%{version-constraint}` | ✅ | A missing binary's `error` gets the constraint substituted. |
-| BB-ENV-6 | `doctor` | ✅ | Reports the errors and how to fix them, runs no command. |
-| BB-ENV-7 | Working directory gone | ✅ | The checks find no workspace and do not throw. |
-| BB-ENV-8 | Commands that need no environment | ✅ | A run of `needsEnvironment: false` commands only (by name or alias) is not stopped; next to a command that needs it, the run is checked. |
-| BB-ENV-9 | A required folder that is an unfollowable link | ✅ | A `folders:` entry whose path is a link to a missing target fails with its error plus the link, its target and the command that recreates it (`ln -sfn`, on Windows `mklink /J`); once the target is there, the run passes. |
-| BB-ENV-10 | `requiredFolderLinkNote` | ✅ | Nothing for a folder or a missing path; for a link its target; on Windows the target with backslashes and without `\??\`, and `mklink /J`. |
+| BLDBAS-ENV-1 | Errors stop a run | ✅ | A missing variable at error level stops a regular run before any command; the output says how to fix it: the setup instructions and `<tool> <setup-pipeline>`. |
+| BLDBAS-ENV-2 | Not checked | ✅ | Help, version, `--nested` and the setup pipeline itself run despite the error. |
+| BLDBAS-ENV-3 | Warnings | ✅ | Warnings do not stop a run and show only with `--verbose`. |
+| BLDBAS-ENV-4 | `binaryPath` | ✅ | A binary in `binaryPath` or its `<os>-<arch>/` folder counts as present. |
+| BLDBAS-ENV-5 | `%{version-constraint}` | ✅ | A missing binary's `error` gets the constraint substituted. |
+| BLDBAS-ENV-6 | `doctor` | ✅ | Reports the errors and how to fix them, runs no command. |
+| BLDBAS-ENV-7 | Working directory gone | ✅ | The checks find no workspace and do not throw. |
+| BLDBAS-ENV-8 | Commands that need no environment | ✅ | A run of `needsEnvironment: false` commands only (by name or alias) is not stopped; next to a command that needs it, the run is checked. |
+| BLDBAS-ENV-9 | A required folder that is an unfollowable link | ✅ | A `folders:` entry whose path is a link to a missing target fails with its error plus the link, its target and the command that recreates it (`ln -sfn`, on Windows `mklink /J`); once the target is there, the run passes. |
+| BLDBAS-ENV-10 | `requiredFolderLinkNote` | ✅ | Nothing for a folder or a missing path; for a link its target; on Windows the target with backslashes and without `\??\`, and `mklink /J`. |
 
 ---
 
@@ -1270,10 +1270,10 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-TSEC-1 | `isDefinesKey` | ✅ | `defines` and `<MODE>-defines` are defines keys, nothing else. |
-| BB-TSEC-2 | `withoutDefines` | ✅ | Drops the section's defines keys, keeps the rest (nested maps as plain maps). |
-| BB-TSEC-3 | `TomBuildConfig.readToolSection` | ✅ | A tool's section of `buildkit.yaml` without its defines; a section of only defines is none; a section that is no map is handed on as it is. |
-| BB-TSEC-4 | `toolOptions` | ✅ | `TomBuildConfig.load` puts no defines into `toolOptions`. |
+| BLDBAS-TSEC-1 | `isDefinesKey` | ✅ | `defines` and `<MODE>-defines` are defines keys, nothing else. |
+| BLDBAS-TSEC-2 | `withoutDefines` | ✅ | Drops the section's defines keys, keeps the rest (nested maps as plain maps). |
+| BLDBAS-TSEC-3 | `TomBuildConfig.readToolSection` | ✅ | A tool's section of `buildkit.yaml` without its defines; a section of only defines is none; a section that is no map is handed on as it is. |
+| BLDBAS-TSEC-4 | `toolOptions` | ✅ | `TomBuildConfig.load` puts no defines into `toolOptions`. |
 
 ---
 
@@ -1283,9 +1283,9 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-MYE-1 | `:define` / `:undefine` | ✅ | Edit the defines in place; the file's comments and schema line stay. |
-| BB-MYE-2 | `:macro` / `:unmacro` | ✅ | Edit `macros:` in place; the comments stay. |
-| BB-MYE-3 | Round trip | ✅ | Adding and removing a define leaves the file byte for byte as it was. |
+| BLDBAS-MYE-1 | `:define` / `:undefine` | ✅ | Edit the defines in place; the file's comments and schema line stay. |
+| BLDBAS-MYE-2 | `:macro` / `:unmacro` | ✅ | Edit `macros:` in place; the comments stay. |
+| BLDBAS-MYE-3 | Round trip | ✅ | Adding and removing a define leaves the file byte for byte as it was. |
 
 ---
 
@@ -1295,20 +1295,20 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-SCO-1 | Positionals per command | ✅ | `:a x :b y` gives `:a` `[x]` and `:b` `[y]` in `PerCommandArgs.positionalArgs`; `CliArgs.positionalArgs` keeps all. |
-| BB-SCO-2 | Without strict options | ✅ | Per-command positionals do not depend on `strictCommandOptions`. |
-| BB-SCO-3 | A command's negatable flag | ✅ | `--no-x` after a command sets its flag `x` false, strict or not. |
-| BB-SCO-4 | Values | ✅ | Abbreviations, single and repeated values, `splitCommas`, flags and positionals of a strict command. |
-| BB-SCO-5 | Defaults | ✅ | A strict command gets the declared default of each option it was not given. |
-| BB-SCO-6 | Undeclared options | ✅ | An option the command does not declare is an argument error; `--help`, `-v` and `--version` stay run-wide. |
-| BB-SCO-7 | A command flag under a global name | ✅ | A command's own `-v`, `--dry-run`, `--root` are its own, not the run's. |
-| BB-SCO-8 | Checks | ✅ | A value outside `allowedValues`, a missing `mandatory` option, a value option without a value, a flag with one. |
-| BB-SCO-9 | Flag or value by command | ✅ | A name is a flag or a value option according to the command it is written after. |
-| BB-SCO-10 | Off by default | ✅ | Without `strictCommandOptions` nothing is checked or defaulted. |
-| BB-SCO-11 | Running commands | ✅ | Commands without traversal run in order; on success the runner writes nothing. |
-| BB-SCO-12 | Exit codes (×3) | ✅ | A failing command stops the run with its own code, 1, 2 or 3. |
-| BB-SCO-13 | Usage errors | ✅ | `usageErrorExitCode` and `errorOutput` for an undeclared option and an unknown command; nothing runs. |
-| BB-SCO-14 | Version and help | ✅ | `--version` prints `versionString`; `builtInHelpTopics: false` leaves the master-YAML topics out; a command's help shows its allowed values and `--no-x`. |
+| BLDBAS-SCO-1 | Positionals per command | ✅ | `:a x :b y` gives `:a` `[x]` and `:b` `[y]` in `PerCommandArgs.positionalArgs`; `CliArgs.positionalArgs` keeps all. |
+| BLDBAS-SCO-2 | Without strict options | ✅ | Per-command positionals do not depend on `strictCommandOptions`. |
+| BLDBAS-SCO-3 | A command's negatable flag | ✅ | `--no-x` after a command sets its flag `x` false, strict or not. |
+| BLDBAS-SCO-4 | Values | ✅ | Abbreviations, single and repeated values, `splitCommas`, flags and positionals of a strict command. |
+| BLDBAS-SCO-5 | Defaults | ✅ | A strict command gets the declared default of each option it was not given. |
+| BLDBAS-SCO-6 | Undeclared options | ✅ | An option the command does not declare is an argument error; `--help`, `-v` and `--version` stay run-wide. |
+| BLDBAS-SCO-7 | A command flag under a global name | ✅ | A command's own `-v`, `--dry-run`, `--root` are its own, not the run's. |
+| BLDBAS-SCO-8 | Checks | ✅ | A value outside `allowedValues`, a missing `mandatory` option, a value option without a value, a flag with one. |
+| BLDBAS-SCO-9 | Flag or value by command | ✅ | A name is a flag or a value option according to the command it is written after. |
+| BLDBAS-SCO-10 | Off by default | ✅ | Without `strictCommandOptions` nothing is checked or defaulted. |
+| BLDBAS-SCO-11 | Running commands | ✅ | Commands without traversal run in order; on success the runner writes nothing. |
+| BLDBAS-SCO-12 | Exit codes (×3) | ✅ | A failing command stops the run with its own code, 1, 2 or 3. |
+| BLDBAS-SCO-13 | Usage errors | ✅ | `usageErrorExitCode` and `errorOutput` for an undeclared option and an unknown command; nothing runs. |
+| BLDBAS-SCO-14 | Version and help | ✅ | `--version` prints `versionString`; `builtInHelpTopics: false` leaves the master-YAML topics out; a command's help shows its allowed values and `--no-x`. |
 
 ---
 
@@ -1321,12 +1321,12 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-GSK-1 | Always-skipped folders | ✅ | No repository under a name of `kAlwaysSkipDirectories` (`ztmp`, `_ai`, `build`, ...) or a hidden folder is listed, at any depth, with or without `--no-skip`. |
-| BB-GSK-2 | Symlinked `_ai` | ✅ | A `_ai` symlink is not followed; its target is listed where it really lies. |
-| BB-GSK-3 | Skip markers | ✅ | `tom_skip.yaml` and `buildkit_skip.yaml` skip the folder and everything below it; a repository holding a marker is not listed. |
-| BB-GSK-4 | `--no-skip` | ✅ | `ignoreSkipMarkers` lists the marked folders. |
-| BB-GSK-5 | Nested workspaces | ✅ | A nested `buildkit_master.yaml` stops the walk, the execution root's own does not; rooted in the nested workspace its repositories are listed; `--no-skip` walks in. |
-| BB-GSK-6 | Through the parser | ✅ | `-i` and `-i --no-skip` reach `GitRepoFinder` through `toGitTraversalInfo` and `BuildBase.traverse`. |
+| BLDBAS-GSK-1 | Always-skipped folders | ✅ | No repository under a name of `kAlwaysSkipDirectories` (`ztmp`, `_ai`, `build`, ...) or a hidden folder is listed, at any depth, with or without `--no-skip`. |
+| BLDBAS-GSK-2 | Symlinked `_ai` | ✅ | A `_ai` symlink is not followed; its target is listed where it really lies. |
+| BLDBAS-GSK-3 | Skip markers | ✅ | `tom_skip.yaml` and `buildkit_skip.yaml` skip the folder and everything below it; a repository holding a marker is not listed. |
+| BLDBAS-GSK-4 | `--no-skip` | ✅ | `ignoreSkipMarkers` lists the marked folders. |
+| BLDBAS-GSK-5 | Nested workspaces | ✅ | A nested `buildkit_master.yaml` stops the walk, the execution root's own does not; rooted in the nested workspace its repositories are listed; `--no-skip` walks in. |
+| BLDBAS-GSK-6 | Through the parser | ✅ | `-i` and `-i --no-skip` reach `GitRepoFinder` through `toGitTraversalInfo` and `BuildBase.traverse`. |
 
 ---
 
@@ -1336,12 +1336,12 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-MOD-1 | By name | ✅ | `--modules <name>` selects an independent clone (a `.git` directory) by its folder name, case-insensitive. |
-| BB-MOD-2 | Whole segments | ✅ | `tom_basics` selects `tom_basics`, not `tom_basics_console`; `xternal/tom_dcli` matches that run of segments; `dcli` matches nothing; the same for `--skip-modules`. |
-| BB-MOD-3 | By repository ID | ✅ | An ID selects the folder holding its `tom_repository.yaml` (`WEBWK` selects `app_webwork`, named `webwork`); the configured name does too. |
-| BB-MOD-4 | `--skip-modules` | ✅ | Drops a repository by name and by ID. |
-| BB-MOD-5 | Submodule name | ✅ | A submodule checkout also matches by its submodule name from `gitdir: .../modules/<name>`. |
-| BB-MOD-6 | `isSubmodule` | ✅ | True when `.git` is a file (a worktree too), false for a `.git` directory. |
+| BLDBAS-MOD-1 | By name | ✅ | `--modules <name>` selects an independent clone (a `.git` directory) by its folder name, case-insensitive. |
+| BLDBAS-MOD-2 | Whole segments | ✅ | `tom_basics` selects `tom_basics`, not `tom_basics_console`; `xternal/tom_dcli` matches that run of segments; `dcli` matches nothing; the same for `--skip-modules`. |
+| BLDBAS-MOD-3 | By repository ID | ✅ | An ID selects the folder holding its `tom_repository.yaml` (`WEBWK` selects `app_webwork`, named `webwork`); the configured name does too. |
+| BLDBAS-MOD-4 | `--skip-modules` | ✅ | Drops a repository by name and by ID. |
+| BLDBAS-MOD-5 | Submodule name | ✅ | A submodule checkout also matches by its submodule name from `gitdir: .../modules/<name>`. |
+| BLDBAS-MOD-6 | `isSubmodule` | ✅ | True when `.git` is a file (a worktree too), false for a `.git` directory. |
 
 ---
 
@@ -1351,15 +1351,15 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-WSR-1 | Skipped without `-w` | ✅ | A nested workspace (its own `buildkit_master.yaml`) below the scan root is skipped with `Skipping subworkspace: <name>`; its projects are not run. |
-| BB-WSR-2 | Run with `-w` | ✅ | The tool runs in the nested workspace with the run's arguments, and that run in its own nested workspace: every project is run, each workspace once. |
-| BB-WSR-3 | Arguments handed on | ✅ | The nested run gets the run's options without the scan roots (`-s`, `--scan`). |
-| BB-WSR-4 | Pinned traversal | ✅ | `--root`, `--project`, `--exclude` or `--group` keep the nested workspaces out, with `Skipped workspace: <name>, global traversal option specified.` |
-| BB-WSR-5 | A failing nested run | ✅ | Fails the run. |
-| BB-WSR-6 | `-w -l` | ✅ | Lists the projects of the nested workspaces too, running nothing. |
-| BB-WSR-7 | A skip file wins | ✅ | A nested workspace holding `tom_skip.yaml` (a clone a tool owns) is left out, also with `-w`, with the skip message. |
-| BB-WSR-8 | `selfInvocation` | ✅ | A compiled binary runs itself; under the Dart VM, the VM with its flags and the script; a script that is no file gives null. |
-| BB-WSR-9 | The program starts itself | ✅ | A tool run under the Dart VM with an empty PATH runs its nested workspaces with itself: every project is visited. |
+| BLDBAS-WSR-1 | Skipped without `-w` | ✅ | A nested workspace (its own `buildkit_master.yaml`) below the scan root is skipped with `Skipping subworkspace: <name>`; its projects are not run. |
+| BLDBAS-WSR-2 | Run with `-w` | ✅ | The tool runs in the nested workspace with the run's arguments, and that run in its own nested workspace: every project is run, each workspace once. |
+| BLDBAS-WSR-3 | Arguments handed on | ✅ | The nested run gets the run's options without the scan roots (`-s`, `--scan`). |
+| BLDBAS-WSR-4 | Pinned traversal | ✅ | `--root`, `--project`, `--exclude` or `--group` keep the nested workspaces out, with `Skipped workspace: <name>, global traversal option specified.` |
+| BLDBAS-WSR-5 | A failing nested run | ✅ | Fails the run. |
+| BLDBAS-WSR-6 | `-w -l` | ✅ | Lists the projects of the nested workspaces too, running nothing. |
+| BLDBAS-WSR-7 | A skip file wins | ✅ | A nested workspace holding `tom_skip.yaml` (a clone a tool owns) is left out, also with `-w`, with the skip message. |
+| BLDBAS-WSR-8 | `selfInvocation` | ✅ | A compiled binary runs itself; under the Dart VM, the VM with its flags and the script; a script that is no file gives null. |
+| BLDBAS-WSR-9 | The program starts itself | ✅ | A tool run under the Dart VM with an empty PATH runs its nested workspaces with itself: every project is visited. |
 
 ---
 
@@ -1369,8 +1369,8 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-WEW-1 | The wrapper runs | ✅ | `ToolRunner(wiredExecutorWrapper:)` is put around a wired nested command; the executor it returns runs in each project and runs the nested tool. |
-| BB-WEW-2 | Without a wrapper | ✅ | The wired nested command runs as wired. |
+| BLDBAS-WEW-1 | The wrapper runs | ✅ | `ToolRunner(wiredExecutorWrapper:)` is put around a wired nested command; the executor it returns runs in each project and runs the nested tool. |
+| BLDBAS-WEW-2 | Without a wrapper | ✅ | The wired nested command runs as wired. |
 
 ---
 
@@ -1380,19 +1380,19 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-RSET-1 | Classes | ✅ | Every clone on disk and every entry for this host, each in its class (entry with kind, quest clone, unmanaged, tool-owned, unknown, missing) with its expected branch (the entry's, `root.branch`, `_ai/quests.yaml`: `branch` of a repo quest, `quest/<id>` of a multi-quest one); `ztmp`, `node_modules` and the `_ai` link never looked at. |
-| BB-RSET-2 | Host filtering | ✅ | Only this host's entries are missing; an on-demand entry on disk is an entry. |
-| BB-RSET-3 | The git set | ✅ | The root, code, fork, ai and binaries entries and the quest clones; upstreams, unmanaged, tool-owned, unknown and missing ones left out; a build skip marker hides nothing. |
-| BB-RSET-4 | Nested workspaces | ✅ | A repository holding a workspace is a boundary named for `-w`; a workspace inside a repository (a test fixture) is none. |
-| BB-RSET-5 | `-w` through ToolRunner | ✅ | Every repository of the git set runs exactly once, each with its entry; the fixture workspace inside a repository is never run. |
-| BB-RSET-6 | `%{repo.*}` | ✅ | kind, class, branch, pin, url, path, exists; unresolved outside git mode or without a pin. |
-| BB-RSET-7 | Project mode | ✅ | Every upstream is skipped without a marker file (FolderScanner and BuildBase.traverse). |
-| BB-RSET-8 | Without repos.yaml | ✅ | Git mode walks the folders as before; skip markers still hide a repository. |
-| BB-RSET-9 | `--manifest` | ✅ | A repos.yaml kept elsewhere is used; the parser takes the option before or after the command, and into `GitTraversalInfo`. |
-| BB-RSET-10 | An invalid manifest | ✅ | Every problem is named. |
-| BB-RSET-11 | A tree of its own | ✅ | A run started inside an unmanaged clone or a scratch folder below the root gets no set from the root's repos.yaml. |
-| BB-RSET-12 | Descriptions | ✅ | An entry's and the root's one-line `description` are read; an empty one is a problem, a missing one is not. |
-| BB-RSET-13 | Unknown keys and a newer version | ✅ | An unknown key at the top, in `root:`, an entry, a link or an `unmanaged:` item, and `version: 2`, are notes: the file is read; a clean file has none; a version below 1 is an error. |
+| BLDBAS-RSET-1 | Classes | ✅ | Every clone on disk and every entry for this host, each in its class (entry with kind, quest clone, unmanaged, tool-owned, unknown, missing) with its expected branch (the entry's, `root.branch`, `_ai/quests.yaml`: `branch` of a repo quest, `quest/<id>` of a multi-quest one); `ztmp`, `node_modules` and the `_ai` link never looked at. |
+| BLDBAS-RSET-2 | Host filtering | ✅ | Only this host's entries are missing; an on-demand entry on disk is an entry. |
+| BLDBAS-RSET-3 | The git set | ✅ | The root, code, fork, ai and binaries entries and the quest clones; upstreams, unmanaged, tool-owned, unknown and missing ones left out; a build skip marker hides nothing. |
+| BLDBAS-RSET-4 | Nested workspaces | ✅ | A repository holding a workspace is a boundary named for `-w`; a workspace inside a repository (a test fixture) is none. |
+| BLDBAS-RSET-5 | `-w` through ToolRunner | ✅ | Every repository of the git set runs exactly once, each with its entry; the fixture workspace inside a repository is never run. |
+| BLDBAS-RSET-6 | `%{repo.*}` | ✅ | kind, class, branch, pin, url, path, exists; unresolved outside git mode or without a pin. |
+| BLDBAS-RSET-7 | Project mode | ✅ | Every upstream is skipped without a marker file (FolderScanner and BuildBase.traverse). |
+| BLDBAS-RSET-8 | Without repos.yaml | ✅ | Git mode walks the folders as before; skip markers still hide a repository. |
+| BLDBAS-RSET-9 | `--manifest` | ✅ | A repos.yaml kept elsewhere is used; the parser takes the option before or after the command, and into `GitTraversalInfo`. |
+| BLDBAS-RSET-10 | An invalid manifest | ✅ | Every problem is named. |
+| BLDBAS-RSET-11 | A tree of its own | ✅ | A run started inside an unmanaged clone or a scratch folder below the root gets no set from the root's repos.yaml. |
+| BLDBAS-RSET-12 | Descriptions | ✅ | An entry's and the root's one-line `description` are read; an empty one is a problem, a missing one is not. |
+| BLDBAS-RSET-13 | Unknown keys and a newer version | ✅ | An unknown key at the top, in `root:`, an entry, a link or an `unmanaged:` item, and `version: 2`, are notes: the file is read; a clean file has none; a version below 1 is an error. |
 
 ---
 
@@ -1402,15 +1402,15 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-REP-1 | A message block | ✅ | Label, repository, branch, the code at the right edge; the finding, the evidence (indented and labelled), the state, every option aligned with its explanation lines (a case's own explanation), `Repeat with:` the first option's command line. |
-| BB-REP-2 | The layout | ✅ | Header, summary line with the exit code, Needs you / Warnings / Notes / Done in that order, no Refused without a refusal; the footer; a refusal with a run option. |
-| BB-REP-3 | Done and `-v` | ✅ | The first 20 files per repository, the rest counted; `-v` lists every file and the repositories with nothing to do. |
-| BB-REP-4 | The command line to repeat | ✅ | One repository; a second merged into an option given (`--skip a,b`, also `--skip=a,b`); a value option; a run option given once; shell quoting; an ambiguous segment named by its path. |
-| BB-REP-5 | Repository names | ✅ | Unique last segment, else the path; `.` for the root; unknown (with the paths containing it) and ambiguous (with each candidate) names are `RepoNameException`. |
-| BB-REP-6 | Selections | ✅ | An option acts only on the repositories it names; repeated and `=` forms; an ambiguous name refused. |
-| BB-REP-7 | Exit codes | ✅ | 0 (warnings, notes), 1 (an error), 2 (a refusal), 3 (a decision), the highest wins. |
-| BB-REP-8 | JSON | ✅ | The header, summary, every message with code, level, repository, branch, evidence by kind, state and options `{option, explanation, commandLine}`, done, unchanged. |
-| BB-REP-9 | Help topics | ✅ | One per code from the catalog, with summary, section, exit code and each option's syntax; duplicate and unknown codes refused; `<tool> help <code>` through ToolRunner. |
+| BLDBAS-REP-1 | A message block | ✅ | Label, repository, branch, the code at the right edge; the finding, the evidence (indented and labelled), the state, every option aligned with its explanation lines (a case's own explanation), `Repeat with:` the first option's command line. |
+| BLDBAS-REP-2 | The layout | ✅ | Header, summary line with the exit code, Needs you / Warnings / Notes / Done in that order, no Refused without a refusal; the footer; a refusal with a run option. |
+| BLDBAS-REP-3 | Done and `-v` | ✅ | The first 20 files per repository, the rest counted; `-v` lists every file and the repositories with nothing to do. |
+| BLDBAS-REP-4 | The command line to repeat | ✅ | One repository; a second merged into an option given (`--skip a,b`, also `--skip=a,b`); a value option; a run option given once; shell quoting; an ambiguous segment named by its path. |
+| BLDBAS-REP-5 | Repository names | ✅ | Unique last segment, else the path; `.` for the root; unknown (with the paths containing it) and ambiguous (with each candidate) names are `RepoNameException`. |
+| BLDBAS-REP-6 | Selections | ✅ | An option acts only on the repositories it names; repeated and `=` forms; an ambiguous name refused. |
+| BLDBAS-REP-7 | Exit codes | ✅ | 0 (warnings, notes), 1 (an error), 2 (a refusal), 3 (a decision), the highest wins. |
+| BLDBAS-REP-8 | JSON | ✅ | The header, summary, every message with code, level, repository, branch, evidence by kind, state and options `{option, explanation, commandLine}`, done, unchanged. |
+| BLDBAS-REP-9 | Help topics | ✅ | One per code from the catalog, with summary, section, exit code and each option's syntax; duplicate and unknown codes refused; `<tool> help <code>` through ToolRunner. |
 
 ## 69. Folders with `@`
 
@@ -1418,15 +1418,15 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-ATF-1 | The shared predicate | ✅ | `isSkippedFolderName`: a name with `@` or a hidden name is skipped, others are not. |
-| BB-ATF-2 | Folder scanner | ✅ | No project under the `@` folder from the root, with and without `--no-skip`; the project the link there points to is found once. |
-| BB-ATF-3 | Started inside | ✅ | A scan started in the `@` folder finds its projects. |
-| BB-ATF-4 | Git repository finder | ✅ | The worktree is not listed from the root (`--no-skip` too); started inside it, it is. |
-| BB-ATF-5 | Dart project scan | ✅ | `scanForDartProjects` skips an `@` folder recursively and one level deep; started inside it finds its projects. |
-| BB-ATF-6 | Package search | ✅ | `prefixedPackagesIn` finds no package under an `@` folder. |
-| BB-ATF-7 | Repository set | ✅ | A worktree beside its main clone is no member of the set. |
-| BB-ATF-8 | A run inside a worktree | ✅ | `RepoSet.discover` started in an `@` folder answers null (a tree of its own). |
-| BB-ATF-9 | Repository id lookup | ✅ | A `tom_repository.yaml` under an `@` folder registers no id. |
+| BLDBAS-ATF-1 | The shared predicate | ✅ | `isSkippedFolderName`: a name with `@` or a hidden name is skipped, others are not. |
+| BLDBAS-ATF-2 | Folder scanner | ✅ | No project under the `@` folder from the root, with and without `--no-skip`; the project the link there points to is found once. |
+| BLDBAS-ATF-3 | Started inside | ✅ | A scan started in the `@` folder finds its projects. |
+| BLDBAS-ATF-4 | Git repository finder | ✅ | The worktree is not listed from the root (`--no-skip` too); started inside it, it is. |
+| BLDBAS-ATF-5 | Dart project scan | ✅ | `scanForDartProjects` skips an `@` folder recursively and one level deep; started inside it finds its projects. |
+| BLDBAS-ATF-6 | Package search | ✅ | `prefixedPackagesIn` finds no package under an `@` folder. |
+| BLDBAS-ATF-7 | Repository set | ✅ | A worktree beside its main clone is no member of the set. |
+| BLDBAS-ATF-8 | A run inside a worktree | ✅ | `RepoSet.discover` started in an `@` folder answers null (a tree of its own). |
+| BLDBAS-ATF-9 | Repository id lookup | ✅ | A `tom_repository.yaml` under an `@` folder registers no id. |
 
 ## 70. Project Identity
 
@@ -1434,14 +1434,14 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BB-PID-1 | `projectIdError` | ✅ | 2 to 8 upper-case letters and digits, starting with a letter; empty, too short, too long, lower-case, underscore, a leading digit and a hyphen each named. |
-| BB-PID-2 | `projectNameError` | ✅ | Empty or blank, and a name another project has. |
-| BB-PID-3 | `customNatureError` | ✅ | The pattern `^[a-z][a-z0-9-]*$`; a detected nature's name (`detectedNatureNames`). |
-| BB-PID-4 | `idFromBuildkit` | ✅ | True for a `project_id`, false where the name stands in; in the JSON. |
-| BB-PID-5 | `customNatures` | ✅ | After the detected natures in `natures` and on their own; a list or one name; `[]` without; in the JSON. |
-| BB-PID-6 | `--nature` | ✅ | Selects by custom and detected natures alike, several as a union; without it every project. |
-| BB-PID-7 | An unmatched `--nature` | ✅ | Reported (`unmatchedNatures`, `describeUnmatchedNatures`), nothing runs. |
-| BB-PID-8 | Parsing | ✅ | Comma-separated and repeated, carried into the project traversal. |
+| BLDBAS-PID-1 | `projectIdError` | ✅ | 2 to 8 upper-case letters and digits, starting with a letter; empty, too short, too long, lower-case, underscore, a leading digit and a hyphen each named. |
+| BLDBAS-PID-2 | `projectNameError` | ✅ | Empty or blank, and a name another project has. |
+| BLDBAS-PID-3 | `customNatureError` | ✅ | The pattern `^[a-z][a-z0-9-]*$`; a detected nature's name (`detectedNatureNames`). |
+| BLDBAS-PID-4 | `idFromBuildkit` | ✅ | True for a `project_id`, false where the name stands in; in the JSON. |
+| BLDBAS-PID-5 | `customNatures` | ✅ | After the detected natures in `natures` and on their own; a list or one name; `[]` without; in the JSON. |
+| BLDBAS-PID-6 | `--nature` | ✅ | Selects by custom and detected natures alike, several as a union; without it every project. |
+| BLDBAS-PID-7 | An unmatched `--nature` | ✅ | Reported (`unmatchedNatures`, `describeUnmatchedNatures`), nothing runs. |
+| BLDBAS-PID-8 | Parsing | ✅ | Comma-separated and repeated, carried into the project traversal. |
 
 ---
 

@@ -1,5 +1,5 @@
 // A ToolRunner tool, as buildkit / testkit / issuekit are built: `--help`
-// writes through ConsoleMarkdownSink. BB-PIPE-3 pipes it into `head -1`.
+// writes through ConsoleMarkdownSink. BLDBAS-PIPE-3 pipes it into `head -1`.
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 const _tool = ToolDefinition(

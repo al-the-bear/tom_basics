@@ -38,7 +38,7 @@ void main() {
   group('NatureDetector', () {
     group('Flutter project detection', () {
       test(
-        'BB-NAT-1: Detects FlutterProjectFolder for zom_test_flutter [2026-02-12]',
+        'BLDBAS-NAT-1: Detects FlutterProjectFolder for zom_test_flutter [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_flutter');
           final folder = FsFolder(path: path);
@@ -64,7 +64,7 @@ void main() {
       );
 
       test(
-        'BB-NAT-2: FlutterProjectFolder has correct metadata [2026-02-12]',
+        'BLDBAS-NAT-2: FlutterProjectFolder has correct metadata [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_flutter');
           final folder = FsFolder(path: path);
@@ -84,7 +84,7 @@ void main() {
 
     group('Dart console app detection', () {
       test(
-        'BB-NAT-3: Detects DartConsoleFolder for zom_test_standalone [2026-02-12]',
+        'BLDBAS-NAT-3: Detects DartConsoleFolder for zom_test_standalone [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_standalone');
           final folder = FsFolder(path: path);
@@ -109,7 +109,7 @@ void main() {
         },
       );
 
-      test('BB-NAT-4: DartConsoleFolder has executables [2026-02-12]', () {
+      test('BLDBAS-NAT-4: DartConsoleFolder has executables [2026-02-12]', () {
         final path = p.join(zomTestRoot, 'zom_test_standalone');
         final folder = FsFolder(path: path);
 
@@ -127,7 +127,7 @@ void main() {
 
     group('Dart package detection', () {
       test(
-        'BB-NAT-5: Detects DartPackageFolder for zom_test_package [2026-02-12]',
+        'BLDBAS-NAT-5: Detects DartPackageFolder for zom_test_package [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_package');
           final folder = FsFolder(path: path);
@@ -152,7 +152,7 @@ void main() {
         },
       );
 
-      test('BB-NAT-6: DartPackageFolder has correct metadata [2026-02-12]', () {
+      test('BLDBAS-NAT-6: DartPackageFolder has correct metadata [2026-02-12]', () {
         final path = p.join(zomTestRoot, 'zom_test_package');
         final folder = FsFolder(path: path);
 
@@ -163,7 +163,7 @@ void main() {
       });
 
       test(
-        'BB-NAT-7: DartPackageFolder requires lib/src/ per design spec [2026-02-12]',
+        'BLDBAS-NAT-7: DartPackageFolder requires lib/src/ per design spec [2026-02-12]',
         () {
           // Design spec: "DartPackageFolder: pubspec.yaml exists AND lib/src/ exists"
           // zom_test_package has lib/src/, so it should be detected
@@ -197,7 +197,7 @@ void main() {
 
     group('VS Code extension detection', () {
       test(
-        'BB-NAT-8: Detects VsCodeExtensionFolder for zom_extension [2026-02-12]',
+        'BLDBAS-NAT-8: Detects VsCodeExtensionFolder for zom_extension [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_extension');
           final folder = FsFolder(path: path);
@@ -213,7 +213,7 @@ void main() {
       );
 
       test(
-        'BB-NAT-9: VsCodeExtensionFolder has correct metadata [2026-02-12]',
+        'BLDBAS-NAT-9: VsCodeExtensionFolder has correct metadata [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_extension');
           final folder = FsFolder(path: path);
@@ -229,7 +229,7 @@ void main() {
 
     group('TypeScript project detection', () {
       test(
-        'BB-NAT-10: Detects TypeScriptFolder for zom_typescript [2026-02-12]',
+        'BLDBAS-NAT-10: Detects TypeScriptFolder for zom_typescript [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_typescript');
           final folder = FsFolder(path: path);
@@ -245,7 +245,7 @@ void main() {
       );
 
       test(
-        'BB-NAT-11: Zom_extension also has TypeScriptFolder nature [2026-02-12]',
+        'BLDBAS-NAT-11: Zom_extension also has TypeScriptFolder nature [2026-02-12]',
         () {
           // VS Code extensions are also TypeScript projects
           final path = p.join(zomTestRoot, 'zom_extension');
@@ -268,7 +268,7 @@ void main() {
     });
 
     group('Git folder detection', () {
-      test('BB-NAT-12: Detects GitFolder for workspace root [2026-02-12]', () {
+      test('BLDBAS-NAT-12: Detects GitFolder for workspace root [2026-02-12]', () {
         final folder = FsFolder(path: workspaceRoot);
 
         final natures = detector.detectNatures(folder);
@@ -280,7 +280,7 @@ void main() {
         );
       });
 
-      test('BB-NAT-13: GitFolder has branch information [2026-02-12]', () {
+      test('BLDBAS-NAT-13: GitFolder has branch information [2026-02-12]', () {
         final folder = FsFolder(path: workspaceRoot);
 
         final natures = detector.detectNatures(folder);
@@ -297,7 +297,7 @@ void main() {
 
     group('Project identity (buildkit.yaml)', () {
       test(
-        'BB-NAT-14: BuildkitFolder carries the identity from buildkit.yaml '
+        'BLDBAS-NAT-14: BuildkitFolder carries the identity from buildkit.yaml '
         '[2026-11-13]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_flutter');
@@ -319,7 +319,7 @@ void main() {
             .single;
       }
 
-      test('BB-NAT-39: project_id, name, description and license are the '
+      test('BLDBAS-NAT-39: project_id, name, description and license are the '
           'project\'s identity [2026-11-13]', () {
         final folder = buildkitFolderWith(
           'nat39_project_id',
@@ -332,7 +332,7 @@ void main() {
         expect(folder.license, 'BSD-3-Clause');
       });
 
-      test('BB-NAT-40: a project-id or short-id key is not an id '
+      test('BLDBAS-NAT-40: a project-id or short-id key is not an id '
           '[2026-11-13]', () {
         expect(
           buildkitFolderWith('nat40_hyphen', 'project-id: OLD\n').projectId,
@@ -344,7 +344,7 @@ void main() {
         );
       });
 
-      test('BB-NAT-41: tom_project.yaml marks nothing any more '
+      test('BLDBAS-NAT-41: tom_project.yaml marks nothing any more '
           '[2026-11-13]', () {
         final dir = Directory(p.join(zomTestRoot, 'nat41_tom_project'))
           ..createSync();
@@ -359,7 +359,7 @@ void main() {
     });
 
     group('Multiple natures', () {
-      test('BB-NAT-15: Folder can have multiple natures [2026-02-12]', () {
+      test('BLDBAS-NAT-15: Folder can have multiple natures [2026-02-12]', () {
         // zom_test_flutter has: FlutterProjectFolder, BuildkitFolder
         final path = p.join(zomTestRoot, 'zom_test_flutter');
         final folder = FsFolder(path: path);
@@ -378,7 +378,7 @@ void main() {
       });
 
       test(
-        'BB-NAT-16: VS Code extension has multiple natures [2026-02-12]',
+        'BLDBAS-NAT-16: VS Code extension has multiple natures [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_extension');
           final folder = FsFolder(path: path);
@@ -393,7 +393,7 @@ void main() {
     });
 
     group('Non-project folders', () {
-      test('BB-NAT-17: Empty folder has no project natures [2026-02-12]', () {
+      test('BLDBAS-NAT-17: Empty folder has no project natures [2026-02-12]', () {
         // Create a temp directory to test
         final tempDir = Directory.systemTemp.createTempSync('nature_test_');
         try {
@@ -413,7 +413,7 @@ void main() {
 
     group('Nature type hierarchy', () {
       test(
-        'BB-NAT-18: FlutterProjectFolder is a DartProjectFolder [2026-02-12]',
+        'BLDBAS-NAT-18: FlutterProjectFolder is a DartProjectFolder [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_flutter');
           final folder = FsFolder(path: path);
@@ -426,7 +426,7 @@ void main() {
       );
 
       test(
-        'BB-NAT-19: DartConsoleFolder is a DartProjectFolder [2026-02-12]',
+        'BLDBAS-NAT-19: DartConsoleFolder is a DartProjectFolder [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_standalone');
           final folder = FsFolder(path: path);
@@ -439,7 +439,7 @@ void main() {
       );
 
       test(
-        'BB-NAT-20: DartPackageFolder is a DartProjectFolder [2026-02-12]',
+        'BLDBAS-NAT-20: DartPackageFolder is a DartProjectFolder [2026-02-12]',
         () {
           final path = p.join(zomTestRoot, 'zom_test_package');
           final folder = FsFolder(path: path);
@@ -451,7 +451,7 @@ void main() {
         },
       );
 
-      test('BB-NAT-21: All nature types extend RunFolder [2026-02-12]', () {
+      test('BLDBAS-NAT-21: All nature types extend RunFolder [2026-02-12]', () {
         final path = p.join(zomTestRoot, 'zom_test_flutter');
         final folder = FsFolder(path: path);
 
@@ -466,7 +466,7 @@ void main() {
 
   group('DartProjectFolder static methods', () {
     test(
-      'BB-NAT-22: IsDartProject returns true for Dart projects [2026-02-12]',
+      'BLDBAS-NAT-22: IsDartProject returns true for Dart projects [2026-02-12]',
       () {
         expect(
           DartProjectFolder.isDartProject(
@@ -490,7 +490,7 @@ void main() {
     );
 
     test(
-      'BB-NAT-23: IsDartProject returns false for non-Dart projects [2026-02-12]',
+      'BLDBAS-NAT-23: IsDartProject returns false for non-Dart projects [2026-02-12]',
       () {
         expect(
           DartProjectFolder.isDartProject(
@@ -507,12 +507,12 @@ void main() {
   });
 
   group('GitFolder static methods', () {
-    test('BB-NAT-24: IsGitFolder returns true for git repos [2026-02-12]', () {
+    test('BLDBAS-NAT-24: IsGitFolder returns true for git repos [2026-02-12]', () {
       expect(GitFolder.isGitFolder(workspaceRoot), isTrue);
     });
 
     test(
-      'BB-NAT-25: IsGitFolder returns false for non-git folders [2026-02-12]',
+      'BLDBAS-NAT-25: IsGitFolder returns false for non-git folders [2026-02-12]',
       () {
         final tempDir = Directory.systemTemp.createTempSync('git_test_');
         try {
@@ -526,7 +526,7 @@ void main() {
 
   group('VsCodeExtensionFolder static methods', () {
     test(
-      'BB-NAT-26: IsVsCodeExtension returns true for extensions [2026-02-12]',
+      'BLDBAS-NAT-26: IsVsCodeExtension returns true for extensions [2026-02-12]',
       () {
         expect(
           VsCodeExtensionFolder.isVsCodeExtension(
@@ -538,7 +538,7 @@ void main() {
     );
 
     test(
-      'BB-NAT-27: IsVsCodeExtension returns false for regular TS projects [2026-02-12]',
+      'BLDBAS-NAT-27: IsVsCodeExtension returns false for regular TS projects [2026-02-12]',
       () {
         expect(
           VsCodeExtensionFolder.isVsCodeExtension(
@@ -552,7 +552,7 @@ void main() {
 
   group('TypeScriptFolder static methods', () {
     test(
-      'BB-NAT-28: IsTypeScriptProject returns true for TS projects [2026-02-12]',
+      'BLDBAS-NAT-28: IsTypeScriptProject returns true for TS projects [2026-02-12]',
       () {
         expect(
           TypeScriptFolder.isTypeScriptProject(
@@ -570,7 +570,7 @@ void main() {
     );
 
     test(
-      'BB-NAT-29: IsTypeScriptProject returns false for Dart projects [2026-02-12]',
+      'BLDBAS-NAT-29: IsTypeScriptProject returns false for Dart projects [2026-02-12]',
       () {
         expect(
           TypeScriptFolder.isTypeScriptProject(
@@ -586,7 +586,7 @@ void main() {
   group('Design specification: Detection Rules', () {
     // From cli_v2_design.md Detection Rules table
     test(
-      'BB-NAT-30: GitFolder: .git/ directory or .git file exists [2026-02-12]',
+      'BLDBAS-NAT-30: GitFolder: .git/ directory or .git file exists [2026-02-12]',
       () {
         // .git directory case (workspace root is a normal git repo)
         expect(
@@ -607,7 +607,7 @@ void main() {
       },
     );
 
-    test('BB-NAT-31: DartProjectFolder: pubspec.yaml exists [2026-02-12]', () {
+    test('BLDBAS-NAT-31: DartProjectFolder: pubspec.yaml exists [2026-02-12]', () {
       final path = p.join(zomTestRoot, 'zom_test_package');
       expect(
         File(p.join(path, 'pubspec.yaml')).existsSync(),
@@ -626,7 +626,7 @@ void main() {
     });
 
     test(
-      'BB-NAT-32: FlutterProjectFolder: pubspec.yaml contains sdk: flutter [2026-02-12]',
+      'BLDBAS-NAT-32: FlutterProjectFolder: pubspec.yaml contains sdk: flutter [2026-02-12]',
       () {
         final path = p.join(zomTestRoot, 'zom_test_flutter');
         final pubspec = File(p.join(path, 'pubspec.yaml')).readAsStringSync();
@@ -649,7 +649,7 @@ void main() {
     );
 
     test(
-      'BB-NAT-33: DartConsoleFolder: pubspec.yaml exists AND bin/ exists [2026-02-12]',
+      'BLDBAS-NAT-33: DartConsoleFolder: pubspec.yaml exists AND bin/ exists [2026-02-12]',
       () {
         final path = p.join(zomTestRoot, 'zom_test_standalone');
         expect(
@@ -675,7 +675,7 @@ void main() {
     );
 
     test(
-      'BB-NAT-34: DartPackageFolder: pubspec.yaml exists AND lib/src/ exists [2026-02-12]',
+      'BLDBAS-NAT-34: DartPackageFolder: pubspec.yaml exists AND lib/src/ exists [2026-02-12]',
       () {
         final path = p.join(zomTestRoot, 'zom_test_package');
         expect(
@@ -701,7 +701,7 @@ void main() {
     );
 
     test(
-      'BB-NAT-35: VsCodeExtensionFolder: package.json contains engines.vscode [2026-02-12]',
+      'BLDBAS-NAT-35: VsCodeExtensionFolder: package.json contains engines.vscode [2026-02-12]',
       () {
         final path = p.join(zomTestRoot, 'zom_extension');
         final packageJson = File(
@@ -725,7 +725,7 @@ void main() {
       },
     );
 
-    test('BB-NAT-36: TypeScriptFolder: tsconfig.json exists [2026-02-12]', () {
+    test('BLDBAS-NAT-36: TypeScriptFolder: tsconfig.json exists [2026-02-12]', () {
       final path = p.join(zomTestRoot, 'zom_typescript');
       expect(
         File(p.join(path, 'tsconfig.json')).existsSync(),
@@ -743,7 +743,7 @@ void main() {
       );
     });
 
-    test('BB-NAT-37: BuildkitFolder: buildkit.yaml exists [2026-11-13]', () {
+    test('BLDBAS-NAT-37: BuildkitFolder: buildkit.yaml exists [2026-11-13]', () {
       final path = p.join(zomTestRoot, 'zom_test_flutter');
       expect(
         File(p.join(path, 'buildkit.yaml')).existsSync(),
@@ -762,7 +762,7 @@ void main() {
     });
 
     test(
-      'BB-NAT-38: BUG: Dart project without bin/ or lib/src/ should NOT be DartP... [2026-02-12]',
+      'BLDBAS-NAT-38: BUG: Dart project without bin/ or lib/src/ should NOT be DartP... [2026-02-12]',
       () {
         // Design spec states:
         // - DartConsoleFolder: pubspec.yaml AND bin/ exists

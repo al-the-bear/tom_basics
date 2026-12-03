@@ -1,5 +1,5 @@
 // A host tool with one own command and one wired nested tool (`fakegen`, a
-// standalone tool found on PATH). BB-HELPCMD-8 runs it as a process to check
+// standalone tool found on PATH). BLDBAS-HELPCMD-8 runs it as a process to check
 // that `help fakegen` takes the help from the nested tool.
 import 'dart:io';
 

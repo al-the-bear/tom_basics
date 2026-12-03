@@ -2,7 +2,7 @@
 /// instead of dying with an uncaught broken-pipe error. The fixture tools
 /// are compiled once (`dart compile exe`) and run as the binaries are.
 ///
-/// Test IDs: BB-PIPE-1..3.
+/// Test IDs: BLDBAS-PIPE-1..3.
 @Timeout(Duration(minutes: 10))
 library;
 
@@ -31,7 +31,7 @@ void main() {
     toolHelp.delete();
   });
 
-  test('BB-PIPE-1: output piped into `head -1`: one line, nothing on stderr, '
+  test('BLDBAS-PIPE-1: output piped into `head -1`: one line, nothing on stderr, '
       'exit 0', () async {
     // pipefail: the pipeline's exit code is the tool's, not head's.
     final result = await Process.run('bash', [
@@ -46,7 +46,7 @@ void main() {
   }, skip: Platform.isWindows ? 'needs bash and head' : false,
       timeout: const Timeout(Duration(minutes: 2)));
 
-  test('BB-PIPE-2: isBrokenPipe knows EPIPE (and the Windows codes), nothing '
+  test('BLDBAS-PIPE-2: isBrokenPipe knows EPIPE (and the Windows codes), nothing '
       'else', () {
     FileSystemException fse(int code) => FileSystemException(
       'writeFrom failed', '', OSError('Broken pipe', code));
@@ -60,7 +60,7 @@ void main() {
     expect(isBrokenPipe(StateError('x')), isFalse);
   });
 
-  test('BB-PIPE-3: a ToolRunner tool (`--help`, through ConsoleMarkdownSink) '
+  test('BLDBAS-PIPE-3: a ToolRunner tool (`--help`, through ConsoleMarkdownSink) '
       'piped into `head -1`: one line, nothing on stderr, exit 0', () async {
     final result = await Process.run('bash', [
       '-c',

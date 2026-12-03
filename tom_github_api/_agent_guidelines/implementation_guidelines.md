@@ -63,7 +63,7 @@ All tests use a structured naming format:
 
 | Component | Format | Description |
 |-----------|--------|-------------|
-| **ID** | `GH-<CAT>-<num>` | Unique identifier (GH = GitHub API) |
+| **ID** | `TOMGH-<CAT>-<num>` | Unique identifier (TOMGH = Tom GitHub API, its `project_id`) |
 | **Description** | Free text | What the test verifies |
 | **Timestamp** | `YYYY-MM-DD HH:MM` | When the test was created |
 | **Expectation** | `PASS` or `FAIL` | Expected result (optional) |
@@ -72,25 +72,25 @@ All tests use a structured naming format:
 
 | Prefix | Category | Examples |
 |--------|----------|----------|
-| `GH-AUT-n` | Authentication | GH-AUT-1 |
-| `GH-ISS-n` | Issue CRUD | GH-ISS-1 |
-| `GH-LBL-n` | Label management | GH-LBL-1 |
-| `GH-CMT-n` | Comments | GH-CMT-1 |
-| `GH-SRC-n` | Search | GH-SRC-1 |
-| `GH-PAG-n` | Pagination | GH-PAG-1 |
-| `GH-RAT-n` | Rate limiting | GH-RAT-1 |
-| `GH-WFL-n` | Workflow dispatch | GH-WFL-1 |
-| `GH-MDL-n` | Data models | GH-MDL-1 |
-| `GH-SER-n` | Serialization | GH-SER-1 |
-| `GH-ERR-n` | Error handling | GH-ERR-1 |
-| `GH-INT-n` | Integration tests | GH-INT-1 |
+| `TOMGH-AUT-n` | Authentication | TOMGH-AUT-1 |
+| `TOMGH-ISS-n` | Issue CRUD | TOMGH-ISS-1 |
+| `TOMGH-LBL-n` | Label management | TOMGH-LBL-1 |
+| `TOMGH-CMT-n` | Comments | TOMGH-CMT-1 |
+| `TOMGH-SRC-n` | Search | TOMGH-SRC-1 |
+| `TOMGH-PAG-n` | Pagination | TOMGH-PAG-1 |
+| `TOMGH-RAT-n` | Rate limiting | TOMGH-RAT-1 |
+| `TOMGH-WFL-n` | Workflow dispatch | TOMGH-WFL-1 |
+| `TOMGH-MDL-n` | Data models | TOMGH-MDL-1 |
+| `TOMGH-SER-n` | Serialization | TOMGH-SER-1 |
+| `TOMGH-ERR-n` | Error handling | TOMGH-ERR-1 |
+| `TOMGH-INT-n` | Integration tests | TOMGH-INT-1 |
 
 ### Issue-Linked Tests
 
 Tests linked to a `tom_issues` issue embed the issue number:
 
 ```
-GH-<issue-number>-<CAT>-<num>
+TOMGH-<issue-number>-<CAT>-<num>
 ```
 
 ---

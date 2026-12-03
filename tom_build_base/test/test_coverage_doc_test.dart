@@ -36,8 +36,8 @@ void main() {
   final root = Directory.current.path;
   final doc = File(p.join(root, 'doc', 'test_coverage.md'));
 
-  group('BB-COVDOC: the coverage doc tracks the suite', () {
-    test('BB-COVDOC-1: every test file has a row in the overview '
+  group('BLDBAS-COVDOC: the coverage doc tracks the suite', () {
+    test('BLDBAS-COVDOC-1: every test file has a row in the overview '
         '[2026-09-18] (PASS)', () {
       expect(doc.existsSync(), isTrue, reason: '${doc.path} is missing');
       final text = doc.readAsStringSync();
@@ -76,7 +76,7 @@ void main() {
       );
     });
 
-    test('BB-COVDOC-2: the stated total equals the sum of the rows '
+    test('BLDBAS-COVDOC-2: the stated total equals the sum of the rows '
         '[2026-09-18] (PASS)', () {
       final text = doc.readAsStringSync();
 

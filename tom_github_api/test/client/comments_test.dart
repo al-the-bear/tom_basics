@@ -6,7 +6,7 @@ import '../helpers/mock_http_client.dart';
 
 void main() {
   group('GitHubApiClient — Comment Operations', () {
-    test('GH-CMT-1: addComment sends POST and returns comment [2026-02-13 10:00]', () async {
+    test('TOMGH-CMT-1: addComment sends POST and returns comment [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/issues/42/comments': MockResponse(
           201,
@@ -28,7 +28,7 @@ void main() {
       api.close();
     });
 
-    test('GH-CMT-2: listComments returns comments for issue [2026-02-13 10:00]', () async {
+    test('TOMGH-CMT-2: listComments returns comments for issue [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/42/comments': MockResponse(
           200,
@@ -52,7 +52,7 @@ void main() {
       api.close();
     });
 
-    test('GH-CMT-3: listAllComments handles pagination [2026-02-13 10:00]', () async {
+    test('TOMGH-CMT-3: listAllComments handles pagination [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/42/comments?per_page=100': MockResponse(
           200,

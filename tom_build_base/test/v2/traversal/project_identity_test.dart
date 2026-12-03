@@ -3,7 +3,7 @@
 /// (`customNatureError`), what the listing carries of them (`idFromBuildkit`,
 /// `customNatures`) and the `--nature` selector.
 ///
-/// Test IDs: BB-PID-1..8.
+/// Test IDs: BLDBAS-PID-1..8.
 library;
 
 import 'dart:io';
@@ -13,7 +13,7 @@ import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
-  test('BB-PID-1: a project id is 2 to 8 upper-case letters and digits, '
+  test('BLDBAS-PID-1: a project id is 2 to 8 upper-case letters and digits, '
       'starting with a letter [2026-12-02]', () {
     for (final ok in ['BB', 'D4G', 'TODOM', 'WWTODO', 'ABCDEFGH']) {
       expect(projectIdError(ok), isNull, reason: ok);
@@ -36,7 +36,7 @@ void main() {
     expect(projectIdError('4D'), contains('letter'));
   });
 
-  test('BB-PID-2: a project name is not empty and unique among the others '
+  test('BLDBAS-PID-2: a project name is not empty and unique among the others '
       '[2026-12-02]', () {
     expect(projectNameError('tom_core', ['tom_basics']), isNull);
     expect(projectNameError('', const []), contains('empty'));
@@ -48,7 +48,7 @@ void main() {
   });
 
   test(
-    'BB-PID-3: a custom nature is lower-case letters, digits and hyphens, '
+    'BLDBAS-PID-3: a custom nature is lower-case letters, digits and hyphens, '
     'starting with a letter, and no nature buildkit detects [2026-12-02]',
     () {
       for (final ok in ['tom-framework', 'tom-flutter', 'x2', 'server']) {
@@ -105,7 +105,7 @@ void main() {
         x.path: x,
     };
 
-    test('BB-PID-4: idFromBuildkit says whether the id is a project_id '
+    test('BLDBAS-PID-4: idFromBuildkit says whether the id is a project_id '
         '[2026-12-02]', () async {
       final l = await listing();
       expect(l['core']!.id, 'TCX');
@@ -118,7 +118,7 @@ void main() {
     });
 
     test(
-      'BB-PID-5: the natures: of buildkit.yaml are carried after the '
+      'BLDBAS-PID-5: the natures: of buildkit.yaml are carried after the '
       'detected natures and on their own in customNatures [2026-12-02]',
       () async {
         final l = await listing();
@@ -156,7 +156,7 @@ void main() {
       return (names..sort(), result);
     }
 
-    test('BB-PID-6: --nature selects by custom and detected natures alike '
+    test('BLDBAS-PID-6: --nature selects by custom and detected natures alike '
         '[2026-12-02]', () async {
       expect((await select(['tom-framework'])).$1, ['core', 'odd']);
       expect((await select(['tom-flutter', 'tom-server'])).$1, ['app', 'core']);
@@ -164,7 +164,7 @@ void main() {
       expect((await select([])).$1, ['app', 'core', 'odd', 'plain']);
     });
 
-    test('BB-PID-7: a --nature no project has is reported and nothing runs '
+    test('BLDBAS-PID-7: a --nature no project has is reported and nothing runs '
         '[2026-12-02]', () async {
       final (names, result) = await select(['tom-framework', 'nope']);
       expect(names, isEmpty);
@@ -176,7 +176,7 @@ void main() {
       );
     });
 
-    test('BB-PID-8: --nature is parsed into the project traversal '
+    test('BLDBAS-PID-8: --nature is parsed into the project traversal '
         '[2026-12-02]', () {
       final args = CliArgParser().parse([
         '--nature=tom-framework,tom-flutter',

@@ -2,7 +2,7 @@
 ///
 /// Macros support positional placeholders ($1-$9) and rest placeholder ($$).
 ///
-/// Test IDs: BB-MAC-01 through BB-MAC-12
+/// Test IDs: BLDBAS-MAC-01 through BLDBAS-MAC-12
 @TestOn('!browser')
 library;
 
@@ -11,7 +11,7 @@ import 'package:tom_build_base/src/v2/core/macro_expansion.dart';
 
 void main() {
   group('MacroExpander', () {
-    group('BB-MAC-01: simple macro without placeholders', () {
+    group('BLDBAS-MAC-01: simple macro without placeholders', () {
       test('expands @name to stored value', () {
         final macros = {'ver': ':versioner'};
         final args = ['@ver'];
@@ -27,7 +27,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-02: macro with single placeholder \$1', () {
+    group('BLDBAS-MAC-02: macro with single placeholder \$1', () {
       test('substitutes \$1 with next argument', () {
         final macros = {'vp': ':versioner --project \$1'};
         final args = ['@vp', 'tom_build_base'];
@@ -46,7 +46,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-03: macro with multiple placeholders \$1 \$2', () {
+    group('BLDBAS-MAC-03: macro with multiple placeholders \$1 \$2', () {
       test('substitutes both placeholders', () {
         final macros = {'gs': ':gitstatus --project \$1 --modules \$2'};
         final args = ['@gs', 'tom_core', 'inner'];
@@ -65,7 +65,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-04: macro with rest placeholder \$\$', () {
+    group('BLDBAS-MAC-04: macro with rest placeholder \$\$', () {
       test('substitutes \$\$ with all remaining arguments', () {
         final macros = {'all': ':versioner \$\$'};
         final args = ['@all', '--project', 'tom_build_base', '--list'];
@@ -84,7 +84,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-05: combined \$n and \$\$', () {
+    group('BLDBAS-MAC-05: combined \$n and \$\$', () {
       test('\$1 followed by \$\$ consumes first arg then rest', () {
         final macros = {'cmd': ':compiler --project \$1 \$\$'};
         final args = ['@cmd', 'myproj', '--targets', 'linux-x64'];
@@ -102,7 +102,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-06: nested macro expansion', () {
+    group('BLDBAS-MAC-06: nested macro expansion', () {
       test('expands nested macros', () {
         final macros = {
           'proj': 'tom_build_base',
@@ -114,7 +114,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-07: missing arguments use empty strings', () {
+    group('BLDBAS-MAC-07: missing arguments use empty strings', () {
       test('missing \$1 argument becomes empty string', () {
         final macros = {'vp': ':versioner --project \$1'};
         final args = ['@vp']; // Missing argument for $1
@@ -140,7 +140,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-08: undefined macro', () {
+    group('BLDBAS-MAC-08: undefined macro', () {
       test('undefined macro is left as-is', () {
         final macros = <String, String>{};
         final args = ['@undefined'];
@@ -149,7 +149,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-09: multiple macros in args', () {
+    group('BLDBAS-MAC-09: multiple macros in args', () {
       test('expands multiple macros in sequence', () {
         final macros = {'opt1': '--verbose', 'opt2': '--list'};
         final args = ['@opt1', ':versioner', '@opt2'];
@@ -158,7 +158,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-10: @ in middle of token is literal', () {
+    group('BLDBAS-MAC-10: @ in middle of token is literal', () {
       test('email-like string is not treated as macro', () {
         final macros = {'user': 'admin'};
         final args = ['user@example.com'];
@@ -167,7 +167,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-11: quoted arguments with spaces', () {
+    group('BLDBAS-MAC-11: quoted arguments with spaces', () {
       test('argument with spaces is passed as single \$1', () {
         final macros = {'e': 'echo \$1'};
         final args = ['@e', 'hello world'];
@@ -183,7 +183,7 @@ void main() {
       });
     });
 
-    group('BB-MAC-12: escaping', () {
+    group('BLDBAS-MAC-12: escaping', () {
       test('\\\$1 is literal \$1', () {
         final macros = {'lit': 'echo \\\$1'};
         final args = ['@lit', 'ignored'];

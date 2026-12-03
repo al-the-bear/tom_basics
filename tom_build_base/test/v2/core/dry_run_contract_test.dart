@@ -73,7 +73,7 @@ void main() {
 
   group('dry-run contract', () {
     for (final flag in ['-n', '--dry-run']) {
-      test('BB-DRYRUN-1/$flag: a tool declaring dryRun:false refuses $flag and '
+      test('BLDBAS-DRYRUN-1/$flag: a tool declaring dryRun:false refuses $flag and '
           'writes nothing [2026-09-18]', () async {
         final ex = WritingExecutor(outPath);
         final out = StringBuffer();
@@ -97,7 +97,7 @@ void main() {
       });
     }
 
-    test('BB-DRYRUN-2: the refusal names the tool and says it has no dry-run '
+    test('BLDBAS-DRYRUN-2: the refusal names the tool and says it has no dry-run '
         'mode [2026-09-18]', () async {
       final out = StringBuffer();
       final result = await ToolRunner(
@@ -112,7 +112,7 @@ void main() {
     });
 
     test(
-      'BB-DRYRUN-3: the guard does not fire for a tool that supports dry-run '
+      'BLDBAS-DRYRUN-3: the guard does not fire for a tool that supports dry-run '
       '[2026-09-18]',
       () async {
         final ex = WritingExecutor(outPath, honoursDryRun: true);
@@ -131,7 +131,7 @@ void main() {
       },
     );
 
-    test('BB-DRYRUN-4: without the flag the same tool still runs normally '
+    test('BLDBAS-DRYRUN-4: without the flag the same tool still runs normally '
         '[2026-09-18]', () async {
       final ex = WritingExecutor(outPath);
       final result = await ToolRunner(
@@ -144,7 +144,7 @@ void main() {
       expect(File(outPath).existsSync(), isTrue);
     });
 
-    test('BB-DRYRUN-5: -n with --help still shows help rather than refusing '
+    test('BLDBAS-DRYRUN-5: -n with --help still shows help rather than refusing '
         '[2026-09-18]', () async {
       final out = StringBuffer();
       final result = await ToolRunner(
@@ -158,7 +158,7 @@ void main() {
   });
 
   group('help follows the feature flag', () {
-    test('BB-DRYRUN-6: a tool with no dry-run mode does not advertise the flag '
+    test('BLDBAS-DRYRUN-6: a tool with no dry-run mode does not advertise the flag '
         '[2026-09-18]', () async {
       final out = StringBuffer();
       await ToolRunner(tool: noDryRunTool, output: out).run(['--help']);
@@ -170,7 +170,7 @@ void main() {
       );
     });
 
-    test('BB-DRYRUN-7: a tool with a dry-run mode still advertises the flag '
+    test('BLDBAS-DRYRUN-7: a tool with a dry-run mode still advertises the flag '
         '[2026-09-18]', () async {
       final out = StringBuffer();
       await ToolRunner(tool: dryRunTool, output: out).run(['--help']);
@@ -179,7 +179,7 @@ void main() {
     });
 
     test(
-      'BB-DRYRUN-13: command-scoped help follows the flag too [2026-09-18]',
+      'BLDBAS-DRYRUN-13: command-scoped help follows the flag too [2026-09-18]',
       () async {
         // Separate code path from tool-level help: `generateCommandHelp`
         // writes its own Common Options block.
@@ -212,7 +212,7 @@ void main() {
       },
     );
 
-    test('BB-DRYRUN-8: allGlobalOptions omits dry-run when the feature is off '
+    test('BLDBAS-DRYRUN-8: allGlobalOptions omits dry-run when the feature is off '
         '[2026-09-18]', () {
       final names = noDryRunTool.allGlobalOptions.map((o) => o.name);
       expect(names, isNot(contains('dry-run')));
@@ -225,7 +225,7 @@ void main() {
 
   group('nested tools', () {
     test(
-      'BB-DRYRUN-9: --dry-run is not forwarded to a nested tool that does not '
+      'BLDBAS-DRYRUN-9: --dry-run is not forwarded to a nested tool that does not '
       'support it [2026-09-18]',
       () {
         final args = NestedToolExecutor.buildNestedArgs(
@@ -245,7 +245,7 @@ void main() {
     );
 
     test(
-      'BB-DRYRUN-10: --dry-run is forwarded to a nested tool that supports it '
+      'BLDBAS-DRYRUN-10: --dry-run is forwarded to a nested tool that supports it '
       '[2026-09-18]',
       () {
         final args = NestedToolExecutor.buildNestedArgs(
@@ -260,7 +260,7 @@ void main() {
       },
     );
 
-    test('BB-DRYRUN-11: a host dry run reports a non-supporting nested tool '
+    test('BLDBAS-DRYRUN-11: a host dry run reports a non-supporting nested tool '
         'instead of running it [2026-09-18]', () async {
       // The binary does not exist, so a success here can only mean the
       // spawn was skipped -- if the executor tried to run it, it would fail.
@@ -290,7 +290,7 @@ void main() {
       expect(result.message, contains(missingBinary));
     });
 
-    test('BB-DRYRUN-12: a nested tool that supports dry-run is still run '
+    test('BLDBAS-DRYRUN-12: a nested tool that supports dry-run is still run '
         '[2026-09-18]', () async {
       const missingBinary = 'definitely-not-a-real-binary-sce27';
       final executor = NestedToolExecutor(

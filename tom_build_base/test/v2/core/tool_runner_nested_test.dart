@@ -114,7 +114,7 @@ Future<String> _inTempDir(Future<void> Function() body) async {
 
 void main() {
   group('ToolRunner --nested mode, an executor with only execute()', () {
-    test('BB-RUN-75: --nested runs a single-command tool whose executor '
+    test('BLDBAS-RUN-75: --nested runs a single-command tool whose executor '
         'implements only execute() on the current directory, once '
         '[2026-11-30]', () async {
       final executor = _ProjectOnly();
@@ -130,7 +130,7 @@ void main() {
       expect(executor.paths, [dir]);
     });
 
-    test('BB-RUN-76: --nested runs a command without traversal whose '
+    test('BLDBAS-RUN-76: --nested runs a command without traversal whose '
         'executor implements only execute() on the current directory '
         '[2026-11-30]', () async {
       final executor = _ProjectOnly();
@@ -148,7 +148,7 @@ void main() {
   });
 
   group('ToolRunner --dump-definitions', () {
-    test('BB-RUN-25: --dump-definitions outputs YAML and returns success '
+    test('BLDBAS-RUN-25: --dump-definitions outputs YAML and returns success '
         '[2026-02-22]', () async {
       final output = StringBuffer();
       final runner = ToolRunner(tool: _baseTool, output: output);
@@ -163,7 +163,7 @@ void main() {
     });
 
     test(
-      'BB-RUN-26: --dump-definitions serializes commands [2026-02-22]',
+      'BLDBAS-RUN-26: --dump-definitions serializes commands [2026-02-22]',
       () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: _baseTool, output: output);
@@ -177,7 +177,7 @@ void main() {
       },
     );
 
-    test('BB-RUN-27: --dump-definitions takes priority over --help '
+    test('BLDBAS-RUN-27: --dump-definitions takes priority over --help '
         '[2026-02-22]', () async {
       final output = StringBuffer();
       final runner = ToolRunner(tool: _baseTool, output: output);
@@ -190,7 +190,7 @@ void main() {
       expect(yaml, contains('name: hosttool'));
     });
 
-    test('BB-RUN-28: --dump-definitions takes priority over commands '
+    test('BLDBAS-RUN-28: --dump-definitions takes priority over commands '
         '[2026-02-22]', () async {
       final output = StringBuffer();
       final runner = ToolRunner(tool: _baseTool, output: output);
@@ -204,7 +204,7 @@ void main() {
   });
 
   group('ToolRunner --nested mode', () {
-    test('BB-RUN-29: --nested routes command to executeWithoutTraversal '
+    test('BLDBAS-RUN-29: --nested routes command to executeWithoutTraversal '
         '[2026-02-22]', () async {
       final executor = _TrackingExecutor();
       final runner = ToolRunner(
@@ -219,7 +219,7 @@ void main() {
     });
 
     test(
-      'BB-RUN-30: --nested shows help when --help also set [2026-02-22]',
+      'BLDBAS-RUN-30: --nested shows help when --help also set [2026-02-22]',
       () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: _baseTool, output: output);
@@ -231,7 +231,7 @@ void main() {
       },
     );
 
-    test('BB-RUN-31: --nested shows command help for --help with command '
+    test('BLDBAS-RUN-31: --nested shows command help for --help with command '
         '[2026-02-22]', () async {
       final output = StringBuffer();
       final runner = ToolRunner(tool: _baseTool, output: output);
@@ -246,7 +246,7 @@ void main() {
     });
 
     test(
-      'BB-RUN-32: --nested shows version for --version [2026-02-22]',
+      'BLDBAS-RUN-32: --nested shows version for --version [2026-02-22]',
       () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: _baseTool, output: output);
@@ -259,7 +259,7 @@ void main() {
     );
 
     test(
-      'BB-RUN-33: --nested fails for unknown command [2026-02-22]',
+      'BLDBAS-RUN-33: --nested fails for unknown command [2026-02-22]',
       () async {
         final runner = ToolRunner(tool: _baseTool, executors: {});
 
@@ -271,7 +271,7 @@ void main() {
     );
 
     test(
-      'BB-RUN-34: --nested fails when no command and no default [2026-02-22]',
+      'BLDBAS-RUN-34: --nested fails when no command and no default [2026-02-22]',
       () async {
         final runner = ToolRunner(tool: _baseTool, executors: {});
 
@@ -282,7 +282,7 @@ void main() {
       },
     );
 
-    test('BB-RUN-35: --nested uses default command when available '
+    test('BLDBAS-RUN-35: --nested uses default command when available '
         '[2026-02-22]', () async {
       final executor = _TrackingExecutor();
       final runner = ToolRunner(
@@ -296,7 +296,7 @@ void main() {
       expect(executor.calls, contains('no-traversal'));
     });
 
-    test('BB-RUN-36: --nested runs only first command in multi-command '
+    test('BLDBAS-RUN-36: --nested runs only first command in multi-command '
         '[2026-02-22]', () async {
       final nativeExec = _TrackingExecutor();
       final compileExec = _TrackingExecutor();
@@ -313,7 +313,7 @@ void main() {
       expect(compileExec.calls, isEmpty);
     });
 
-    test('BB-RUN-37: --nested single-command tool runs default executor '
+    test('BLDBAS-RUN-37: --nested single-command tool runs default executor '
         '[2026-02-22]', () async {
       final executor = _TrackingExecutor();
       final runner = ToolRunner(
@@ -327,7 +327,7 @@ void main() {
       expect(executor.calls, contains('no-traversal'));
     });
 
-    test('BB-RUN-38: --nested single-command tool fails without executor '
+    test('BLDBAS-RUN-38: --nested single-command tool fails without executor '
         '[2026-02-22]', () async {
       final runner = ToolRunner(tool: _singleCommandTool, executors: {});
 
@@ -337,7 +337,7 @@ void main() {
       expect(result.errorMessage, contains('No default executor'));
     });
 
-    test('BB-RUN-39: --nested takes priority over wiring (no lazy wire) '
+    test('BLDBAS-RUN-39: --nested takes priority over wiring (no lazy wire) '
         '[2026-02-22]', () async {
       // Tool with hasWiring=true but --nested should skip wiring
       final toolWithWiring = _baseTool.copyWith(
@@ -358,7 +358,7 @@ void main() {
   });
 
   group('ToolRunner _findExecutor', () {
-    test('BB-RUN-40: Finds native executor [2026-02-22]', () async {
+    test('BLDBAS-RUN-40: Finds native executor [2026-02-22]', () async {
       final executor = _TrackingExecutor();
       final runner = ToolRunner(
         tool: _baseTool,
@@ -372,7 +372,7 @@ void main() {
     });
 
     test(
-      'BB-RUN-41: Returns error when executor not found [2026-02-22]',
+      'BLDBAS-RUN-41: Returns error when executor not found [2026-02-22]',
       () async {
         final runner = ToolRunner(tool: _baseTool, executors: {});
 
@@ -385,7 +385,7 @@ void main() {
 
   group('ToolRunner help routing', () {
     test(
-      'BB-RUN-42: --help shows tool help with command list [2026-02-22]',
+      'BLDBAS-RUN-42: --help shows tool help with command list [2026-02-22]',
       () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: _baseTool, output: output);
@@ -401,7 +401,7 @@ void main() {
     );
 
     test(
-      'BB-RUN-43: :command --help shows command help [2026-02-22]',
+      'BLDBAS-RUN-43: :command --help shows command help [2026-02-22]',
       () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: _baseTool, output: output);
@@ -416,7 +416,7 @@ void main() {
     );
 
     test(
-      'BB-RUN-44: help for unknown command shows error [2026-02-22]',
+      'BLDBAS-RUN-44: help for unknown command shows error [2026-02-22]',
       () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: _baseTool, output: output);

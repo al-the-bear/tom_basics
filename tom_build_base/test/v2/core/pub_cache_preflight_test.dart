@@ -101,7 +101,7 @@ void main() {
       );
 
   group('PubCacheIntegrity.preflight', () {
-    test('BB-PCPF-1: returns null when the cache supplies every locked package '
+    test('BLDBAS-PCPF-1: returns null when the cache supplies every locked package '
         '[2026-09-18] (PASS)', () {
       final project = temp(projectLocking({'tom_d4rt': '1.29.0'}));
       cachePackage(cache, 'tom_d4rt', '1.29.0');
@@ -116,11 +116,11 @@ void main() {
       );
     });
 
-    test('BB-PCPF-2: names the missing package, its location and the repair '
+    test('BLDBAS-PCPF-2: names the missing package, its location and the repair '
         '[2026-09-18] (PASS)', () {
       // The control: one package present, one absent. A helper that reported
-      // unconditionally would pass BB-PCPF-2 while failing BB-PCPF-1, and a
-      // helper that reported nothing would pass BB-PCPF-1 while failing this
+      // unconditionally would pass BLDBAS-PCPF-2 while failing BLDBAS-PCPF-1, and a
+      // helper that reported nothing would pass BLDBAS-PCPF-1 while failing this
       // one — so the pair pins the behaviour from both sides.
       final project = temp(
         projectLocking({'tom_d4rt': '1.29.0', 'present_pkg': '2.0.0'}),
@@ -148,7 +148,7 @@ void main() {
     });
 
     test(
-      'BB-PCPF-3: an unresolved project is not a finding [2026-09-18] (PASS)',
+      'BLDBAS-PCPF-3: an unresolved project is not a finding [2026-09-18] (PASS)',
       () {
         // No lock at all means nothing is locked, so nothing can be missing
         // from the cache. Reporting here would fire on every fresh checkout.
@@ -169,7 +169,7 @@ void main() {
   });
 
   group('CommandExecutor.pubCachePreflight', () {
-    test('BB-PCPF-4: lets the executor do its work when the cache is complete '
+    test('BLDBAS-PCPF-4: lets the executor do its work when the cache is complete '
         '[2026-09-18] (PASS)', () async {
       final project = temp(projectLocking({'tom_d4rt': '1.29.0'}));
       cachePackage(cache, 'tom_d4rt', '1.29.0');
@@ -186,7 +186,7 @@ void main() {
       );
     });
 
-    test('BB-PCPF-5: stops the executor with a failure naming the package '
+    test('BLDBAS-PCPF-5: stops the executor with a failure naming the package '
         '[2026-09-18] (PASS)', () async {
       final project = temp(projectLocking({'tom_d4rt': '1.29.0'}));
       // Deliberately not cached.
@@ -208,7 +208,7 @@ void main() {
       );
     });
 
-    test('BB-PCPF-6: the failure carries the full report, not just a mention '
+    test('BLDBAS-PCPF-6: the failure carries the full report, not just a mention '
         '[2026-09-18] (PASS)', () async {
       final project = temp(projectLocking({'tom_d4rt': '1.29.0'}));
 

@@ -12,7 +12,7 @@ void main() {
       ],
     );
 
-    test('BB-HLP-35: tool help, command help and the usage summary name '
+    test('BLDBAS-HLP-35: tool help, command help and the usage summary name '
         'the commands without the colon [2026-11-14]', () {
       final help = HelpGenerator.generateToolHelp(tool);
       expect(help, contains('tsm [global-options] command [command-options]'));
@@ -42,7 +42,7 @@ void main() {
 
   group('HelpGenerator', () {
     group('generateToolHelp', () {
-      test('BB-HLP-1: Includes tool name and version [2026-02-12]', () {
+      test('BLDBAS-HLP-1: Includes tool name and version [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -55,7 +55,7 @@ void main() {
         expect(help, contains('v2.0.0'));
       });
 
-      test('BB-HLP-2: Includes tool description [2026-02-12]', () {
+      test('BLDBAS-HLP-2: Includes tool description [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My awesome tool',
@@ -66,7 +66,7 @@ void main() {
         expect(help, contains('My awesome tool'));
       });
 
-      test('BB-HLP-3: Includes usage for multi-command tool [2026-02-12]', () {
+      test('BLDBAS-HLP-3: Includes usage for multi-command tool [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -81,7 +81,7 @@ void main() {
         );
       });
 
-      test('BB-HLP-4: Includes usage for single-command tool [2026-02-12]', () {
+      test('BLDBAS-HLP-4: Includes usage for single-command tool [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -93,7 +93,7 @@ void main() {
         expect(help, contains('mytool [options]'));
       });
 
-      test('BB-HLP-5: Lists global options [2026-02-12]', () {
+      test('BLDBAS-HLP-5: Lists global options [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -113,7 +113,7 @@ void main() {
         expect(help, contains('Enable verbose output'));
       });
 
-      test('BB-HLP-6: Lists commands [2026-02-12]', () {
+      test('BLDBAS-HLP-6: Lists commands [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -132,7 +132,7 @@ void main() {
         expect(help, contains('Compile project'));
       });
 
-      test('BB-HLP-7: Shows command aliases [2026-02-12]', () {
+      test('BLDBAS-HLP-7: Shows command aliases [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -153,7 +153,7 @@ void main() {
         expect(help, contains('xref'));
       });
 
-      test('BB-HLP-8: Excludes hidden commands [2026-02-12]', () {
+      test('BLDBAS-HLP-8: Excludes hidden commands [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -174,7 +174,7 @@ void main() {
         expect(help, isNot(contains(':hidden')));
       });
 
-      test('BB-HLP-9: Includes help footer [2026-02-12]', () {
+      test('BLDBAS-HLP-9: Includes help footer [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -186,7 +186,7 @@ void main() {
         expect(help, contains('This is the footer text.'));
       });
 
-      test('BB-HLP-10: Shows command help hint [2026-02-12]', () {
+      test('BLDBAS-HLP-10: Shows command help hint [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -201,7 +201,7 @@ void main() {
     });
 
     group('generateCommandHelp', () {
-      test('BB-HLP-11: Includes command name [2026-02-12]', () {
+      test('BLDBAS-HLP-11: Includes command name [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'cleanup',
           description: 'Clean build artifacts',
@@ -212,7 +212,7 @@ void main() {
         expect(help, contains(':cleanup'));
       });
 
-      test('BB-HLP-12: Includes command description [2026-02-12]', () {
+      test('BLDBAS-HLP-12: Includes command description [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'cleanup',
           description: 'Clean build artifacts',
@@ -223,7 +223,7 @@ void main() {
         expect(help, contains('Clean build artifacts'));
       });
 
-      test('BB-HLP-13: Shows aliases [2026-02-12]', () {
+      test('BLDBAS-HLP-13: Shows aliases [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'crossreference',
           description: 'Cross ref',
@@ -237,7 +237,7 @@ void main() {
         expect(help, contains(':xref'));
       });
 
-      test('BB-HLP-14: Lists command options [2026-02-12]', () {
+      test('BLDBAS-HLP-14: Lists command options [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'test',
           description: 'Run tests',
@@ -266,7 +266,7 @@ void main() {
       });
 
       test(
-        'BB-HLP-15: Lists project traversal options when supported [2026-02-12]',
+        'BLDBAS-HLP-15: Lists project traversal options when supported [2026-02-12]',
         () {
           const cmd = CommandDefinition(
             name: 'compile',
@@ -284,7 +284,7 @@ void main() {
       );
 
       test(
-        'BB-HLP-16: Lists git traversal options when supported [2026-02-12]',
+        'BLDBAS-HLP-16: Lists git traversal options when supported [2026-02-12]',
         () {
           const cmd = CommandDefinition(
             name: 'gitstatus',
@@ -301,7 +301,7 @@ void main() {
         },
       );
 
-      test('BB-HLP-17: Mentions per-command filter support [2026-02-12]', () {
+      test('BLDBAS-HLP-17: Mentions per-command filter support [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'compile',
           description: 'Compile',
@@ -315,7 +315,7 @@ void main() {
         expect(help, contains('--exclude'));
       });
 
-      test('BB-HLP-18: Lists examples [2026-02-12]', () {
+      test('BLDBAS-HLP-18: Lists examples [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'test',
           description: 'Run tests',
@@ -333,7 +333,7 @@ void main() {
         expect(help, contains('testkit :test --failed'));
       });
 
-      test('BB-HLP-19: Uses tool name in usage [2026-02-12]', () {
+      test('BLDBAS-HLP-19: Uses tool name in usage [2026-02-12]', () {
         const cmd = CommandDefinition(name: 'cleanup', description: 'Clean');
         const tool = ToolDefinition(
           name: 'buildkit',
@@ -347,7 +347,7 @@ void main() {
     });
 
     group('generateUsageSummary', () {
-      test('BB-HLP-20: Shows basic usage [2026-02-12]', () {
+      test('BLDBAS-HLP-20: Shows basic usage [2026-02-12]', () {
         const tool = ToolDefinition(name: 'mytool', description: 'My tool');
 
         final summary = HelpGenerator.generateUsageSummary(tool);
@@ -356,7 +356,7 @@ void main() {
         expect(summary, contains('--help'));
       });
 
-      test('BB-HLP-21: Shows commands for multi-command tool [2026-02-12]', () {
+      test('BLDBAS-HLP-21: Shows commands for multi-command tool [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -376,7 +376,7 @@ void main() {
         expect(summary, contains(':c'));
       });
 
-      test('BB-HLP-22: Truncates command list [2026-02-12]', () {
+      test('BLDBAS-HLP-22: Truncates command list [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -399,7 +399,7 @@ void main() {
     });
 
     group('generateOptionHelp', () {
-      test('BB-HLP-23: Formats flag option [2026-02-12]', () {
+      test('BLDBAS-HLP-23: Formats flag option [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'verbose',
           abbr: 'v',
@@ -413,7 +413,7 @@ void main() {
         expect(help, contains('Verbose output'));
       });
 
-      test('BB-HLP-24: Formats option with value [2026-02-12]', () {
+      test('BLDBAS-HLP-24: Formats option with value [2026-02-12]', () {
         const opt = OptionDefinition.option(
           name: 'config',
           abbr: 'c',
@@ -428,7 +428,7 @@ void main() {
         expect(help, contains('Config file'));
       });
 
-      test('BB-HLP-25: Includes default value [2026-02-12]', () {
+      test('BLDBAS-HLP-25: Includes default value [2026-02-12]', () {
         const opt = OptionDefinition.option(
           name: 'format',
           description: 'Output format',
@@ -442,7 +442,7 @@ void main() {
     });
 
     group('nestedCommandNames grouping', () {
-      test('BB-HLP-26: Separates native and nested commands [2026-02-22]', () {
+      test('BLDBAS-HLP-26: Separates native and nested commands [2026-02-22]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -476,7 +476,7 @@ void main() {
       });
 
       test(
-        'BB-HLP-27: All commands native when no nested names [2026-02-22]',
+        'BLDBAS-HLP-27: All commands native when no nested names [2026-02-22]',
         () {
           const tool = ToolDefinition(
             name: 'mytool',
@@ -499,7 +499,7 @@ void main() {
       );
 
       test(
-        'BB-HLP-28: All commands nested when all names match [2026-02-22]',
+        'BLDBAS-HLP-28: All commands nested when all names match [2026-02-22]',
         () {
           const tool = ToolDefinition(
             name: 'wrapper',
@@ -524,7 +524,7 @@ void main() {
         },
       );
 
-      test('BB-HLP-29: Hidden commands excluded from both sections '
+      test('BLDBAS-HLP-29: Hidden commands excluded from both sections '
           '[2026-02-22]', () {
         const tool = ToolDefinition(
           name: 'mytool',
@@ -552,7 +552,7 @@ void main() {
         expect(help, contains(':nested'));
       });
 
-      test('BB-HLP-30: Command help hint shown with mixed commands '
+      test('BLDBAS-HLP-30: Command help hint shown with mixed commands '
           '[2026-02-22]', () {
         const tool = ToolDefinition(
           name: 'mytool',
@@ -573,7 +573,7 @@ void main() {
         expect(help, contains('mytool :command --help'));
       });
 
-      test('BB-HLP-31: Native commands preserve aliases in output '
+      test('BLDBAS-HLP-31: Native commands preserve aliases in output '
           '[2026-02-22]', () {
         const tool = ToolDefinition(
           name: 'mytool',
@@ -599,7 +599,7 @@ void main() {
         expect(help, contains('xref'));
       });
 
-      test('BB-HLP-32: Nested commands do not show aliases [2026-02-22]', () {
+      test('BLDBAS-HLP-32: Nested commands do not show aliases [2026-02-22]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -625,7 +625,7 @@ void main() {
         // No aliases shown
       });
 
-      test('BB-HLP-33: Empty commands produces no sections [2026-02-22]', () {
+      test('BLDBAS-HLP-33: Empty commands produces no sections [2026-02-22]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool',
@@ -644,7 +644,7 @@ void main() {
     });
   });
 
-  test('BB-HLP-34: a command\'s details and exit codes appear in its help, '
+  test('BLDBAS-HLP-34: a command\'s details and exit codes appear in its help, '
       'after the description and before the examples [2026-11-24]', () {
     const cmd = CommandDefinition(
       name: 'push',
@@ -673,7 +673,7 @@ void main() {
     );
   });
 
-  test('BB-HLP-36: an option wider than the column gets its description on '
+  test('BLDBAS-HLP-36: an option wider than the column gets its description on '
       'the next line, indented to the column [2026-11-25]', () {
     const cmd = CommandDefinition(
       name: 'push',

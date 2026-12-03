@@ -66,7 +66,7 @@ The `fixtures.dart` file provides factory functions that generate realistic GitH
 
 ### Test Naming Convention
 
-Tests follow the `GH-<CAT>-<num>: description [date] (expectation)` pattern:
+Tests follow the `TOMGH-<CAT>-<num>: description [date] (expectation)` pattern:
 
 | Category | Code |
 |----------|------|
@@ -82,7 +82,7 @@ Tests follow the `GH-<CAT>-<num>: description [date] (expectation)` pattern:
 
 Example:
 ```dart
-test('GH-ISS-3: getIssue throws GitHubNotFoundException for missing issue [2026-02-13] (expect 404)', () async {
+test('TOMGH-ISS-3: getIssue throws GitHubNotFoundException for missing issue [2026-02-13] (expect 404)', () async {
   // ...
 });
 ```
@@ -220,7 +220,7 @@ Consider rate limits when running integration tests frequently (5000 requests/ho
 ### Unit Test Template
 
 ```dart
-test('GH-XXX-N: description [YYYY-MM-DD] (expectation)', () async {
+test('TOMGH-XXX-N: description [YYYY-MM-DD] (expectation)', () async {
   final mockClient = createMockClient({
     'METHOD /path': MockResponse(statusCode, body),
   });

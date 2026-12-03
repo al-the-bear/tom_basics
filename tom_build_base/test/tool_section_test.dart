@@ -5,7 +5,7 @@
 /// [withoutDefines] and [TomBuildConfig.toolOptions]. So a tool that refuses
 /// unknown keys, or a section holding only defines, works.
 ///
-/// Test IDs: BB-TSEC-1..4.
+/// Test IDs: BLDBAS-TSEC-1..4.
 library;
 
 import 'dart:io';
@@ -23,7 +23,7 @@ void main() {
   void project(String yaml) =>
       File(p.join(dir.path, 'buildkit.yaml')).writeAsStringSync(yaml);
 
-  test('BB-TSEC-1: isDefinesKey names defines and <MODE>-defines '
+  test('BLDBAS-TSEC-1: isDefinesKey names defines and <MODE>-defines '
       '[2026-11-16]', () {
     expect(isDefinesKey('defines'), isTrue);
     expect(isDefinesKey('DEV-defines'), isTrue);
@@ -31,7 +31,7 @@ void main() {
     expect(isDefinesKey('undefined'), isFalse);
   });
 
-  test('BB-TSEC-2: withoutDefines drops them and keeps the rest, nested maps '
+  test('BLDBAS-TSEC-2: withoutDefines drops them and keeps the rest, nested maps '
       'as plain maps [2026-11-16]', () {
     final section =
         loadYaml('''
@@ -47,7 +47,7 @@ nested: {defines: kept}
     });
   });
 
-  test('BB-TSEC-3: readToolSection hands the section without defines; a '
+  test('BLDBAS-TSEC-3: readToolSection hands the section without defines; a '
       'section of only defines is no section [2026-11-16]', () {
     project('''
 testkit:
@@ -80,7 +80,7 @@ testkit:
     );
   });
 
-  test('BB-TSEC-4: TomBuildConfig.toolOptions holds no defines '
+  test('BLDBAS-TSEC-4: TomBuildConfig.toolOptions holds no defines '
       '[2026-11-16]', () {
     project('''
 versioner:

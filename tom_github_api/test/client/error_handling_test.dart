@@ -6,7 +6,7 @@ import '../helpers/mock_http_client.dart';
 
 void main() {
   group('Error Handling', () {
-    test('GH-ERR-1: 401 throws GitHubAuthException [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-1: 401 throws GitHubAuthException [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/1': MockResponse(
           401,
@@ -22,7 +22,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ERR-2: 403 with rate limit remaining=0 throws GitHubRateLimitException [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-2: 403 with rate limit remaining=0 throws GitHubRateLimitException [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/1': MockResponse.withRateLimit(
           403,
@@ -46,7 +46,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ERR-3: 403 without rate limit exhaustion throws GitHubAuthException [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-3: 403 without rate limit exhaustion throws GitHubAuthException [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/1': MockResponse.withRateLimit(
           403,
@@ -64,7 +64,7 @@ void main() {
     });
 
     test(
-        'GH-ERR-3b: a secondary rate limit is its own exception, not an '
+        'TOMGH-ERR-3b: a secondary rate limit is its own exception, not an '
         'authorization failure [0809]', () async {
       // The headers are byte-for-byte an authorization failure — the primary
       // quota is untouched — so the body message is the only signal. Calling
@@ -95,7 +95,7 @@ void main() {
     });
 
     test(
-        'GH-ERR-3c: the content-creation block is distinguished from the '
+        'TOMGH-ERR-3c: the content-creation block is distinguished from the '
         'ordinary secondary limit [0809]', () async {
       // Measured: the ordinary limit clears in about a minute, while the
       // abuse-detection block was still in force fifteen minutes later. A
@@ -126,7 +126,7 @@ void main() {
       );
     });
 
-    test('GH-ERR-4: 404 throws GitHubNotFoundException [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-4: 404 throws GitHubNotFoundException [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/999': MockResponse(
           404,
@@ -142,7 +142,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ERR-5: 422 throws GitHubValidationException with errors [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-5: 422 throws GitHubValidationException with errors [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/issues': MockResponse(
           422,
@@ -171,7 +171,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ERR-6: 500 throws generic GitHubException [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-6: 500 throws generic GitHubException [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/1': MockResponse(
           500,
@@ -191,7 +191,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ERR-7: rate limit info tracked from response headers [2026-02-13 10:00]', () async {
+    test('TOMGH-ERR-7: rate limit info tracked from response headers [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/42': MockResponse.withRateLimit(
           200,
@@ -213,7 +213,7 @@ void main() {
   });
 
   group('GitHubException factory', () {
-    test('GH-ERR-8: fromResponse creates correct exception type [2026-02-13 10:00]', () {
+    test('TOMGH-ERR-8: fromResponse creates correct exception type [2026-02-13 10:00]', () {
       final e404 = GitHubException.fromResponse(
         404,
         {'message': 'Not Found'},
@@ -246,7 +246,7 @@ void main() {
       expect(e500, isNot(isA<GitHubNotFoundException>()));
     });
 
-    test('GH-ERR-9: 403 with rate-limit remaining=0 creates rate limit exception [2026-02-13 10:00]', () {
+    test('TOMGH-ERR-9: 403 with rate-limit remaining=0 creates rate limit exception [2026-02-13 10:00]', () {
       final e = GitHubException.fromResponse(
         403,
         {'message': 'API rate limit exceeded'},

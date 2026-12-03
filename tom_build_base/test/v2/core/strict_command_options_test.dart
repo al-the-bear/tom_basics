@@ -102,13 +102,13 @@ class _Exec extends CommandExecutor {
 
 void main() {
   group('SCO1: positionals per command', () {
-    test('BB-SCO-1: each command gets the positionals written after it', () {
+    test('BLDBAS-SCO-1: each command gets the positionals written after it', () {
       final args = _parse([':one', 'a', 'b', ':two', 'c']);
       expect(args.commandArgs['one']!.positionalArgs, ['a', 'b']);
       expect(args.commandArgs['two']!.positionalArgs, ['c']);
       expect(args.positionalArgs, ['a', 'b', 'c']);
     });
-    test('BB-SCO-2: also without strict options', () {
+    test('BLDBAS-SCO-2: also without strict options', () {
       final args = _parse([':one', 'a', ':two', 'c'], strict: false);
       expect(args.commandArgs['one']!.positionalArgs, ['a']);
       expect(args.commandArgs['two']!.positionalArgs, ['c']);
@@ -116,7 +116,7 @@ void main() {
   });
 
   group('SCO2: a command negatable flag', () {
-    test('BB-SCO-3: --no-x sets x false, strict or not', () {
+    test('BLDBAS-SCO-3: --no-x sets x false, strict or not', () {
       for (final strict in [true, false]) {
         final args = _parse([':one', '--no-record'], strict: strict);
         expect(args.commandArgs['one']!.options['record'], isFalse);
@@ -129,7 +129,7 @@ void main() {
   });
 
   group('SCO3: strict options', () {
-    test('BB-SCO-4: values, abbreviations, repeated and split values', () {
+    test('BLDBAS-SCO-4: values, abbreviations, repeated and split values', () {
       final args = _parse([
         ':one',
         '-p',
@@ -155,7 +155,7 @@ void main() {
       expect(args.commandArgs['one']!.positionalArgs, ['doc.yaml']);
     });
 
-    test('BB-SCO-5: declared defaults fill what was not given', () {
+    test('BLDBAS-SCO-5: declared defaults fill what was not given', () {
       final o = _parse([':one']).commandArgs['one']!.options;
       expect(o['out'], 'out-default');
       expect(o['record'], isTrue);
@@ -163,7 +163,7 @@ void main() {
     });
 
     test(
-      'BB-SCO-6: an undeclared option is an argument error; --help and -v are not',
+      'BLDBAS-SCO-6: an undeclared option is an argument error; --help and -v are not',
       () {
         expect(
           _parse([':one', '--bogus']).argumentErrors.single,
@@ -182,7 +182,7 @@ void main() {
     );
 
     test(
-      'BB-SCO-7: a flag the command declares is its own, also under a global name',
+      'BLDBAS-SCO-7: a flag the command declares is its own, also under a global name',
       () {
         final args = _parse([':one', '-v', '--dry-run', '--root', 'r']);
         expect(args.argumentErrors, isEmpty);
@@ -196,7 +196,7 @@ void main() {
     );
 
     test(
-      'BB-SCO-8: a value outside allowedValues, a missing mandatory option, a value '
+      'BLDBAS-SCO-8: a value outside allowedValues, a missing mandatory option, a value '
       'option without a value and a flag with one are errors',
       () {
         expect(
@@ -219,7 +219,7 @@ void main() {
     );
 
     test(
-      'BB-SCO-9: a name is a flag or a value option by the command it is written '
+      'BLDBAS-SCO-9: a name is a flag or a value option by the command it is written '
       'after',
       () {
         final args = _parse([
@@ -240,7 +240,7 @@ void main() {
     );
 
     test(
-      'BB-SCO-10: without strict options nothing is checked or defaulted',
+      'BLDBAS-SCO-10: without strict options nothing is checked or defaulted',
       () {
         final args = _parse([
           ':one',
@@ -276,7 +276,7 @@ void main() {
     }
 
     test(
-      'BB-SCO-11: commands run in order and the runner writes nothing on success',
+      'BLDBAS-SCO-11: commands run in order and the runner writes nothing on success',
       () async {
         final (r, out, err, log) = await run([':one', ':two']);
         expect(r.exitCode, 0);
@@ -288,7 +288,7 @@ void main() {
 
     for (final code in [1, 2, 3]) {
       test(
-        'BB-SCO-12: a failing command stops the run with its own exit code $code',
+        'BLDBAS-SCO-12: a failing command stops the run with its own exit code $code',
         () async {
           final (r, _, _, log) = await run(
             [':one', ':two', ':three', '--needed', 'n'],
@@ -301,7 +301,7 @@ void main() {
     }
 
     test(
-      'BB-SCO-13: a usage error exits with usageErrorExitCode on errorOutput, and '
+      'BLDBAS-SCO-13: a usage error exits with usageErrorExitCode on errorOutput, and '
       'runs nothing',
       () async {
         final (r, out, err, log) = await run([':one', ':two', '--bogus']);
@@ -317,7 +317,7 @@ void main() {
     );
 
     test(
-      'BB-SCO-14: --version prints the versionString; the help lists the commands '
+      'BLDBAS-SCO-14: --version prints the versionString; the help lists the commands '
       'and no master-YAML topics, a command help its allowed values',
       () async {
         final (_, version, _, _) = await run(['--version']);

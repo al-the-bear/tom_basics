@@ -15,28 +15,28 @@ void main() {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
       });
 
-      test('BB-EPH-01: resolves root placeholder', () {
+      test('BLDBAS-EPH-01: resolves root placeholder', () {
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder('root', ctx),
           equals('/workspace'),
         );
       });
 
-      test('BB-EPH-02: resolves folder placeholder', () {
+      test('BLDBAS-EPH-02: resolves folder placeholder', () {
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder('folder', ctx),
           equals('/workspace/my-project'),
         );
       });
 
-      test('BB-EPH-03: resolves folder.name placeholder', () {
+      test('BLDBAS-EPH-03: resolves folder.name placeholder', () {
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder('folder.name', ctx),
           equals('my-project'),
         );
       });
 
-      test('BB-EPH-04: resolves folder.relative placeholder', () {
+      test('BLDBAS-EPH-04: resolves folder.relative placeholder', () {
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder('folder.relative', ctx),
           equals('my-project'),
@@ -45,7 +45,7 @@ void main() {
     });
 
     group('Platform placeholders', () {
-      test('BB-EPH-05: resolves current-os placeholder', () {
+      test('BLDBAS-EPH-05: resolves current-os placeholder', () {
         ctx = ExecutePlaceholderContext(
           rootPath: '/workspace',
           folder: folder,
@@ -57,7 +57,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-06: resolves current-arch placeholder', () {
+      test('BLDBAS-EPH-06: resolves current-arch placeholder', () {
         ctx = ExecutePlaceholderContext(
           rootPath: '/workspace',
           folder: folder,
@@ -69,7 +69,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-07: resolves current-platform placeholder', () {
+      test('BLDBAS-EPH-07: resolves current-platform placeholder', () {
         ctx = ExecutePlaceholderContext(
           rootPath: '/workspace',
           folder: folder,
@@ -87,7 +87,7 @@ void main() {
     });
 
     group('Nature existence placeholders', () {
-      test('BB-EPH-08: dart.exists returns false when no Dart nature', () {
+      test('BLDBAS-EPH-08: dart.exists returns false when no Dart nature', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder('dart.exists', ctx),
@@ -95,7 +95,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-09: dart.exists returns true when Dart nature present', () {
+      test('BLDBAS-EPH-09: dart.exists returns true when Dart nature present', () {
         folder.natures.add(
           DartProjectFolder(folder, projectName: 'test_project'),
         );
@@ -106,7 +106,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-10: git.exists returns true when Git nature present', () {
+      test('BLDBAS-EPH-10: git.exists returns true when Git nature present', () {
         folder.natures.add(GitFolder(folder, currentBranch: 'main'));
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
@@ -116,7 +116,7 @@ void main() {
       });
 
       test(
-        'BB-EPH-11: flutter.exists returns true when Flutter nature present',
+        'BLDBAS-EPH-11: flutter.exists returns true when Flutter nature present',
         () {
           folder.natures.add(
             FlutterProjectFolder(
@@ -141,7 +141,7 @@ void main() {
     });
 
     group('Dart attribute placeholders', () {
-      test('BB-EPH-12: dart.name returns project name', () {
+      test('BLDBAS-EPH-12: dart.name returns project name', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -156,7 +156,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-13: dart.version returns version', () {
+      test('BLDBAS-EPH-13: dart.version returns version', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -172,7 +172,7 @@ void main() {
       });
 
       test(
-        'BB-EPH-14: dart.publishable returns true for publishable package',
+        'BLDBAS-EPH-14: dart.publishable returns true for publishable package',
         () {
           folder.natures.add(
             DartProjectFolder(
@@ -197,7 +197,7 @@ void main() {
       );
 
       test(
-        'BB-EPH-15: dart.publishable returns false for publish_to: none',
+        'BLDBAS-EPH-15: dart.publishable returns false for publish_to: none',
         () {
           folder.natures.add(
             DartProjectFolder(
@@ -225,7 +225,7 @@ void main() {
         },
       );
 
-      test('BB-EPH-16: dart.name throws when not a Dart project', () {
+      test('BLDBAS-EPH-16: dart.name throws when not a Dart project', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           () => ExecutePlaceholderResolver.resolvePlaceholder('dart.name', ctx),
@@ -239,7 +239,7 @@ void main() {
     });
 
     group('Git attribute placeholders', () {
-      test('BB-EPH-17: git.branch returns current branch', () {
+      test('BLDBAS-EPH-17: git.branch returns current branch', () {
         folder.natures.add(
           GitFolder(
             folder,
@@ -254,7 +254,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-18: git.remotes returns comma-separated list', () {
+      test('BLDBAS-EPH-18: git.remotes returns comma-separated list', () {
         folder.natures.add(
           GitFolder(
             folder,
@@ -270,7 +270,7 @@ void main() {
       });
 
       test(
-        'BB-EPH-19: git.hasChanges returns true when uncommitted changes',
+        'BLDBAS-EPH-19: git.hasChanges returns true when uncommitted changes',
         () {
           folder.natures.add(
             GitFolder(
@@ -293,7 +293,7 @@ void main() {
         },
       );
 
-      test('BB-EPH-20: git.branch throws when not a git repo', () {
+      test('BLDBAS-EPH-20: git.branch throws when not a git repo', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           () =>
@@ -311,7 +311,7 @@ void main() {
 
     group('Flutter attribute placeholders', () {
       test(
-        'BB-EPH-21: flutter.platforms returns comma-separated platforms',
+        'BLDBAS-EPH-21: flutter.platforms returns comma-separated platforms',
         () {
           folder.natures.add(
             FlutterProjectFolder(
@@ -334,7 +334,7 @@ void main() {
         },
       );
 
-      test('BB-EPH-22: flutter.isPlugin returns true for plugins', () {
+      test('BLDBAS-EPH-22: flutter.isPlugin returns true for plugins', () {
         folder.natures.add(
           FlutterProjectFolder(
             folder,
@@ -354,7 +354,7 @@ void main() {
     });
 
     group('VS Code extension placeholders', () {
-      test('BB-EPH-23: vscode.name returns extension name', () {
+      test('BLDBAS-EPH-23: vscode.name returns extension name', () {
         folder.natures.add(
           VsCodeExtensionFolder(
             folder,
@@ -369,7 +369,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-24: vscode.version returns extension version', () {
+      test('BLDBAS-EPH-24: vscode.version returns extension version', () {
         folder.natures.add(
           VsCodeExtensionFolder(
             folder,
@@ -386,7 +386,7 @@ void main() {
     });
 
     group('Convenience alias placeholders', () {
-      test('BB-EPH-39: project-name returns dart project name', () {
+      test('BLDBAS-EPH-39: project-name returns dart project name', () {
         folder.natures.add(
           DartProjectFolder(folder, projectName: 'my_package'),
         );
@@ -397,7 +397,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-40: project-name throws when not a Dart project', () {
+      test('BLDBAS-EPH-40: project-name throws when not a Dart project', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           () => ExecutePlaceholderResolver.resolvePlaceholder(
@@ -412,7 +412,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-41: project-version returns dart version', () {
+      test('BLDBAS-EPH-41: project-version returns dart version', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -427,7 +427,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-42: project-version throws when not a Dart project', () {
+      test('BLDBAS-EPH-42: project-version throws when not a Dart project', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           () => ExecutePlaceholderResolver.resolvePlaceholder(
@@ -442,7 +442,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-43: project-name resolves in full command string', () {
+      test('BLDBAS-EPH-43: project-name resolves in full command string', () {
         folder.natures.add(DartProjectFolder(folder, projectName: 'test_pkg'));
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         final result = ExecutePlaceholderResolver.resolveCommand(
@@ -454,7 +454,7 @@ void main() {
     });
 
     group('Remaining nature existence placeholders', () {
-      test('BB-EPH-44: package.exists returns true when Package nature', () {
+      test('BLDBAS-EPH-44: package.exists returns true when Package nature', () {
         folder.natures.add(DartPackageFolder(folder, projectName: 'pkg'));
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
@@ -464,7 +464,7 @@ void main() {
       });
 
       test(
-        'BB-EPH-45: package.exists returns false when no Package nature',
+        'BLDBAS-EPH-45: package.exists returns false when no Package nature',
         () {
           ctx = ExecutePlaceholderContext(
             rootPath: '/workspace',
@@ -480,7 +480,7 @@ void main() {
         },
       );
 
-      test('BB-EPH-46: console.exists returns true when Console nature', () {
+      test('BLDBAS-EPH-46: console.exists returns true when Console nature', () {
         folder.natures.add(DartConsoleFolder(folder, projectName: 'cli'));
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
@@ -490,7 +490,7 @@ void main() {
       });
 
       test(
-        'BB-EPH-47: console.exists returns false when no Console nature',
+        'BLDBAS-EPH-47: console.exists returns false when no Console nature',
         () {
           ctx = ExecutePlaceholderContext(
             rootPath: '/workspace',
@@ -506,7 +506,7 @@ void main() {
         },
       );
 
-      test('BB-EPH-48: typescript.exists returns false (no TypeScript)', () {
+      test('BLDBAS-EPH-48: typescript.exists returns false (no TypeScript)', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder(
@@ -517,7 +517,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-49: vscode-extension.exists returns false (no VSCode)', () {
+      test('BLDBAS-EPH-49: vscode-extension.exists returns false (no VSCode)', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder(
@@ -528,7 +528,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-50: buildkit.exists returns false (no buildkit)', () {
+      test('BLDBAS-EPH-50: buildkit.exists returns false (no buildkit)', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           ExecutePlaceholderResolver.resolvePlaceholder('buildkit.exists', ctx),
@@ -536,7 +536,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-51: tom-project.exists is no placeholder any more '
+      test('BLDBAS-EPH-51: tom-project.exists is no placeholder any more '
           '(tom_project.yaml is retired) [2026-11-13]', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
@@ -548,7 +548,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-52: git.isSubmodule returns false by default', () {
+      test('BLDBAS-EPH-52: git.isSubmodule returns false by default', () {
         folder.natures.add(GitFolder(folder, currentBranch: 'main'));
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
@@ -557,7 +557,7 @@ void main() {
         );
       });
 
-      test('BB-EPH-53: git.isSubmodule returns true for submodule', () {
+      test('BLDBAS-EPH-53: git.isSubmodule returns true for submodule', () {
         folder.natures.add(
           GitFolder(folder, currentBranch: 'main', isSubmodule: true),
         );
@@ -570,7 +570,7 @@ void main() {
     });
 
     group('skipUnknown mode', () {
-      test('BB-EPH-54: skipUnknown leaves unknown placeholders as-is', () {
+      test('BLDBAS-EPH-54: skipUnknown leaves unknown placeholders as-is', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         final result = ExecutePlaceholderResolver.resolveCommand(
           r'echo %{folder.name} %{unknown.thing}',
@@ -582,7 +582,7 @@ void main() {
     });
 
     group('Unknown placeholder', () {
-      test('BB-EPH-25: throws for unknown placeholder', () {
+      test('BLDBAS-EPH-25: throws for unknown placeholder', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           () => ExecutePlaceholderResolver.resolvePlaceholder(
@@ -601,7 +601,7 @@ void main() {
     });
 
     group('Ternary expression resolution', () {
-      test('BB-EPH-26: resolves ternary with true condition', () {
+      test('BLDBAS-EPH-26: resolves ternary with true condition', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -618,7 +618,7 @@ void main() {
         expect(result, equals('echo Publishable'));
       });
 
-      test('BB-EPH-27: resolves ternary with false condition', () {
+      test('BLDBAS-EPH-27: resolves ternary with false condition', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -635,7 +635,7 @@ void main() {
         expect(result, equals('echo Not Publishable'));
       });
 
-      test('BB-EPH-28: resolves ternary with empty false branch', () {
+      test('BLDBAS-EPH-28: resolves ternary with empty false branch', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -652,7 +652,7 @@ void main() {
         expect(result, equals(''));
       });
 
-      test('BB-EPH-29: throws for ternary on non-boolean placeholder', () {
+      test('BLDBAS-EPH-29: throws for ternary on non-boolean placeholder', () {
         folder.natures.add(DartProjectFolder(folder, projectName: 'test'));
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
@@ -672,7 +672,7 @@ void main() {
     });
 
     group('Full command resolution', () {
-      test('BB-EPH-30: resolves multiple simple placeholders', () {
+      test('BLDBAS-EPH-30: resolves multiple simple placeholders', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -688,7 +688,7 @@ void main() {
         expect(result, equals('echo my-project is version 2.0.0'));
       });
 
-      test('BB-EPH-31: resolves mixed simple and ternary placeholders', () {
+      test('BLDBAS-EPH-31: resolves mixed simple and ternary placeholders', () {
         folder.natures.add(
           DartProjectFolder(
             folder,
@@ -705,7 +705,7 @@ void main() {
         expect(result, equals('Publishing test_pkg: dart pub publish'));
       });
 
-      test('BB-EPH-32: resolves command with path placeholders', () {
+      test('BLDBAS-EPH-32: resolves command with path placeholders', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         final result = ExecutePlaceholderResolver.resolveCommand(
           r'cd %{folder} && ls %{root}',
@@ -717,7 +717,7 @@ void main() {
 
     group('Condition checking', () {
       test(
-        'BB-EPH-33: checkCondition returns true for satisfied condition',
+        'BLDBAS-EPH-33: checkCondition returns true for satisfied condition',
         () {
           folder.natures.add(DartProjectFolder(folder, projectName: 'test'));
           ctx = ExecutePlaceholderContext(
@@ -732,7 +732,7 @@ void main() {
       );
 
       test(
-        'BB-EPH-34: checkCondition returns false for unsatisfied condition',
+        'BLDBAS-EPH-34: checkCondition returns false for unsatisfied condition',
         () {
           ctx = ExecutePlaceholderContext(
             rootPath: '/workspace',
@@ -745,7 +745,7 @@ void main() {
         },
       );
 
-      test('BB-EPH-35: checkCondition throws for non-boolean placeholder', () {
+      test('BLDBAS-EPH-35: checkCondition throws for non-boolean placeholder', () {
         ctx = ExecutePlaceholderContext(rootPath: '/workspace', folder: folder);
         expect(
           () => ExecutePlaceholderResolver.checkCondition('folder.name', ctx),
@@ -761,7 +761,7 @@ void main() {
     });
 
     group('Placeholder help', () {
-      test('BB-EPH-36: getPlaceholderHelp returns non-empty map', () {
+      test('BLDBAS-EPH-36: getPlaceholderHelp returns non-empty map', () {
         final help = ExecutePlaceholderResolver.getPlaceholderHelp();
         expect(help, isNotEmpty);
         expect(help.containsKey('root'), isTrue);
@@ -769,7 +769,7 @@ void main() {
         expect(help.containsKey('git.branch'), isTrue);
       });
 
-      test('BB-EPH-55: getPlaceholderHelp includes project-name alias', () {
+      test('BLDBAS-EPH-55: getPlaceholderHelp includes project-name alias', () {
         final help = ExecutePlaceholderResolver.getPlaceholderHelp();
         expect(help.containsKey('project-name'), isTrue);
         expect(help.containsKey('project-version'), isTrue);
@@ -778,7 +778,7 @@ void main() {
   });
 
   group('UnresolvedPlaceholderException', () {
-    test('BB-EPH-37: formats message correctly without details', () {
+    test('BLDBAS-EPH-37: formats message correctly without details', () {
       final exception = UnresolvedPlaceholderException(
         'dart.name',
         '/path/to/folder',
@@ -789,7 +789,7 @@ void main() {
       );
     });
 
-    test('BB-EPH-38: formats message correctly with details', () {
+    test('BLDBAS-EPH-38: formats message correctly with details', () {
       final exception = UnresolvedPlaceholderException(
         'dart.name',
         '/path/to/folder',

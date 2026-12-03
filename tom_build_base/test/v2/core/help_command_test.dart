@@ -14,7 +14,7 @@ import '../../fixtures/compiled_tool.dart';
 /// delegates the help of a wired command) answers with that command's help,
 /// and a host asked `help <wired command>` takes the help from the nested tool.
 ///
-/// Test IDs: BB-HELPCMD-1..8.
+/// Test IDs: BLDBAS-HELPCMD-1..8.
 
 const _tool = ToolDefinition(
   name: 'helptool',
@@ -71,7 +71,7 @@ void main() {
   Future<String> commandHelp(String command) async =>
       (await run([':$command', '--help'])).$2;
 
-  test('BB-HELPCMD-1: `help <command>` prints what `:<command> --help` '
+  test('BLDBAS-HELPCMD-1: `help <command>` prints what `:<command> --help` '
       'prints [2026-11-15]', () async {
     final (result, out) = await run(['help', 'compiler']);
     expect(result.success, isTrue, reason: out);
@@ -81,7 +81,7 @@ void main() {
     expect(out, await commandHelp('compiler'));
   });
 
-  test('BB-HELPCMD-2: an alias and an unambiguous prefix name the command '
+  test('BLDBAS-HELPCMD-2: an alias and an unambiguous prefix name the command '
       '[2026-11-15]', () async {
     final bumpHelp = await commandHelp('bumpversion');
     for (final name in ['bump', 'bumpv']) {
@@ -91,7 +91,7 @@ void main() {
     }
   });
 
-  test('BB-HELPCMD-3: `help :<command>` prints the command\'s help, not the '
+  test('BLDBAS-HELPCMD-3: `help :<command>` prints the command\'s help, not the '
       'tool overview [2026-11-15]', () async {
     for (final name in [':compiler', ':comp']) {
       final (result, out) = await run(['help', name]);
@@ -101,7 +101,7 @@ void main() {
     }
   });
 
-  test('BB-HELPCMD-4: a help topic and the built-in macro help are found '
+  test('BLDBAS-HELPCMD-4: a help topic and the built-in macro help are found '
       'as before [2026-11-15]', () async {
     final (result, out) = await run(['help', 'layout']);
     expect(result.success, isTrue);
@@ -113,7 +113,7 @@ void main() {
     }
   });
 
-  test('BB-HELPCMD-5: a name that is no topic and no command stays unknown; '
+  test('BLDBAS-HELPCMD-5: a name that is no topic and no command stays unknown; '
       'an ambiguous prefix lists its commands [2026-11-15]', () async {
     final (unknown, unknownOut) = await run(['help', 'nosuch']);
     expect(unknown.success, isFalse);
@@ -130,7 +130,7 @@ void main() {
     expect(ambiguousOut, contains(':cleanup'));
   });
 
-  test('BB-HELPCMD-6: `help` alone still prints the tool overview '
+  test('BLDBAS-HELPCMD-6: `help` alone still prints the tool overview '
       '[2026-11-15]', () async {
     final (result, out) = await run(['help']);
     expect(result.success, isTrue);
@@ -138,7 +138,7 @@ void main() {
     expect(out, contains('Removes build output'));
   });
 
-  test('BB-HELPCMD-7: `--nested help <command>` answers with the command\'s '
+  test('BLDBAS-HELPCMD-7: `--nested help <command>` answers with the command\'s '
       'help and runs nothing [2026-11-15]', () async {
     for (final name in ['compiler', 'comp', ':compiler']) {
       final (result, out) = await run(['--nested', 'help', name]);
@@ -169,7 +169,7 @@ void main() {
       fakegen.delete();
     });
 
-    test('BB-HELPCMD-8: `help <wired command>` takes the help from the nested '
+    test('BLDBAS-HELPCMD-8: `help <wired command>` takes the help from the nested '
         'tool; a missing nested binary is reported, the own commands\' help '
         'stays '
         '[2026-11-15]', () async {

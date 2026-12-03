@@ -3,7 +3,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('GitTraversalOrder', () {
-    test('BB-CMD-1: GitTraversalOrder has two values [2026-02-12]', () {
+    test('BLDBAS-CMD-1: GitTraversalOrder has two values [2026-02-12]', () {
       expect(GitTraversalOrder.values, hasLength(2));
       expect(GitTraversalOrder.values, contains(GitTraversalOrder.innerFirst));
       expect(GitTraversalOrder.values, contains(GitTraversalOrder.outerFirst));
@@ -12,7 +12,7 @@ void main() {
 
   group('CommandDefinition', () {
     group('constructor', () {
-      test('BB-CMD-2: Creates command with required fields [2026-02-12]', () {
+      test('BLDBAS-CMD-2: Creates command with required fields [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'cleanup',
           description: 'Clean build artifacts',
@@ -34,7 +34,7 @@ void main() {
         expect(cmd.hidden, isFalse);
       });
 
-      test('BB-CMD-3: Creates command with all fields [2026-02-12]', () {
+      test('BLDBAS-CMD-3: Creates command with all fields [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'push',
           description: 'Push to remote',
@@ -73,7 +73,7 @@ void main() {
 
     group('allOptions', () {
       test(
-        'BB-CMD-4: Returns only command options when no traversal support [2026-02-12]',
+        'BLDBAS-CMD-4: Returns only command options when no traversal support [2026-02-12]',
         () {
           const cmd = CommandDefinition(
             name: 'version',
@@ -91,7 +91,7 @@ void main() {
       );
 
       test(
-        'BB-CMD-5: Includes project traversal options when supported [2026-02-12]',
+        'BLDBAS-CMD-5: Includes project traversal options when supported [2026-02-12]',
         () {
           const cmd = CommandDefinition(
             name: 'compile',
@@ -110,7 +110,7 @@ void main() {
       );
 
       test(
-        'BB-CMD-6: Includes git traversal options when supported [2026-02-12]',
+        'BLDBAS-CMD-6: Includes git traversal options when supported [2026-02-12]',
         () {
           const cmd = CommandDefinition(
             name: 'gitstatus',
@@ -129,7 +129,7 @@ void main() {
       );
 
       test(
-        'BB-CMD-7: Includes both traversal types when supported [2026-02-12]',
+        'BLDBAS-CMD-7: Includes both traversal types when supported [2026-02-12]',
         () {
           const cmd = CommandDefinition(
             name: 'status',
@@ -146,7 +146,7 @@ void main() {
         },
       );
 
-      test('BB-CMD-8: Command options come first [2026-02-12]', () {
+      test('BLDBAS-CMD-8: Command options come first [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'test',
           description: 'Run tests',
@@ -165,13 +165,13 @@ void main() {
     });
 
     group('usage', () {
-      test('BB-CMD-9: Generates usage without aliases [2026-02-12]', () {
+      test('BLDBAS-CMD-9: Generates usage without aliases [2026-02-12]', () {
         const cmd = CommandDefinition(name: 'cleanup', description: 'Clean');
 
         expect(cmd.usage, equals(':cleanup'));
       });
 
-      test('BB-CMD-10: Generates usage with single alias [2026-02-12]', () {
+      test('BLDBAS-CMD-10: Generates usage with single alias [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'compile',
           description: 'Compile',
@@ -181,7 +181,7 @@ void main() {
         expect(cmd.usage, equals(':compile, :c'));
       });
 
-      test('BB-CMD-11: Generates usage with multiple aliases [2026-02-12]', () {
+      test('BLDBAS-CMD-11: Generates usage with multiple aliases [2026-02-12]', () {
         const cmd = CommandDefinition(
           name: 'crossreference',
           description: 'Cross reference',
@@ -193,7 +193,7 @@ void main() {
     });
 
     group('toString', () {
-      test('BB-CMD-12: Returns descriptive string [2026-02-12]', () {
+      test('BLDBAS-CMD-12: Returns descriptive string [2026-02-12]', () {
         const cmd = CommandDefinition(name: 'cleanup', description: 'Clean');
 
         expect(cmd.toString(), equals('CommandDefinition(cleanup)'));
@@ -202,7 +202,7 @@ void main() {
   });
 
   group('Command with nature requirements', () {
-    test('BB-CMD-13: Can specify required natures [2026-02-12]', () {
+    test('BLDBAS-CMD-13: Can specify required natures [2026-02-12]', () {
       const cmd = CommandDefinition(
         name: 'analyze',
         description: 'Analyze Dart code',
@@ -214,7 +214,7 @@ void main() {
       expect(cmd.requiredNatures, contains(DartProjectFolder));
     });
 
-    test('BB-CMD-14: Null required natures means any folder [2026-02-12]', () {
+    test('BLDBAS-CMD-14: Null required natures means any folder [2026-02-12]', () {
       const cmd = CommandDefinition(
         name: 'status',
         description: 'Show status',
@@ -225,7 +225,7 @@ void main() {
     });
 
     test(
-      'BB-CMD-15: Empty required natures is different from null [2026-02-12]',
+      'BLDBAS-CMD-15: Empty required natures is different from null [2026-02-12]',
       () {
         const cmd = CommandDefinition(
           name: 'status',

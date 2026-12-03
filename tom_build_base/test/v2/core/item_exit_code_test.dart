@@ -1,4 +1,4 @@
-// BB-EXIT / BB-KILL: an item's own exit code (a mutation sweep exits with its
+// BLDBAS-EXIT / BLDBAS-KILL: an item's own exit code (a mutation sweep exits with its
 // surviving + invalid count), and killing a process with everything it
 // started (a hung test run spawns test VMs of its own).
 @TestOn('vm')
@@ -45,7 +45,7 @@ ItemResult _failed(String name, [int? code]) =>
 
 void main() {
   group('ToolResult.exitCode', () {
-    test('BB-EXIT-1: a success is 0, a plain failure 1', () {
+    test('BLDBAS-EXIT-1: a success is 0, a plain failure 1', () {
       expect(
         ToolResult.fromItems([
           const ItemResult.success(path: 'a', name: 'a'),
@@ -56,7 +56,7 @@ void main() {
       expect(const ToolResult.failure('broken').exitCode, 1);
     });
 
-    test('BB-EXIT-2: items\' own exit codes add up', () {
+    test('BLDBAS-EXIT-2: items\' own exit codes add up', () {
       expect(
         ToolResult.fromItems([_failed('a', 3), _failed('b', 4)]).exitCode,
         7,
@@ -68,7 +68,7 @@ void main() {
       );
     });
 
-    test('BB-EXIT-3: capped at 125, so it never wraps round to 0', () {
+    test('BLDBAS-EXIT-3: capped at 125, so it never wraps round to 0', () {
       // 256 would be read as 0 (exit status is a byte); 126+ have shell
       // meanings.
       expect(
@@ -77,7 +77,7 @@ void main() {
       );
     });
 
-    test('BB-EXIT-4: the runner keeps an executor\'s exit code', () async {
+    test('BLDBAS-EXIT-4: the runner keeps an executor\'s exit code', () async {
       final root = await Directory.systemTemp.createTemp('bb_exit_');
       final previous = exitCode;
       try {
@@ -108,7 +108,7 @@ void main() {
   });
 
   test(
-    'BB-KILL-1: killProcessTree stops a process and what it started',
+    'BLDBAS-KILL-1: killProcessTree stops a process and what it started',
     () async {
       final process = await Process.start('sh', [
         '-c',

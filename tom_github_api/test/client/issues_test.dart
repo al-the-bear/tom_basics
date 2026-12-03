@@ -6,7 +6,7 @@ import '../helpers/mock_http_client.dart';
 
 void main() {
   group('GitHubApiClient — Issue Operations', () {
-    test('GH-ISS-1: createIssue sends POST and returns created issue [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-1: createIssue sends POST and returns created issue [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/issues': MockResponse(
           201,
@@ -28,7 +28,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-2: getIssue retrieves issue by number [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-2: getIssue retrieves issue by number [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/42': MockResponse(
           200,
@@ -48,7 +48,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-3: getIssue throws GitHubNotFoundException for missing issue [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-3: getIssue throws GitHubNotFoundException for missing issue [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues/999': MockResponse(
           404,
@@ -64,7 +64,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-4: updateIssue sends only provided fields [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-4: updateIssue sends only provided fields [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'PATCH /repos/owner/repo/issues/42': MockResponse(
           200,
@@ -84,7 +84,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-5: closeIssue sets state to closed [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-5: closeIssue sets state to closed [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'PATCH /repos/owner/repo/issues/42': MockResponse(
           200,
@@ -103,7 +103,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-6: reopenIssue sets state to open [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-6: reopenIssue sets state to open [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'PATCH /repos/owner/repo/issues/42': MockResponse(
           200,
@@ -122,7 +122,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-7: listIssues returns filtered list [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-7: listIssues returns filtered list [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/issues': MockResponse(
           200,
@@ -145,7 +145,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-8: listIssues filters out pull requests [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-8: listIssues filters out pull requests [2026-02-13 10:00]', () async {
       final issueJson = createIssueJson(number: 1, title: 'Issue');
       final prJson = {
         ...createIssueJson(number: 2, title: 'PR'),
@@ -170,7 +170,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-9: repoSlug form works [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-9: repoSlug form works [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/al-the-bear/tom_issues/issues/42': MockResponse(
           200,
@@ -188,7 +188,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-10: invalid repoSlug throws ArgumentError [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-10: invalid repoSlug throws ArgumentError [2026-02-13 10:00]', () async {
       final api = GitHubApiClient(
         token: 'test-token',
         httpClient: createMockClient({}),
@@ -201,7 +201,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-11: missing owner/repo throws ArgumentError [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-11: missing owner/repo throws ArgumentError [2026-02-13 10:00]', () async {
       final api = GitHubApiClient(
         token: 'test-token',
         httpClient: createMockClient({}),
@@ -214,7 +214,7 @@ void main() {
       api.close();
     });
 
-    test('GH-ISS-12: listAllIssues fetches all pages [2026-02-13 10:00]', () async {
+    test('TOMGH-ISS-12: listAllIssues fetches all pages [2026-02-13 10:00]', () async {
       // Page 1 response with Link header pointing to page 2
       final page1Issues = [
         createIssueJson(number: 1),

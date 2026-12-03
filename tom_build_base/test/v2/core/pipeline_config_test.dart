@@ -6,7 +6,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('PipelineCommandPrefixParser', () {
-    test('BB-PLC-1: parses strict tool prefix', () {
+    test('BLDBAS-PLC-1: parses strict tool prefix', () {
       final parsed = PipelineCommandPrefixParser.parse(
         'buildkit :versioner --project foo',
         toolPrefix: 'buildkit',
@@ -17,7 +17,7 @@ void main() {
       expect(parsed.body, ':versioner --project foo');
     });
 
-    test('BB-PLC-2: parses shell prefix', () {
+    test('BLDBAS-PLC-2: parses shell prefix', () {
       final parsed = PipelineCommandPrefixParser.parse(
         'shell pwd',
         toolPrefix: 'buildkit',
@@ -28,7 +28,7 @@ void main() {
       expect(parsed.body, 'pwd');
     });
 
-    test('BB-PLC-3: parses shell-scan prefix', () {
+    test('BLDBAS-PLC-3: parses shell-scan prefix', () {
       final parsed = PipelineCommandPrefixParser.parse(
         'shell-scan dart test',
         toolPrefix: 'buildkit',
@@ -39,7 +39,7 @@ void main() {
       expect(parsed.body, 'dart test');
     });
 
-    test('BB-PLC-4: rejects non-strict tool alias prefix', () {
+    test('BLDBAS-PLC-4: rejects non-strict tool alias prefix', () {
       final parsed = PipelineCommandPrefixParser.parse(
         'bk :versioner',
         toolPrefix: 'buildkit',
@@ -48,7 +48,7 @@ void main() {
       expect(parsed, isNull);
     });
 
-    test('BB-PLC-10: parses print prefix', () {
+    test('BLDBAS-PLC-10: parses print prefix', () {
       final parsed = PipelineCommandPrefixParser.parse(
         'print hello world',
         toolPrefix: 'buildkit',
@@ -75,7 +75,7 @@ void main() {
       }
     });
 
-    test('BB-PLC-5: eligibility requires multiCommand + master file', () {
+    test('BLDBAS-PLC-5: eligibility requires multiCommand + master file', () {
       final tool = const ToolDefinition(
         name: 'buildkit',
         description: 'Build tool',
@@ -103,7 +103,7 @@ void main() {
       );
     });
 
-    test('BB-PLC-6: ineligible for singleCommand even with master file', () {
+    test('BLDBAS-PLC-6: ineligible for singleCommand even with master file', () {
       final tool = const ToolDefinition(
         name: 'buildkit',
         description: 'Build tool',
@@ -131,7 +131,7 @@ void main() {
     });
 
     test(
-      'BB-PLC-7: loads required-environment pipelines and parses prefixes',
+      'BLDBAS-PLC-7: loads required-environment pipelines and parses prefixes',
       () {
         final tool = const ToolDefinition(
           name: 'buildkit',
@@ -176,7 +176,7 @@ required-environment:
       },
     );
 
-    test('BB-PLC-8: throws on unsupported prefix', () {
+    test('BLDBAS-PLC-8: throws on unsupported prefix', () {
       final tool = const ToolDefinition(
         name: 'buildkit',
         description: 'Build tool',
@@ -209,7 +209,7 @@ required-environment:
       );
     });
 
-    test('BB-PLC-11: rejects unprefixed dangerous command (security)', () {
+    test('BLDBAS-PLC-11: rejects unprefixed dangerous command (security)', () {
       // An unprefixed command such as "rm -rf /" is neither a built-in tool
       // command (prefixed with the tool name) nor an explicitly allowed
       // shell/stdin/print command. It must be rejected at load time so it can
@@ -251,7 +251,7 @@ buildkit:
       );
     });
 
-    test('BB-PLC-9: loads pipelines from tool section layout', () {
+    test('BLDBAS-PLC-9: loads pipelines from tool section layout', () {
       final tool = const ToolDefinition(
         name: 'buildkit',
         description: 'Build tool',

@@ -6,7 +6,7 @@ import '../helpers/mock_http_client.dart';
 
 void main() {
   group('GitHubApiClient — Label Operations', () {
-    test('GH-LBL-1: createLabel sends POST and returns label [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-1: createLabel sends POST and returns label [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/labels': MockResponse(
           201,
@@ -28,7 +28,7 @@ void main() {
       api.close();
     });
 
-    test('GH-LBL-2: createLabel throws GitHubValidationException on duplicate [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-2: createLabel throws GitHubValidationException on duplicate [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/labels': MockResponse(
           422,
@@ -54,7 +54,7 @@ void main() {
       api.close();
     });
 
-    test('GH-LBL-3: listLabels returns all labels [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-3: listLabels returns all labels [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/repo/labels': MockResponse(
           200,
@@ -77,7 +77,7 @@ void main() {
       api.close();
     });
 
-    test('GH-LBL-4: updateLabel sends PATCH [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-4: updateLabel sends PATCH [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'PATCH /repos/owner/repo/labels/old-name': MockResponse(
           200,
@@ -98,7 +98,7 @@ void main() {
       api.close();
     });
 
-    test('GH-LBL-5: deleteLabel sends DELETE [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-5: deleteLabel sends DELETE [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'DELETE /repos/owner/repo/labels/old-label': MockResponse(204, ''),
       });
@@ -113,7 +113,7 @@ void main() {
       api.close();
     });
 
-    test('GH-LBL-6: addLabelsToIssue returns updated label list [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-6: addLabelsToIssue returns updated label list [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/issues/42/labels': MockResponse(
           200,
@@ -136,7 +136,7 @@ void main() {
       api.close();
     });
 
-    test('GH-LBL-7: removeLabelFromIssue sends DELETE [2026-02-13 10:00]', () async {
+    test('TOMGH-LBL-7: removeLabelFromIssue sends DELETE [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'DELETE /repos/owner/repo/issues/42/labels/new': MockResponse(200, ''),
       });

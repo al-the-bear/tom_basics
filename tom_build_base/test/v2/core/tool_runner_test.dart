@@ -72,7 +72,7 @@ class TrackingExecutor extends CommandExecutor {
 void main() {
   group('ItemResult', () {
     group('constructor', () {
-      test('BB-RUN-1: Creates result with required fields [2026-02-12]', () {
+      test('BLDBAS-RUN-1: Creates result with required fields [2026-02-12]', () {
         const result = ItemResult(path: '/test', name: 'test');
 
         expect(result.path, equals('/test'));
@@ -82,7 +82,7 @@ void main() {
         expect(result.error, isNull);
       });
 
-      test('BB-RUN-2: Creates result with all fields [2026-02-12]', () {
+      test('BLDBAS-RUN-2: Creates result with all fields [2026-02-12]', () {
         const result = ItemResult(
           path: '/test',
           name: 'test',
@@ -98,7 +98,7 @@ void main() {
     });
 
     group('success factory', () {
-      test('BB-RUN-3: Creates success result [2026-02-12]', () {
+      test('BLDBAS-RUN-3: Creates success result [2026-02-12]', () {
         const result = ItemResult.success(
           path: '/test',
           name: 'test',
@@ -112,7 +112,7 @@ void main() {
     });
 
     group('failure factory', () {
-      test('BB-RUN-4: Creates failure result [2026-02-12]', () {
+      test('BLDBAS-RUN-4: Creates failure result [2026-02-12]', () {
         const result = ItemResult.failure(
           path: '/test',
           name: 'test',
@@ -128,7 +128,7 @@ void main() {
 
   group('ToolResult', () {
     group('constructor', () {
-      test('BB-RUN-5: Creates result with defaults [2026-02-12]', () {
+      test('BLDBAS-RUN-5: Creates result with defaults [2026-02-12]', () {
         const result = ToolResult();
 
         expect(result.success, isTrue);
@@ -138,7 +138,7 @@ void main() {
         expect(result.itemResults, isEmpty);
       });
 
-      test('BB-RUN-6: Creates result with all fields [2026-02-12]', () {
+      test('BLDBAS-RUN-6: Creates result with all fields [2026-02-12]', () {
         const result = ToolResult(
           success: false,
           processedCount: 5,
@@ -155,7 +155,7 @@ void main() {
     });
 
     group('success factory', () {
-      test('BB-RUN-7: Creates success result [2026-02-12]', () {
+      test('BLDBAS-RUN-7: Creates success result [2026-02-12]', () {
         const result = ToolResult.success(processedCount: 3);
 
         expect(result.success, isTrue);
@@ -164,7 +164,7 @@ void main() {
         expect(result.errorMessage, isNull);
       });
 
-      test('BB-RUN-8: Creates success with item results [2026-02-12]', () {
+      test('BLDBAS-RUN-8: Creates success with item results [2026-02-12]', () {
         const items = [
           ItemResult.success(path: '/a', name: 'a'),
           ItemResult.success(path: '/b', name: 'b'),
@@ -176,7 +176,7 @@ void main() {
     });
 
     group('failure factory', () {
-      test('BB-RUN-9: Creates failure result [2026-02-12]', () {
+      test('BLDBAS-RUN-9: Creates failure result [2026-02-12]', () {
         const result = ToolResult.failure('Something went wrong');
 
         expect(result.success, isFalse);
@@ -188,7 +188,7 @@ void main() {
 
     group('fromItems factory', () {
       test(
-        'BB-RUN-10: Creates result from all successful items [2026-02-12]',
+        'BLDBAS-RUN-10: Creates result from all successful items [2026-02-12]',
         () {
           final result = ToolResult.fromItems([
             const ItemResult.success(path: '/a', name: 'a'),
@@ -202,7 +202,7 @@ void main() {
         },
       );
 
-      test('BB-RUN-11: Creates result from mixed items [2026-02-12]', () {
+      test('BLDBAS-RUN-11: Creates result from mixed items [2026-02-12]', () {
         final result = ToolResult.fromItems([
           const ItemResult.success(path: '/a', name: 'a'),
           const ItemResult.failure(path: '/b', name: 'b', error: 'err'),
@@ -214,7 +214,7 @@ void main() {
         expect(result.failedCount, equals(1));
       });
 
-      test('BB-RUN-12: Creates result from all failed items [2026-02-12]', () {
+      test('BLDBAS-RUN-12: Creates result from all failed items [2026-02-12]', () {
         final result = ToolResult.fromItems([
           const ItemResult.failure(path: '/a', name: 'a', error: 'err'),
           const ItemResult.failure(path: '/b', name: 'b', error: 'err'),
@@ -225,7 +225,7 @@ void main() {
         expect(result.failedCount, equals(2));
       });
 
-      test('BB-RUN-13: Creates result from empty items [2026-02-12]', () {
+      test('BLDBAS-RUN-13: Creates result from empty items [2026-02-12]', () {
         final result = ToolResult.fromItems([]);
 
         expect(result.success, isTrue);
@@ -237,7 +237,7 @@ void main() {
 
   group('ToolRunner', () {
     group('constructor', () {
-      test('BB-RUN-14: Creates runner with required fields [2026-02-12]', () {
+      test('BLDBAS-RUN-14: Creates runner with required fields [2026-02-12]', () {
         final runner = ToolRunner(tool: testTool);
 
         expect(runner.tool, equals(testTool));
@@ -245,7 +245,7 @@ void main() {
         expect(runner.verbose, isTrue);
       });
 
-      test('BB-RUN-15: Creates runner with executors [2026-02-12]', () {
+      test('BLDBAS-RUN-15: Creates runner with executors [2026-02-12]', () {
         final executor = TrackingExecutor();
         final runner = ToolRunner(
           tool: testTool,
@@ -257,7 +257,7 @@ void main() {
     });
 
     group('run', () {
-      test('BB-RUN-16: Shows tool help for --help [2026-02-12]', () async {
+      test('BLDBAS-RUN-16: Shows tool help for --help [2026-02-12]', () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: testTool, output: output);
 
@@ -268,7 +268,7 @@ void main() {
         expect(output.toString(), contains('Test tool for testing'));
       });
 
-      test('BB-RUN-17: Shows version for --version [2026-02-12]', () async {
+      test('BLDBAS-RUN-17: Shows version for --version [2026-02-12]', () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: testTool, output: output);
 
@@ -278,7 +278,7 @@ void main() {
         expect(output.toString(), contains('1.0.0'));
       });
 
-      test('BB-RUN-17b: the version banner names the copy that answered, on a '
+      test('BLDBAS-RUN-17b: the version banner names the copy that answered, on a '
           'second line [2026-09-18] (PASS)', () async {
         // SCE8. The FIRST line is held byte-identical because things parse it;
         // the origin goes beneath. A version alone cannot tell a working tree
@@ -309,7 +309,7 @@ void main() {
       });
 
       test(
-        'BB-RUN-59: Emits bash completion for --completion bash [2026-07-05]',
+        'BLDBAS-RUN-59: Emits bash completion for --completion bash [2026-07-05]',
         () async {
           final output = StringBuffer();
           final runner = ToolRunner(tool: testTool, output: output);
@@ -330,7 +330,7 @@ void main() {
       );
 
       test(
-        'BB-RUN-60: Emits zsh completion for --completion=zsh [2026-07-05]',
+        'BLDBAS-RUN-60: Emits zsh completion for --completion=zsh [2026-07-05]',
         () async {
           final output = StringBuffer();
           final runner = ToolRunner(tool: testTool, output: output);
@@ -346,7 +346,7 @@ void main() {
       );
 
       test(
-        'BB-RUN-61: Emits fish completion for --completion fish [2026-07-05]',
+        'BLDBAS-RUN-61: Emits fish completion for --completion fish [2026-07-05]',
         () async {
           final output = StringBuffer();
           final runner = ToolRunner(tool: testTool, output: output);
@@ -360,7 +360,7 @@ void main() {
         },
       );
 
-      test('BB-RUN-62: Fails with non-zero for unknown --completion shell '
+      test('BLDBAS-RUN-62: Fails with non-zero for unknown --completion shell '
           '[2026-07-05]', () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: testTool, output: output);
@@ -373,7 +373,7 @@ void main() {
       });
 
       test(
-        'BB-RUN-18: Shows command help for :command --help [2026-02-12]',
+        'BLDBAS-RUN-18: Shows command help for :command --help [2026-02-12]',
         () async {
           final output = StringBuffer();
           final runner = ToolRunner(tool: testTool, output: output);
@@ -386,7 +386,7 @@ void main() {
         },
       );
 
-      test('BB-RUN-19: Finds command by alias [2026-02-12]', () async {
+      test('BLDBAS-RUN-19: Finds command by alias [2026-02-12]', () async {
         final output = StringBuffer();
         final executor = TrackingExecutor();
         final runner = ToolRunner(
@@ -403,7 +403,7 @@ void main() {
       });
 
       test(
-        'BB-RUN-20: Returns error for unknown command [2026-02-12]',
+        'BLDBAS-RUN-20: Returns error for unknown command [2026-02-12]',
         () async {
           final output = StringBuffer();
           final runner = ToolRunner(tool: testTool, output: output);
@@ -416,7 +416,7 @@ void main() {
       );
 
       test(
-        'BB-RUN-21: Shows usage when no command specified [2026-02-12]',
+        'BLDBAS-RUN-21: Shows usage when no command specified [2026-02-12]',
         () async {
           final output = StringBuffer();
           final runner = ToolRunner(tool: testTool, output: output);
@@ -429,7 +429,7 @@ void main() {
       );
 
       test(
-        'BB-RUN-22: Executes command without traversal [2026-02-12]',
+        'BLDBAS-RUN-22: Executes command without traversal [2026-02-12]',
         () async {
           final executor = TrackingExecutor();
           final runner = ToolRunner(
@@ -445,7 +445,7 @@ void main() {
       );
 
       test(
-        'BB-RUN-23: Returns error when no executor for command [2026-02-12]',
+        'BLDBAS-RUN-23: Returns error when no executor for command [2026-02-12]',
         () async {
           final runner = ToolRunner(tool: testTool, executors: {});
 
@@ -455,7 +455,7 @@ void main() {
         },
       );
 
-      test('BB-RUN-55: Multi-command traversal runs folder-by-folder '
+      test('BLDBAS-RUN-55: Multi-command traversal runs folder-by-folder '
           '[2026-03-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_order_');
         final previousCwd = Directory.current.path;
@@ -518,7 +518,7 @@ void main() {
       // AC2: the --project path guards (within-root + existence) must also
       // cover a --project placed AFTER the command name, which lands in the
       // per-command args rather than the global projectPatterns.
-      test('BB-RUN-63: per-command --project non-existent path is rejected '
+      test('BLDBAS-RUN-63: per-command --project non-existent path is rejected '
           '[2026-07-05]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_pcguard_');
         final previousCwd = Directory.current.path;
@@ -564,7 +564,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-64: per-command --project absolute path outside root is '
+      test('BLDBAS-RUN-64: per-command --project absolute path outside root is '
           'rejected [2026-07-05]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_pcguard_');
         final outsideDir = await Directory.systemTemp.createTemp('bb_outside_');
@@ -610,7 +610,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-65: valid per-command --project name is accepted and '
+      test('BLDBAS-RUN-65: valid per-command --project name is accepted and '
           'filters traversal [2026-07-05]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_pcguard_');
         final previousCwd = Directory.current.path;
@@ -670,7 +670,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-66: per-command --project guard also fires in multi-command '
+      test('BLDBAS-RUN-66: per-command --project guard also fires in multi-command '
           'traversal [2026-07-05]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_pcguard_');
         final previousCwd = Directory.current.path;
@@ -722,7 +722,7 @@ void main() {
       // ----------------------------------------------------------------
       // tccc4 — a --project selector that matches nothing is a user error.
       //
-      // The path guards above (BB-RUN-63/64) catch two *shapes* of mistake:
+      // The path guards above (BLDBAS-RUN-63/64) catch two *shapes* of mistake:
       // an out-of-workspace absolute path, and a non-glob path that does not
       // exist. They cannot catch the general case, because a selector is not
       // only a path — it is also an id, a name, or a glob, and those three
@@ -736,7 +736,7 @@ void main() {
       // names it. `--allow-empty` is the deliberate opt-out.
       // ----------------------------------------------------------------
 
-      test('BB-RUN-69: a --project name matching no project fails and names '
+      test('BLDBAS-RUN-69: a --project name matching no project fails and names '
           'the selector [2026-08-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
         final previousCwd = Directory.current.path;
@@ -792,7 +792,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-70: a --project glob matching no project fails, which the '
+      test('BLDBAS-RUN-70: a --project glob matching no project fails, which the '
           'existence guard cannot catch [2026-08-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
         final previousCwd = Directory.current.path;
@@ -841,7 +841,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-71: one bad selector among good ones still fails, and only '
+      test('BLDBAS-RUN-71: one bad selector among good ones still fails, and only '
           'the bad one is named [2026-08-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
         final previousCwd = Directory.current.path;
@@ -893,7 +893,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-72: --allow-empty restores the old permissive behaviour '
+      test('BLDBAS-RUN-72: --allow-empty restores the old permissive behaviour '
           '[2026-08-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
         final previousCwd = Directory.current.path;
@@ -949,7 +949,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-73: a per-command --project matching no project fails too '
+      test('BLDBAS-RUN-73: a per-command --project matching no project fails too '
           '[2026-08-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
         final previousCwd = Directory.current.path;
@@ -997,7 +997,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-74: a selector that matches but is then excluded is not '
+      test('BLDBAS-RUN-74: a selector that matches but is then excluded is not '
           'reported as unmatched [2026-08-04]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
         final previousCwd = Directory.current.path;
@@ -1046,7 +1046,7 @@ void main() {
         }
       });
 
-      test('BB-RUN-40: help skips env checks for fast startup '
+      test('BLDBAS-RUN-40: help skips env checks for fast startup '
           '[2026-03-11]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_help_checks_',
@@ -1085,7 +1085,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-40b: --verbose prints startup timing lines '
+      test('BLDBAS-RUN-40b: --verbose prints startup timing lines '
           '[2026-03-11]', () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: testTool, output: output);
@@ -1103,7 +1103,7 @@ required-environment:
         );
       });
 
-      test('BB-RUN-45: a regular run stops on a required-environment error '
+      test('BLDBAS-RUN-45: a regular run stops on a required-environment error '
           'and says how to fix it [2026-11-16]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_run_checks_',
@@ -1140,7 +1140,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-46: doctor warnings print setup instructions '
+      test('BLDBAS-RUN-46: doctor warnings print setup instructions '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_doctor_checks_',
@@ -1180,7 +1180,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-41: ToolRunner dispatches pipeline invocation '
+      test('BLDBAS-RUN-41: ToolRunner dispatches pipeline invocation '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_pipe_run_');
         final workspace = _workspace(tempRoot);
@@ -1221,7 +1221,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-58: pipeline rejects unprefixed unknown command on stdout '
+      test('BLDBAS-RUN-58: pipeline rejects unprefixed unknown command on stdout '
           '[2026-06-29]', () async {
         // SEC_CMD01: a pipeline whose command is neither a built-in tool
         // command nor a shell/stdin/print command (e.g. "rm -rf /") must be
@@ -1263,7 +1263,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-42: macro/macros runtime built-ins work when eligible '
+      test('BLDBAS-RUN-42: macro/macros runtime built-ins work when eligible '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_macro_');
         final workspace = _workspace(tempRoot);
@@ -1292,7 +1292,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-42b: macros defined in one ToolRunner instance persist and '
+      test('BLDBAS-RUN-42b: macros defined in one ToolRunner instance persist and '
           'are visible in a fresh instance (simulating separate buildkit calls) '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
@@ -1364,7 +1364,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-43: define/undefine persist sorted defines in master yaml '
+      test('BLDBAS-RUN-43: define/undefine persist sorted defines in master yaml '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_define_');
         final workspace = _workspace(tempRoot);
@@ -1409,7 +1409,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-44: built-in define commands show master yaml error when '
+      test('BLDBAS-RUN-44: built-in define commands show master yaml error when '
           'file is missing [2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_gate_');
         final workspace = _workspace(tempRoot);
@@ -1434,7 +1434,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-45: macros stored in master.yaml under macros: section '
+      test('BLDBAS-RUN-45: macros stored in master.yaml under macros: section '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_macro_master_',
@@ -1487,7 +1487,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-46: :define -m MODE stores mode-specific define '
+      test('BLDBAS-RUN-46: :define -m MODE stores mode-specific define '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_define_mode_',
@@ -1540,7 +1540,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-47: :define without -m stores in default defines section '
+      test('BLDBAS-RUN-47: :define without -m stores in default defines section '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_define_default_',
@@ -1577,7 +1577,7 @@ required-environment:
         }
       });
 
-      test('BB-RUN-48: :defines lists both default and mode-specific defines '
+      test('BLDBAS-RUN-48: :defines lists both default and mode-specific defines '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_defines_list_',
@@ -1618,7 +1618,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-49: :undefine -m MODE removes mode-specific define '
+      test('BLDBAS-RUN-49: :undefine -m MODE removes mode-specific define '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_undefine_mode_',
@@ -1664,7 +1664,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-50: macro/define commands show error when master yaml '
+      test('BLDBAS-RUN-50: macro/define commands show error when master yaml '
           'is missing [2026-03-01]', () async {
         // A workspace (buildkit_master.yaml) without the tool's master yaml.
         final tempRoot = await Directory.systemTemp.createTemp('bb_no_master_');
@@ -1706,7 +1706,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-51: @[name] defines resolve per-folder from master yaml '
+      test('BLDBAS-RUN-51: @[name] defines resolve per-folder from master yaml '
           '[2026-06-14]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_define_resolve_',
@@ -1764,7 +1764,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-52: @[name] resolves mode-specific defines with --modes '
+      test('BLDBAS-RUN-52: @[name] resolves mode-specific defines with --modes '
           '[2026-06-14]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_define_mode_',
@@ -1824,7 +1824,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-53: project buildkit.yaml overrides master defines '
+      test('BLDBAS-RUN-53: project buildkit.yaml overrides master defines '
           '[2026-06-14]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_define_project_',
@@ -1884,7 +1884,7 @@ defines:
         }
       });
 
-      test('BB-RUN-54: unresolved @[name] placeholders are left as-is '
+      test('BLDBAS-RUN-54: unresolved @[name] placeholders are left as-is '
           '[2026-06-14]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_define_unresolved_',
@@ -1938,7 +1938,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-56: --help hides macro/define appendix when master yaml '
+      test('BLDBAS-RUN-56: --help hides macro/define appendix when master yaml '
           'is missing [2026-06-14]', () async {
         // In an ineligible context (no <tool>_master.yaml in the workspace),
         // the macro/define/pipeline help appendix must not be shown — those
@@ -1969,7 +1969,7 @@ testtool:
         }
       });
 
-      test('BB-RUN-57: --help shows macro/define appendix when master yaml '
+      test('BLDBAS-RUN-57: --help shows macro/define appendix when master yaml '
           'is present [2026-06-14]', () async {
         // In an eligible context (a <tool>_master.yaml exists in the
         // workspace), the appendix advertising macros/defines/pipelines is
@@ -2003,7 +2003,7 @@ testtool:
     });
 
     group('normalizeArgs', () {
-      test('BB-RUN-67: converts single-dash -help/-version at any position, '
+      test('BLDBAS-RUN-67: converts single-dash -help/-version at any position, '
           'leaves other args untouched [2026-07-05]', () {
         // Canonical conversions.
         expect(ToolRunner.normalizeArgs(['-help']), ['--help']);
@@ -2039,7 +2039,7 @@ testtool:
     });
 
     group('runToCompletion', () {
-      test('BB-RUN-68: prints the run summary and sets exitCode per the shared '
+      test('BLDBAS-RUN-68: prints the run summary and sets exitCode per the shared '
           'entrypoint contract [2026-07-05]', () async {
         final savedExit = exitCode;
         try {
@@ -2107,7 +2107,7 @@ testtool:
 
   group('CommandExecutor', () {
     test(
-      'BB-RUN-24: Base class has default executeWithoutTraversal [2026-02-12]',
+      'BLDBAS-RUN-24: Base class has default executeWithoutTraversal [2026-02-12]',
       () async {
         final executor = _MinimalExecutor();
 

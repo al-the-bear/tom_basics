@@ -1,5 +1,5 @@
 // Prints many lines inside runWithConsoleMarkdown, as a tool's output does.
-// BB-PIPE-1 runs it with its stdout piped into `head -1`.
+// BLDBAS-PIPE-1 runs it with its stdout piped into `head -1`.
 import 'dart:io';
 
 import 'package:tom_build_base/tom_build_base.dart';

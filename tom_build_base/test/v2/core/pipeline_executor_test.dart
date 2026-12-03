@@ -5,7 +5,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('PipelineOptionResolver', () {
-    test('BB-PLX-1: command options override invocation and pipeline', () {
+    test('BLDBAS-PLX-1: command options override invocation and pipeline', () {
       final resolved = PipelineOptionResolver.resolveEffectiveOptions(
         pipelineOptions: const {'scan': '.', 'verbose': 'false'},
         invocationOptions: const {'verbose': 'true', 'root': '/tmp/ws'},
@@ -18,7 +18,7 @@ void main() {
       expect(resolved['verbose'], 'false');
     });
 
-    test('BB-PLX-2: disqualifying traversal options are detected', () {
+    test('BLDBAS-PLX-2: disqualifying traversal options are detected', () {
       const args = CliArgs(root: '/tmp/ws', projectPatterns: ['tom_*']);
       expect(
         PipelineOptionResolver.hasDisqualifyingTraversalOptions(args),
@@ -26,7 +26,7 @@ void main() {
       );
     });
 
-    test('BB-PLX-3: verbose and dry-run alone are not disqualifying', () {
+    test('BLDBAS-PLX-3: verbose and dry-run alone are not disqualifying', () {
       const args = CliArgs(verbose: true, dryRun: true);
       expect(
         PipelineOptionResolver.hasDisqualifyingTraversalOptions(args),
@@ -35,7 +35,7 @@ void main() {
     });
 
     test(
-      'BB-PLX-3b: pipeline-only invocation delegates by default [2026-03-11]',
+      'BLDBAS-PLX-3b: pipeline-only invocation delegates by default [2026-03-11]',
       () {
         const args = CliArgs();
         expect(
@@ -49,7 +49,7 @@ void main() {
     );
 
     test(
-      'BB-PLX-3c: mixed invocation requires workspace-recursion [2026-03-11]',
+      'BLDBAS-PLX-3c: mixed invocation requires workspace-recursion [2026-03-11]',
       () {
         const mixedArgs = CliArgs(commands: ['pubget']);
         expect(
@@ -75,7 +75,7 @@ void main() {
     );
 
     test(
-      'BB-PLX-4: delegated tool argv honors precedence and command tokens',
+      'BLDBAS-PLX-4: delegated tool argv honors precedence and command tokens',
       () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_plx_argv_');
         final workspace = Directory('${tempRoot.path}/ws')..createSync();
@@ -146,7 +146,7 @@ void main() {
       },
     );
 
-    test('BB-PLX-9: a step\'s short-form -s / -R keeps its own value; the '
+    test('BLDBAS-PLX-9: a step\'s short-form -s / -R keeps its own value; the '
         'run\'s is not appended, which would give the option twice '
         '[2026-11-14]', () async {
       final tempRoot = await Directory.systemTemp.createTemp('bb_plx_short_');
@@ -196,7 +196,7 @@ void main() {
       expect(out, isNot(contains('--root=/inv-root')));
     });
 
-    test('BB-PLX-6: shell dry-run preview carries a [DRY RUN] indicator '
+    test('BLDBAS-PLX-6: shell dry-run preview carries a [DRY RUN] indicator '
         '[2026-07-05]', () async {
       final tempRoot = await Directory.systemTemp.createTemp('bb_plx_drysh_');
       final workspace = Directory('${tempRoot.path}/ws')..createSync();
@@ -269,7 +269,7 @@ void main() {
       }
     });
 
-    test('BB-PLX-7: stdin dry-run preview carries a [DRY RUN] indicator '
+    test('BLDBAS-PLX-7: stdin dry-run preview carries a [DRY RUN] indicator '
         '[2026-07-05]', () async {
       final tempRoot = await Directory.systemTemp.createTemp('bb_plx_dryin_');
       final workspace = Directory('${tempRoot.path}/ws')..createSync();
@@ -326,7 +326,7 @@ void main() {
       }
     });
 
-    test('BB-PLX-5: print command outputs message once', () async {
+    test('BLDBAS-PLX-5: print command outputs message once', () async {
       final tempRoot = await Directory.systemTemp.createTemp('bb_plx_print_');
       final workspace = Directory('${tempRoot.path}/ws')..createSync();
       final master = File('${workspace.path}/testtool_master.yaml')
@@ -387,7 +387,7 @@ void main() {
     // selector that matches nothing it ran the command nowhere — and used to
     // report the step as passed, because "every folder succeeded" is trivially
     // true of no folders. Same rule as the tool path: name the selector, fail.
-    test('BB-PLX-8: shell-scan over an unmatched --project selector fails '
+    test('BLDBAS-PLX-8: shell-scan over an unmatched --project selector fails '
         '[2026-08-04]', () async {
       final tempRoot = await Directory.systemTemp.createTemp('bb_plx_empty_');
       final workspace = Directory('${tempRoot.path}/ws')..createSync();

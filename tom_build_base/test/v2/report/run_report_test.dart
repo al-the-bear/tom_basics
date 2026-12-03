@@ -7,7 +7,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// and gets the text report, the JSON, the command line to repeat for every
 /// option and one help topic per code from them.
 ///
-/// Test IDs: BB-REP-1..9.
+/// Test IDs: BLDBAS-REP-1..9.
 
 const _conflict = MessageDefinition(
   code: 'ws-conflict',
@@ -131,7 +131,7 @@ ReportMessage _conflictIn(String repo) => _conflict.raise(
 );
 
 void main() {
-  test('BB-REP-1: a message block: label, repository, branch, code; the '
+  test('BLDBAS-REP-1: a message block: label, repository, branch, code; the '
       'finding, evidence, state, every option with its explanation, the '
       'command line to repeat [2026-11-24]', () {
     final report = _report(given: ['-m', 'Evening state'])
@@ -162,7 +162,7 @@ void main() {
     );
   });
 
-  test('BB-REP-2: the layout: header, summary with the exit code, Refused, '
+  test('BLDBAS-REP-2: the layout: header, summary with the exit code, Refused, '
       'Needs you, Warnings, Notes, Done, footer [2026-11-24]', () {
     final report = _report(given: ['-m', 'x'])
       ..lookedAt.addAll(_paths)
@@ -228,7 +228,7 @@ void main() {
     expect(rt, contains('Exit 2: refused: nothing was changed.'));
   });
 
-  test('BB-REP-3: Done lists the first 20 files per repository; -v lists '
+  test('BLDBAS-REP-3: Done lists the first 20 files per repository; -v lists '
       'every file and the repositories with nothing to do [2026-11-24]', () {
     final files = [for (var i = 0; i < 25; i++) 'f$i.dart'];
     final report = _report()
@@ -246,7 +246,7 @@ void main() {
     expect(long, endsWith('Exit 0: nothing needs you.\n'));
   });
 
-  test('BB-REP-4: the command line to repeat: one repository, a second one '
+  test('BLDBAS-REP-4: the command line to repeat: one repository, a second one '
       'merged into an option given, a value option, a run option, quoting '
       '[2026-11-24]', () {
     const repeat = RepeatCommand(
@@ -301,7 +301,7 @@ void main() {
     );
   });
 
-  test('BB-REP-5: repository names: the last segment when unique, else the '
+  test('BLDBAS-REP-5: repository names: the last segment when unique, else the '
       'path; unknown and ambiguous names are usage errors naming the '
       'candidates [2026-11-24]', () {
     final names = RepoNames(_paths);
@@ -348,7 +348,7 @@ void main() {
     );
   });
 
-  test('BB-REP-6: an option acts only on the repositories it names '
+  test('BLDBAS-REP-6: an option acts only on the repositories it names '
       '[2026-11-24]', () {
     final names = RepoNames(_paths);
     final sel = RepoSelections.parse(
@@ -366,7 +366,7 @@ void main() {
     );
   });
 
-  test('BB-REP-7: the exit code is the highest of the messages\': 0, 1 '
+  test('BLDBAS-REP-7: the exit code is the highest of the messages\': 0, 1 '
       'needs you, 2 refused, 3 a decision about uncommitted work '
       '[2026-11-24]', () {
     expect(_report().exitCode, 0);
@@ -387,7 +387,7 @@ void main() {
     expect(decision.renderText(), contains('Exit 3: a decision about'));
   });
 
-  test('BB-REP-8: --json: the same report with every message\'s fields and '
+  test('BLDBAS-REP-8: --json: the same report with every message\'s fields and '
       'options [2026-11-24]', () {
     final report = _report(given: ['-m', 'x'])
       ..lookedAt.addAll(_paths)
@@ -451,7 +451,7 @@ void main() {
     ]);
   });
 
-  test('BB-REP-9: one help topic per message code, from the definitions; '
+  test('BLDBAS-REP-9: one help topic per message code, from the definitions; '
       '`<tool> help <code>` shows it [2026-11-24]', () async {
     final catalog = MessageCatalog([_conflict, _active, _secret, _binaries]);
     expect(catalog.helpTopics.map((t) => t.name), [

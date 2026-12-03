@@ -39,7 +39,7 @@ void main() {
 
   group('BuildBase.traverse with ProjectTraversalInfo', () {
     test(
-      'BB-INT-1: Finds Dart projects with DartProjectFolder nature [2026-02-12]',
+      'BLDBAS-INT-1: Finds Dart projects with DartProjectFolder nature [2026-02-12]',
       () async {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
@@ -115,7 +115,7 @@ void main() {
     );
 
     test(
-      'BB-INT-2: Finds Flutter projects specifically [2026-02-12]',
+      'BLDBAS-INT-2: Finds Flutter projects specifically [2026-02-12]',
       () async {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
@@ -141,7 +141,7 @@ void main() {
       },
     );
 
-    test('BB-INT-3: Finds console apps specifically [2026-02-12]', () async {
+    test('BLDBAS-INT-3: Finds console apps specifically [2026-02-12]', () async {
       final info = ProjectTraversalInfo(
         executionRoot: zomTestRoot,
         scan: zomTestRoot,
@@ -165,7 +165,7 @@ void main() {
       expect(consoleApps, isNot(contains('zom_test_package')));
     });
 
-    test('BB-INT-4: Finds packages specifically [2026-02-12]', () async {
+    test('BLDBAS-INT-4: Finds packages specifically [2026-02-12]', () async {
       final info = ProjectTraversalInfo(
         executionRoot: zomTestRoot,
         scan: zomTestRoot,
@@ -190,7 +190,7 @@ void main() {
     });
 
     test(
-      'BB-INT-5: Finds TypeScript projects with TypeScriptFolder nature [2026-02-12]',
+      'BLDBAS-INT-5: Finds TypeScript projects with TypeScriptFolder nature [2026-02-12]',
       () async {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
@@ -216,7 +216,7 @@ void main() {
     );
 
     test(
-      'BB-INT-6: Finds VS Code extensions with VsCodeExtensionFolder nature [2026-02-12]',
+      'BLDBAS-INT-6: Finds VS Code extensions with VsCodeExtensionFolder nature [2026-02-12]',
       () async {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
@@ -241,7 +241,7 @@ void main() {
       },
     );
 
-    test('BB-INT-7: Excludes test projects by default [2026-02-12]', () async {
+    test('BLDBAS-INT-7: Excludes test projects by default [2026-02-12]', () async {
       final info = ProjectTraversalInfo(
         executionRoot: zomTestRoot,
         scan: zomTestRoot,
@@ -269,7 +269,7 @@ void main() {
     });
 
     test(
-      'BB-INT-8: TestProjectsOnly filters to only zom_* projects [2026-02-12]',
+      'BLDBAS-INT-8: TestProjectsOnly filters to only zom_* projects [2026-02-12]',
       () async {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
@@ -306,7 +306,7 @@ void main() {
     );
 
     test(
-      'BB-INT-9: TestProjectsOnly finds ALL test project types including TypeSc... [2026-02-12]',
+      'BLDBAS-INT-9: TestProjectsOnly finds ALL test project types including TypeSc... [2026-02-12]',
       () async {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
@@ -388,7 +388,7 @@ void main() {
     );
 
     test(
-      'BB-INT-10: IncludeTestProjects includes BOTH regular and test projects [2026-02-12]',
+      'BLDBAS-INT-10: IncludeTestProjects includes BOTH regular and test projects [2026-02-12]',
       () async {
         // Build an isolated workspace containing a regular package plus the zom
         // fixture, then scan it. This keeps the test hermetic instead of relying
@@ -453,7 +453,7 @@ void main() {
   });
 
   group('BuildBase.traverse with GitTraversalInfo', () {
-    test('BB-INT-11: Finds git repositories [2026-02-12]', () async {
+    test('BLDBAS-INT-11: Finds git repositories [2026-02-12]', () async {
       // Use the main workspace root which has git repos
       final info = GitTraversalInfo(
         executionRoot: workspaceRoot,
@@ -489,7 +489,7 @@ void main() {
     });
 
     test(
-      'BB-INT-12: InnerFirst mode processes inner repos before outer [2026-02-12]',
+      'BLDBAS-INT-12: InnerFirst mode processes inner repos before outer [2026-02-12]',
       () async {
         final info = GitTraversalInfo(
           executionRoot: workspaceRoot,
@@ -524,7 +524,7 @@ void main() {
     );
 
     test(
-      'BB-INT-13: OuterFirst mode processes outer repos before inner [2026-02-12]',
+      'BLDBAS-INT-13: OuterFirst mode processes outer repos before inner [2026-02-12]',
       () async {
         final info = GitTraversalInfo(
           executionRoot: workspaceRoot,
@@ -560,7 +560,7 @@ void main() {
 
   group('BuildBase.findProjects', () {
     test(
-      'BB-INT-14: Returns CommandContext list without executing [2026-02-12]',
+      'BLDBAS-INT-14: Returns CommandContext list without executing [2026-02-12]',
       () async {
         final contexts = await BuildBase.findProjects(
           scan: zomTestRoot,
@@ -575,7 +575,7 @@ void main() {
       },
     );
 
-    test('BB-INT-15: Respects include patterns [2026-02-12]', () async {
+    test('BLDBAS-INT-15: Respects include patterns [2026-02-12]', () async {
       final contexts = await BuildBase.findProjects(
         scan: zomTestRoot,
         recursive: true,
@@ -593,7 +593,7 @@ void main() {
       }
     });
 
-    test('BB-INT-16: Respects exclude patterns [2026-02-12]', () async {
+    test('BLDBAS-INT-16: Respects exclude patterns [2026-02-12]', () async {
       final contexts = await BuildBase.findProjects(
         scan: zomTestRoot,
         recursive: true,
@@ -611,7 +611,7 @@ void main() {
       }
     });
 
-    test('BB-INT-17: Respects requiredNatures filter [2026-02-12]', () async {
+    test('BLDBAS-INT-17: Respects requiredNatures filter [2026-02-12]', () async {
       final contexts = await BuildBase.findProjects(
         scan: zomTestRoot,
         recursive: true,
@@ -630,7 +630,7 @@ void main() {
   });
 
   group('ProcessingResult', () {
-    test('BB-INT-18: Tracks successful operations [2026-02-12]', () async {
+    test('BLDBAS-INT-18: Tracks successful operations [2026-02-12]', () async {
       final info = ProjectTraversalInfo(
         executionRoot: zomTestRoot,
         scan: zomTestRoot,
@@ -653,7 +653,7 @@ void main() {
       expect(result.errors, isEmpty);
     });
 
-    test('BB-INT-19: Tracks failed operations [2026-02-12]', () async {
+    test('BLDBAS-INT-19: Tracks failed operations [2026-02-12]', () async {
       final info = ProjectTraversalInfo(
         executionRoot: zomTestRoot,
         scan: zomTestRoot,
@@ -673,7 +673,7 @@ void main() {
       expect(result.failures, isNotEmpty);
     });
 
-    test('BB-INT-20: Tracks errors [2026-02-12]', () async {
+    test('BLDBAS-INT-20: Tracks errors [2026-02-12]', () async {
       final info = ProjectTraversalInfo(
         executionRoot: zomTestRoot,
         scan: zomTestRoot,
@@ -697,7 +697,7 @@ void main() {
 
   group('Workspace VS Code Extension', () {
     test(
-      'BB-INT-21: Detects tom_vscode_extension as both VsCodeExtension and TypeS... [2026-02-12]',
+      'BLDBAS-INT-21: Detects tom_vscode_extension as both VsCodeExtension and TypeS... [2026-02-12]',
       () async {
         final vsCodePath = p.join(
           workspaceRoot,
@@ -730,7 +730,7 @@ void main() {
     );
 
     test(
-      'BB-INT-22: Traverse finds VS Code extension with TypeScriptFolder nature [2026-02-12]',
+      'BLDBAS-INT-22: Traverse finds VS Code extension with TypeScriptFolder nature [2026-02-12]',
       () async {
         final vsCodeModulePath = p.join(
           workspaceRoot,

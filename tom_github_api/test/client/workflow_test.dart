@@ -6,7 +6,7 @@ import '../helpers/mock_http_client.dart';
 void main() {
   group('GitHubApiClient — Workflow Operations', () {
     test(
-      'GH-WFL-1: dispatchWorkflow sends POST to workflow endpoint [2026-02-13 10:00]',
+      'TOMGH-WFL-1: dispatchWorkflow sends POST to workflow endpoint [2026-02-13 10:00]',
       () async {
         final mockClient = createMockClient({
           'POST /repos/owner/repo/actions/workflows/nightly_tests.yml/dispatches':
@@ -28,7 +28,7 @@ void main() {
       },
     );
 
-    test('GH-WFL-2: dispatchWorkflow with inputs [2026-02-13 10:00]', () async {
+    test('TOMGH-WFL-2: dispatchWorkflow with inputs [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'POST /repos/owner/repo/actions/workflows/build.yml/dispatches':
             MockResponse(204, ''),
@@ -45,7 +45,7 @@ void main() {
     });
 
     test(
-      'GH-WFL-3: dispatchWorkflow throws on 404 [2026-02-13 10:00]',
+      'TOMGH-WFL-3: dispatchWorkflow throws on 404 [2026-02-13 10:00]',
       () async {
         final mockClient = createMockClient({
           'POST /repos/owner/repo/actions/workflows/missing.yml/dispatches':
@@ -68,7 +68,7 @@ void main() {
       },
     );
 
-    test('GH-WFL-4: actionsEnabled reads the repository\'s Actions permission '
+    test('TOMGH-WFL-4: actionsEnabled reads the repository\'s Actions permission '
         '[2026-11-17]', () async {
       final mockClient = createMockClient({
         'GET /repos/owner/off/actions/permissions': MockResponse(200, {
@@ -85,7 +85,7 @@ void main() {
       api.close();
     });
 
-    test('GH-WFL-5: latestWorkflowRun and getWorkflowRun read a run '
+    test('TOMGH-WFL-5: latestWorkflowRun and getWorkflowRun read a run '
         '[2026-11-17]', () async {
       final run = {
         'id': 42,

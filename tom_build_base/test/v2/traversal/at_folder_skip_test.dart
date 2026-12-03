@@ -4,7 +4,7 @@
 /// package search and the repository set skip it, `--no-skip` included. A
 /// walk started inside one works normally.
 ///
-/// Test IDs: BB-ATF-1..9.
+/// Test IDs: BLDBAS-ATF-1..9.
 library;
 
 import 'dart:io';
@@ -48,7 +48,7 @@ void main() {
   });
   tearDown(() => root.deleteSync(recursive: true));
 
-  test('BB-ATF-1: the shared predicate skips hidden folders and folders '
+  test('BLDBAS-ATF-1: the shared predicate skips hidden folders and folders '
       'with @ [2026-12-02]', () {
     expect(isSkippedFolderName('code@feature-x'), isTrue);
     expect(isSkippedFolderName('vscode@fix-issue-42'), isTrue);
@@ -57,7 +57,7 @@ void main() {
     expect(isSkippedFolderName('tom_build_base'), isFalse);
   });
 
-  test('BB-ATF-2: the folder scanner finds no project under an @ folder '
+  test('BLDBAS-ATF-2: the folder scanner finds no project under an @ folder '
       'from the root, --no-skip included, and the neighbour a symlink '
       'there points to only once [2026-12-02]', () async {
     for (final ignoreSkipMarkers in [false, true]) {
@@ -83,7 +83,7 @@ void main() {
     }
   });
 
-  test('BB-ATF-3: a scan started inside an @ folder finds its projects '
+  test('BLDBAS-ATF-3: a scan started inside an @ folder finds its projects '
       '[2026-12-02]', () async {
     final found = await FolderScanner().scan(
       p.join(root.path, 'code@feature-x'),
@@ -95,7 +95,7 @@ void main() {
     );
   });
 
-  test('BB-ATF-4: the git repository finder lists no repository under an @ '
+  test('BLDBAS-ATF-4: the git repository finder lists no repository under an @ '
       'folder from the root, --no-skip included; started inside it lists '
       'it [2026-12-02]', () async {
     for (final ignoreSkipMarkers in [false, true]) {
@@ -110,7 +110,7 @@ void main() {
     expect(rels([for (final f in inside) f.path]), {'code@feature-x'});
   });
 
-  test('BB-ATF-5: the Dart project scan skips an @ folder from the root and '
+  test('BLDBAS-ATF-5: the Dart project scan skips an @ folder from the root and '
       'works started inside it [2026-12-02]', () {
     expect(rels(scanForDartProjects(root.path, recursive: true)), {'code/pkg'});
     expect(rels(scanForDartProjects(root.path)), isEmpty);
@@ -127,7 +127,7 @@ void main() {
     );
   });
 
-  test('BB-ATF-6: the package search finds no package under an @ folder '
+  test('BLDBAS-ATF-6: the package search finds no package under an @ folder '
       '[2026-12-02]', () {
     package('code/tom_alpha');
     package('code@feature-x/tom_alpha');
@@ -139,7 +139,7 @@ void main() {
     );
   });
 
-  test('BB-ATF-7: the repository set classes no clone under an @ folder '
+  test('BLDBAS-ATF-7: the repository set classes no clone under an @ folder '
       '[2026-12-02]', () {
     Directory(p.join(root.path, '.git')).createSync();
     file(
@@ -154,7 +154,7 @@ void main() {
     expect([for (final m in set.members) m.relPath], ['', 'code']);
   });
 
-  test('BB-ATF-8: a run started inside an @ folder is a tree of its own for '
+  test('BLDBAS-ATF-8: a run started inside an @ folder is a tree of its own for '
       'the repository set [2026-12-02]', () {
     file(
       'repos.yaml',
@@ -166,7 +166,7 @@ void main() {
     expect(RepoSet.discover(p.join(root.path, 'code')), isNotNull);
   });
 
-  test('BB-ATF-9: the repository id lookup registers no tom_repository.yaml '
+  test('BLDBAS-ATF-9: the repository id lookup registers no tom_repository.yaml '
       'under an @ folder [2026-12-02]', () {
     file('code/tom_repository.yaml', 'repository_id: CODE\n');
     file('code@feature-x/tom_repository.yaml', 'repository_id: WTREE\n');

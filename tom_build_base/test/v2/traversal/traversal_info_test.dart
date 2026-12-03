@@ -3,7 +3,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('GitTraversalMode', () {
-    test('BB-TRV-1: Has two values [2026-02-12]', () {
+    test('BLDBAS-TRV-1: Has two values [2026-02-12]', () {
       expect(GitTraversalMode.values, hasLength(2));
       expect(GitTraversalMode.values, contains(GitTraversalMode.innerFirst));
       expect(GitTraversalMode.values, contains(GitTraversalMode.outerFirst));
@@ -12,7 +12,7 @@ void main() {
 
   group('ProjectTraversalInfo', () {
     group('constructor', () {
-      test('BB-TRV-2: Creates info with required fields [2026-02-12]', () {
+      test('BLDBAS-TRV-2: Creates info with required fields [2026-02-12]', () {
         const info = ProjectTraversalInfo(executionRoot: '/workspace');
 
         expect(info.executionRoot, equals('/workspace'));
@@ -27,7 +27,7 @@ void main() {
         expect(info.testProjectsOnly, isFalse);
       });
 
-      test('BB-TRV-3: Creates info with all fields [2026-02-12]', () {
+      test('BLDBAS-TRV-3: Creates info with all fields [2026-02-12]', () {
         const info = ProjectTraversalInfo(
           executionRoot: '/workspace',
           scan: './src',
@@ -55,7 +55,7 @@ void main() {
     });
 
     group('copyWith', () {
-      test('BB-TRV-4: Copies with no changes [2026-02-12]', () {
+      test('BLDBAS-TRV-4: Copies with no changes [2026-02-12]', () {
         const original = ProjectTraversalInfo(
           executionRoot: '/workspace',
           scan: './src',
@@ -69,7 +69,7 @@ void main() {
         expect(copy.recursive, isTrue);
       });
 
-      test('BB-TRV-5: Copies with changed executionRoot [2026-02-12]', () {
+      test('BLDBAS-TRV-5: Copies with changed executionRoot [2026-02-12]', () {
         const original = ProjectTraversalInfo(executionRoot: '/workspace');
 
         final copy = original.copyWith(executionRoot: '/other');
@@ -78,7 +78,7 @@ void main() {
         expect(copy.scan, equals('.'));
       });
 
-      test('BB-TRV-6: Copies with changed scan [2026-02-12]', () {
+      test('BLDBAS-TRV-6: Copies with changed scan [2026-02-12]', () {
         const original = ProjectTraversalInfo(
           executionRoot: '/workspace',
           scan: './src',
@@ -89,7 +89,7 @@ void main() {
         expect(copy.scan, equals('./lib'));
       });
 
-      test('BB-TRV-7: Copies with changed recursive [2026-02-12]', () {
+      test('BLDBAS-TRV-7: Copies with changed recursive [2026-02-12]', () {
         const original = ProjectTraversalInfo(
           executionRoot: '/workspace',
           recursive: false,
@@ -100,7 +100,7 @@ void main() {
         expect(copy.recursive, isTrue);
       });
 
-      test('BB-TRV-8: Copies with changed projectPatterns [2026-02-12]', () {
+      test('BLDBAS-TRV-8: Copies with changed projectPatterns [2026-02-12]', () {
         const original = ProjectTraversalInfo(
           executionRoot: '/workspace',
           projectPatterns: ['tom_*'],
@@ -111,7 +111,7 @@ void main() {
         expect(copy.projectPatterns, equals(['d4rt_*']));
       });
 
-      test('BB-TRV-9: Copies with changed buildOrder [2026-02-12]', () {
+      test('BLDBAS-TRV-9: Copies with changed buildOrder [2026-02-12]', () {
         const original = ProjectTraversalInfo(
           executionRoot: '/workspace',
           buildOrder: false,
@@ -123,7 +123,7 @@ void main() {
       });
 
       test(
-        'BB-TRV-10: Copies with changed test project flags [2026-02-12]',
+        'BLDBAS-TRV-10: Copies with changed test project flags [2026-02-12]',
         () {
           const original = ProjectTraversalInfo(
             executionRoot: '/workspace',
@@ -144,7 +144,7 @@ void main() {
 
   group('GitTraversalInfo', () {
     group('constructor', () {
-      test('BB-TRV-11: Creates info with required fields [2026-02-12]', () {
+      test('BLDBAS-TRV-11: Creates info with required fields [2026-02-12]', () {
         const info = GitTraversalInfo(
           executionRoot: '/workspace',
           gitMode: GitTraversalMode.innerFirst,
@@ -159,7 +159,7 @@ void main() {
         expect(info.testProjectsOnly, isFalse);
       });
 
-      test('BB-TRV-12: Creates info with all fields [2026-02-12]', () {
+      test('BLDBAS-TRV-12: Creates info with all fields [2026-02-12]', () {
         const info = GitTraversalInfo(
           executionRoot: '/workspace',
           gitMode: GitTraversalMode.outerFirst,
@@ -180,7 +180,7 @@ void main() {
     });
 
     group('copyWith', () {
-      test('BB-TRV-13: Copies with no changes [2026-02-12]', () {
+      test('BLDBAS-TRV-13: Copies with no changes [2026-02-12]', () {
         const original = GitTraversalInfo(
           executionRoot: '/workspace',
           gitMode: GitTraversalMode.innerFirst,
@@ -193,7 +193,7 @@ void main() {
         expect(copy.modules, isEmpty);
       });
 
-      test('BB-TRV-14: Copies with changed gitMode [2026-02-12]', () {
+      test('BLDBAS-TRV-14: Copies with changed gitMode [2026-02-12]', () {
         const original = GitTraversalInfo(
           executionRoot: '/workspace',
           gitMode: GitTraversalMode.innerFirst,
@@ -204,7 +204,7 @@ void main() {
         expect(copy.gitMode, equals(GitTraversalMode.outerFirst));
       });
 
-      test('BB-TRV-15: Copies with changed modules [2026-02-12]', () {
+      test('BLDBAS-TRV-15: Copies with changed modules [2026-02-12]', () {
         const original = GitTraversalInfo(
           executionRoot: '/workspace',
           gitMode: GitTraversalMode.innerFirst,
@@ -216,7 +216,7 @@ void main() {
         expect(copy.modules, equals(['basics', 'd4rt']));
       });
 
-      test('BB-TRV-16: Copies with changed skipModules [2026-02-12]', () {
+      test('BLDBAS-TRV-16: Copies with changed skipModules [2026-02-12]', () {
         const original = GitTraversalInfo(
           executionRoot: '/workspace',
           gitMode: GitTraversalMode.innerFirst,
@@ -231,7 +231,7 @@ void main() {
 
   group('TraversalInfo comparisons', () {
     test(
-      'BB-TRV-17: ProjectTraversalInfo and GitTraversalInfo are distinct types [2026-02-12]',
+      'BLDBAS-TRV-17: ProjectTraversalInfo and GitTraversalInfo are distinct types [2026-02-12]',
       () {
         const project = ProjectTraversalInfo(executionRoot: '/workspace');
         const git = GitTraversalInfo(
@@ -248,7 +248,7 @@ void main() {
       },
     );
 
-    test('BB-TRV-18: Base properties are shared [2026-02-12]', () {
+    test('BLDBAS-TRV-18: Base properties are shared [2026-02-12]', () {
       const project = ProjectTraversalInfo(
         executionRoot: '/workspace',
         excludePatterns: ['*.bak'],
@@ -269,7 +269,7 @@ void main() {
   });
 
   group('Realistic traversal configurations', () {
-    test('BB-TRV-19: Buildkit recursive project traversal [2026-02-12]', () {
+    test('BLDBAS-TRV-19: Buildkit recursive project traversal [2026-02-12]', () {
       // buildkit -s . -r --project=tom_* --exclude-projects=tom_test_*
       const info = ProjectTraversalInfo(
         executionRoot: '/workspace',
@@ -286,7 +286,7 @@ void main() {
       expect(info.excludeProjects, contains('tom_test_*'));
     });
 
-    test('BB-TRV-20: Buildkit git traversal with submodules [2026-02-12]', () {
+    test('BLDBAS-TRV-20: Buildkit git traversal with submodules [2026-02-12]', () {
       // buildkit -s . -r --inner-first-git --modules=basics,d4rt :commit
       const info = GitTraversalInfo(
         executionRoot: '/workspace',
@@ -298,7 +298,7 @@ void main() {
       expect(info.modules, equals(['basics', 'd4rt']));
     });
 
-    test('BB-TRV-21: Testkit test-only project traversal [2026-02-12]', () {
+    test('BLDBAS-TRV-21: Testkit test-only project traversal [2026-02-12]', () {
       // testkit --test-only :test
       const info = ProjectTraversalInfo(
         executionRoot: '/workspace',
@@ -311,7 +311,7 @@ void main() {
       expect(info.includeTestProjects, isFalse);
     });
 
-    test('BB-TRV-22: Build order with exclusions [2026-02-12]', () {
+    test('BLDBAS-TRV-22: Build order with exclusions [2026-02-12]', () {
       // buildkit -s . -r -b --exclude=xternal/* :compile
       const info = ProjectTraversalInfo(
         executionRoot: '/workspace',

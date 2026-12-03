@@ -1,4 +1,4 @@
-// The nested tool `fakegen` of BB-HELPCMD-8: a standalone tool that answers
+// The nested tool `fakegen` of BLDBAS-HELPCMD-8: a standalone tool that answers
 // `--dump-definitions` (the host's wiring) and `--nested --help`.
 import 'dart:io';
 

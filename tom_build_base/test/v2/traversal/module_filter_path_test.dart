@@ -17,7 +17,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// `isSubmodule` is information only: true when `.git` is a file (a
 /// submodule checkout or a worktree).
 ///
-/// Test IDs: BB-MOD-1..6.
+/// Test IDs: BLDBAS-MOD-1..6.
 
 void main() {
   late Directory root;
@@ -77,7 +77,7 @@ void main() {
     repositoryYaml('app_webwork', 'WEBWK', 'webwork');
   }
 
-  test('BB-MOD-1: --modules <name> selects an independent clone by its '
+  test('BLDBAS-MOD-1: --modules <name> selects an independent clone by its '
       'folder name [2026-11-17]', () async {
     tree();
     expect(await select(modules: ['basics']), {'tom_ai/basics'});
@@ -85,7 +85,7 @@ void main() {
   });
 
   test(
-    'BB-MOD-2: names are compared with whole path segments [2026-11-17]',
+    'BLDBAS-MOD-2: names are compared with whole path segments [2026-11-17]',
     () async {
       tree();
       expect(await select(modules: ['tom_basics']), {'tom_ai/tom_basics'});
@@ -106,7 +106,7 @@ void main() {
   );
 
   test(
-    'BB-MOD-3: --modules <ID> selects the repository holding its '
+    'BLDBAS-MOD-3: --modules <ID> selects the repository holding its '
     'tom_repository.yaml, whatever its configured name [2026-11-17]',
     () async {
       tree();
@@ -118,7 +118,7 @@ void main() {
     },
   );
 
-  test('BB-MOD-4: --skip-modules by name and by ID [2026-11-17]', () async {
+  test('BLDBAS-MOD-4: --skip-modules by name and by ID [2026-11-17]', () async {
     tree();
     final all = await select();
     expect(
@@ -131,7 +131,7 @@ void main() {
     );
   });
 
-  test('BB-MOD-5: a submodule checkout also matches by its submodule name '
+  test('BLDBAS-MOD-5: a submodule checkout also matches by its submodule name '
       '[2026-11-17]', () async {
     Directory(
       p.join(root.path, '.git', 'modules', 'renamed_module'),
@@ -157,7 +157,7 @@ void main() {
     expect(FilterPipeline().applyGitFilters([folder], info), [folder]);
   });
 
-  test('BB-MOD-6: isSubmodule is true when .git is a file, false for a '
+  test('BLDBAS-MOD-6: isSubmodule is true when .git is a file, false for a '
       '.git directory [2026-11-17]', () {
     clone('independent');
     Directory(p.join(root.path, 'worktree')).createSync();

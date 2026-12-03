@@ -8,7 +8,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// the executors nested-tool wiring adds; a command's help still comes from
 /// the nested tool.
 ///
-/// Test IDs: BB-WEW-1..2.
+/// Test IDs: BLDBAS-WEW-1..2.
 
 class _Wrapper extends CommandExecutor {
   _Wrapper(this.inner, this.log);
@@ -79,7 +79,7 @@ echo "\$PWD" >> "${root.path}/ran.log"
     ],
   );
 
-  test('BB-WEW-1: the wrapper is put around each wired executor and runs '
+  test('BLDBAS-WEW-1: the wrapper is put around each wired executor and runs '
       'it [2026-11-23]', () async {
     final log = <String>[];
     final names = <String>[];
@@ -100,7 +100,7 @@ echo "\$PWD" >> "${root.path}/ran.log"
     );
   }, testOn: '!windows');
 
-  test('BB-WEW-2: without a wrapper the wired executor runs as wired '
+  test('BLDBAS-WEW-2: without a wrapper the wired executor runs as wired '
       '[2026-11-23]', () async {
     final result = await ToolRunner(
       tool: tool(),

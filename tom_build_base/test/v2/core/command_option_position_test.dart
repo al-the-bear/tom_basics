@@ -51,8 +51,8 @@ CliArgs _parse(List<String> argv) =>
     CliArgParser(toolDefinition: _tool).parse(argv);
 
 void main() {
-  group('BB-OPTPOS: an option is found in either position', () {
-    test('BB-OPTPOS-1: an option written BEFORE the command is found '
+  group('BLDBAS-OPTPOS: an option is found in either position', () {
+    test('BLDBAS-OPTPOS-1: an option written BEFORE the command is found '
         '[2026-09-18]', () {
       final args = _parse(['--test-args=--name x', ':baseline']);
       expect(
@@ -63,7 +63,7 @@ void main() {
       expect(args.optionsFor('baseline')['test-args'], '--name x');
     });
 
-    test('BB-OPTPOS-2: an option written AFTER the command is found — the case '
+    test('BLDBAS-OPTPOS-2: an option written AFTER the command is found — the case '
         'that was dropped [2026-09-18]', () {
       final args = _parse([':baseline', '--test-args=--name x']);
       // Anti-vacuity: prove the parser really put it somewhere else, so this
@@ -76,13 +76,13 @@ void main() {
       expect(args.optionsFor('baseline')['test-args'], '--name x');
     });
 
-    test('BB-OPTPOS-3: an abbreviated option after the command keeps its value '
+    test('BLDBAS-OPTPOS-3: an abbreviated option after the command keeps its value '
         '[2026-09-18]', () {
       final args = _parse([':baseline', '-c', 'label']);
       expect(args.optionsFor('baseline')['comment'], 'label');
     });
 
-    test('BB-OPTPOS-4: with the option in both positions, the per-command one '
+    test('BLDBAS-OPTPOS-4: with the option in both positions, the per-command one '
         'wins [2026-09-18]', () {
       final args = _parse([
         '--test-args=global',
@@ -93,7 +93,7 @@ void main() {
     });
 
     test(
-      'BB-OPTPOS-5: options land under the name the caller typed, so an alias '
+      'BLDBAS-OPTPOS-5: options land under the name the caller typed, so an alias '
       'must be named [2026-09-18]',
       () {
         final args = _parse([':b', '--test-args=--name x']);
@@ -114,7 +114,7 @@ void main() {
       },
     );
 
-    test('BB-OPTPOS-6: a command with no options given yields the globals '
+    test('BLDBAS-OPTPOS-6: a command with no options given yields the globals '
         '[2026-09-18]', () {
       final args = _parse(['--test-args=global', ':baseline']);
       expect(args.optionsFor('baseline'), containsPair('test-args', 'global'));

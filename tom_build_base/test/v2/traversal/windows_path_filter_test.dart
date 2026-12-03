@@ -8,7 +8,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// the Windows path context, so they run on any host. On Windows a folder path
 /// is `C:\...\tom_ai\xternal\...`; a pattern is written with `/`.
 ///
-/// Test IDs: BB-WINX-1..6.
+/// Test IDs: BLDBAS-WINX-1..6.
 void main() {
   const root = r'C:\Code\ws';
   String win(String rel) =>
@@ -32,7 +32,7 @@ void main() {
   group('Windows paths', () {
     final filter = FilterPipeline(pathContext: p.windows);
 
-    test('BB-WINX-1: each navigation exclude form (dir/**, a/b/**, **/x) '
+    test('BLDBAS-WINX-1: each navigation exclude form (dir/**, a/b/**, **/x) '
         'excludes its Windows path [2026-11-14]', () {
       for (final MapEntry(key: pattern, value: path) in excluded.entries) {
         final result = filter.applyProjectFilters(
@@ -44,7 +44,7 @@ void main() {
       }
     });
 
-    test('BB-WINX-2: the workspace\'s navigation excludes together keep only '
+    test('BLDBAS-WINX-2: the workspace\'s navigation excludes together keep only '
         'the other projects [2026-11-14]', () {
       final result = filter.applyProjectFilters(
         folders(),
@@ -56,7 +56,7 @@ void main() {
       expect(paths(result), [kept]);
     });
 
-    test('BB-WINX-3: --exclude-projects path patterns match the relative '
+    test('BLDBAS-WINX-3: --exclude-projects path patterns match the relative '
         'Windows path, also when the drive letter differs in case '
         '[2026-11-14]', () {
       for (final executionRoot in [root, root.toLowerCase()]) {
@@ -81,7 +81,7 @@ void main() {
       }
     });
 
-    test('BB-WINX-4: --project path patterns select by the relative Windows '
+    test('BLDBAS-WINX-4: --project path patterns select by the relative Windows '
         'path [2026-11-14]', () {
       final folder = FsFolder(path: excluded['xternal/**']!);
       expect(
@@ -98,7 +98,7 @@ void main() {
       );
     });
 
-    test('BB-WINX-5: --recursion-exclude matches a Windows path the way it '
+    test('BLDBAS-WINX-5: --recursion-exclude matches a Windows path the way it '
         'matches a POSIX one [2026-11-14]', () {
       final winPath = win('tom_ai/xternal/tom_xterm/node_modules');
       final posixPath = '/ws/tom_ai/xternal/tom_xterm/node_modules';
@@ -122,7 +122,7 @@ void main() {
     });
   });
 
-  test('BB-WINX-6: the same patterns on POSIX paths give the same result '
+  test('BLDBAS-WINX-6: the same patterns on POSIX paths give the same result '
       '[2026-11-14]', () {
     const posixRoot = '/Code/ws';
     String posix(String rel) => p.posix.join(posixRoot, rel);

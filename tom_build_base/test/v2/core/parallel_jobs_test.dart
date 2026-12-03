@@ -8,7 +8,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// whose projects are independent run at once, each project's output kept
 /// together; every other command keeps running them one after another.
 ///
-/// Test IDs: BB-JOBS-1..5.
+/// Test IDs: BLDBAS-JOBS-1..5.
 
 const _tool = ToolDefinition(
   name: 'jobtool',
@@ -98,7 +98,7 @@ void main() {
     executors: executors,
   ).run(['-R', root.path, '-s', root.path, '-r', ...args]);
 
-  test('BB-JOBS-1: a parallel command runs its projects at once, at most '
+  test('BLDBAS-JOBS-1: a parallel command runs its projects at once, at most '
       '--jobs of them; --jobs 1 one after another [2026-11-14]', () async {
     final fetch = _Sleeper();
     final watch = Stopwatch()..start();
@@ -126,7 +126,7 @@ void main() {
     );
   });
 
-  test('BB-JOBS-2: each project\'s output is kept together; the results '
+  test('BLDBAS-JOBS-2: each project\'s output is kept together; the results '
       'keep the traversal order; a failure does not stop the others '
       '[2026-11-14]', () async {
     final result = await run(
@@ -150,14 +150,14 @@ void main() {
     }
   });
 
-  test('BB-JOBS-3: a command that is not parallel ignores --jobs and keeps '
+  test('BLDBAS-JOBS-3: a command that is not parallel ignores --jobs and keeps '
       'its order [2026-11-14]', () async {
     final build = _Sleeper();
     await run({'build': build}, [':build', '--jobs', '4']);
     expect(build.maxRunning, 1);
   });
 
-  test('BB-JOBS-4: several commands run folders at once only when every one '
+  test('BLDBAS-JOBS-4: several commands run folders at once only when every one '
       'is parallel [2026-11-14]', () async {
     final fetch = _Sleeper();
     final check = _Sleeper();
@@ -182,7 +182,7 @@ void main() {
   });
 
   test(
-    'BB-JOBS-5: --list runs nothing and stays in order; the default is '
+    'BLDBAS-JOBS-5: --list runs nothing and stays in order; the default is '
     'more than one job on a machine with several CPUs [2026-11-14]',
     () async {
       final fetch = _Sleeper();

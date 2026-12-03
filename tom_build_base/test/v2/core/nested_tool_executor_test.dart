@@ -6,7 +6,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 void main() {
   group('NestedToolExecutor', () {
     group('buildNestedArgs', () {
-      test('BB-NTE-1: Minimal args for multi-command tool [2026-02-27]', () {
+      test('BLDBAS-NTE-1: Minimal args for multi-command tool [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: const CliArgs(),
           hostCommandName: 'buildkittest',
@@ -17,7 +17,7 @@ void main() {
         expect(args, equals(['--nested', ':test']));
       });
 
-      test('BB-NTE-2: Minimal args for standalone tool [2026-02-27]', () {
+      test('BLDBAS-NTE-2: Minimal args for standalone tool [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: const CliArgs(),
           hostCommandName: 'astgen',
@@ -29,7 +29,7 @@ void main() {
       });
 
       test(
-        'BB-NTE-3: Forwards verbose always, and dry-run to a nested tool that '
+        'BLDBAS-NTE-3: Forwards verbose always, and dry-run to a nested tool that '
         'supports it [2026-02-27]',
         () {
           final args = NestedToolExecutor.buildNestedArgs(
@@ -47,7 +47,7 @@ void main() {
         },
       );
 
-      test('BB-NTE-4: Forwards command-specific flag options [2026-02-27]', () {
+      test('BLDBAS-NTE-4: Forwards command-specific flag options [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: CliArgs(
             commandArgs: {
@@ -68,7 +68,7 @@ void main() {
       });
 
       test(
-        'BB-NTE-5: Forwards command-specific string options [2026-02-27]',
+        'BLDBAS-NTE-5: Forwards command-specific string options [2026-02-27]',
         () {
           final args = NestedToolExecutor.buildNestedArgs(
             hostArgs: CliArgs(
@@ -89,7 +89,7 @@ void main() {
         },
       );
 
-      test('BB-NTE-6: Forwards command-specific list options [2026-02-27]', () {
+      test('BLDBAS-NTE-6: Forwards command-specific list options [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: CliArgs(
             commandArgs: {
@@ -117,7 +117,7 @@ void main() {
         expect(args[tagsIndices[1] + 1], equals('fast'));
       });
 
-      test('BB-NTE-7: Does not forward traversal options [2026-02-27]', () {
+      test('BLDBAS-NTE-7: Does not forward traversal options [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: const CliArgs(
             scan: '.',
@@ -139,7 +139,7 @@ void main() {
         expect(args, isNot(contains('-i')));
       });
 
-      test('BB-NTE-8: Does not forward host-specific options [2026-02-27]', () {
+      test('BLDBAS-NTE-8: Does not forward host-specific options [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: const CliArgs(listOnly: true, workspaceRecursion: true),
           hostCommandName: 'buildkittest',
@@ -152,7 +152,7 @@ void main() {
         expect(args, isNot(contains('--workspace-recursion')));
       });
 
-      test('BB-NTE-9: Skips false flag options [2026-02-27]', () {
+      test('BLDBAS-NTE-9: Skips false flag options [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: CliArgs(
             commandArgs: {
@@ -171,7 +171,7 @@ void main() {
         expect(args, isNot(contains('--disabled')));
       });
 
-      test('BB-NTE-10: Full invocation chain example [2026-02-27]', () {
+      test('BLDBAS-NTE-10: Full invocation chain example [2026-02-27]', () {
         // Simulates: buildkit -r -v :buildkittest --test-args="--name parser"
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: CliArgs(
@@ -199,7 +199,7 @@ void main() {
     });
 
     group('constructor and properties', () {
-      test('BB-NTE-11: Multi-command executor properties [2026-02-27]', () {
+      test('BLDBAS-NTE-11: Multi-command executor properties [2026-02-27]', () {
         final executor = NestedToolExecutor(
           binary: 'testkit',
           hostCommandName: 'buildkittest',
@@ -212,7 +212,7 @@ void main() {
         expect(executor.isStandalone, isFalse);
       });
 
-      test('BB-NTE-12: Standalone executor properties [2026-02-27]', () {
+      test('BLDBAS-NTE-12: Standalone executor properties [2026-02-27]', () {
         final executor = NestedToolExecutor(
           binary: 'astgen',
           hostCommandName: 'astgen',
@@ -224,7 +224,7 @@ void main() {
         expect(executor.nestedCommand, isNull);
       });
 
-      test('BB-NTE-13: toString for multi-command [2026-02-27]', () {
+      test('BLDBAS-NTE-13: toString for multi-command [2026-02-27]', () {
         final executor = NestedToolExecutor(
           binary: 'testkit',
           hostCommandName: 'buildkittest',
@@ -237,7 +237,7 @@ void main() {
         expect(str, contains('buildkittest'));
       });
 
-      test('BB-NTE-14: toString for standalone [2026-02-27]', () {
+      test('BLDBAS-NTE-14: toString for standalone [2026-02-27]', () {
         final executor = NestedToolExecutor(
           binary: 'astgen',
           hostCommandName: 'astgen',
@@ -282,7 +282,7 @@ void main() {
       );
 
       test(
-        'BB-NTE-15: exit 0 → ItemResult.success [2026-06-30]',
+        'BLDBAS-NTE-15: exit 0 → ItemResult.success [2026-06-30]',
         () async {
           final binary = writeScript('ok_tool', 0);
           final executor = NestedToolExecutor(
@@ -302,7 +302,7 @@ void main() {
       );
 
       test(
-        'BB-NTE-16: non-zero exit → ItemResult.failure with code [2026-06-30]',
+        'BLDBAS-NTE-16: non-zero exit → ItemResult.failure with code [2026-06-30]',
         () async {
           final binary = writeScript('fail_tool', 3);
           final executor = NestedToolExecutor(

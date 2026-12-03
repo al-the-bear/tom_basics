@@ -3,7 +3,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('OptionType', () {
-    test('BB-OPT-1: OptionType has three values [2026-02-12]', () {
+    test('BLDBAS-OPT-1: OptionType has three values [2026-02-12]', () {
       expect(OptionType.values, hasLength(3));
       expect(OptionType.values, contains(OptionType.flag));
       expect(OptionType.values, contains(OptionType.option));
@@ -13,7 +13,7 @@ void main() {
 
   group('OptionDefinition', () {
     group('constructor', () {
-      test('BB-OPT-2: Creates option with required fields [2026-02-12]', () {
+      test('BLDBAS-OPT-2: Creates option with required fields [2026-02-12]', () {
         const opt = OptionDefinition(
           name: 'verbose',
           description: 'Enable verbose output',
@@ -31,7 +31,7 @@ void main() {
         expect(opt.hidden, isFalse);
       });
 
-      test('BB-OPT-3: Creates option with all fields [2026-02-12]', () {
+      test('BLDBAS-OPT-3: Creates option with all fields [2026-02-12]', () {
         const opt = OptionDefinition(
           name: 'format',
           abbr: 'f',
@@ -59,7 +59,7 @@ void main() {
     });
 
     group('flag factory', () {
-      test('BB-OPT-4: Creates flag with minimal fields [2026-02-12]', () {
+      test('BLDBAS-OPT-4: Creates flag with minimal fields [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'verbose',
           description: 'Enable verbose output',
@@ -77,7 +77,7 @@ void main() {
         expect(opt.hidden, isFalse);
       });
 
-      test('BB-OPT-5: Creates negatable flag [2026-02-12]', () {
+      test('BLDBAS-OPT-5: Creates negatable flag [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'color',
           abbr: 'c',
@@ -91,7 +91,7 @@ void main() {
         expect(opt.negatable, isTrue);
       });
 
-      test('BB-OPT-6: Creates flag with default value [2026-02-12]', () {
+      test('BLDBAS-OPT-6: Creates flag with default value [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'color',
           description: 'Enable colored output',
@@ -101,7 +101,7 @@ void main() {
         expect(opt.defaultValue, equals('true'));
       });
 
-      test('BB-OPT-7: Creates hidden flag [2026-02-12]', () {
+      test('BLDBAS-OPT-7: Creates hidden flag [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'debug',
           description: 'Debug mode',
@@ -113,7 +113,7 @@ void main() {
     });
 
     group('option factory', () {
-      test('BB-OPT-8: Creates single-value option [2026-02-12]', () {
+      test('BLDBAS-OPT-8: Creates single-value option [2026-02-12]', () {
         const opt = OptionDefinition.option(
           name: 'config',
           description: 'Config file path',
@@ -124,7 +124,7 @@ void main() {
         expect(opt.negatable, isFalse);
       });
 
-      test('BB-OPT-9: Creates option with all fields [2026-02-12]', () {
+      test('BLDBAS-OPT-9: Creates option with all fields [2026-02-12]', () {
         const opt = OptionDefinition.option(
           name: 'format',
           abbr: 'f',
@@ -148,7 +148,7 @@ void main() {
     });
 
     group('multi factory', () {
-      test('BB-OPT-10: Creates multi-value option [2026-02-12]', () {
+      test('BLDBAS-OPT-10: Creates multi-value option [2026-02-12]', () {
         const opt = OptionDefinition.multi(
           name: 'exclude',
           description: 'Patterns to exclude',
@@ -161,7 +161,7 @@ void main() {
       });
 
       test(
-        'BB-OPT-11: Creates multi-value option with all fields [2026-02-12]',
+        'BLDBAS-OPT-11: Creates multi-value option with all fields [2026-02-12]',
         () {
           const opt = OptionDefinition.multi(
             name: 'tag',
@@ -185,7 +185,7 @@ void main() {
     });
 
     group('usage', () {
-      test('BB-OPT-12: Generates usage for flag without abbr [2026-02-12]', () {
+      test('BLDBAS-OPT-12: Generates usage for flag without abbr [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'verbose',
           description: 'Verbose',
@@ -194,7 +194,7 @@ void main() {
         expect(opt.usage, equals('    --verbose'));
       });
 
-      test('BB-OPT-13: Generates usage for flag with abbr [2026-02-12]', () {
+      test('BLDBAS-OPT-13: Generates usage for flag with abbr [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'verbose',
           abbr: 'v',
@@ -205,7 +205,7 @@ void main() {
       });
 
       test(
-        'BB-OPT-14: Generates usage for option with value name [2026-02-12]',
+        'BLDBAS-OPT-14: Generates usage for option with value name [2026-02-12]',
         () {
           const opt = OptionDefinition.option(
             name: 'config',
@@ -219,7 +219,7 @@ void main() {
       );
 
       test(
-        'BB-OPT-15: Generates usage for option without abbr [2026-02-12]',
+        'BLDBAS-OPT-15: Generates usage for option without abbr [2026-02-12]',
         () {
           const opt = OptionDefinition.option(
             name: 'config',
@@ -231,7 +231,7 @@ void main() {
         },
       );
 
-      test('BB-OPT-16: Generates usage for multi option [2026-02-12]', () {
+      test('BLDBAS-OPT-16: Generates usage for multi option [2026-02-12]', () {
         const opt = OptionDefinition.multi(
           name: 'exclude',
           abbr: 'x',
@@ -244,7 +244,7 @@ void main() {
     });
 
     group('toString', () {
-      test('BB-OPT-17: Returns descriptive string [2026-02-12]', () {
+      test('BLDBAS-OPT-17: Returns descriptive string [2026-02-12]', () {
         const opt = OptionDefinition.flag(
           name: 'verbose',
           description: 'Verbose',
@@ -257,7 +257,7 @@ void main() {
 
   group('Standard option definitions', () {
     test(
-      'BB-OPT-18: projectTraversalOptions contains expected options [2026-02-12]',
+      'BLDBAS-OPT-18: projectTraversalOptions contains expected options [2026-02-12]',
       () {
         final names = projectTraversalOptions.map((o) => o.name).toList();
 
@@ -273,7 +273,7 @@ void main() {
       },
     );
 
-    test('BB-OPT-19: Scan option has correct attributes [2026-02-12]', () {
+    test('BLDBAS-OPT-19: Scan option has correct attributes [2026-02-12]', () {
       final scan = projectTraversalOptions.firstWhere((o) => o.name == 'scan');
 
       expect(scan.abbr, equals('s'));
@@ -281,7 +281,7 @@ void main() {
       expect(scan.valueName, equals('path'));
     });
 
-    test('BB-OPT-20: Recursive option is a flag [2026-02-12]', () {
+    test('BLDBAS-OPT-20: Recursive option is a flag [2026-02-12]', () {
       final recursive = projectTraversalOptions.firstWhere(
         (o) => o.name == 'recursive',
       );
@@ -290,7 +290,7 @@ void main() {
       expect(recursive.type, equals(OptionType.flag));
     });
 
-    test('BB-OPT-21: Project option is multi-value [2026-02-12]', () {
+    test('BLDBAS-OPT-21: Project option is multi-value [2026-02-12]', () {
       final project = projectTraversalOptions.firstWhere(
         (o) => o.name == 'project',
       );
@@ -300,7 +300,7 @@ void main() {
     });
 
     test(
-      'BB-OPT-22: gitTraversalOptions contains expected options [2026-02-12]',
+      'BLDBAS-OPT-22: gitTraversalOptions contains expected options [2026-02-12]',
       () {
         final names = gitTraversalOptions.map((o) => o.name).toList();
 
@@ -311,7 +311,7 @@ void main() {
       },
     );
 
-    test('BB-OPT-23: Modules option has correct attributes [2026-02-12]', () {
+    test('BLDBAS-OPT-23: Modules option has correct attributes [2026-02-12]', () {
       final modules = gitTraversalOptions.firstWhere(
         (o) => o.name == 'modules',
       );
@@ -320,7 +320,7 @@ void main() {
       expect(modules.type, equals(OptionType.multiOption));
     });
 
-    test('BB-OPT-24: Inner-first-git option is a flag [2026-02-12]', () {
+    test('BLDBAS-OPT-24: Inner-first-git option is a flag [2026-02-12]', () {
       final innerFirst = gitTraversalOptions.firstWhere(
         (o) => o.name == 'inner-first-git',
       );
@@ -329,7 +329,7 @@ void main() {
       expect(innerFirst.type, equals(OptionType.flag));
     });
 
-    test('BB-OPT-25: commonOptions contains exclude option [2026-02-12]', () {
+    test('BLDBAS-OPT-25: commonOptions contains exclude option [2026-02-12]', () {
       final names = commonOptions.map((o) => o.name).toList();
 
       expect(names, contains('exclude'));
@@ -337,14 +337,14 @@ void main() {
       expect(names, contains('test-only'));
     });
 
-    test('BB-OPT-26: Exclude option is multi-value [2026-02-12]', () {
+    test('BLDBAS-OPT-26: Exclude option is multi-value [2026-02-12]', () {
       final exclude = commonOptions.firstWhere((o) => o.name == 'exclude');
 
       expect(exclude.abbr, equals('x'));
       expect(exclude.type, equals(OptionType.multiOption));
     });
 
-    test('BB-OPT-27: commonOptions contains nested flag [2026-02-27]', () {
+    test('BLDBAS-OPT-27: commonOptions contains nested flag [2026-02-27]', () {
       final nested = commonOptions.firstWhere((o) => o.name == 'nested');
 
       expect(nested.type, equals(OptionType.flag));
@@ -353,7 +353,7 @@ void main() {
     });
 
     test(
-      'BB-OPT-28: commonOptions contains dump-definitions flag [2026-02-27]',
+      'BLDBAS-OPT-28: commonOptions contains dump-definitions flag [2026-02-27]',
       () {
         final dump = commonOptions.firstWhere(
           (o) => o.name == 'dump-definitions',

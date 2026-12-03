@@ -56,7 +56,7 @@ Map<String, dynamic> _rateLimit({int cost = 1, int remaining = 4999}) => {
 void main() {
   group('GitHubApiClient.graphql — woneprpc78', () {
     test(
-        'GH-GQL-1: posts the document, variables and operation, and returns '
+        'TOMGH-GQL-1: posts the document, variables and operation, and returns '
         'the decoded data [0922]', () async {
       http.Request? sent;
       final api = GitHubApiClient(
@@ -89,7 +89,7 @@ void main() {
     });
 
     test(
-        'GH-GQL-2: a FIELD-scoped error is returned beside its partial data, '
+        'TOMGH-GQL-2: a FIELD-scoped error is returned beside its partial data, '
         'not thrown [0922]', () async {
       // §1's measurement: the siblings of a failed field still resolve, so
       // throwing would discard the half that worked.
@@ -124,7 +124,7 @@ void main() {
     });
 
     test(
-        'GH-GQL-3: a QUERY-fatal error throws, carrying the errors [0922]',
+        'TOMGH-GQL-3: a QUERY-fatal error throws, carrying the errors [0922]',
         () async {
       // `INSUFFICIENT_SCOPES` is the measured case: no `data` key at all and
       // no `path`. There is nothing to return.
@@ -155,9 +155,9 @@ void main() {
     });
 
     test(
-        'GH-GQL-4: an explicit `"data": null` throws too — nothing resolved is '
+        'TOMGH-GQL-4: an explicit `"data": null` throws too — nothing resolved is '
         'nothing resolved [0922]', () async {
-      // The other half of GH-GQL-3, and the reason the constructor does not
+      // The other half of TOMGH-GQL-3, and the reason the constructor does not
       // keep the two apart: a document whose ROOT field failed answers
       // `"data": null` with a path-bearing error. A caller has as little to
       // read as in the fatal case, so carrying the distinction would be
@@ -186,7 +186,7 @@ void main() {
     });
 
     test(
-        'GH-GQL-5: the GraphQL POINT budget does not overwrite the REST '
+        'TOMGH-GQL-5: the GraphQL POINT budget does not overwrite the REST '
         'REQUEST budget [0922]', () async {
       // The hazard the two fields exist for. Both surfaces answer
       // `x-ratelimit-*` and they are different currencies — 5000 requests an
@@ -237,7 +237,7 @@ void main() {
     });
 
     test(
-        'GH-GQL-6: a document that does not ask for `rateLimit` reports no '
+        'TOMGH-GQL-6: a document that does not ask for `rateLimit` reports no '
         'cost, rather than a zero [0922]', () async {
       final api = GitHubApiClient(
         token: 't',
@@ -256,7 +256,7 @@ void main() {
     });
 
     test(
-        'GH-GQL-7: transferIssue goes through the public entry point [0922]',
+        'TOMGH-GQL-7: transferIssue goes through the public entry point [0922]',
         () async {
       // Not a refactor detail: it is what makes the mutation a caller of the
       // same surface every other consumer uses, so an error-class change is
@@ -297,7 +297,7 @@ void main() {
     });
 
     test(
-        'GH-GQL-8: a transfer that GitHub refuses per-field is still a failed '
+        'TOMGH-GQL-8: a transfer that GitHub refuses per-field is still a failed '
         'transfer [0922]', () async {
       // The one place a field-scoped error must NOT be handed back as partial
       // success: the mutation has exactly one field, so a failure of it is a

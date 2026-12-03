@@ -3,7 +3,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('ToolMode', () {
-    test('BB-TDF-1: Has three values [2026-02-12]', () {
+    test('BLDBAS-TDF-1: Has three values [2026-02-12]', () {
       expect(ToolMode.values, hasLength(3));
       expect(ToolMode.values, contains(ToolMode.multiCommand));
       expect(ToolMode.values, contains(ToolMode.singleCommand));
@@ -13,7 +13,7 @@ void main() {
 
   group('NavigationFeatures', () {
     group('constructor', () {
-      test('BB-TDF-2: Creates features with defaults [2026-02-12]', () {
+      test('BLDBAS-TDF-2: Creates features with defaults [2026-02-12]', () {
         const features = NavigationFeatures();
 
         expect(features.projectTraversal, isTrue);
@@ -25,7 +25,7 @@ void main() {
         expect(features.verbose, isTrue);
       });
 
-      test('BB-TDF-3: Creates features with all fields [2026-02-12]', () {
+      test('BLDBAS-TDF-3: Creates features with all fields [2026-02-12]', () {
         const features = NavigationFeatures(
           projectTraversal: false,
           gitTraversal: true,
@@ -47,7 +47,7 @@ void main() {
     });
 
     group('predefined constants', () {
-      test('BB-TDF-4: All has all features enabled [2026-02-12]', () {
+      test('BLDBAS-TDF-4: All has all features enabled [2026-02-12]', () {
         const features = NavigationFeatures.all;
 
         expect(features.projectTraversal, isTrue);
@@ -59,7 +59,7 @@ void main() {
         expect(features.verbose, isTrue);
       });
 
-      test('BB-TDF-5: Minimal has only verbose enabled [2026-02-12]', () {
+      test('BLDBAS-TDF-5: Minimal has only verbose enabled [2026-02-12]', () {
         const features = NavigationFeatures.minimal;
 
         expect(features.projectTraversal, isFalse);
@@ -72,7 +72,7 @@ void main() {
       });
 
       test(
-        'BB-TDF-6: ProjectTool has project traversal enabled [2026-02-12]',
+        'BLDBAS-TDF-6: ProjectTool has project traversal enabled [2026-02-12]',
         () {
           const features = NavigationFeatures.projectTool;
 
@@ -83,7 +83,7 @@ void main() {
         },
       );
 
-      test('BB-TDF-7: GitTool has git traversal enabled [2026-02-12]', () {
+      test('BLDBAS-TDF-7: GitTool has git traversal enabled [2026-02-12]', () {
         const features = NavigationFeatures.gitTool;
 
         expect(features.projectTraversal, isFalse);
@@ -94,7 +94,7 @@ void main() {
     });
 
     group('toString', () {
-      test('BB-TDF-8: Lists enabled features [2026-02-12]', () {
+      test('BLDBAS-TDF-8: Lists enabled features [2026-02-12]', () {
         const features = NavigationFeatures(
           projectTraversal: true,
           gitTraversal: false,
@@ -107,7 +107,7 @@ void main() {
         expect(str, isNot(contains('gitTraversal,')));
       });
 
-      test('BB-TDF-9: Handles no features enabled [2026-02-12]', () {
+      test('BLDBAS-TDF-9: Handles no features enabled [2026-02-12]', () {
         const features = NavigationFeatures(
           projectTraversal: false,
           gitTraversal: false,
@@ -125,7 +125,7 @@ void main() {
 
   group('ToolDefinition', () {
     group('constructor', () {
-      test('BB-TDF-10: Creates tool with required fields [2026-02-12]', () {
+      test('BLDBAS-TDF-10: Creates tool with required fields [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'mytool',
           description: 'My tool description',
@@ -143,7 +143,7 @@ void main() {
         expect(tool.helpFooter, isNull);
       });
 
-      test('BB-TDF-11: Creates tool with all fields [2026-02-12]', () {
+      test('BLDBAS-TDF-11: Creates tool with all fields [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -169,7 +169,7 @@ void main() {
         expect(tool.helpFooter, equals('Footer text'));
       });
 
-      test('BB-TDF-11b: Supports explicit pipelineName [2026-02-28]', () {
+      test('BLDBAS-TDF-11b: Supports explicit pipelineName [2026-02-28]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           pipelineName: 'bktool',
@@ -182,7 +182,7 @@ void main() {
     });
 
     group('findCommand', () {
-      test('BB-TDF-12: Finds command by name [2026-02-12]', () {
+      test('BLDBAS-TDF-12: Finds command by name [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -197,7 +197,7 @@ void main() {
         expect(cmd!.name, equals('cleanup'));
       });
 
-      test('BB-TDF-13: Finds command by alias [2026-02-12]', () {
+      test('BLDBAS-TDF-13: Finds command by alias [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -218,7 +218,7 @@ void main() {
         expect(tool.findCommand('xref')?.name, equals('crossreference'));
       });
 
-      test('BB-TDF-14: Returns null for unknown command [2026-02-12]', () {
+      test('BLDBAS-TDF-14: Returns null for unknown command [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -230,7 +230,7 @@ void main() {
     });
 
     group('visibleCommands', () {
-      test('BB-TDF-15: Returns non-hidden commands [2026-02-12]', () {
+      test('BLDBAS-TDF-15: Returns non-hidden commands [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -251,7 +251,7 @@ void main() {
         expect(visible.map((c) => c.name), isNot(contains('debug')));
       });
 
-      test('BB-TDF-16: Returns empty list when all hidden [2026-02-12]', () {
+      test('BLDBAS-TDF-16: Returns empty list when all hidden [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -269,7 +269,7 @@ void main() {
     });
 
     group('allGlobalOptions', () {
-      test('BB-TDF-17: Includes custom global options [2026-02-12]', () {
+      test('BLDBAS-TDF-17: Includes custom global options [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -282,7 +282,7 @@ void main() {
         expect(allOptions.any((o) => o.name == 'tui'), isTrue);
       });
 
-      test('BB-TDF-18: Includes common options [2026-02-12]', () {
+      test('BLDBAS-TDF-18: Includes common options [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -293,7 +293,7 @@ void main() {
         expect(allOptions.any((o) => o.name == 'exclude'), isTrue);
       });
 
-      test('BB-TDF-19: Includes dry-run when feature enabled [2026-02-12]', () {
+      test('BLDBAS-TDF-19: Includes dry-run when feature enabled [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -304,7 +304,7 @@ void main() {
         expect(allOptions.any((o) => o.name == 'dry-run'), isTrue);
       });
 
-      test('BB-TDF-20: Dry-run is offered only by a tool that declares it '
+      test('BLDBAS-TDF-20: Dry-run is offered only by a tool that declares it '
           '[2026-02-12]', () {
         // `--dry-run` is filtered out of commonOptions when the tool has no
         // dry-run mode: ToolRunner refuses the flag for such a tool, so
@@ -327,7 +327,7 @@ void main() {
         expect(with_.allGlobalOptions.any((o) => o.name == 'dry-run'), isTrue);
       });
 
-      test('BB-TDF-21: Includes json when feature enabled [2026-02-12]', () {
+      test('BLDBAS-TDF-21: Includes json when feature enabled [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -339,7 +339,7 @@ void main() {
       });
 
       test(
-        'BB-TDF-22: Includes interactive when feature enabled [2026-02-12]',
+        'BLDBAS-TDF-22: Includes interactive when feature enabled [2026-02-12]',
         () {
           const tool = ToolDefinition(
             name: 'buildkit',
@@ -354,7 +354,7 @@ void main() {
     });
 
     group('toString', () {
-      test('BB-TDF-23: Returns descriptive string [2026-02-12]', () {
+      test('BLDBAS-TDF-23: Returns descriptive string [2026-02-12]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -367,7 +367,7 @@ void main() {
   });
 
   group('Complete tool definition', () {
-    test('BB-TDF-24: Creates realistic tool definition [2026-02-12]', () {
+    test('BLDBAS-TDF-24: Creates realistic tool definition [2026-02-12]', () {
       const tool = ToolDefinition(
         name: 'testkit',
         description: 'Test result tracking tool',
@@ -430,7 +430,7 @@ void main() {
       worksWithNatures: {},
     );
 
-    test('BB-TDF-25: Returns identical tool when no args [2026-02-27]', () {
+    test('BLDBAS-TDF-25: Returns identical tool when no args [2026-02-27]', () {
       final copy = baseTool.copyWith();
 
       expect(copy.name, equals(baseTool.name));
@@ -447,7 +447,7 @@ void main() {
       expect(copy.worksWithNatures, equals(baseTool.worksWithNatures));
     });
 
-    test('BB-TDF-26: Overrides name and version [2026-02-27]', () {
+    test('BLDBAS-TDF-26: Overrides name and version [2026-02-27]', () {
       final derived = baseTool.copyWith(name: 'supertool', version: '1.0.0');
 
       expect(derived.name, equals('supertool'));
@@ -458,7 +458,7 @@ void main() {
       expect(derived.commands, equals(baseTool.commands));
     });
 
-    test('BB-TDF-27: Overrides commands list [2026-02-27]', () {
+    test('BLDBAS-TDF-27: Overrides commands list [2026-02-27]', () {
       final newCommands = [
         const CommandDefinition(name: 'deploy', description: 'Deploy'),
       ];
@@ -470,7 +470,7 @@ void main() {
       expect(baseTool.commands, hasLength(3));
     });
 
-    test('BB-TDF-28: Overrides mode and features [2026-02-27]', () {
+    test('BLDBAS-TDF-28: Overrides mode and features [2026-02-27]', () {
       final derived = baseTool.copyWith(
         mode: ToolMode.singleCommand,
         features: NavigationFeatures.minimal,
@@ -481,7 +481,7 @@ void main() {
       expect(derived.features.verbose, isTrue);
     });
 
-    test('BB-TDF-29: Overrides natures [2026-02-27]', () {
+    test('BLDBAS-TDF-29: Overrides natures [2026-02-27]', () {
       final derived = baseTool.copyWith(
         requiredNatures: {String},
         worksWithNatures: {int, double},
@@ -491,7 +491,7 @@ void main() {
       expect(derived.worksWithNatures, equals({int, double}));
     });
 
-    test('BB-TDF-30: Does not mutate the original [2026-02-27]', () {
+    test('BLDBAS-TDF-30: Does not mutate the original [2026-02-27]', () {
       final derived = baseTool.copyWith(
         name: 'other',
         commands: const [CommandDefinition(name: 'x', description: 'X')],
@@ -513,20 +513,20 @@ void main() {
     ];
 
     group('without', () {
-      test('BB-TDF-31: Removes named commands [2026-02-27]', () {
+      test('BLDBAS-TDF-31: Removes named commands [2026-02-27]', () {
         final result = commands.without({'cleanup', 'runner'});
 
         expect(result, hasLength(2));
         expect(result.map((c) => c.name), equals(['compile', 'versioner']));
       });
 
-      test('BB-TDF-32: Returns all when no names match [2026-02-27]', () {
+      test('BLDBAS-TDF-32: Returns all when no names match [2026-02-27]', () {
         final result = commands.without({'nonexistent'});
 
         expect(result, hasLength(4));
       });
 
-      test('BB-TDF-33: Returns empty when all removed [2026-02-27]', () {
+      test('BLDBAS-TDF-33: Returns empty when all removed [2026-02-27]', () {
         final result = commands.without({
           'cleanup',
           'compile',
@@ -537,7 +537,7 @@ void main() {
         expect(result, isEmpty);
       });
 
-      test('BB-TDF-34: Does not modify original list [2026-02-27]', () {
+      test('BLDBAS-TDF-34: Does not modify original list [2026-02-27]', () {
         commands.without({'cleanup'});
 
         expect(commands, hasLength(4));
@@ -545,7 +545,7 @@ void main() {
     });
 
     group('replacing', () {
-      test('BB-TDF-35: Replaces command by name [2026-02-27]', () {
+      test('BLDBAS-TDF-35: Replaces command by name [2026-02-27]', () {
         const replacement = CommandDefinition(
           name: 'runner',
           description: 'Custom runner',
@@ -557,7 +557,7 @@ void main() {
         expect(result[2].description, equals('Custom runner'));
       });
 
-      test('BB-TDF-36: Keeps position of replaced command [2026-02-27]', () {
+      test('BLDBAS-TDF-36: Keeps position of replaced command [2026-02-27]', () {
         const replacement = CommandDefinition(
           name: 'compile',
           description: 'New compile',
@@ -570,7 +570,7 @@ void main() {
         expect(result[2].name, equals('runner'));
       });
 
-      test('BB-TDF-37: Returns unchanged when name not found [2026-02-27]', () {
+      test('BLDBAS-TDF-37: Returns unchanged when name not found [2026-02-27]', () {
         const replacement = CommandDefinition(
           name: 'deploy',
           description: 'Deploy',
@@ -586,7 +586,7 @@ void main() {
     });
 
     group('plus', () {
-      test('BB-TDF-38: Appends new commands [2026-02-27]', () {
+      test('BLDBAS-TDF-38: Appends new commands [2026-02-27]', () {
         final result = commands.plus(const [
           CommandDefinition(name: 'deploy', description: 'Deploy'),
           CommandDefinition(name: 'lint', description: 'Lint'),
@@ -596,7 +596,7 @@ void main() {
         expect(result.last.name, equals('lint'));
       });
 
-      test('BB-TDF-39: Appends empty list unchanged [2026-02-27]', () {
+      test('BLDBAS-TDF-39: Appends empty list unchanged [2026-02-27]', () {
         final result = commands.plus(const []);
 
         expect(result, hasLength(4));
@@ -604,7 +604,7 @@ void main() {
     });
 
     group('chained operations', () {
-      test('BB-TDF-40: Chained without+replacing+plus [2026-02-27]', () {
+      test('BLDBAS-TDF-40: Chained without+replacing+plus [2026-02-27]', () {
         const customRunner = CommandDefinition(
           name: 'runner',
           description: 'Custom',
@@ -625,7 +625,7 @@ void main() {
       });
 
       test(
-        'BB-TDF-41: Used with copyWith for tool derivation [2026-02-27]',
+        'BLDBAS-TDF-41: Used with copyWith for tool derivation [2026-02-27]',
         () {
           const baseTool = ToolDefinition(
             name: 'buildkit',
@@ -654,7 +654,7 @@ void main() {
 
   group('ToolWiringEntry', () {
     test(
-      'BB-TDF-42: Standalone entry has binary as host command [2026-02-27]',
+      'BLDBAS-TDF-42: Standalone entry has binary as host command [2026-02-27]',
       () {
         const entry = ToolWiringEntry(
           binary: 'astgen',
@@ -669,7 +669,7 @@ void main() {
     );
 
     test(
-      'BB-TDF-43: Multi-command entry with command mapping [2026-02-27]',
+      'BLDBAS-TDF-43: Multi-command entry with command mapping [2026-02-27]',
       () {
         const entry = ToolWiringEntry(
           binary: 'testkit',
@@ -687,7 +687,7 @@ void main() {
       },
     );
 
-    test('BB-TDF-44: Multi-command entry with null commands [2026-02-27]', () {
+    test('BLDBAS-TDF-44: Multi-command entry with null commands [2026-02-27]', () {
       const entry = ToolWiringEntry(
         binary: 'testkit',
         mode: WiringMode.multiCommand,
@@ -697,7 +697,7 @@ void main() {
       expect(entry.hostCommandNames, isEmpty);
     });
 
-    test('BB-TDF-45: toString includes binary and mode [2026-02-27]', () {
+    test('BLDBAS-TDF-45: toString includes binary and mode [2026-02-27]', () {
       const entry = ToolWiringEntry(
         binary: 'astgen',
         mode: WiringMode.standalone,
@@ -708,7 +708,7 @@ void main() {
       expect(str, contains('standalone'));
     });
 
-    test('BB-TDF-46: toString includes commands when present [2026-02-27]', () {
+    test('BLDBAS-TDF-46: toString includes commands when present [2026-02-27]', () {
       const entry = ToolWiringEntry(
         binary: 'testkit',
         mode: WiringMode.multiCommand,
@@ -722,7 +722,7 @@ void main() {
   });
 
   group('ToolDefinition wiring fields', () {
-    test('BB-TDF-47: Defaults to no wiring [2026-02-27]', () {
+    test('BLDBAS-TDF-47: Defaults to no wiring [2026-02-27]', () {
       const tool = ToolDefinition(name: 'simple', description: 'Simple tool');
 
       expect(tool.wiringFile, isNull);
@@ -730,7 +730,7 @@ void main() {
       expect(tool.hasWiring, isFalse);
     });
 
-    test('BB-TDF-48: kAutoWiringFile enables hasWiring [2026-02-27]', () {
+    test('BLDBAS-TDF-48: kAutoWiringFile enables hasWiring [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -741,7 +741,7 @@ void main() {
       expect(tool.hasWiring, isTrue);
     });
 
-    test('BB-TDF-49: Explicit wiringFile enables hasWiring [2026-02-27]', () {
+    test('BLDBAS-TDF-49: Explicit wiringFile enables hasWiring [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'testkit',
         description: 'Test toolkit',
@@ -752,7 +752,7 @@ void main() {
       expect(tool.hasWiring, isTrue);
     });
 
-    test('BB-TDF-50: defaultIncludes enables hasWiring [2026-02-27]', () {
+    test('BLDBAS-TDF-50: defaultIncludes enables hasWiring [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -766,7 +766,7 @@ void main() {
       expect(tool.hasWiring, isTrue);
     });
 
-    test('BB-TDF-51: Both wiringFile and defaultIncludes [2026-02-27]', () {
+    test('BLDBAS-TDF-51: Both wiringFile and defaultIncludes [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -788,7 +788,7 @@ void main() {
       expect(tool.defaultIncludes![1].hostCommandNames, equals({'astgen'}));
     });
 
-    test('BB-TDF-52: copyWith preserves wiring fields [2026-02-27]', () {
+    test('BLDBAS-TDF-52: copyWith preserves wiring fields [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -806,7 +806,7 @@ void main() {
       expect(derived.hasWiring, isTrue);
     });
 
-    test('BB-TDF-53: copyWith overrides wiring fields [2026-02-27]', () {
+    test('BLDBAS-TDF-53: copyWith overrides wiring fields [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -832,7 +832,7 @@ void main() {
       expect(derived.defaultIncludes!.first.binary, equals('testkit'));
     });
 
-    test('BB-TDF-54: Full buildkit-like wiring definition [2026-02-27]', () {
+    test('BLDBAS-TDF-54: Full buildkit-like wiring definition [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Pipeline-based build orchestration',

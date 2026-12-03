@@ -62,17 +62,17 @@ void _tests(RepoShape shape) {
     return (names..sort(), result);
   }
 
-  test('BB-GRP-1: a git repository is a group, named by its folder', () async {
+  test('BLDBAS-GRP-1: a git repository is a group, named by its folder', () async {
     expect((await select(['repo_a'])).$1, ['pkg1', 'pkg2', 'pkg5']);
   });
 
-  test('BB-GRP-2: a nested repository is a group, also by its root-relative '
+  test('BLDBAS-GRP-2: a nested repository is a group, also by its root-relative '
       'path', () async {
     expect((await select(['repo_b'])).$1, ['pkg3']);
     expect((await select(['nested/repo_b'])).$1, ['pkg3']);
   });
 
-  test('BB-GRP-3: buildkit_group.yaml marks a group, named by its name: or '
+  test('BLDBAS-GRP-3: buildkit_group.yaml marks a group, named by its name: or '
       'else its folder', () async {
     expect((await select(['tools'])).$1, ['pkg2']);
     expect((await select(['plain'])).$1, ['pkg5']);
@@ -83,11 +83,11 @@ void _tests(RepoShape shape) {
     );
   });
 
-  test('BB-GRP-4: several groups select their union', () async {
+  test('BLDBAS-GRP-4: several groups select their union', () async {
     expect((await select(['tools', 'repo_b'])).$1, ['pkg2', 'pkg3']);
   });
 
-  test('BB-GRP-5: without --group every project is selected', () async {
+  test('BLDBAS-GRP-5: without --group every project is selected', () async {
     expect((await select([])).$1, [
       'pkg1',
       'pkg2',
@@ -98,7 +98,7 @@ void _tests(RepoShape shape) {
     ]);
   });
 
-  test('BB-GRP-6: a group that matches no project is reported and nothing '
+  test('BLDBAS-GRP-6: a group that matches no project is reported and nothing '
       'runs', () async {
     final (names, result) = await select(['tools', 'nope']);
     expect(names, isEmpty);
@@ -109,7 +109,7 @@ void _tests(RepoShape shape) {
     );
   });
 
-  test('BB-GRP-7: --group parses as a global option, before or after the '
+  test('BLDBAS-GRP-7: --group parses as a global option, before or after the '
       'command, comma-separated or repeated', () {
     final parser = CliArgParser();
     expect(parser.parse(['--group', 'a,b', ':cmd']).groups, ['a', 'b']);
@@ -126,7 +126,7 @@ void _tests(RepoShape shape) {
     );
   });
 
-  test('BB-GRP-8: buildkit_group.yaml with name: tom_ai in a plain folder is '
+  test('BLDBAS-GRP-8: buildkit_group.yaml with name: tom_ai in a plain folder is '
       'the group tom_ai; the repository inside is a group too '
       '[2026-11-17]', () async {
     expect(Directory(p.join(ws, 'tom_ai', '.git')).existsSync(), isFalse);

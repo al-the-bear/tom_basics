@@ -91,7 +91,7 @@ void main() {
       natures(dir).whereType<T>().single;
 
   group('detection and identity', () {
-    test('BB-LNG-1: JavaScript: package.json without tsconfig.json', () {
+    test('BLDBAS-LNG-1: JavaScript: package.json without tsconfig.json', () {
       final dir = project('js', {
         'package.json': _packageJson,
         'tom_som_runtime/index.js': '',
@@ -104,7 +104,7 @@ void main() {
       expect(natures(dir).whereType<TypeScriptFolder>(), isEmpty);
     });
 
-    test('BB-LNG-2: TypeScript: tsconfig.json; a TypeScript project is no '
+    test('BLDBAS-LNG-2: TypeScript: tsconfig.json; a TypeScript project is no '
         'JavaScript project, and is a language project', () {
       final dir = project('ts', {
         'package.json': _packageJson.replaceAll('javascript', 'typescript'),
@@ -118,7 +118,7 @@ void main() {
       expect(natures(dir).whereType<JavaScriptFolder>(), isEmpty);
     });
 
-    test('BB-LNG-3: Python: pyproject.toml [project]; setup.py / setup.cfg '
+    test('BLDBAS-LNG-3: Python: pyproject.toml [project]; setup.py / setup.cfg '
         'without identity', () {
       final py = single<PythonFolder>(
         project('py', {'pyproject.toml': _pyproject, 'tests/test_x.py': ''}),
@@ -136,7 +136,7 @@ void main() {
       );
     });
 
-    test('BB-LNG-4: Java: pom.xml (the project\'s own artifactId and version, '
+    test('BLDBAS-LNG-4: Java: pom.xml (the project\'s own artifactId and version, '
         'not the parent\'s, a comment\'s or a dependency\'s); Gradle', () {
       final java = single<JavaFolder>(project('java', {'pom.xml': _pom}));
       expect(java.buildTool, JavaBuildTool.maven);
@@ -149,7 +149,7 @@ void main() {
       expect(gradle.projectFile, 'build.gradle.kts');
     });
 
-    test('BB-LNG-5: Go: go.mod; the module path names it', () {
+    test('BLDBAS-LNG-5: Go: go.mod; the module path names it', () {
       final go = single<GoFolder>(
         project('go', {
           'go.mod':
@@ -166,7 +166,7 @@ void main() {
       expect(go.version, isNull);
     });
 
-    test('BB-LNG-6: Rust: Cargo.toml [package], not [dependencies]', () {
+    test('BLDBAS-LNG-6: Rust: Cargo.toml [package], not [dependencies]', () {
       final rust = single<RustFolder>(
         project('rust', {'Cargo.toml': _cargo, 'src/lib.rs': ''}),
       );
@@ -174,7 +174,7 @@ void main() {
       expect(rust.version, '1.9.0');
     });
 
-    test('BB-LNG-17: Scala: build.sbt, its name := and version := '
+    test('BLDBAS-LNG-17: Scala: build.sbt, its name := and version := '
         '[2026-11-18]', () {
       final scala = single<ScalaFolder>(
         project('scala', {
@@ -193,7 +193,7 @@ void main() {
       expect(isProjectFolder(p.join(tmp.path, 'scala')), isTrue);
     });
 
-    test('BB-LNG-7: C and C++: a Makefile, the language decided by the '
+    test('BLDBAS-LNG-7: C and C++: a Makefile, the language decided by the '
         'sources; CMake too', () {
       final c = natures(
         project('c', {
@@ -221,7 +221,7 @@ void main() {
       expect(cmake.buildSystem, NativeBuildSystem.cmake);
     });
 
-    test('BB-LNG-18: C and C++ built with Meson or Bazel; a meson.build '
+    test('BLDBAS-LNG-18: C and C++ built with Meson or Bazel; a meson.build '
         'without project() (a subdir) is no project [2026-11-18]', () {
       final meson = single<CFolder>(
         project('meson', {
@@ -264,7 +264,7 @@ void main() {
       expect(isProjectFolder(p.join(tmp.path, 'subdir')), isFalse);
     });
 
-    test('BB-LNG-19: a C project built by Ceedling alone; a project.yml '
+    test('BLDBAS-LNG-19: a C project built by Ceedling alone; a project.yml '
         'without Ceedling\'s :project: section is none [2026-11-18]', () {
       final ceedling = single<CFolder>(
         project('ceedling', {
@@ -295,14 +295,14 @@ void main() {
       );
     });
 
-    test('BB-LNG-8: a Makefile without sources (docs) is no project', () {
+    test('BLDBAS-LNG-8: a Makefile without sources (docs) is no project', () {
       final docs = natures(
         project('docs', {'Makefile': 'html:\n', 'index.rst': '', 'a.h': ''}),
       );
       expect(docs.whereType<LanguageProjectFolder>(), isEmpty);
     });
 
-    test('BB-LNG-9: a Dart project gets no language nature', () {
+    test('BLDBAS-LNG-9: a Dart project gets no language nature', () {
       final dart = natures(
         project('dart', {'pubspec.yaml': 'name: x\n', 'lib/x.dart': ''}),
       );
@@ -311,7 +311,7 @@ void main() {
   });
 
   group('selection', () {
-    test('BB-LNG-10: LanguageProjectFolder and NativeProjectFolder select '
+    test('BLDBAS-LNG-10: LanguageProjectFolder and NativeProjectFolder select '
         'their subtypes; Dart natures select no language project', () async {
       for (final (name, files) in [
         ('a_js', {'package.json': _packageJson}),
@@ -346,7 +346,7 @@ void main() {
       expect(await run({DartProjectFolder}), ['e_dart']);
     });
 
-    test('BB-LNG-11: the YAML tool definition names every nature', () {
+    test('BLDBAS-LNG-11: the YAML tool definition names every nature', () {
       final tool = ToolDefinitionSerializer.fromYamlMap({
         'name': 't',
         'description': 't',
@@ -379,7 +379,7 @@ void main() {
       });
     });
 
-    test('BB-LNG-12: %{<lang>.exists} and %{language}', () {
+    test('BLDBAS-LNG-12: %{<lang>.exists} and %{language}', () {
       final dir = project('rust', {'Cargo.toml': _cargo});
       final ctx = ExecutePlaceholderContext(
         rootPath: tmp.path,
@@ -399,7 +399,7 @@ void main() {
       );
     });
 
-    test('BB-LNG-13: a language project is not descended into without -r, '
+    test('BLDBAS-LNG-13: a language project is not descended into without -r, '
         'like a Dart project', () async {
       project('ts_rt', {
         'package.json': _packageJson,
@@ -416,7 +416,7 @@ void main() {
   });
 
   group('ToolRunner', () {
-    test('BB-LNG-16: a command\'s abstract natures select the same folders '
+    test('BLDBAS-LNG-16: a command\'s abstract natures select the same folders '
         'through ToolRunner as through BuildBase.traverse', () async {
       File(p.join(tmp.path, 'buildkit_master.yaml')).writeAsStringSync('');
       project('a_go', {'go.mod': 'module a\n'});
@@ -451,7 +451,7 @@ void main() {
   });
 
   group('version files', () {
-    test('BB-LNG-14: read and write the version in each format, the rest '
+    test('BLDBAS-LNG-14: read and write the version in each format, the rest '
         'of the file kept', () {
       final cases = {
         'pubspec.yaml': 'name: x\nversion: 1.9.0\n',
@@ -476,7 +476,7 @@ void main() {
       });
     });
 
-    test('BB-LNG-15: Go and C state no version in their project file', () {
+    test('BLDBAS-LNG-15: Go and C state no version in their project file', () {
       expect(
         ProjectVersionFile.of(project('g', {'go.mod': 'module a\n'})),
         isNull,

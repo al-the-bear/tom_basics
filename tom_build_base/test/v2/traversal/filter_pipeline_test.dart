@@ -91,7 +91,7 @@ void main() {
 
   group('FilterPipeline.applyProjectFilters', () {
     group('Project include filter (--project, -p)', () {
-      test('BB-FLT-1: Filters to matching project names [2026-02-12]', () {
+      test('BLDBAS-FLT-1: Filters to matching project names [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: ['zom_test_*'],
@@ -111,7 +111,7 @@ void main() {
         expect(filtered.length, greaterThan(0));
       });
 
-      test('BB-FLT-2: Filters with exact name match [2026-02-12]', () {
+      test('BLDBAS-FLT-2: Filters with exact name match [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: ['zom_test_flutter'],
@@ -124,7 +124,7 @@ void main() {
         expect(filtered.first.name, equals('zom_test_flutter'));
       });
 
-      test('BB-FLT-3: Filters with multiple patterns [2026-02-12]', () {
+      test('BLDBAS-FLT-3: Filters with multiple patterns [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: ['zom_test_flutter', 'zom_test_package'],
@@ -139,7 +139,7 @@ void main() {
         expect(filtered.length, equals(2));
       });
 
-      test('BB-FLT-4: Empty patterns returns all folders [2026-02-12]', () {
+      test('BLDBAS-FLT-4: Empty patterns returns all folders [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: [],
@@ -155,7 +155,7 @@ void main() {
 
     group('Project ID and Name filtering (--project, -p)', () {
       test(
-        'BB-FLT-30: Filters by project_id from buildkit.yaml [2026-02-14]',
+        'BLDBAS-FLT-30: Filters by project_id from buildkit.yaml [2026-02-14]',
         () {
           final info = ProjectTraversalInfo(
             executionRoot: zomTestRoot,
@@ -171,7 +171,7 @@ void main() {
       );
 
       test(
-        'BB-FLT-31: Filters by project_id case-insensitive [2026-02-14]',
+        'BLDBAS-FLT-31: Filters by project_id case-insensitive [2026-02-14]',
         () {
           final info = ProjectTraversalInfo(
             executionRoot: zomTestRoot,
@@ -187,7 +187,7 @@ void main() {
       );
 
       test(
-        'BB-FLT-32: Filters by project name from buildkit.yaml [2026-02-14]',
+        'BLDBAS-FLT-32: Filters by project name from buildkit.yaml [2026-02-14]',
         () {
           final info = ProjectTraversalInfo(
             executionRoot: zomTestRoot,
@@ -202,7 +202,7 @@ void main() {
         },
       );
 
-      test('BB-FLT-33: Filters by multiple project IDs [2026-02-14]', () {
+      test('BLDBAS-FLT-33: Filters by multiple project IDs [2026-02-14]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: ['ZTF', 'ZTP'], // flutter and package
@@ -217,7 +217,7 @@ void main() {
         expect(filtered.length, equals(2));
       });
 
-      test('BB-FLT-34: Mixed ID, name, and folder pattern [2026-02-14]', () {
+      test('BLDBAS-FLT-34: Mixed ID, name, and folder pattern [2026-02-14]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: ['ZTF', 'test-cli', 'zom_test_*'], // ID, name, glob
@@ -250,7 +250,7 @@ void main() {
       });
 
       test(
-        'BB-FLT-41: native absolute path matches the project [2026-06-14]',
+        'BLDBAS-FLT-41: native absolute path matches the project [2026-06-14]',
         () {
           final info = ProjectTraversalInfo(
             executionRoot: zomTestRoot,
@@ -269,7 +269,7 @@ void main() {
         },
       );
 
-      test('BB-FLT-42: forward-slash absolute path matches the project '
+      test('BLDBAS-FLT-42: forward-slash absolute path matches the project '
           '[2026-06-14]', () {
         final forwardSlash = flutterFolder.path.replaceAll(r'\', '/');
         final info = ProjectTraversalInfo(
@@ -283,7 +283,7 @@ void main() {
         expect(filtered.map((f) => f.name), contains('zom_test_flutter'));
       });
 
-      test('BB-FLT-43: backslash absolute path matches the project '
+      test('BLDBAS-FLT-43: backslash absolute path matches the project '
           '[2026-06-14]', () {
         final backslash = flutterFolder.path.replaceAll('/', r'\');
         final info = ProjectTraversalInfo(
@@ -301,7 +301,7 @@ void main() {
         );
       });
 
-      test('BB-FLT-44: matchesProjectPattern accepts an absolute path '
+      test('BLDBAS-FLT-44: matchesProjectPattern accepts an absolute path '
           '[2026-06-14]', () {
         expect(
           filter.matchesProjectPattern(flutterFolder, [
@@ -348,12 +348,12 @@ void main() {
 
       tearDown(() => base.deleteSync(recursive: true));
 
-      test('BB-FLT-45: a project path given through a link matches the '
+      test('BLDBAS-FLT-45: a project path given through a link matches the '
           'scanned folder [2026-11-06]', () {
         expect(filter.matchesProjectPattern(scanned, [linkedProject]), isTrue);
       });
 
-      test('BB-FLT-46: a real path matches a folder scanned through a link '
+      test('BLDBAS-FLT-46: a real path matches a folder scanned through a link '
           '[2026-11-06]', () {
         expect(
           filter.matchesProjectPattern(FsFolder(path: linkedProject), [
@@ -363,7 +363,7 @@ void main() {
         );
       });
 
-      test('BB-FLT-47: a link to another folder still does not match '
+      test('BLDBAS-FLT-47: a link to another folder still does not match '
           '[2026-11-06]', () {
         final other = p.join(base.path, 'other');
         Directory(other).createSync();
@@ -374,7 +374,7 @@ void main() {
     });
 
     group('Project exclude with ID and Name (--exclude-projects)', () {
-      test('BB-FLT-35: Excludes by project_id [2026-02-14]', () {
+      test('BLDBAS-FLT-35: Excludes by project_id [2026-02-14]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           excludeProjects: ['ZTF'], // exclude flutter by ID
@@ -387,7 +387,7 @@ void main() {
         expect(filtered.any((f) => f.name == 'zom_test_package'), isTrue);
       });
 
-      test('BB-FLT-36: Excludes by project name [2026-02-14]', () {
+      test('BLDBAS-FLT-36: Excludes by project name [2026-02-14]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           excludeProjects: ['test-pkg'], // exclude package by name
@@ -402,7 +402,7 @@ void main() {
     });
 
     group('Path exclude filter (--exclude, -x)', () {
-      test('BB-FLT-5: Excludes paths matching pattern [2026-02-12]', () {
+      test('BLDBAS-FLT-5: Excludes paths matching pattern [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           excludePatterns: ['*flutter*'],
@@ -421,7 +421,7 @@ void main() {
         }
       });
 
-      test('BB-FLT-6: Excludes multiple patterns [2026-02-12]', () {
+      test('BLDBAS-FLT-6: Excludes multiple patterns [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           excludePatterns: ['*flutter*', '*typescript*'],
@@ -438,7 +438,7 @@ void main() {
     });
 
     group('Project name exclude filter (--exclude-projects)', () {
-      test('BB-FLT-7: Excludes specific project names [2026-02-12]', () {
+      test('BLDBAS-FLT-7: Excludes specific project names [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           excludeProjects: ['zom_test_flutter'],
@@ -454,7 +454,7 @@ void main() {
         );
       });
 
-      test('BB-FLT-8: Excludes with glob pattern [2026-02-12]', () {
+      test('BLDBAS-FLT-8: Excludes with glob pattern [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           excludeProjects: ['zom_test_*'],
@@ -474,7 +474,7 @@ void main() {
     });
 
     group('Test project filter (--test, --test-only)', () {
-      test('BB-FLT-9: Excludes zom_* by default [2026-02-12]', () {
+      test('BLDBAS-FLT-9: Excludes zom_* by default [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           includeTestProjects: false, // Default
@@ -492,7 +492,7 @@ void main() {
       });
 
       test(
-        'BB-FLT-10: Includes zom_* with includeTestProjects (--test) [2026-02-12]',
+        'BLDBAS-FLT-10: Includes zom_* with includeTestProjects (--test) [2026-02-12]',
         () {
           // Design spec: "--test: include them" (zom_* projects IN ADDITION to regular)
           final info = ProjectTraversalInfo(
@@ -511,7 +511,7 @@ void main() {
       );
 
       test(
-        'BB-FLT-11: IncludeTestProjects keeps both regular AND test projects [2026-02-12]',
+        'BLDBAS-FLT-11: IncludeTestProjects keeps both regular AND test projects [2026-02-12]',
         () {
           // Design spec: "--test: include them" means BOTH regular and test
           final info = ProjectTraversalInfo(
@@ -539,7 +539,7 @@ void main() {
       );
 
       test(
-        'BB-FLT-12: TestProjectsOnly returns only zom_* folders (--test-only) [2026-02-12]',
+        'BLDBAS-FLT-12: TestProjectsOnly returns only zom_* folders (--test-only) [2026-02-12]',
         () {
           // Design spec: "--test-only: only them" (ONLY zom_* projects, exclude regular)
           final info = ProjectTraversalInfo(
@@ -574,7 +574,7 @@ void main() {
     });
 
     group('Combined filters', () {
-      test('BB-FLT-13: Include + exclude works together [2026-02-12]', () {
+      test('BLDBAS-FLT-13: Include + exclude works together [2026-02-12]', () {
         final info = ProjectTraversalInfo(
           executionRoot: zomTestRoot,
           projectPatterns: ['zom_test_*'],
@@ -592,7 +592,7 @@ void main() {
       });
 
       test(
-        'BB-FLT-14: Path exclude + name include works together [2026-02-12]',
+        'BLDBAS-FLT-14: Path exclude + name include works together [2026-02-12]',
         () {
           final info = ProjectTraversalInfo(
             executionRoot: zomTestRoot,
@@ -615,7 +615,7 @@ void main() {
   // A workspace-shaped tree of git repositories (buildGitFixture) for the
   // GitRepoFinder and git-filter tests, once per shape (submodule checkouts,
   // independent clones); never the live workspace or its clone, whose size
-  // and load made BB-FLT-25/26 time out (build_completion2).
+  // and load made BLDBAS-FLT-25/26 time out (build_completion2).
   for (final shape in RepoShape.values) {
     group('git repositories as ${shape.name}', () {
       late String workspaceRoot;
@@ -633,7 +633,7 @@ void main() {
         });
 
         group('Module filter (--modules, -m)', () {
-          test('BB-FLT-15: Filters to specified modules [2026-02-12]', () {
+          test('BLDBAS-FLT-15: Filters to specified modules [2026-02-12]', () {
             final info = GitTraversalInfo(
               executionRoot: workspaceRoot,
               gitMode: GitTraversalMode.innerFirst,
@@ -653,7 +653,7 @@ void main() {
             }
           });
 
-          test('BB-FLT-16: Filters with multiple modules [2026-02-12]', () {
+          test('BLDBAS-FLT-16: Filters with multiple modules [2026-02-12]', () {
             final info = GitTraversalInfo(
               executionRoot: workspaceRoot,
               gitMode: GitTraversalMode.innerFirst,
@@ -677,7 +677,7 @@ void main() {
             }
           });
 
-          test('BB-FLT-17: Empty modules returns all [2026-02-12]', () {
+          test('BLDBAS-FLT-17: Empty modules returns all [2026-02-12]', () {
             final info = GitTraversalInfo(
               executionRoot: workspaceRoot,
               gitMode: GitTraversalMode.innerFirst,
@@ -695,7 +695,7 @@ void main() {
         });
 
         group('Skip modules filter (--skip-modules)', () {
-          test('BB-FLT-18: Excludes specified modules [2026-02-12]', () {
+          test('BLDBAS-FLT-18: Excludes specified modules [2026-02-12]', () {
             final info = GitTraversalInfo(
               executionRoot: workspaceRoot,
               gitMode: GitTraversalMode.innerFirst,
@@ -721,7 +721,7 @@ void main() {
         });
 
         group('Path exclude filter', () {
-          test('BB-FLT-19: Excludes paths matching pattern [2026-02-12]', () {
+          test('BLDBAS-FLT-19: Excludes paths matching pattern [2026-02-12]', () {
             final info = GitTraversalInfo(
               executionRoot: workspaceRoot,
               gitMode: GitTraversalMode.innerFirst,
@@ -747,7 +747,7 @@ void main() {
 
         group('Test project filter', () {
           test(
-            'BB-FLT-20: Excludes zom_* by default in git mode [2026-02-12]',
+            'BLDBAS-FLT-20: Excludes zom_* by default in git mode [2026-02-12]',
             () {
               final info = GitTraversalInfo(
                 executionRoot: workspaceRoot,
@@ -771,7 +771,7 @@ void main() {
       });
 
       group('GitRepoFinder', () {
-        test('BB-FLT-25: Finds git repositories [2026-02-12]', () async {
+        test('BLDBAS-FLT-25: Finds git repositories [2026-02-12]', () async {
           final finder = GitRepoFinder();
           final repos = await finder.findAll(workspaceRoot);
 
@@ -795,7 +795,7 @@ void main() {
           );
         });
 
-        test('BB-FLT-26: Finds submodules [2026-02-12]', () async {
+        test('BLDBAS-FLT-26: Finds submodules [2026-02-12]', () async {
           final finder = GitRepoFinder();
           final repos = await finder.findAll(workspaceRoot);
 
@@ -809,7 +809,7 @@ void main() {
         });
 
         test(
-          'BB-FLT-27: Returns empty list for non-git folder [2026-02-12]',
+          'BLDBAS-FLT-27: Returns empty list for non-git folder [2026-02-12]',
           () async {
             final tempDir = Directory.systemTemp.createTempSync('git_test_');
             try {
@@ -828,7 +828,7 @@ void main() {
 
   group('FolderScanner', () {
     test(
-      'BB-FLT-21: Scans recursively when recursive is true [2026-02-12]',
+      'BLDBAS-FLT-21: Scans recursively when recursive is true [2026-02-12]',
       () async {
         final scanner = FolderScanner();
         final folders = await scanner.scan(zomTestRoot, recursive: true);
@@ -843,7 +843,7 @@ void main() {
     );
 
     test(
-      'BB-FLT-22: Scans only root when recursive is false [2026-02-12]',
+      'BLDBAS-FLT-22: Scans only root when recursive is false [2026-02-12]',
       () async {
         // The scanner enters container directories but stops at project
         // directories, so a project root with a nested project yields just the
@@ -863,7 +863,7 @@ void main() {
       },
     );
 
-    test('BB-FLT-23: Respects recursionExclude patterns [2026-02-12]', () async {
+    test('BLDBAS-FLT-23: Respects recursionExclude patterns [2026-02-12]', () async {
       final scanner = FolderScanner();
       final folders = await scanner.scan(
         zomTestRoot,
@@ -894,7 +894,7 @@ void main() {
       );
     });
 
-    test('BB-FLT-24: Skips hidden directories [2026-02-12]', () async {
+    test('BLDBAS-FLT-24: Skips hidden directories [2026-02-12]', () async {
       final scanner = FolderScanner();
       final folders = await scanner.scan(zomTestRoot, recursive: true);
 
@@ -915,7 +915,7 @@ void main() {
 
   group('FolderSorter', () {
     test(
-      'BB-FLT-28: SortByInnerFirst orders deeper paths first [2026-02-12]',
+      'BLDBAS-FLT-28: SortByInnerFirst orders deeper paths first [2026-02-12]',
       () {
         final sorter = FolderSorter();
         final items = ['/a', '/a/b', '/a/b/c', '/x', '/x/y'];
@@ -930,7 +930,7 @@ void main() {
     );
 
     test(
-      'BB-FLT-29: SortByOuterFirst orders shallower paths first [2026-02-12]',
+      'BLDBAS-FLT-29: SortByOuterFirst orders shallower paths first [2026-02-12]',
       () {
         final sorter = FolderSorter();
         final items = ['/a/b/c', '/a/b', '/a', '/x/y', '/x'];
@@ -944,7 +944,7 @@ void main() {
       },
     );
 
-    test('BB-FLT-48: repositories at the same depth are ordered by path, '
+    test('BLDBAS-FLT-48: repositories at the same depth are ordered by path, '
         'whatever order the walk found them in [2026-11-17]', () {
       final sorter = FolderSorter();
       final found = [
@@ -989,7 +989,7 @@ void main() {
       removeWorkspace(repoIdRoot);
     });
 
-    test('BB-FLT-37: Resolves known repository ID to name [2026-02-14]', () {
+    test('BLDBAS-FLT-37: Resolves known repository ID to name [2026-02-14]', () {
       expect(
         RepositoryIdLookup.resolveToName('BSC', executionRoot: repoIdRoot),
         equals('tom_module_basics'),
@@ -1005,7 +1005,7 @@ void main() {
     });
 
     test(
-      'BB-FLT-38: Repository ID resolution is case-insensitive [2026-02-14]',
+      'BLDBAS-FLT-38: Repository ID resolution is case-insensitive [2026-02-14]',
       () {
         expect(
           RepositoryIdLookup.resolveToName('bsc', executionRoot: repoIdRoot),
@@ -1018,7 +1018,7 @@ void main() {
       },
     );
 
-    test('BB-FLT-39: Unknown ID returns unchanged [2026-02-14]', () {
+    test('BLDBAS-FLT-39: Unknown ID returns unchanged [2026-02-14]', () {
       expect(
         RepositoryIdLookup.resolveToName('unknown', executionRoot: repoIdRoot),
         equals('unknown'),
@@ -1032,7 +1032,7 @@ void main() {
       );
     });
 
-    test('BB-FLT-40: isRepositoryId identifies known IDs [2026-02-14]', () {
+    test('BLDBAS-FLT-40: isRepositoryId identifies known IDs [2026-02-14]', () {
       expect(
         RepositoryIdLookup.isRepositoryId('BSC', executionRoot: repoIdRoot),
         isTrue,

@@ -401,7 +401,7 @@ class CliArgs {
   ///
   /// **When adding a field to [CliArgs], add it here too.** Every copy in the
   /// codebase goes through this method, so a field missing from it is silently
-  /// reset to its default on every copy. `BB-CLI-96` in
+  /// reset to its default on every copy. `BLDBAS-CLI-96` in
   /// `test/v2/core/cli_arg_parser_test.dart` fails if that happens.
   CliArgs copyWith({
     String? scan,

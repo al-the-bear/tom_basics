@@ -27,7 +27,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// its substitute name, found on legiondary01) reads as not there, while
 /// .NET's `Directory.Exists`, which does not follow it, says it is.
 ///
-/// Test IDs: BB-ENV-1..9.
+/// Test IDs: BLDBAS-ENV-1..9.
 
 const _tool = ToolDefinition(
   name: 'envtool',
@@ -121,7 +121,7 @@ pipelines:
           - shell true
 ''';
 
-  test('BB-ENV-1: an error stops a run before any command and says how to '
+  test('BLDBAS-ENV-1: an error stops a run before any command and says how to '
       'fix it, naming the setup pipeline [2026-11-16]', () async {
     master(failing);
     final result = await run([':work']);
@@ -135,7 +135,7 @@ pipelines:
     expect(text, contains('envtool setup'));
   });
 
-  test('BB-ENV-2: help, version, --nested and the setup pipeline itself run '
+  test('BLDBAS-ENV-2: help, version, --nested and the setup pipeline itself run '
       'despite the error [2026-11-16]', () async {
     master(failing);
     expect((await run(['--help'])).success, isTrue);
@@ -146,7 +146,7 @@ pipelines:
     expect(setup.success, isTrue, reason: out.toString());
   });
 
-  test('BB-ENV-3: warnings do not stop a run; they show with --verbose '
+  test('BLDBAS-ENV-3: warnings do not stop a run; they show with --verbose '
       '[2026-11-16]', () async {
     master('''
 required-environment:
@@ -161,7 +161,7 @@ required-environment:
     expect(out.toString(), contains('BB_ENV_SURELY_NOT_SET_2 would be nice.'));
   });
 
-  test('BB-ENV-4: a binary in binaryPath, or in its platform folder, counts '
+  test('BLDBAS-ENV-4: a binary in binaryPath, or in its platform folder, counts '
       'as present [2026-11-16]', () async {
     final bin = Directory(p.join(workspace.path, 'bin'))..createSync();
     final exe = Platform.isWindows ? '.exe' : '';
@@ -184,7 +184,7 @@ required-environment:
     expect(work.runs, 1);
   });
 
-  test('BB-ENV-5: a missing binary\'s error gets %{version-constraint} '
+  test('BLDBAS-ENV-5: a missing binary\'s error gets %{version-constraint} '
       'substituted [2026-11-16]', () async {
     master('''
 required-environment:
@@ -199,7 +199,7 @@ required-environment:
     expect(out.toString(), isNot(contains('%{version-constraint}')));
   });
 
-  test('BB-ENV-7: the checks of a run whose working directory is gone find '
+  test('BLDBAS-ENV-7: the checks of a run whose working directory is gone find '
       'no workspace and do not throw [2026-11-16]', () async {
     master(failing);
     final gone = Directory(p.join(workspace.path, 'gone'))..createSync();
@@ -215,7 +215,7 @@ required-environment:
     expect(out.toString(), contains('Doctor check passed.'));
   });
 
-  test('BB-ENV-8: a command that needs no environment (a listing) runs '
+  test('BLDBAS-ENV-8: a command that needs no environment (a listing) runs '
       'despite an error; next to one that does, the run is checked '
       '[2026-11-17]', () async {
     master(failing);
@@ -236,7 +236,7 @@ required-environment:
     expect('$out', contains('Installation requirements not met'));
   });
 
-  test('BB-ENV-9: a required folder that is a link whose target cannot be '
+  test('BLDBAS-ENV-9: a required folder that is a link whose target cannot be '
       'followed is named as such, with its target and how to recreate it '
       '[2026-11-23]', () async {
     final target = p.join(workspace.path, 'gone');
@@ -270,7 +270,7 @@ required-environment:
     expect((await run([':work'])).success, isTrue, reason: out.toString());
   });
 
-  test('BB-ENV-10: requiredFolderLinkNote names only a link: nothing for a '
+  test('BLDBAS-ENV-10: requiredFolderLinkNote names only a link: nothing for a '
       'folder or a path that is not there, the target for a link; on Windows '
       'with backslashes, the link too [2026-11-23]', () {
     final folder = Directory(p.join(workspace.path, 'real'))..createSync();
@@ -298,7 +298,7 @@ required-environment:
     );
   });
 
-  test('BB-ENV-6: doctor reports errors and warnings and how to fix them '
+  test('BLDBAS-ENV-6: doctor reports errors and warnings and how to fix them '
       '[2026-11-16]', () async {
     master(failing);
     final result = await run(['doctor']);

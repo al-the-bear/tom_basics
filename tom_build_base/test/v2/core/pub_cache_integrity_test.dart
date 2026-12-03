@@ -106,7 +106,7 @@ void main() {
   });
 
   group('PubCacheIntegrity', () {
-    test('BB-PCI-1: a cache holding every locked package reports nothing '
+    test('BLDBAS-PCI-1: a cache holding every locked package reports nothing '
         '[2026-09-12]', () {
       cachePackage(cache, 'ansicolor', '2.0.3');
       cachePackage(cache, 'utopia_tui', '1.1.1');
@@ -124,7 +124,7 @@ void main() {
       expect(problems, isEmpty);
     });
 
-    test('BB-PCI-2: a locked package with no directory is reported with its '
+    test('BLDBAS-PCI-2: a locked package with no directory is reported with its '
         'version and the path that should hold it [2026-09-12]', () {
       cachePackage(cache, 'ansicolor', '2.0.3');
       final project = temp(
@@ -146,7 +146,7 @@ void main() {
       expect(problem.expectedPath, contains('utopia_tui-1.1.1'));
     });
 
-    test('BB-PCI-3: a directory without a pubspec.yaml is reported too — pub '
+    test('BLDBAS-PCI-3: a directory without a pubspec.yaml is reported too — pub '
         'treats it as installed [2026-09-12]', () {
       cachePackage(cache, 'ansicolor', '2.0.3', withPubspec: false);
       final project = temp(projectWithLock(lockFile({'ansicolor': '2.0.3'})));
@@ -168,7 +168,7 @@ void main() {
       );
     });
 
-    test('BB-PCI-4: path, sdk and git sources are not this check\'s business '
+    test('BLDBAS-PCI-4: path, sdk and git sources are not this check\'s business '
         '[2026-09-12]', () {
       // The lock always carries a path dep and an sdk dep; neither lives in
       // the cache, and a missing one fails loudly on its own terms.
@@ -184,7 +184,7 @@ void main() {
     });
 
     test(
-      'BB-PCI-5: a package cached under a differently spelled host directory '
+      'BLDBAS-PCI-5: a package cached under a differently spelled host directory '
       'still counts as present [2026-09-12]',
       () {
         // Pub encodes non-default hosts into the directory name; the encoding
@@ -214,7 +214,7 @@ void main() {
       },
     );
 
-    test('BB-PCI-6: a project that has not resolved yet reports nothing '
+    test('BLDBAS-PCI-6: a project that has not resolved yet reports nothing '
         '[2026-09-12]', () {
       final dir = temp(Directory.systemTemp.createTempSync('pci_nolock_'));
       File(
@@ -232,7 +232,7 @@ void main() {
     });
 
     test(
-      'BB-PCI-7: the report names the package, the path and what to do — the '
+      'BLDBAS-PCI-7: the report names the package, the path and what to do — the '
       'compiler error says none of it [2026-09-12]',
       () {
         final project = temp(
@@ -252,7 +252,7 @@ void main() {
       },
     );
 
-    test('BB-PCI-8: PUB_CACHE decides where the cache is [2026-09-12]', () {
+    test('BLDBAS-PCI-8: PUB_CACHE decides where the cache is [2026-09-12]', () {
       cachePackage(cache, 'ansicolor', '2.0.3');
       final project = temp(projectWithLock(lockFile({'ansicolor': '2.0.3'})));
 

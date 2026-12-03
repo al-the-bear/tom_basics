@@ -7,7 +7,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../fixtures/repo_shapes.dart';
 
 void main() {
-  group('BB-V2-SCN: FolderScanner Skip Files [2026-02-14]', () {
+  group('BLDBAS-V2-SCN: FolderScanner Skip Files [2026-02-14]', () {
     late Directory tempDir;
     late String tempPath;
 
@@ -33,7 +33,7 @@ void main() {
     }
 
     test(
-      'BB-V2-SCN-1: skips directory with tom_skip.yaml (global skip)',
+      'BLDBAS-V2-SCN-1: skips directory with tom_skip.yaml (global skip)',
       () async {
         // Setup: root with two subdirectories, one with tom_skip.yaml
         createDir('project_included');
@@ -57,7 +57,7 @@ void main() {
     );
 
     test(
-      'BB-V2-SCN-2: skips directory with tool-specific skip file (buildkit_skip.yaml)',
+      'BLDBAS-V2-SCN-2: skips directory with tool-specific skip file (buildkit_skip.yaml)',
       () async {
         // Setup: root with two subdirectories, one with buildkit_skip.yaml
         createDir('project_included');
@@ -84,7 +84,7 @@ void main() {
     );
 
     test(
-      'BB-V2-SCN-3: skips directory with custom tool skip file (issuekit_skip.yaml)',
+      'BLDBAS-V2-SCN-3: skips directory with custom tool skip file (issuekit_skip.yaml)',
       () async {
         // Setup: root with two subdirectories, one with issuekit_skip.yaml
         createDir('project_included');
@@ -112,7 +112,7 @@ void main() {
     );
 
     test(
-      'BB-V2-SCN-4: tool-specific skip does not affect other tools',
+      'BLDBAS-V2-SCN-4: tool-specific skip does not affect other tools',
       () async {
         // Setup: directory with buildkit_skip.yaml
         createDir('project');
@@ -153,7 +153,7 @@ void main() {
       },
     );
 
-    test('BB-V2-SCN-5: tom_skip.yaml affects all tools', () async {
+    test('BLDBAS-V2-SCN-5: tom_skip.yaml affects all tools', () async {
       // Setup: directory with tom_skip.yaml
       createDir('project');
       createFile('project/pubspec.yaml');
@@ -204,7 +204,7 @@ void main() {
       );
     });
 
-    test('BB-V2-SCN-6: skip file in nested directory stops descent', () async {
+    test('BLDBAS-V2-SCN-6: skip file in nested directory stops descent', () async {
       // Setup: nested structure with skip file in middle
       createDir('parent/child_included');
       createFile('parent/child_included/pubspec.yaml');
@@ -232,7 +232,7 @@ void main() {
       );
     });
 
-    test('BB-V2-SCN-7: skipFilename getter returns correct filename', () {
+    test('BLDBAS-V2-SCN-7: skipFilename getter returns correct filename', () {
       final buildkitScanner = FolderScanner(); // Default
       final issuekitScanner = FolderScanner(toolBasename: 'issuekit');
       final testkitScanner = FolderScanner(toolBasename: 'testkit');
@@ -242,12 +242,12 @@ void main() {
       expect(testkitScanner.skipFilename, equals('testkit_skip.yaml'));
     });
 
-    test('BB-V2-SCN-8: kTomSkipYaml constant is correct', () {
+    test('BLDBAS-V2-SCN-8: kTomSkipYaml constant is correct', () {
       expect(kTomSkipYaml, equals('tom_skip.yaml'));
     });
   });
 
-  group('BB-V2-SCN-ALWAYS: FolderScanner honours kAlwaysSkipDirectories [2026-10-08]', () {
+  group('BLDBAS-V2-SCN-ALWAYS: FolderScanner honours kAlwaysSkipDirectories [2026-10-08]', () {
     // buildkit's pipelines walk with FolderScanner, which ignored the
     // always-skip list (only scanForDartProjects used it): a recursive scan
     // descended into nested ztmp/ scratch copies, build/ outputs and the _ai
@@ -270,7 +270,7 @@ void main() {
       file.writeAsStringSync(content);
     }
 
-    test('BB-V2-SCN-ALWAYS-1: nested ztmp, build, node_modules and _ai are not scanned', () async {
+    test('BLDBAS-V2-SCN-ALWAYS-1: nested ztmp, build, node_modules and _ai are not scanned', () async {
       createFile('pkg/real/pubspec.yaml');
       createFile('pkg/real/ztmp/copy/pubspec.yaml');
       createFile('pkg/real/build/out/pubspec.yaml');
@@ -291,7 +291,7 @@ void main() {
       }
     });
 
-    test('BB-V2-SCN-ALWAYS-2: a symlinked _ai mount is not scanned either', () async {
+    test('BLDBAS-V2-SCN-ALWAYS-2: a symlinked _ai mount is not scanned either', () async {
       createFile('state/quests/q/bench/pubspec.yaml');
       createFile('container/app/pubspec.yaml');
       Link(p.join(tempPath, 'container', '_ai')).createSync(p.join(tempPath, 'state'));
@@ -307,7 +307,7 @@ void main() {
           reason: 'the _ai link must not be followed (found: $rel)');
     });
 
-    test('BB-V2-SCN-ALWAYS-4: --no-skip lifts skip markers, not the '
+    test('BLDBAS-V2-SCN-ALWAYS-4: --no-skip lifts skip markers, not the '
         'always-skip folders', () async {
       createFile('pkg/real/pubspec.yaml');
       createFile('marked/tom_skip.yaml');
@@ -327,12 +327,12 @@ void main() {
       }
     });
 
-    test('BB-V2-SCN-ALWAYS-3: _ai is in kAlwaysSkipDirectories', () {
+    test('BLDBAS-V2-SCN-ALWAYS-3: _ai is in kAlwaysSkipDirectories', () {
       expect(kAlwaysSkipDirectories, containsAll(<String>['ztmp', '_ai', 'build']));
     });
   });
 
-  group('BB-V2-SCN-REC: FolderScanner Project Recursion [2026-06-15]', () {
+  group('BLDBAS-V2-SCN-REC: FolderScanner Project Recursion [2026-06-15]', () {
     // These tests pin the recursion contract that keeps `:compiler` (and every
     // other scanning tool) from building a project's test/example *fixture*
     // projects by default.
@@ -378,7 +378,7 @@ void main() {
       createFile('tool_project/example/demo/pubspec.yaml', 'name: demo\n');
     }
 
-    test('BB-V2-SCN-REC-1: non-recursive scan skips a project\'s test/example '
+    test('BLDBAS-V2-SCN-REC-1: non-recursive scan skips a project\'s test/example '
         'fixture projects', () async {
       createProjectWithNestedFixtures();
 
@@ -415,7 +415,7 @@ void main() {
       );
     });
 
-    test('BB-V2-SCN-REC-2: recursive (-r) is the only way to descend into a '
+    test('BLDBAS-V2-SCN-REC-2: recursive (-r) is the only way to descend into a '
         'project\'s nested fixture projects', () async {
       createProjectWithNestedFixtures();
 
@@ -437,7 +437,7 @@ void main() {
       );
     });
 
-    test('BB-V2-SCN-REC-3: container directories above a project are always '
+    test('BLDBAS-V2-SCN-REC-3: container directories above a project are always '
         'traversed regardless of recursion', () async {
       // A top-level container (no pubspec.yaml) holding a project — this is
       // the normal workspace shape and must always be discovered.
@@ -458,7 +458,7 @@ void main() {
     });
   });
 
-  group('BB-V2-SCN-WS: FolderScanner Workspace Boundaries [2026-02-14]', () {
+  group('BLDBAS-V2-SCN-WS: FolderScanner Workspace Boundaries [2026-02-14]', () {
     late Directory tempDir;
     late String tempPath;
 
@@ -484,7 +484,7 @@ void main() {
     }
 
     test(
-      'BB-V2-SCN-WS-2: stops at tool master config (buildkit_master.yaml)',
+      'BLDBAS-V2-SCN-WS-2: stops at tool master config (buildkit_master.yaml)',
       () async {
         createDir('project');
         createFile('project/pubspec.yaml');
@@ -507,7 +507,7 @@ void main() {
     );
 
     test(
-      'BB-V2-SCN-WS-3: tool-specific master config for different tool',
+      'BLDBAS-V2-SCN-WS-3: tool-specific master config for different tool',
       () async {
         createDir('project');
         createFile('project/pubspec.yaml');
@@ -550,7 +550,7 @@ void main() {
     );
   });
 
-  group('BB-V2-GIT: GitRepoFinder.findTopRepo [2026-02-14]', () {
+  group('BLDBAS-V2-GIT: GitRepoFinder.findTopRepo [2026-02-14]', () {
     late Directory tempDir;
     late String tempPath;
 
@@ -569,7 +569,7 @@ void main() {
       Directory(p.join(tempPath, relativePath)).createSync(recursive: true);
     }
 
-    test('BB-V2-GIT-1: returns null when no git repo in path', () {
+    test('BLDBAS-V2-GIT-1: returns null when no git repo in path', () {
       createDir('project');
 
       final finder = GitRepoFinder();
@@ -582,7 +582,7 @@ void main() {
       );
     });
 
-    test('BB-V2-GIT-2: finds single git repo in path', () {
+    test('BLDBAS-V2-GIT-2: finds single git repo in path', () {
       createDir('repo/.git');
       createDir('repo/project');
 
@@ -596,7 +596,7 @@ void main() {
       );
     });
 
-    test('BB-V2-GIT-3: finds topmost git repo with nested repos', () {
+    test('BLDBAS-V2-GIT-3: finds topmost git repo with nested repos', () {
       // Outer repo
       createDir('outer/.git');
       // Inner (nested) repo
@@ -616,7 +616,7 @@ void main() {
     });
 
     test(
-      'BB-V2-GIT-4: finds topmost git repo with multiple nesting levels',
+      'BLDBAS-V2-GIT-4: finds topmost git repo with multiple nesting levels',
       () {
         // Level 1 (topmost)
         createDir('l1/.git');
@@ -637,7 +637,7 @@ void main() {
       },
     );
 
-    test('BB-V2-GIT-5: works when starting from repo root', () {
+    test('BLDBAS-V2-GIT-5: works when starting from repo root', () {
       createDir('repo/.git');
 
       final finder = GitRepoFinder();
@@ -650,7 +650,7 @@ void main() {
       );
     });
 
-    test('BB-V2-GIT-6: handles .git file (submodule worktree)', () {
+    test('BLDBAS-V2-GIT-6: handles .git file (submodule worktree)', () {
       // .git can be a file in submodules pointing to the real .git directory
       createDir('repo');
       File(
@@ -669,7 +669,7 @@ void main() {
     });
   });
 
-  group('BB-V2-GIT-7: findTopRepo over nested repositories of both shapes '
+  group('BLDBAS-V2-GIT-7: findTopRepo over nested repositories of both shapes '
       '[2026-11-17]', () {
     for (final shape in RepoShape.values) {
       test('nested repositories as ${shape.name}', () {
@@ -710,7 +710,7 @@ void main() {
     List<String> names(List<FsFolder> found) =>
         [for (final f in found) p.basename(f.path)]..sort();
 
-    test('BB-REC-1: its buildkit.yaml keeps every tool out of its subfolders, '
+    test('BLDBAS-REC-1: its buildkit.yaml keeps every tool out of its subfolders, '
         'also with -r [2026-11-16]', () async {
       package('outer', buildkitYaml: 'recursive: false\n');
       package('outer/test/fixtures/inner');
@@ -726,7 +726,7 @@ void main() {
       }
     });
 
-    test('BB-REC-2: only the top-level key counts; recursive: true and a '
+    test('BLDBAS-REC-2: only the top-level key counts; recursive: true and a '
         'nested recursive: false do not stop the walk [2026-11-16]', () async {
       package('a', buildkitYaml: 'recursive: true\n');
       package('a/fixtures/a_inner');

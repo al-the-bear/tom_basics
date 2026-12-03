@@ -1,5 +1,5 @@
 // A ToolRunner tool, as buildkit / testkit / issuekit are built: its help and
-// its argument errors go through the console markdown zone. BB-STYLE runs it
+// its argument errors go through the console markdown zone. BLDBAS-STYLE runs it
 // with stdout piped, under NO_COLOR and FORCE_COLOR, and in a pseudo-terminal.
 import 'dart:io';
 

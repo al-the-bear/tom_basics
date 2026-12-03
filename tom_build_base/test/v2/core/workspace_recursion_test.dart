@@ -9,7 +9,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// `buildkit_master.yaml`) the traversal passed over; without it they are
 /// skipped with a message.
 ///
-/// Test IDs: BB-WSR-1..9.
+/// Test IDs: BLDBAS-WSR-1..9.
 
 const _tool = ToolDefinition(
   name: 'wstool',
@@ -126,7 +126,7 @@ void main() {
     return (result, err.toString());
   }
 
-  test('BB-WSR-1: without -w a nested workspace is skipped with the '
+  test('BLDBAS-WSR-1: without -w a nested workspace is skipped with the '
       'message, its projects not run [2026-11-19]', () async {
     final (result, err) = await run([':write']);
     expect(result.success, isTrue);
@@ -135,7 +135,7 @@ void main() {
     expect(delegated, isEmpty);
   });
 
-  test('BB-WSR-2: with -w the tool runs in the nested workspace, which runs '
+  test('BLDBAS-WSR-2: with -w the tool runs in the nested workspace, which runs '
       'its own nested workspace: every project is run [2026-11-19]', () async {
     final (result, _) = await run(['-w', ':write']);
     expect(result.success, isTrue);
@@ -145,7 +145,7 @@ void main() {
     expect(out.toString(), contains('>>> workspace sub: wstool -w :write'));
   });
 
-  test('BB-WSR-3: the nested run gets the run\'s options without the scan '
+  test('BLDBAS-WSR-3: the nested run gets the run\'s options without the scan '
       'roots [2026-11-19]', () async {
     expect(
       argsForNestedWorkspace([
@@ -164,7 +164,7 @@ void main() {
     expect(delegated.first.args, ['-w', ':write']);
   });
 
-  test('BB-WSR-4: an option that pins the traversal keeps the nested '
+  test('BLDBAS-WSR-4: an option that pins the traversal keeps the nested '
       'workspaces out, with a message [2026-11-19]', () async {
     final (result, _) = await run(['-w', '--exclude', 'beta', ':write']);
     expect(result.success, isTrue);
@@ -176,7 +176,7 @@ void main() {
     );
   });
 
-  test('BB-WSR-5: a failing run in a nested workspace fails the run '
+  test('BLDBAS-WSR-5: a failing run in a nested workspace fails the run '
       '[2026-11-19]', () async {
     exitCodeIn = {'sub': 2};
     final (result, _) = await run(['-w', ':write']);
@@ -184,7 +184,7 @@ void main() {
     expect(visited, ['alpha']);
   });
 
-  test('BB-WSR-6: -w -l lists the projects of the nested workspaces too, '
+  test('BLDBAS-WSR-6: -w -l lists the projects of the nested workspaces too, '
       'running nothing [2026-11-19]', () async {
     final (result, _) = await run(['-w', '-l', ':write']);
     expect(result.success, isTrue);
@@ -196,7 +196,7 @@ void main() {
     expect(listed, contains('delta'));
   });
 
-  test('BB-WSR-7: a nested workspace with a skip file (a clone a tool '
+  test('BLDBAS-WSR-7: a nested workspace with a skip file (a clone a tool '
       'owns) is left out, also with -w [2026-11-20]', () async {
     File(
       p.join(root.path, 'apps', 'sub', 'tom_skip.yaml'),
@@ -208,7 +208,7 @@ void main() {
     expect(err, contains('Skipping - tom_skip.yaml found: sub'));
   });
 
-  test('BB-WSR-8: selfInvocation: a compiled binary runs itself; under the '
+  test('BLDBAS-WSR-8: selfInvocation: a compiled binary runs itself; under the '
       'Dart VM, the VM with its flags and the script [2026-11-20]', () {
     final binary = selfInvocation(
       resolvedExecutable: '/opt/tom/darwin-arm64/buildkit',
@@ -241,7 +241,7 @@ void main() {
     );
   });
 
-  test('BB-WSR-9: -w starts the nested runs with the running program itself: '
+  test('BLDBAS-WSR-9: -w starts the nested runs with the running program itself: '
       'nothing is looked up on the PATH [2026-11-20]', () async {
     final package = previousCwd.path;
     final result = await Process.run(

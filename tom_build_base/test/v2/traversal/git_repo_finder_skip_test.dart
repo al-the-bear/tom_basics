@@ -16,7 +16,7 @@ import '../fixtures/repo_shapes.dart';
 /// repositories. Every test runs on both shapes of nested repositories:
 /// submodule checkouts and independent clones.
 ///
-/// Test IDs: BB-GSK-1..6.
+/// Test IDs: BLDBAS-GSK-1..6.
 
 void main() {
   for (final shape in RepoShape.values) {
@@ -52,7 +52,7 @@ void _tests(RepoShape shape) {
     return {for (final r in repos) p.relative(r.path, from: root.path)};
   }
 
-  test('BB-GSK-1: the always-skipped folders and hidden folders hold no '
+  test('BLDBAS-GSK-1: the always-skipped folders and hidden folders hold no '
       'listed repository [2026-11-17]', () async {
     repo('.');
     repo('tom_ai/basics');
@@ -68,7 +68,7 @@ void _tests(RepoShape shape) {
     }, reason: '--no-skip opens skip markers, not the always-skipped folders');
   });
 
-  test('BB-GSK-2: a symlinked _ai is not followed [2026-11-17]', () async {
+  test('BLDBAS-GSK-2: a symlinked _ai is not followed [2026-11-17]', () async {
     repo('.');
     repo('elsewhere/agent_state');
     Link(
@@ -78,7 +78,7 @@ void _tests(RepoShape shape) {
   });
 
   test(
-    'BB-GSK-3: tom_skip.yaml and buildkit_skip.yaml skip the folder and '
+    'BLDBAS-GSK-3: tom_skip.yaml and buildkit_skip.yaml skip the folder and '
     'everything below it, a marked repository included [2026-11-17]',
     () async {
       repo('.');
@@ -93,7 +93,7 @@ void _tests(RepoShape shape) {
     },
   );
 
-  test('BB-GSK-4: --no-skip lists the marked folders [2026-11-17]', () async {
+  test('BLDBAS-GSK-4: --no-skip lists the marked folders [2026-11-17]', () async {
     repo('.');
     file('legacy/tom_skip.yaml');
     repo('legacy/old_tool');
@@ -106,7 +106,7 @@ void _tests(RepoShape shape) {
     });
   });
 
-  test('BB-GSK-5: a nested workspace stops the walk; the execution root\'s '
+  test('BLDBAS-GSK-5: a nested workspace stops the walk; the execution root\'s '
       'own buildkit_master.yaml does not; -R into it lists its repositories; '
       '--no-skip walks into it [2026-11-17]', () async {
     repo('.');
@@ -125,7 +125,7 @@ void _tests(RepoShape shape) {
     });
   });
 
-  test('BB-GSK-6: --no-skip reaches git mode through the parser and '
+  test('BLDBAS-GSK-6: --no-skip reaches git mode through the parser and '
       'BuildBase.traverse [2026-11-17]', () async {
     repo('.');
     repo('xternal/fork');

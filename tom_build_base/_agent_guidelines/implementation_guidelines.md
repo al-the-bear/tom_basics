@@ -75,7 +75,7 @@ For tom_build_base v2, the authoritative specification is [cli_v2_design.md](cli
 Write the test **before** implementing the feature or fix:
 
 ```dart
-test('BB-NAT-42: DartPackageFolder requires lib/src/ [2026-02-12 14:00] (FAIL)', () {
+test('BLDBAS-NAT-42: DartPackageFolder requires lib/src/ [2026-02-12 14:00] (FAIL)', () {
   // Create Dart project without bin/ or lib/src/
   final dir = createTempDir();
   File('$dir/pubspec.yaml').writeAsStringSync('name: test_pkg');
@@ -125,7 +125,7 @@ All tests use a structured naming format for traceability and baseline tracking:
 
 | Component | Format | Description |
 |-----------|--------|-------------|
-| **ID** | `BB-<CAT>-<num>` | Unique identifier (BB = Build Base) |
+| **ID** | `BLDBAS-<CAT>-<num>` | Unique identifier (BLDBAS = Build Base, its `project_id`) |
 | **Description** | Free text | What the test verifies |
 | **Creation timestamp** | `YYYY-MM-DD HH:MM` | When the test was created |
 | **Expectation** | `PASS` or `FAIL` | Expected result (optional, omit for normal tests) |
@@ -134,29 +134,29 @@ All tests use a structured naming format for traceability and baseline tracking:
 
 | Prefix | Category | Examples |
 |--------|----------|----------|
-| `BB-NAT-n` | Nature detection | BB-NAT-1, BB-NAT-42 |
-| `BB-FLT-n` | Filter pipeline | BB-FLT-1 |
-| `BB-SCN-n` | Folder scanner | BB-SCN-1 |
-| `BB-NAV-n` | Navigation/traversal | BB-NAV-1 |
-| `BB-CTX-n` | Command context | BB-CTX-1 |
-| `BB-CLI-n` | CLI argument parsing | BB-CLI-1 |
-| `BB-INT-n` | Integration tests | BB-INT-1 |
+| `BLDBAS-NAT-n` | Nature detection | BLDBAS-NAT-1, BLDBAS-NAT-42 |
+| `BLDBAS-FLT-n` | Filter pipeline | BLDBAS-FLT-1 |
+| `BLDBAS-SCN-n` | Folder scanner | BLDBAS-SCN-1 |
+| `BLDBAS-NAV-n` | Navigation/traversal | BLDBAS-NAV-1 |
+| `BLDBAS-CTX-n` | Command context | BLDBAS-CTX-1 |
+| `BLDBAS-CLI-n` | CLI argument parsing | BLDBAS-CLI-1 |
+| `BLDBAS-INT-n` | Integration tests | BLDBAS-INT-1 |
 
 ### Examples
 
 ```dart
 // Normal test (expected to pass)
-test('BB-NAT-1: Detects Flutter project by sdk dependency [2026-02-12 10:00]', () {
+test('BLDBAS-NAT-1: Detects Flutter project by sdk dependency [2026-02-12 10:00]', () {
   // ...
 });
 
 // Bug reproduction test (expected to fail until fixed)
-test('BB-NAT-42: DartPackageFolder requires lib/src/ [2026-02-12 14:00] (FAIL)', () {
+test('BLDBAS-NAT-42: DartPackageFolder requires lib/src/ [2026-02-12 14:00] (FAIL)', () {
   // ...
 });
 
 // Issue-linked test (from tom_issues)
-test('BB-156-NAT-3: Empty pubspec handling [2026-02-12 15:00] (FAIL)', () {
+test('BLDBAS-156-NAT-3: Empty pubspec handling [2026-02-12 15:00] (FAIL)', () {
   // ...
 });
 ```
@@ -166,10 +166,10 @@ test('BB-156-NAT-3: Empty pubspec handling [2026-02-12 15:00] (FAIL)', () {
 Tests linked to a `tom_issues` issue embed the issue number:
 
 ```
-BB-<issue-number>-<CAT>-<num>
+BLDBAS-<issue-number>-<CAT>-<num>
 ```
 
-Example: `BB-156-NAT-3` links to issue #156 in tom_issues.
+Example: `BLDBAS-156-NAT-3` links to issue #156 in tom_issues.
 
 ---
 
@@ -186,7 +186,7 @@ What does the design document say the behavior should be?
 Create a test that demonstrates the bug:
 
 ```dart
-test('BB-NAT-42: BUG: Dart project without bin/ or lib/src/ misclassified [2026-02-12 14:00] (FAIL)', () {
+test('BLDBAS-NAT-42: BUG: Dart project without bin/ or lib/src/ misclassified [2026-02-12 14:00] (FAIL)', () {
   // Setup: Dart project with pubspec.yaml but no bin/ and no lib/src/
   final dir = createTempDir();
   File('$dir/pubspec.yaml').writeAsStringSync('name: test_pkg');
@@ -203,7 +203,7 @@ test('BB-NAT-42: BUG: Dart project without bin/ or lib/src/ misclassified [2026-
 ### 3. Run the Test — Verify It Fails
 
 ```bash
-dart test --name "BB-NAT-42"
+dart test --name "BLDBAS-NAT-42"
 ```
 
 **If the test passes, the test is wrong.** Re-read the specification and fix the test.
@@ -215,7 +215,7 @@ Modify the code to match the specification.
 ### 5. Verify the Fix
 
 ```bash
-dart test --name "BB-NAT-42"  # Should pass now
+dart test --name "BLDBAS-NAT-42"  # Should pass now
 dart test                      # Full suite — no regressions
 dart analyze                   # No errors
 ```
@@ -225,7 +225,7 @@ dart analyze                   # No errors
 Remove `(FAIL)` or change to `(PASS)`:
 
 ```dart
-test('BB-NAT-42: Dart project without bin/ or lib/src/ is generic DartProjectFolder [2026-02-12 14:00]', () {
+test('BLDBAS-NAT-42: Dart project without bin/ or lib/src/ is generic DartProjectFolder [2026-02-12 14:00]', () {
   // ...
 });
 ```
@@ -288,7 +288,7 @@ test file with `CompiledTool.compile` (`test/fixtures/compiled_tool.dart`, `dart
 
 The file's library `@Timeout` (or its group's) covers the compile in `setUpAll`; a test's own
 `timeout:` stays a guard against a hang, not a speed check. A test that measures time compares two
-runs against each other (BB-JOBS-1: `--jobs 2` under 80 % of `--jobs 1`), never against an absolute
+runs against each other (BLDBAS-JOBS-1: `--jobs 2` under 80 % of `--jobs 1`), never against an absolute
 bound that machine load can exceed.
 
 ---

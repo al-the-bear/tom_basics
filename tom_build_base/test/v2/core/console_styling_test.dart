@@ -6,7 +6,7 @@
 /// The fixture tool is compiled once (`dart compile exe`) and run as the
 /// binaries are.
 ///
-/// Test IDs: BB-STYLE-1..6.
+/// Test IDs: BLDBAS-STYLE-1..6.
 @TestOn('vm')
 @Timeout(Duration(minutes: 10))
 library;
@@ -45,7 +45,7 @@ void main() {
   tearDownAll(() => _tool.delete());
 
   group('piped output', () {
-    test('BB-STYLE-1: --help and an Error: line through a pipe carry no '
+    test('BLDBAS-STYLE-1: --help and an Error: line through a pipe carry no '
         'escape code, the markers removed [2026-11-15]', () async {
       final help = await _run(['--help']);
       expect(help.stdout, isNot(contains(_esc)), reason: help.stdout);
@@ -59,7 +59,7 @@ void main() {
       expect(out, contains('done: false ok'));
     }, timeout: const Timeout(Duration(minutes: 2)));
 
-    test('BB-STYLE-2: NO_COLOR keeps the escape codes out, also when '
+    test('BLDBAS-STYLE-2: NO_COLOR keeps the escape codes out, also when '
         'FORCE_COLOR is set [2026-11-15]', () async {
       for (final env in [
         {'NO_COLOR': '1'},
@@ -70,7 +70,7 @@ void main() {
       }
     }, timeout: const Timeout(Duration(minutes: 2)));
 
-    test('BB-STYLE-3: FORCE_COLOR styles a pipe [2026-11-15]', () async {
+    test('BLDBAS-STYLE-3: FORCE_COLOR styles a pipe [2026-11-15]', () async {
       final r = await _run(['--help'], environment: {'FORCE_COLOR': '1'});
       expect(r.stdout, contains(_esc));
       final off = await _run(['--help'], environment: {'FORCE_COLOR': '0'});
@@ -79,7 +79,7 @@ void main() {
   });
 
   test(
-    'BB-STYLE-4: a terminal still gets the styling [2026-11-15]',
+    'BLDBAS-STYLE-4: a terminal still gets the styling [2026-11-15]',
     () async {
       // `script` gives the tool a pseudo-terminal for stdout. Its stdin stays
       // open until the tool exits: an end of input ends the session early.
@@ -106,7 +106,7 @@ void main() {
   );
 
   group('the decision', () {
-    test('BB-STYLE-5: styling on a terminal, off without one, off under '
+    test('BLDBAS-STYLE-5: styling on a terminal, off without one, off under '
         'NO_COLOR, forced by FORCE_COLOR (not 0) [2026-11-15]', () {
       bool on(bool terminal, Map<String, String> env) =>
           consoleStylingEnabled(hasTerminal: terminal, environment: env);
@@ -121,7 +121,7 @@ void main() {
       expect(on(true, {'NO_COLOR': '1', 'FORCE_COLOR': '1'}), isFalse);
     });
 
-    test('BB-STYLE-6: rendering keeps the text and removes the markers; '
+    test('BLDBAS-STYLE-6: rendering keeps the text and removes the markers; '
         'only styled output has escape codes [2026-11-15]', () {
       const text = 'The **bold** `code` <cyan>cyan</cyan> word';
       final styled = renderConsoleMarkdown(text, styled: true);

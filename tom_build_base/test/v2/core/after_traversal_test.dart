@@ -8,7 +8,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// traversal, with that command's results, so an executor can sum up over
 /// every project it visited (a report table). Its result joins the run's.
 ///
-/// Test IDs: BB-AFT-1..5.
+/// Test IDs: BLDBAS-AFT-1..5.
 
 const _tool = ToolDefinition(
   name: 'aftertool',
@@ -88,7 +88,7 @@ void main() {
 
   List<String> nav() => ['-R', root.path, '-s', root.path, '-r'];
 
-  test('BB-AFT-1: called once after the traversal with every project\'s '
+  test('BLDBAS-AFT-1: called once after the traversal with every project\'s '
       'result [2026-11-13]', () async {
     final result = await runner().run([...nav(), ':count']);
     expect(result.success, isTrue);
@@ -96,7 +96,7 @@ void main() {
     expect(count.finished.single.map((r) => r.name).toSet(), {'alpha', 'beta'});
   });
 
-  test('BB-AFT-2: with two commands each gets only its own results '
+  test('BLDBAS-AFT-2: with two commands each gets only its own results '
       '[2026-11-13]', () async {
     await runner().run([...nav(), ':count', ':other']);
     expect(count.finished, hasLength(1));
@@ -109,7 +109,7 @@ void main() {
     expect(other.finished.single, hasLength(2));
   });
 
-  test('BB-AFT-3: a failure it answers fails the run; an exception is '
+  test('BLDBAS-AFT-3: a failure it answers fails the run; an exception is '
       'reported as a failure [2026-11-13]', () async {
     count.answer = const ItemResult.failure(
       path: '',
@@ -126,13 +126,13 @@ void main() {
     expect(result.itemResults.last.error, contains('cannot write the report'));
   });
 
-  test('BB-AFT-4: not called under --list [2026-11-13]', () async {
+  test('BLDBAS-AFT-4: not called under --list [2026-11-13]', () async {
     await runner().run([...nav(), '--list', ':count']);
     expect(count.visited, isEmpty);
     expect(count.finished, isEmpty);
   });
 
-  test('BB-AFT-5: the default answers nothing and changes no result '
+  test('BLDBAS-AFT-5: the default answers nothing and changes no result '
       '[2026-11-13]', () async {
     final plain = _Plain();
     final result = await ToolRunner(

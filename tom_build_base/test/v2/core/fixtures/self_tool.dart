@@ -1,4 +1,4 @@
-// A tool for BB-WSR-9: run by the test under the Dart VM with an empty PATH;
+// A tool for BLDBAS-WSR-9: run by the test under the Dart VM with an empty PATH;
 // `-w` must start the sub-workspace runs with this same program.
 import 'dart:io';
 

@@ -12,7 +12,7 @@ import '../fixtures/repo_shapes.dart';
 /// upstreams. Every tree is built by the test in a temporary folder, never
 /// the live workspace.
 ///
-/// Test IDs: BB-RSET-1..11.
+/// Test IDs: BLDBAS-RSET-1..11.
 
 const _sha = '0123456789abcdef0123456789abcdef01234567';
 
@@ -149,7 +149,7 @@ void main() {
     for (final m in set.members) m.relPath.isEmpty ? '.' : m.relPath: m,
   };
 
-  test('BB-RSET-1: every clone on disk and every entry for this host, each '
+  test('BLDBAS-RSET-1: every clone on disk and every entry for this host, each '
       'in its class, with its expected branch [2026-11-24]', () {
     tree();
     final set = RepoSet.discover(abs('apps/a'), host: 'mbp')!;
@@ -199,7 +199,7 @@ void main() {
     expect(m['gone']!.onDisk, isFalse);
   });
 
-  test('BB-RSET-2: host filtering: only this host\'s entries are missing; '
+  test('BLDBAS-RSET-2: host filtering: only this host\'s entries are missing; '
       'an on-demand entry on disk is an entry [2026-11-24]', () {
     tree();
     final mbp = byRel(RepoSet.discover(root.path, host: 'mbp')!);
@@ -211,7 +211,7 @@ void main() {
     expect(bigbeast['c/up']!.repoClass, RepoClass.entry);
   });
 
-  test('BB-RSET-3: the git set: the root, code, fork, ai and binaries '
+  test('BLDBAS-RSET-3: the git set: the root, code, fork, ai and binaries '
       'entries and the quest clones; upstreams, unmanaged, tool-owned, '
       'unknown and missing ones left out [2026-11-24]', () {
     tree();
@@ -234,7 +234,7 @@ void main() {
     );
   });
 
-  test('BB-RSET-4: a nested workspace that is a repository is a boundary '
+  test('BLDBAS-RSET-4: a nested workspace that is a repository is a boundary '
       'named for -w; a workspace inside a repository is none [2026-11-24]', () {
     tree();
     final set = RepoSet.discover(root.path, host: 'mbp')!;
@@ -249,7 +249,7 @@ void main() {
     expect(inWs.nestedWorkspaces, isEmpty, reason: 'fx is in no repository');
   });
 
-  test('BB-RSET-5: git mode with -w runs every repository of the git set '
+  test('BLDBAS-RSET-5: git mode with -w runs every repository of the git set '
       'exactly once, each with its entry [2026-11-24]', () async {
     tree();
     final calls = <String>[];
@@ -304,7 +304,7 @@ void main() {
     expect(calls, contains('${root.path}|root|main'));
   });
 
-  test('BB-RSET-6: %{repo.*} placeholders of a repository of the set; '
+  test('BLDBAS-RSET-6: %{repo.*} placeholders of a repository of the set; '
       'unresolved outside git mode or without a pin [2026-11-24]', () {
     tree();
     final set = RepoSet.discover(root.path, host: 'mbp')!;
@@ -343,7 +343,7 @@ void main() {
     );
   });
 
-  test('BB-RSET-7: project mode skips every upstream without a marker '
+  test('BLDBAS-RSET-7: project mode skips every upstream without a marker '
       'file [2026-11-24]', () async {
     tree();
     file('c/pubspec.yaml', 'name: c_tool\n');
@@ -374,7 +374,7 @@ void main() {
     expect(traversed.where((r) => r.startsWith('c/up')), isEmpty);
   });
 
-  test('BB-RSET-8: without repos.yaml git mode walks the folders as before: '
+  test('BLDBAS-RSET-8: without repos.yaml git mode walks the folders as before: '
       'skip markers still hide a repository [2026-11-24]', () async {
     repo('.');
     repo('a');
@@ -401,7 +401,7 @@ void main() {
     expect(seen.toSet(), {'.', 'a'});
   });
 
-  test('BB-RSET-9: --manifest names a repos.yaml kept elsewhere; the '
+  test('BLDBAS-RSET-9: --manifest names a repos.yaml kept elsewhere; the '
       'parser takes it before or after the command [2026-11-24]', () async {
     repo('.');
     repo('apps/a');
@@ -433,7 +433,7 @@ void main() {
     expect(CliArgs(manifest: 'x').copyWith().manifest, 'x');
   });
 
-  test('BB-RSET-11: a run started inside an unmanaged clone or a scratch '
+  test('BLDBAS-RSET-11: a run started inside an unmanaged clone or a scratch '
       'folder below the root is a tree of its own: no set from the root\'s '
       'repos.yaml [2026-11-24]', () {
     tree();
@@ -456,7 +456,7 @@ void main() {
     );
   });
 
-  test('BB-RSET-10: an invalid repos.yaml is reported, naming every '
+  test('BLDBAS-RSET-10: an invalid repos.yaml is reported, naming every '
       'problem [2026-11-24]', () {
     repo('.');
     file(
@@ -477,7 +477,7 @@ void main() {
     );
   });
 
-  test('BB-RSET-12: an entry\'s and the root\'s description are read; an '
+  test('BLDBAS-RSET-12: an entry\'s and the root\'s description are read; an '
       'empty one is a problem, a missing one is not [2026-11-25]', () {
     final m = ReposManifest.parse(
       'version: 1\n'
@@ -512,7 +512,7 @@ void main() {
     );
   });
 
-  test('BB-RSET-13: an unknown key at any level, and a newer version, are '
+  test('BLDBAS-RSET-13: an unknown key at any level, and a newer version, are '
       'notes, not errors: the file is read [2026-11-25]', () {
     final m = ReposManifest.parse(
       'version: 2\n'

@@ -11,7 +11,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// only `execute`, as a project tool like dart-editor-bundler does) works on
 /// the current directory as its project instead.
 ///
-/// Test IDs: BB-STA-1..6.
+/// Test IDs: BLDBAS-STA-1..6.
 
 const _server = ToolDefinition(
   name: 'standalone',
@@ -86,7 +86,7 @@ void main() {
     out = StringBuffer();
   });
 
-  test('BB-STA-1: a single-command tool without traversal runs once, '
+  test('BLDBAS-STA-1: a single-command tool without traversal runs once, '
       'visiting no project [2026-11-13]', () async {
     final result = await run(['--status']);
     expect(result.success, isTrue);
@@ -98,7 +98,7 @@ void main() {
     expect((await run(['--status'])).success, isFalse);
   });
 
-  test('BB-STA-2: the tool\'s own global options win over the navigation '
+  test('BLDBAS-STA-2: the tool\'s own global options win over the navigation '
       'letters: -p is --port, -f is --foreground [2026-11-13]', () async {
     await run(['-p', '8080', '-f', '-d', '/srv/x']);
     final o = recorder.runs.single.extraOptions;
@@ -109,7 +109,7 @@ void main() {
     expect(recorder.runs.single.force, isFalse);
   });
 
-  test('BB-STA-3: values in both forms, the hidden option, and a stray '
+  test('BLDBAS-STA-3: values in both forms, the hidden option, and a stray '
       'positional argument [2026-11-13]', () async {
     await run([
       '/path/to/binary',
@@ -132,7 +132,7 @@ void main() {
     );
   });
 
-  test('BB-STA-4: --version prints the versionString; nothing runs '
+  test('BLDBAS-STA-4: --version prints the versionString; nothing runs '
       '[2026-11-13]', () async {
     final result = await run(['--version']);
     expect(result.success, isTrue);
@@ -140,7 +140,7 @@ void main() {
     expect(recorder.runs, isEmpty);
   });
 
-  test('BB-STA-5: --help shows the tool\'s options and the shared ones, not '
+  test('BLDBAS-STA-5: --help shows the tool\'s options and the shared ones, not '
       'hidden options and not the traversal options it cannot use '
       '[2026-11-13]', () async {
     final result = await run(['--help']);
@@ -169,7 +169,7 @@ void main() {
     expect(recorder.runs, isEmpty);
   });
 
-  test('BB-STA-6: an executor with only execute() runs on the current '
+  test('BLDBAS-STA-6: an executor with only execute() runs on the current '
       'directory, once [2026-11-16]', () async {
     final dir = Directory(
       Directory.systemTemp

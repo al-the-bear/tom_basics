@@ -5,11 +5,11 @@
 /// and cwd changes using try-finally blocks.
 ///
 /// Test IDs:
-/// - BB-MOD-01 through BB-MOD-10: modes functionality
-/// - BB-DEF-01 through BB-DEF-10: define/undefine commands
-/// - BB-MCR-01 through BB-MCR-10: macro/unmacro commands
-/// - BB-PLH-01 through BB-PLH-10: placeholder resolution
-/// - BB-PIP-01 through BB-PIP-10: pipeline execution
+/// - BLDBAS-MOD-01 through BLDBAS-MOD-10: modes functionality
+/// - BLDBAS-DEF-01 through BLDBAS-DEF-10: define/undefine commands
+/// - BLDBAS-MCR-01 through BLDBAS-MCR-10: macro/unmacro commands
+/// - BLDBAS-PLH-01 through BLDBAS-PLH-10: placeholder resolution
+/// - BLDBAS-PIP-01 through BLDBAS-PIP-10: pipeline execution
 @TestOn('!browser')
 library;
 
@@ -72,14 +72,14 @@ testtool:
 void main() {
   // ============ Modes Tests ============
   group('Modes CLI Parsing', () {
-    test('BB-MOD-01: --modes flag parses single value [2026-06-15]', () {
+    test('BLDBAS-MOD-01: --modes flag parses single value [2026-06-15]', () {
       final parser = CliArgParser(toolDefinition: _multiTool);
       final result = parser.parse(['--modes', 'DEV', ':execute']);
       expect(result.modes, equals(['DEV']));
     });
 
     test(
-      'BB-MOD-02: --modes flag parses comma-separated values [2026-06-15]',
+      'BLDBAS-MOD-02: --modes flag parses comma-separated values [2026-06-15]',
       () {
         final parser = CliArgParser(toolDefinition: _multiTool);
         final result = parser.parse(['--modes', 'DEV,CI,PROD', ':execute']);
@@ -87,13 +87,13 @@ void main() {
       },
     );
 
-    test('BB-MOD-03: --modes defaults to empty [2026-06-15]', () {
+    test('BLDBAS-MOD-03: --modes defaults to empty [2026-06-15]', () {
       final parser = CliArgParser(toolDefinition: _multiTool);
       final result = parser.parse([':execute']);
       expect(result.modes, isEmpty);
     });
 
-    test('BB-MOD-04: multiple --modes flags concatenate [2026-06-15]', () {
+    test('BLDBAS-MOD-04: multiple --modes flags concatenate [2026-06-15]', () {
       final parser = CliArgParser(toolDefinition: _multiTool);
       final result = parser.parse([
         '--modes',
@@ -108,7 +108,7 @@ void main() {
 
   // ============ Define Commands Tests ============
   group(':define command', () {
-    test('BB-DEF-01: :define adds new define [2026-06-15]', () async {
+    test('BLDBAS-DEF-01: :define adds new define [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -134,7 +134,7 @@ void main() {
     });
 
     test(
-      'BB-DEF-02: :define with -m adds mode-specific define [2026-06-15]',
+      'BLDBAS-DEF-02: :define with -m adds mode-specific define [2026-06-15]',
       () async {
         final ws = await createMinimalWorkspace();
         final previousCwd = Directory.current.path;
@@ -166,7 +166,7 @@ void main() {
       },
     );
 
-    test('BB-DEF-03: :defines lists all defines [2026-06-15]', () async {
+    test('BLDBAS-DEF-03: :defines lists all defines [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -201,7 +201,7 @@ testtool:
       }
     });
 
-    test('BB-DEF-04: :undefine removes define [2026-06-15]', () async {
+    test('BLDBAS-DEF-04: :undefine removes define [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -239,7 +239,7 @@ testtool:
 
   // ============ Macro Commands Tests ============
   group(':macro command', () {
-    test('BB-MCR-01: :macro adds new macro [2026-06-15]', () async {
+    test('BLDBAS-MCR-01: :macro adds new macro [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -268,7 +268,7 @@ testtool:
       }
     });
 
-    test('BB-MCR-02: :macros lists all macros [2026-06-15]', () async {
+    test('BLDBAS-MCR-02: :macros lists all macros [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -302,7 +302,7 @@ macros:
       }
     });
 
-    test('BB-MCR-03: :unmacro removes macro [2026-06-15]', () async {
+    test('BLDBAS-MCR-03: :unmacro removes macro [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -339,7 +339,7 @@ macros:
       }
     });
 
-    test('BB-MCR-04: macro expansion with placeholders [2026-06-15]', () {
+    test('BLDBAS-MCR-04: macro expansion with placeholders [2026-06-15]', () {
       // Test macro expansion at argument parsing level
       final macros = {r'bp': r':build --project $1'};
       final args = ['@bp', 'tom_core'];
@@ -347,7 +347,7 @@ macros:
       expect(result, equals([':build', '--project', 'tom_core']));
     });
 
-    test(r'BB-MCR-05: macro expansion with $$ rest args [2026-06-15]', () {
+    test(r'BLDBAS-MCR-05: macro expansion with $$ rest args [2026-06-15]', () {
       final macros = {r'all': r':run $$'};
       final args = ['@all', '--verbose', '--dry-run', ':test'];
       final result = expandMacros(args, macros);
@@ -358,7 +358,7 @@ macros:
   // ============ Placeholder Resolution Tests ============
   group('Execute Placeholders', () {
     test(
-      'BB-PLH-01: folder placeholder resolves to absolute path [2026-06-15]',
+      'BLDBAS-PLH-01: folder placeholder resolves to absolute path [2026-06-15]',
       () {
         final folder = FsFolder(path: '/workspace/my-project');
         final ctx = ExecutePlaceholderContext(
@@ -374,7 +374,7 @@ macros:
       },
     );
 
-    test('BB-PLH-02: folder.name resolves to folder basename [2026-06-15]', () {
+    test('BLDBAS-PLH-02: folder.name resolves to folder basename [2026-06-15]', () {
       final folder = FsFolder(path: '/workspace/my-project');
       final ctx = ExecutePlaceholderContext(
         rootPath: '/workspace',
@@ -389,7 +389,7 @@ macros:
     });
 
     test(
-      'BB-PLH-03: folder.relative resolves relative to root [2026-06-15]',
+      'BLDBAS-PLH-03: folder.relative resolves relative to root [2026-06-15]',
       () {
         final folder = FsFolder(path: '/workspace/packages/my-project');
         final ctx = ExecutePlaceholderContext(
@@ -406,7 +406,7 @@ macros:
     );
 
     test(
-      'BB-PLH-04: current-platform placeholder resolves to OS info [2026-06-15]',
+      'BLDBAS-PLH-04: current-platform placeholder resolves to OS info [2026-06-15]',
       () {
         final folder = FsFolder(path: '/workspace');
         final ctx = ExecutePlaceholderContext(
@@ -425,7 +425,7 @@ macros:
     );
 
     test(
-      'BB-PLH-05: root placeholder resolves to workspace root [2026-06-15]',
+      'BLDBAS-PLH-05: root placeholder resolves to workspace root [2026-06-15]',
       () {
         final folder = FsFolder(path: '/workspace/sub/project');
         final ctx = ExecutePlaceholderContext(
@@ -441,7 +441,7 @@ macros:
       },
     );
 
-    test('BB-PLH-06: multiple placeholders in single command [2026-06-15]', () {
+    test('BLDBAS-PLH-06: multiple placeholders in single command [2026-06-15]', () {
       final folder = FsFolder(path: '/workspace/my-project');
       final ctx = ExecutePlaceholderContext(
         rootPath: '/workspace',
@@ -457,7 +457,7 @@ macros:
       expect(result, equals('cp my-project.tar.gz /workspace/dist/linux-x64/'));
     });
 
-    test('BB-PLH-07: ternary expression with true condition [2026-06-15]', () {
+    test('BLDBAS-PLH-07: ternary expression with true condition [2026-06-15]', () {
       // Create FsFolder with natures - needs dart.exists to be true
       // The FsFolder uses a mutable natures list
       final folderWithNatures = FsFolder(path: '/workspace/my-project');
@@ -481,7 +481,7 @@ macros:
       expect(result, equals('echo is-dart'));
     });
 
-    test('BB-PLH-08: ternary expression with false condition [2026-06-15]', () {
+    test('BLDBAS-PLH-08: ternary expression with false condition [2026-06-15]', () {
       final folder = FsFolder(path: '/workspace/my-project');
       final ctx = ExecutePlaceholderContext(
         rootPath: '/workspace',
@@ -498,7 +498,7 @@ macros:
 
   // ============ Pipeline Tests ============
   group('Pipeline Configuration', () {
-    test('BB-PIP-01: loads pipeline from master yaml [2026-06-15]', () async {
+    test('BLDBAS-PIP-01: loads pipeline from master yaml [2026-06-15]', () async {
       final ws = await createMinimalWorkspace();
       final previousCwd = Directory.current.path;
       try {
@@ -535,7 +535,7 @@ testtool:
     });
 
     test(
-      'BB-PIP-02: pipeline definition has correct stages [2026-06-15]',
+      'BLDBAS-PIP-02: pipeline definition has correct stages [2026-06-15]',
       () async {
         final ws = await createMinimalWorkspace();
         final previousCwd = Directory.current.path;
@@ -582,7 +582,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-03: PipelineCommandPrefixParser parses shell prefix [2026-06-15]',
+      'BLDBAS-PIP-03: PipelineCommandPrefixParser parses shell prefix [2026-06-15]',
       () {
         final result = PipelineCommandPrefixParser.parse(
           'shell pwd',
@@ -596,7 +596,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-04: PipelineCommandPrefixParser parses shell-scan prefix [2026-06-15]',
+      'BLDBAS-PIP-04: PipelineCommandPrefixParser parses shell-scan prefix [2026-06-15]',
       () {
         final result = PipelineCommandPrefixParser.parse(
           'shell-scan echo project',
@@ -610,7 +610,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-05: PipelineCommandPrefixParser parses tool prefix [2026-06-15]',
+      'BLDBAS-PIP-05: PipelineCommandPrefixParser parses tool prefix [2026-06-15]',
       () {
         final result = PipelineCommandPrefixParser.parse(
           'testtool :build --release',
@@ -624,7 +624,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-06: PipelineCommandPrefixParser parses stdin prefix [2026-06-15]',
+      'BLDBAS-PIP-06: PipelineCommandPrefixParser parses stdin prefix [2026-06-15]',
       () {
         final result = PipelineCommandPrefixParser.parse(
           'stdin cat > output.txt',
@@ -638,7 +638,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-09: PipelineCommandPrefixParser parses print prefix [2026-03-11]',
+      'BLDBAS-PIP-09: PipelineCommandPrefixParser parses print prefix [2026-03-11]',
       () {
         final result = PipelineCommandPrefixParser.parse(
           'print build finished',
@@ -651,7 +651,7 @@ testtool:
       },
     );
 
-    test('BB-PIP-07: pipeline option resolver merges options [2026-06-15]', () {
+    test('BLDBAS-PIP-07: pipeline option resolver merges options [2026-06-15]', () {
       final pipelineOpts = {'verbose': 'true'};
       final invocationOpts = {'project': 'my_*'};
       final commandOpts = {'dry-run': 'true'};
@@ -668,7 +668,7 @@ testtool:
     });
 
     test(
-      'BB-PIP-08: pipeline option resolver - command overrides invocation [2026-06-15]',
+      'BLDBAS-PIP-08: pipeline option resolver - command overrides invocation [2026-06-15]',
       () {
         final invocationOpts = {'project': 'old_*'};
         final commandOpts = {'project': 'new_*'};
@@ -685,7 +685,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-09: hasDisqualifyingTraversalOptions detects root [2026-06-15]',
+      'BLDBAS-PIP-09: hasDisqualifyingTraversalOptions detects root [2026-06-15]',
       () {
         const cliArgs = CliArgs(root: '/some/path');
         expect(
@@ -696,7 +696,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-10: hasDisqualifyingTraversalOptions detects project patterns [2026-06-15]',
+      'BLDBAS-PIP-10: hasDisqualifyingTraversalOptions detects project patterns [2026-06-15]',
       () {
         const cliArgs = CliArgs(projectPatterns: ['my_*']);
         expect(
@@ -707,7 +707,7 @@ testtool:
     );
 
     test(
-      'BB-PIP-11: hasDisqualifyingTraversalOptions - empty args ok [2026-06-15]',
+      'BLDBAS-PIP-11: hasDisqualifyingTraversalOptions - empty args ok [2026-06-15]',
       () {
         const cliArgs = CliArgs();
         expect(

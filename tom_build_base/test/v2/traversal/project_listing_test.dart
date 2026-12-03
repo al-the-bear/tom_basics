@@ -2,7 +2,7 @@
 /// machine-readable listing `buildkit :projects --json` prints for the VS Code
 /// extension (build_tom build_cleanup8).
 ///
-/// Test IDs: BB-PLS-1..7.
+/// Test IDs: BLDBAS-PLS-1..7.
 library;
 
 import 'dart:io';
@@ -61,7 +61,7 @@ void main() {
     for (final e in list) e.path: e,
   };
 
-  test('BB-PLS-1: every project the traversal selects, with its identity '
+  test('BLDBAS-PLS-1: every project the traversal selects, with its identity '
       'and natures; skipped, nested and zom_ projects are left out', () async {
     standardWorkspace();
     final listed = byPath(await listProjects(info()));
@@ -97,7 +97,7 @@ void main() {
   });
 
   test(
-    'BB-PLS-2: -r also lists the fixture projects inside projects',
+    'BLDBAS-PLS-2: -r also lists the fixture projects inside projects',
     () async {
       standardWorkspace();
       final listed = byPath(await listProjects(info(recursive: true)));
@@ -105,7 +105,7 @@ void main() {
     },
   );
 
-  test('BB-PLS-3: listProjectsFor applies the navigation defaults of '
+  test('BLDBAS-PLS-3: listProjectsFor applies the navigation defaults of '
       'buildkit_master.yaml, like a project command; navigationDefaults: '
       'false leaves them out', () async {
     standardWorkspace(master: 'navigation:\n  exclude-projects:\n    - py\n');
@@ -134,7 +134,7 @@ void main() {
     }
   });
 
-  test('BB-PLS-4: TraversalDefaults.load reads the navigation section, null '
+  test('BLDBAS-PLS-4: TraversalDefaults.load reads the navigation section, null '
       'without a workspace or section', () {
     write(
       'buildkit_master.yaml',
@@ -147,7 +147,7 @@ void main() {
     expect(TraversalDefaults.load(ws.path), isNull);
   });
 
-  test('BB-PLS-5: toJson leaves absent fields out', () async {
+  test('BLDBAS-PLS-5: toJson leaves absent fields out', () async {
     standardWorkspace();
     final go = byPath(await listProjects(info()))['langs/go']!;
     final json = go.toJson();
@@ -157,7 +157,7 @@ void main() {
     expect(json['path'], 'langs/go');
   });
 
-  test('BB-PLS-6: the primary nature: Flutter before Dart before the other '
+  test('BLDBAS-PLS-6: the primary nature: Flutter before Dart before the other '
       'languages', () {
     final f = FsFolder(path: ws.path);
     final dart = DartProjectFolder(f, projectName: 'd');
@@ -168,7 +168,7 @@ void main() {
     expect(primaryProjectNature([GitFolder(f, currentBranch: 'main')]), isNull);
   });
 
-  test('BB-PLS-7: nature names', () {
+  test('BLDBAS-PLS-7: nature names', () {
     final f = FsFolder(path: ws.path);
     expect(
       [

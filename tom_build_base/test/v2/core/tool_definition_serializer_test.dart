@@ -5,7 +5,7 @@ import 'package:yaml/yaml.dart';
 void main() {
   group('ToolDefinitionSerializer', () {
     group('toYaml', () {
-      test('BB-SER-1: Serializes minimal tool definition [2026-02-27]', () {
+      test('BLDBAS-SER-1: Serializes minimal tool definition [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'simple',
           description: 'A simple tool',
@@ -21,7 +21,7 @@ void main() {
         expect(yaml, contains('global_options: []'));
       });
 
-      test('BB-SER-1b: Serializes explicit pipeline_name [2026-02-28]', () {
+      test('BLDBAS-SER-1b: Serializes explicit pipeline_name [2026-02-28]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           pipelineName: 'bktool',
@@ -32,7 +32,7 @@ void main() {
         expect(yaml, contains('pipeline_name: bktool'));
       });
 
-      test('BB-SER-2: Serializes features correctly [2026-02-27]', () {
+      test('BLDBAS-SER-2: Serializes features correctly [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           description: 'Build toolkit',
@@ -50,7 +50,7 @@ void main() {
         expect(yaml, contains('verbose: true'));
       });
 
-      test('BB-SER-3: Serializes minimal features correctly [2026-02-27]', () {
+      test('BLDBAS-SER-3: Serializes minimal features correctly [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'simple',
           description: 'Simple',
@@ -63,7 +63,7 @@ void main() {
         expect(yaml, contains('verbose: true'));
       });
 
-      test('BB-SER-4: Serializes global options [2026-02-27]', () {
+      test('BLDBAS-SER-4: Serializes global options [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'testkit',
           description: 'Test kit',
@@ -89,7 +89,7 @@ void main() {
         expect(yaml, contains('value_name: path'));
       });
 
-      test('BB-SER-5: Serializes commands with options [2026-02-27]', () {
+      test('BLDBAS-SER-5: Serializes commands with options [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'testkit',
           description: 'Test kit',
@@ -126,7 +126,7 @@ void main() {
         expect(yaml, contains('    description: Create baseline'));
       });
 
-      test('BB-SER-6: Serializes tool mode correctly [2026-02-27]', () {
+      test('BLDBAS-SER-6: Serializes tool mode correctly [2026-02-27]', () {
         const single = ToolDefinition(
           name: 'astgen',
           description: 'AST gen',
@@ -149,7 +149,7 @@ void main() {
       });
 
       test(
-        'BB-SER-7: Escapes strings with special YAML chars [2026-02-27]',
+        'BLDBAS-SER-7: Escapes strings with special YAML chars [2026-02-27]',
         () {
           const tool = ToolDefinition(
             name: 'tool',
@@ -163,7 +163,7 @@ void main() {
         },
       );
 
-      test('BB-SER-8: Serializes hidden commands [2026-02-27]', () {
+      test('BLDBAS-SER-8: Serializes hidden commands [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'tool',
           description: 'Tool',
@@ -181,7 +181,7 @@ void main() {
         expect(yaml, contains('hidden: true'));
       });
 
-      test('BB-SER-9: Serializes multi-value options [2026-02-27]', () {
+      test('BLDBAS-SER-9: Serializes multi-value options [2026-02-27]', () {
         const tool = ToolDefinition(
           name: 'tool',
           description: 'Tool',
@@ -202,7 +202,7 @@ void main() {
     });
 
     group('fromYamlMap', () {
-      test('BB-SER-10: Parses minimal map [2026-02-27]', () {
+      test('BLDBAS-SER-10: Parses minimal map [2026-02-27]', () {
         final map = {
           'name': 'simple',
           'version': '1.0.0',
@@ -219,7 +219,7 @@ void main() {
         expect(tool.pipelineName, equals('simple'));
       });
 
-      test('BB-SER-10b: Parses explicit pipeline_name [2026-02-28]', () {
+      test('BLDBAS-SER-10b: Parses explicit pipeline_name [2026-02-28]', () {
         final map = {
           'name': 'buildkit',
           'version': '1.0.0',
@@ -233,7 +233,7 @@ void main() {
         expect(tool.pipelineName, equals('bktool'));
       });
 
-      test('BB-SER-11: Parses features map [2026-02-27]', () {
+      test('BLDBAS-SER-11: Parses features map [2026-02-27]', () {
         final map = {
           'name': 'tool',
           'description': 'Tool',
@@ -259,7 +259,7 @@ void main() {
         expect(tool.features.verbose, isTrue);
       });
 
-      test('BB-SER-12: Parses global options [2026-02-27]', () {
+      test('BLDBAS-SER-12: Parses global options [2026-02-27]', () {
         final map = {
           'name': 'tool',
           'description': 'Tool',
@@ -286,7 +286,7 @@ void main() {
         expect(tool.globalOptions[1].valueName, equals('path'));
       });
 
-      test('BB-SER-13: Parses commands with options [2026-02-27]', () {
+      test('BLDBAS-SER-13: Parses commands with options [2026-02-27]', () {
         final map = {
           'name': 'testkit',
           'description': 'Test toolkit',
@@ -330,7 +330,7 @@ void main() {
         expect(baseline!.description, equals('Create baseline'));
       });
 
-      test('BB-SER-14: Parses single_command mode [2026-02-27]', () {
+      test('BLDBAS-SER-14: Parses single_command mode [2026-02-27]', () {
         final map = {
           'name': 'astgen',
           'description': 'AST gen',
@@ -342,7 +342,7 @@ void main() {
       });
 
       test(
-        'BB-SER-15: Handles missing/null fields gracefully [2026-02-27]',
+        'BLDBAS-SER-15: Handles missing/null fields gracefully [2026-02-27]',
         () {
           final map = <String, dynamic>{'name': 'minimal'};
 
@@ -357,7 +357,7 @@ void main() {
         },
       );
 
-      test('BB-SER-16: Parses hidden commands [2026-02-27]', () {
+      test('BLDBAS-SER-16: Parses hidden commands [2026-02-27]', () {
         final map = {
           'name': 'tool',
           'description': 'Tool',
@@ -370,7 +370,7 @@ void main() {
         expect(tool.commands.first.hidden, isTrue);
       });
 
-      test('BB-SER-18: a command keeps the natures it works with and '
+      test('BLDBAS-SER-18: a command keeps the natures it works with and '
           'requires, so a wired multi-command tool finds its projects '
           '[2026-11-23]', () {
         const original = ToolDefinition(
@@ -397,7 +397,7 @@ void main() {
 
     group('round-trip', () {
       test(
-        'BB-SER-17: toYaml then fromYamlMap preserves structure [2026-02-27]',
+        'BLDBAS-SER-17: toYaml then fromYamlMap preserves structure [2026-02-27]',
         () {
           const original = ToolDefinition(
             name: 'testkit',

@@ -17,7 +17,7 @@ void main() {
   });
 
   group('WiringResult', () {
-    test('BB-WRL-1: Default result has no errors or warnings [2026-02-27]', () {
+    test('BLDBAS-WRL-1: Default result has no errors or warnings [2026-02-27]', () {
       const result = WiringResult();
       expect(result.commands, isEmpty);
       expect(result.executors, isEmpty);
@@ -26,12 +26,12 @@ void main() {
       expect(result.hasErrors, isFalse);
     });
 
-    test('BB-WRL-2: hasErrors reflects non-empty errors list [2026-02-27]', () {
+    test('BLDBAS-WRL-2: hasErrors reflects non-empty errors list [2026-02-27]', () {
       const result = WiringResult(errors: ['something failed']);
       expect(result.hasErrors, isTrue);
     });
 
-    test('BB-WRL-3: Result preserves all fields [2026-02-27]', () {
+    test('BLDBAS-WRL-3: Result preserves all fields [2026-02-27]', () {
       final cmds = [const CommandDefinition(name: 'test', description: 'T')];
       final execs = {
         'test': NestedToolExecutor(
@@ -55,7 +55,7 @@ void main() {
 
   group('WiringLoader.mergeWiringSources', () {
     test(
-      'BB-WRL-4: Code-only defaults populate effective wiring [2026-02-27]',
+      'BLDBAS-WRL-4: Code-only defaults populate effective wiring [2026-02-27]',
       () {
         final tool = ToolDefinition(
           name: 'buildkit',
@@ -83,7 +83,7 @@ void main() {
       },
     );
 
-    test('BB-WRL-5: Empty defaults with no YAML = no wiring [2026-02-27]', () {
+    test('BLDBAS-WRL-5: Empty defaults with no YAML = no wiring [2026-02-27]', () {
       const tool = ToolDefinition(name: 'simpletool', description: 'Simple');
 
       final loader = WiringLoader(tool: tool);
@@ -93,7 +93,7 @@ void main() {
       // empty result immediately.
     });
 
-    test('BB-WRL-6: YAML wiring loaded from file [2026-02-27]', () {
+    test('BLDBAS-WRL-6: YAML wiring loaded from file [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -124,7 +124,7 @@ nested_tools:
     });
 
     test(
-      'BB-WRL-7: YAML overrides code defaults for same binary [2026-02-27]',
+      'BLDBAS-WRL-7: YAML overrides code defaults for same binary [2026-02-27]',
       () {
         final tool = ToolDefinition(
           name: 'buildkit',
@@ -160,7 +160,7 @@ nested_tools:
       },
     );
 
-    test('BB-WRL-8: Custom wiring file name [2026-02-27]', () {
+    test('BLDBAS-WRL-8: Custom wiring file name [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -181,7 +181,7 @@ nested_tools:
       // No exception = file was found and parsed.
     });
 
-    test('BB-WRL-9: Missing YAML file does not error [2026-02-27]', () {
+    test('BLDBAS-WRL-9: Missing YAML file does not error [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -193,7 +193,7 @@ nested_tools:
       loader.mergeWiringSources(workspaceRoot: tmpDir.path);
     });
 
-    test('BB-WRL-10: Malformed YAML file does not error [2026-02-27]', () {
+    test('BLDBAS-WRL-10: Malformed YAML file does not error [2026-02-27]', () {
       const tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -210,7 +210,7 @@ nested_tools:
   });
 
   group('WiringLoader.resolve', () {
-    test('BB-WRL-11: Empty tool returns empty result [2026-02-27]', () async {
+    test('BLDBAS-WRL-11: Empty tool returns empty result [2026-02-27]', () async {
       const tool = ToolDefinition(name: 'simpletool', description: 'Simple');
 
       final loader = WiringLoader(tool: tool);
@@ -221,7 +221,7 @@ nested_tools:
       expect(result.hasErrors, isFalse);
     });
 
-    test('BB-WRL-12: Missing binary produces error [2026-02-27]', () async {
+    test('BLDBAS-WRL-12: Missing binary produces error [2026-02-27]', () async {
       final tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -244,7 +244,7 @@ nested_tools:
     });
 
     test(
-      'BB-WRL-13: Missing binary tolerateMissing produces warning [2026-02-27]',
+      'BLDBAS-WRL-13: Missing binary tolerateMissing produces warning [2026-02-27]',
       () async {
         final tool = ToolDefinition(
           name: 'buildkit',
@@ -273,7 +273,7 @@ nested_tools:
       },
     );
 
-    test('BB-WRL-14: Unrequested commands skip [2026-02-27]', () async {
+    test('BLDBAS-WRL-14: Unrequested commands skip [2026-02-27]', () async {
       final tool = ToolDefinition(
         name: 'buildkit',
         description: 'Build toolkit',
@@ -301,7 +301,7 @@ nested_tools:
 
   group('ToolWiringEntry.hostCommandNames', () {
     test(
-      'BB-WRL-15: Standalone without a name uses its binary\'s name [2026-02-27]',
+      'BLDBAS-WRL-15: Standalone without a name uses its binary\'s name [2026-02-27]',
       () {
         const entry = ToolWiringEntry(
           binary: 'astgen',
@@ -311,7 +311,7 @@ nested_tools:
       },
     );
 
-    test('BB-WRL-16: Multi-command uses command map keys [2026-02-27]', () {
+    test('BLDBAS-WRL-16: Multi-command uses command map keys [2026-02-27]', () {
       const entry = ToolWiringEntry(
         binary: 'testkit',
         mode: WiringMode.multiCommand,
@@ -324,7 +324,7 @@ nested_tools:
     });
 
     test(
-      'BB-WRL-17: Multi-command with no commands returns empty [2026-02-27]',
+      'BLDBAS-WRL-17: Multi-command with no commands returns empty [2026-02-27]',
       () {
         const entry = ToolWiringEntry(
           binary: 'empty',
@@ -336,7 +336,7 @@ nested_tools:
   });
 
   group('A standalone entry is named by its YAML key', () {
-    test('BB-WRL-18: a standalone nested_tools entry whose binary is an '
+    test('BLDBAS-WRL-18: a standalone nested_tools entry whose binary is an '
         'absolute path wires the command named by the key and runs that '
         'binary [2026-11-25]', () async {
       final bin = Directory('${tmpDir.path}/elsewhere/bin')
@@ -393,7 +393,7 @@ echo "ran $*" > "$PWD/ran.txt"
       );
     }, testOn: '!windows');
 
-    test('BB-WRL-19: a YAML entry overrides the code default of the same '
+    test('BLDBAS-WRL-19: a YAML entry overrides the code default of the same '
         'command, also with another binary [2026-11-25]', () {
       File('${tmpDir.path}/hosttool_master.yaml').writeAsStringSync(
         'nested_tools:\n'
@@ -416,7 +416,7 @@ echo "ran $*" > "$PWD/ran.txt"
       expect(loader.effectiveWiring['astgen']!.hostCommandNames, {'astgen'});
     });
 
-    test('BB-WRL-20: a standalone entry\'s command: its name, else the base '
+    test('BLDBAS-WRL-20: a standalone entry\'s command: its name, else the base '
         'name of its binary [2026-11-25]', () {
       expect(
         const ToolWiringEntry(

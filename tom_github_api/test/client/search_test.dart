@@ -6,7 +6,7 @@ import '../helpers/mock_http_client.dart';
 
 void main() {
   group('GitHubApiClient — Search Operations', () {
-    test('GH-SRC-1: searchIssues returns search results [2026-02-13 10:00]', () async {
+    test('TOMGH-SRC-1: searchIssues returns search results [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /search/issues': MockResponse(
           200,
@@ -31,7 +31,7 @@ void main() {
       api.close();
     });
 
-    test('GH-SRC-2: searchIssues handles empty results [2026-02-13 10:00]', () async {
+    test('TOMGH-SRC-2: searchIssues handles empty results [2026-02-13 10:00]', () async {
       final mockClient = createMockClient({
         'GET /search/issues': MockResponse(
           200,

@@ -1,4 +1,4 @@
-// BB-CB: the context-boundary check (ccla4) and the directive scanner it
+// BLDBAS-CB: the context-boundary check (ccla4) and the directive scanner it
 // reads imports with. Every package here is a fixture written to a temporary
 // folder; nothing reads the workspace.
 import 'dart:io';
@@ -80,7 +80,7 @@ void main() {
   }
 
   group('scanDartDirectives', () {
-    test('BB-CB-1: imports, exports, parts and conditional imports', () {
+    test('BLDBAS-CB-1: imports, exports, parts and conditional imports', () {
       final d = scanDartDirectives('''
 library shop;
 
@@ -106,7 +106,7 @@ part of 'd.dart';
       expect(d[3].uris, ['b.dart']);
     });
 
-    test('BB-CB-2: directives in comments and strings do not count', () {
+    test('BLDBAS-CB-2: directives in comments and strings do not count', () {
       final d = scanDartDirectives(r'''
 // import 'commented.dart';
 /* import 'block.dart'; /* nested */ import 'still_comment.dart'; */
@@ -124,7 +124,7 @@ void f() { import_ = 1; }
   });
 
   group('checkContextBoundaries', () {
-    test('BB-CB-3: a package that keeps its boundaries is clean', () {
+    test('BLDBAS-CB-3: a package that keeps its boundaries is clean', () {
       final report = check(_rules);
       expect(report.ruleErrors, isEmpty, reason: '${report.ruleErrors}');
       expect(report.violations, isEmpty, reason: '${report.violations}');
@@ -135,7 +135,7 @@ void f() { import_ = 1; }
       expect(report.importsChecked, greaterThanOrEqualTo(8));
     });
 
-    test('BB-CB-4: importing another context\'s internals is a violation', () {
+    test('BLDBAS-CB-4: importing another context\'s internals is a violation', () {
       final report = check(_rules, {
         'lib/src/billing/ledger.dart':
             "import 'package:shop/src/shared/util.dart';\n"
@@ -150,7 +150,7 @@ void f() { import_ = 1; }
       expect(report.clean, isFalse);
     });
 
-    test('BB-CB-5: a context not in dependsOn may not be imported at all', () {
+    test('BLDBAS-CB-5: a context not in dependsOn may not be imported at all', () {
       final report = check(_rules, {
         'lib/src/identity/users.dart':
             "import 'package:shop/src/billing/billing.dart';\nclass User {}\n",
@@ -162,14 +162,14 @@ void f() { import_ = 1; }
       expect(v.message, contains('`identity` may not depend on `billing`'));
     });
 
-    test('BB-CB-6: an export crosses a boundary like an import', () {
+    test('BLDBAS-CB-6: an export crosses a boundary like an import', () {
       final report = check(_rules, {
         'lib/src/billing/ledger.dart': "export '../identity/users.dart';\n",
       });
       expect(report.violations.single.kind, 'internal-import');
     });
 
-    test('BB-CB-7: a part file\'s imports are its library\'s', () {
+    test('BLDBAS-CB-7: a part file\'s imports are its library\'s', () {
       // Enhanced parts may import: invoice.dart belongs to billing.dart.
       final report = check(_rules, {
         'lib/src/billing/invoice.dart':
@@ -180,7 +180,7 @@ void f() { import_ = 1; }
       expect(v.context, 'billing');
     });
 
-    test('BB-CB-8: shared libraries may import and be imported by anyone', () {
+    test('BLDBAS-CB-8: shared libraries may import and be imported by anyone', () {
       final report = check(_rules, {
         'lib/app.dart':
             "import 'src/billing/ledger.dart';\n"
@@ -189,7 +189,7 @@ void f() { import_ = 1; }
       expect(report.violations, isEmpty);
     });
 
-    test('BB-CB-9: a rotted rule is reported, not skipped', () {
+    test('BLDBAS-CB-9: a rotted rule is reported, not skipped', () {
       final report = check('''
 boundaries:
   contexts:
@@ -219,7 +219,7 @@ boundaries:
       expect(report.verdict, 'violations');
     });
 
-    test('BB-CB-10: a library two contexts claim is a rule error', () {
+    test('BLDBAS-CB-10: a library two contexts claim is a rule error', () {
       final report = check('''
 boundaries:
   contexts:
@@ -236,7 +236,7 @@ boundaries:
       expect(report.clean, isFalse);
     });
 
-    test('BB-CB-11: no rules is not measured, never clean', () {
+    test('BLDBAS-CB-11: no rules is not measured, never clean', () {
       final report = check(null);
       expect(report.measured, isFalse);
       expect(report.clean, isFalse);
@@ -245,7 +245,7 @@ boundaries:
     });
 
     test(
-      'BB-CB-12: an invalid section and a duplicate context are reported',
+      'BLDBAS-CB-12: an invalid section and a duplicate context are reported',
       () {
         final none = check('boundaries:\n  tests: true\n');
         expect(none.ruleErrors.map((e) => e.kind), contains('invalid-section'));
@@ -264,7 +264,7 @@ boundaries:
       },
     );
 
-    test('BB-CB-13: tests are checked when asked, and their globs can rot', () {
+    test('BLDBAS-CB-13: tests are checked when asked, and their globs can rot', () {
       final testFiles = {
         'test/billing/ledger_test.dart':
             "import 'package:shop/src/identity/users.dart';\n",
@@ -284,7 +284,7 @@ boundaries:
       expect(report.ruleErrors.single.message, contains('tests: identity/**'));
     });
 
-    test('BB-CB-14: the report renders as JSON with every finding', () {
+    test('BLDBAS-CB-14: the report renders as JSON with every finding', () {
       final report = check(_rules, {
         'lib/src/billing/ledger.dart': "import '../identity/users.dart';\n",
       });
