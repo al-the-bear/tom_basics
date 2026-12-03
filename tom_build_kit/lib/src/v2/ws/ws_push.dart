@@ -921,7 +921,7 @@ class WsPushRun {
     List<String> commits = const [],
   }) {
     final from = r.member.repoClass == RepoClass.questClone
-        ? '_ai/quests.yaml'
+        ? '_ai/quest_repos/'
         : 'repos.yaml';
     return wsOffBranch.raise(
       repository: r.rel,

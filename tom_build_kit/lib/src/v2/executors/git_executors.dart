@@ -67,8 +67,8 @@ final gitstatusMessages = MessageCatalog([
     level: MessageLevel.warning,
     label: 'OFF BRANCH',
     summary:
-        'A repository is on another branch than repos.yaml (or '
-        '_ai/quests.yaml) expects.',
+        'A repository is on another branch than repos.yaml (or a quest\'s '
+        'record in _ai/quest_repos/) expects.',
     description:
         'The fleet skills and the :ws-* commands merge and push the expected '
         'branch. Switch back (git switch <branch>), or record the branch the '
@@ -153,7 +153,8 @@ class GitRepoStatus {
 
 /// Shows the state of every repository of the run: branch, uncommitted
 /// changes, ahead / behind `origin/<expected branch>` (the branch repos.yaml
-/// or `_ai/quests.yaml` names; else the branch checked out), a detached
+/// or a quest's record `_ai/quest_repos/<id>.quest.yaml` names; else the
+/// branch checked out), a detached
 /// HEAD, a repository off its branch, an upstream off its pin. `--json`: one
 /// document (the run report with every repository's state).
 ///
@@ -358,7 +359,7 @@ class GitStatusExecutor extends CommandExecutor {
       if (s.repo?.expectedBranch != null) {
         s.expected = s.repo!.expectedBranch;
         s.expectedFrom = s.repo!.repoClass == RepoClass.questClone
-            ? '_ai/quests.yaml'
+            ? '_ai/quest_repos/'
             : 'repos.yaml';
       } else if (!s.isUpstream) {
         s.expected = s.branch;
