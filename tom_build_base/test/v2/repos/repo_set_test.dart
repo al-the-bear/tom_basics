@@ -36,14 +36,13 @@ unmanaged:
   - {path: testclone}
 ''';
 
-const _quests = '''
-quests:
-  - {id: folderquest, type: folder}
-  - {id: q1, type: repo, url: https://example.com/q1.git, branch: dev}
-  - {id: q2, type: multi, repo: quests}
-repos:
-  quests: {url: https://example.com/quests.git}
-''';
+/// The descriptors of the repo-based quests, `_ai/quest_repos/<id>.quest.yaml`
+/// (`_ai/quests.yaml` is not read).
+const _questDescriptors = {
+  'q1': 'type: repo\nurl: https://example.com/q1.git\nbranch: dev\n',
+  'q2':
+      'type: multi\nrepo: {name: quests, url: https://example.com/quests.git}\n',
+};
 
 /// A tool with one git-mode command that records where it ran.
 const _tool = ToolDefinition(
@@ -127,7 +126,9 @@ void main() {
     // Tool-owned clones: a run worktree, a bare multi-quest clone.
     file('.worktrees/run1/.git', 'gitdir: /elsewhere/.git/worktrees/run1\n');
     file('_ai/.quest-repos/quests.git/HEAD', 'ref: refs/heads/main\n');
-    file('_ai/quests.yaml', _quests);
+    for (final MapEntry(:key, :value) in _questDescriptors.entries) {
+      file('_ai/quest_repos/$key.quest.yaml', value);
+    }
     // The workspace folder's _ai is a link: never walked.
     Link(abs('ws/_ai')).createSync('../_ai');
   }
@@ -374,32 +375,35 @@ void main() {
     expect(traversed.where((r) => r.startsWith('c/up')), isEmpty);
   });
 
-  test('BLDBAS-RSET-8: without repos.yaml git mode walks the folders as before: '
-      'skip markers still hide a repository [2026-11-24]', () async {
-    repo('.');
-    repo('a');
-    repo('b');
-    file('b/buildkit_skip.yaml');
-    expect(RepoSet.discover(root.path), isNull);
-    expect(upstreamPaths(root.path), isEmpty);
-    final seen = <String>[];
-    await IOOverrides.runZoned(
-      () => BuildBase.traverse(
-        info: GitTraversalInfo(
-          executionRoot: root.path,
-          gitMode: GitTraversalMode.innerFirst,
+  test(
+    'BLDBAS-RSET-8: without repos.yaml git mode walks the folders as before: '
+    'skip markers still hide a repository [2026-11-24]',
+    () async {
+      repo('.');
+      repo('a');
+      repo('b');
+      file('b/buildkit_skip.yaml');
+      expect(RepoSet.discover(root.path), isNull);
+      expect(upstreamPaths(root.path), isEmpty);
+      final seen = <String>[];
+      await IOOverrides.runZoned(
+        () => BuildBase.traverse(
+          info: GitTraversalInfo(
+            executionRoot: root.path,
+            gitMode: GitTraversalMode.innerFirst,
+          ),
+          worksWithNatures: {FsFolder},
+          run: (ctx) async {
+            seen.add(p.relative(ctx.path, from: root.path));
+            expect(ctx.repo, isNull);
+            return true;
+          },
         ),
-        worksWithNatures: {FsFolder},
-        run: (ctx) async {
-          seen.add(p.relative(ctx.path, from: root.path));
-          expect(ctx.repo, isNull);
-          return true;
-        },
-      ),
-      stderr: () => _Sink(),
-    );
-    expect(seen.toSet(), {'.', 'a'});
-  });
+        stderr: () => _Sink(),
+      );
+      expect(seen.toSet(), {'.', 'a'});
+    },
+  );
 
   test('BLDBAS-RSET-9: --manifest names a repos.yaml kept elsewhere; the '
       'parser takes it before or after the command [2026-11-24]', () async {
@@ -554,6 +558,51 @@ void main() {
       throwsA(isA<ReposManifestException>()),
       reason: 'a version below 1 is no format',
     );
+  });
+
+  test('BLDBAS-RSET-14: a quest clone takes its branch and URL from its '
+      'descriptor, else from its own quest.yaml; _ai/quests.yaml is not read '
+      '[2026-12-03]', () {
+    file('repos.yaml', _manifest);
+    for (final r in [
+      '_ai',
+      '_ai/quests/d1',
+      '_ai/quests/own',
+      '_ai/quests/old',
+    ]) {
+      repo(r);
+    }
+    // A descriptor without a branch: a repo quest's branch is `main`.
+    file(
+      '_ai/quest_repos/d1.quest.yaml',
+      'type: repo\nurl: https://example.com/d1.git\n',
+    );
+    // A descriptor for a quest this machine has not checked out: no member.
+    file(
+      '_ai/quest_repos/away.quest.yaml',
+      'type: repo\nurl: https://example.com/away.git\n',
+    );
+    // A checkout without a descriptor: its own record.
+    file(
+      '_ai/quests/own/quest.yaml',
+      'type: multi\nrepo: {name: shared, url: https://example.com/shared.git}\n',
+    );
+    // Only the retired list names it: nothing is known.
+    file(
+      '_ai/quests.yaml',
+      'quests:\n  - {id: old, type: repo, url: https://example.com/old.git, '
+          'branch: dev}\n',
+    );
+
+    final m = byRel(RepoSet.discover(root.path, host: 'mbp')!);
+
+    expect(m['_ai/quests/d1']!.expectedBranch, 'main');
+    expect(m['_ai/quests/d1']!.url, 'https://example.com/d1.git');
+    expect(m['_ai/quests/own']!.expectedBranch, 'quest/own');
+    expect(m['_ai/quests/own']!.url, 'https://example.com/shared.git');
+    expect(m['_ai/quests/old']!.repoClass, RepoClass.questClone);
+    expect(m['_ai/quests/old']!.expectedBranch, isNull);
+    expect(m.keys.where((k) => k.contains('away')), isEmpty);
   });
 }
 

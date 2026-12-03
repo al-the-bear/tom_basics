@@ -1340,7 +1340,8 @@ Shows every repository of the run: its branch, its uncommitted changes, how far 
 upstream off its pin.
 
 **The expected branch** comes from `repos.yaml` when the run is over the combined repository set (the entry's
-`branch:`, `root.branch`; a quest clone's from `_ai/quests.yaml`), else it is the branch checked out. The
+`branch:`, `root.branch`; a quest clone's from its record `_ai/quest_repos/<id>.quest.yaml`, else its own
+`quest.yaml`), else it is the branch checked out. The
 upstreams of the set (`kind: upstream`) are listed with their pin and never fetched.
 
 `:gitstatus` walks the repositories itself (the same git traversal as the other git commands, `-m` /
@@ -1371,7 +1372,7 @@ finding with its code:
 | Code | Finding | Help |
 |------|---------|------|
 | `git-detached` | a detached `HEAD` | `buildkit help git-detached` |
-| `git-off-branch` | on another branch than `repos.yaml` (or `_ai/quests.yaml`) expects | `buildkit help git-off-branch` |
+| `git-off-branch` | on another branch than `repos.yaml` (or a quest's record in `_ai/quest_repos/`) expects | `buildkit help git-off-branch` |
 | `git-off-pin` | an upstream not at its pin | `buildkit help git-off-pin` |
 | `git-no-remote-branch` | no `origin/<expected branch>` to compare with | `buildkit help git-no-remote-branch` |
 
@@ -1380,7 +1381,7 @@ The findings are warnings: the exit code is 0 unless a repository cannot be read
 **`--json`:** the run report (`command`, `root`, `host`, `started`, `exitCode`, `summary`, `messages` with `code`,
 `level`, `repository`) and `repositories`, one per repository: `path`, `name`, `kind` (root, code, fork, ai,
 binaries, upstream), `class`, `branch`, `detached`, `head`, `expectedBranch`, `expectedFrom` (`repos.yaml`,
-`_ai/quests.yaml`, `checked out`), `offBranch`, `compareWith`, `ahead`, `behind`, `changes`, `stashes` (with
+`_ai/quest_repos/`, `checked out`), `offBranch`, `compareWith`, `ahead`, `behind`, `changes`, `stashes` (with
 `--stash`), and for an upstream `pin` and `offPin`.
 
 **Examples:**

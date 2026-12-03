@@ -79,11 +79,11 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 64 | [Repository Selection by Path](#64-repository-selection-by-path) | 6 | 6✅ | `v2/traversal/module_filter_path_test.dart` | [→](#64-repository-selection-by-path) |
 | 65 | [Workspace Recursion](#65-workspace-recursion) | 9 | 9✅ | `v2/core/workspace_recursion_test.dart` | [→](#65-workspace-recursion) |
 | 66 | [Wired Executor Wrapper](#66-wired-executor-wrapper) | 2 | 2✅ | `v2/core/wired_executor_wrapper_test.dart` | [→](#66-wired-executor-wrapper) |
-| 67 | [Repository Set](#67-repository-set) | 11 | 11✅ | `v2/repos/repo_set_test.dart` | [→](#67-repository-set) |
+| 67 | [Repository Set](#67-repository-set) | 14 | 14✅ | `v2/repos/repo_set_test.dart` | [→](#67-repository-set) |
 | 68 | [Run Report](#68-run-report) | 9 | 9✅ | `v2/report/run_report_test.dart` | [→](#68-run-report) |
 | 69 | [Folders with `@`](#69-folders-with-) | 9 | 9✅ | `v2/traversal/at_folder_skip_test.dart` | [→](#69-folders-with-) |
 | 70 | [Project Identity](#70-project-identity) | 8 | 8✅ | `v2/traversal/project_identity_test.dart` | [→](#70-project-identity) |
-| — | **Total** | **1240** | **1240✅** | | | | |
+| — | **Total** | **1243** | **1243✅** | | | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1380,7 +1380,7 @@ independent clones).
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BLDBAS-RSET-1 | Classes | ✅ | Every clone on disk and every entry for this host, each in its class (entry with kind, quest clone, unmanaged, tool-owned, unknown, missing) with its expected branch (the entry's, `root.branch`, `_ai/quests.yaml`: `branch` of a repo quest, `quest/<id>` of a multi-quest one); `ztmp`, `node_modules` and the `_ai` link never looked at. |
+| BLDBAS-RSET-1 | Classes | ✅ | Every clone on disk and every entry for this host, each in its class (entry with kind, quest clone, unmanaged, tool-owned, unknown, missing) with its expected branch (the entry's, `root.branch`, the quest's descriptor `_ai/quest_repos/<id>.quest.yaml` or its own `quest.yaml`: `branch` of a repo quest, `quest/<id>` of a multi-quest one); `ztmp`, `node_modules` and the `_ai` link never looked at. |
 | BLDBAS-RSET-2 | Host filtering | ✅ | Only this host's entries are missing; an on-demand entry on disk is an entry. |
 | BLDBAS-RSET-3 | The git set | ✅ | The root, code, fork, ai and binaries entries and the quest clones; upstreams, unmanaged, tool-owned, unknown and missing ones left out; a build skip marker hides nothing. |
 | BLDBAS-RSET-4 | Nested workspaces | ✅ | A repository holding a workspace is a boundary named for `-w`; a workspace inside a repository (a test fixture) is none. |
@@ -1393,6 +1393,7 @@ independent clones).
 | BLDBAS-RSET-11 | A tree of its own | ✅ | A run started inside an unmanaged clone or a scratch folder below the root gets no set from the root's repos.yaml. |
 | BLDBAS-RSET-12 | Descriptions | ✅ | An entry's and the root's one-line `description` are read; an empty one is a problem, a missing one is not. |
 | BLDBAS-RSET-13 | Unknown keys and a newer version | ✅ | An unknown key at the top, in `root:`, an entry, a link or an `unmanaged:` item, and `version: 2`, are notes: the file is read; a clean file has none; a version below 1 is an error. |
+| BLDBAS-RSET-14 | Quest records | ✅ | A quest clone's branch and URL come from its descriptor `_ai/quest_repos/<id>.quest.yaml` (a repo quest without `branch` is on `main`), else from its own `quest.yaml`; a descriptor of a quest not checked out adds no member; `_ai/quests.yaml` is not read. |
 
 ---
 
