@@ -61,11 +61,12 @@ class RepoSetMember {
   final bool isRoot;
 
   /// The branch it should be on: the entry's `branch:`, `root.branch`, a
-  /// quest repository's from `_ai/quests.yaml`; null when none is known (an
-  /// upstream has a pin instead, an unknown clone has no record).
+  /// quest repository's from its descriptor `_ai/quest_repos/<id>.quest.yaml`
+  /// (or its own `quest.yaml`); null when none is known (an upstream has a pin
+  /// instead, an unknown clone has no record).
   final String? expectedBranch;
 
-  /// Its origin URL as recorded (entry, root, `_ai/quests.yaml`), or null.
+  /// Its origin URL as recorded (entry, root, quest descriptor), or null.
   final String? url;
 
   /// The entry's kind, or null (the root, a quest clone, ...).
@@ -430,41 +431,73 @@ const String kWorktreesFolder = '.worktrees';
 /// The bare clones of the multi-quest repositories, inside `_ai`.
 const String kQuestReposFolder = '.quest-repos';
 
-/// `_ai/quests.yaml`: per quest id, the branch and URL of a repo-based quest
-/// (`type: repo`: its `branch`; `type: multi`: `quest/<id>` of the
-/// repository its `repo:` names under `repos:`). Empty when the file is not
-/// there or does not parse.
+/// The descriptors of the repo-based quests, inside `_ai`: one
+/// `<id>.quest.yaml` per quest, so a machine that has not checked a quest out
+/// still knows where to clone it from.
+const String kQuestDescriptorsFolder = 'quest_repos';
+
+/// A quest's own record inside its folder, `_ai/quests/<id>/quest.yaml`.
+const String kQuestRecordFile = 'quest.yaml';
+
+/// Per quest id, the branch and URL of a repo-based quest: `type: repo` its
+/// `url` and `branch` (default `main`); `type: multi` the `url` of the
+/// multi-quest repository its `repo:` names and the branch `quest/<id>`.
+///
+/// Read from the descriptors `_ai/quest_repos/<id>.quest.yaml` (the id is the
+/// file's name), and for a quest without one from the record of its checkout,
+/// `_ai/quests/<id>/quest.yaml`; folder quests have neither branch nor URL. A
+/// file that does not parse is left out.
 class _QuestRepos {
   static Map<String, ({String? branch, String? url})> read(String root) {
-    final file = File(p.join(root, kAiFolder, 'quests.yaml'));
-    if (!file.existsSync()) return const {};
+    final out = <String, ({String? branch, String? url})>{};
+    void add(String id, File file) {
+      if (out.containsKey(id)) return;
+      final record = _record(id, file);
+      if (record != null) out[id] = record;
+    }
+
+    final descriptors = Directory(
+      p.join(root, kAiFolder, kQuestDescriptorsFolder),
+    );
+    if (descriptors.existsSync()) {
+      for (final f in descriptors.listSync().whereType<File>()) {
+        final name = p.basename(f.path);
+        if (!name.endsWith('.$kQuestRecordFile')) continue;
+        add(name.substring(0, name.length - kQuestRecordFile.length - 1), f);
+      }
+    }
+    final quests = Directory(p.join(root, kQuestsFolder));
+    if (quests.existsSync()) {
+      for (final d in quests.listSync().whereType<Directory>()) {
+        final record = File(p.join(d.path, kQuestRecordFile));
+        if (record.existsSync()) add(p.basename(d.path), record);
+      }
+    }
+    return out;
+  }
+
+  /// The branch and URL [file] gives quest [id]; null for a folder quest or
+  /// a file that does not parse.
+  static ({String? branch, String? url})? _record(String id, File file) {
     try {
       final doc = loadYaml(file.readAsStringSync());
-      if (doc is! YamlMap) return const {};
-      final repos = doc['repos'] is YamlMap ? doc['repos'] as YamlMap : null;
-      final out = <String, ({String? branch, String? url})>{};
-      final quests = doc['quests'];
-      if (quests is! YamlList) return const {};
-      for (final q in quests) {
-        if (q is! YamlMap || q['id'] == null) continue;
-        final id = '${q['id']}';
-        switch (q['type']) {
-          case 'repo':
-            out[id] = (
-              branch: q['branch']?.toString(),
-              url: q['url']?.toString(),
-            );
-          case 'multi':
-            final repo = repos?[q['repo']];
-            out[id] = (
-              branch: 'quest/$id',
-              url: repo is YamlMap ? repo['url']?.toString() : null,
-            );
-        }
+      if (doc is! YamlMap) return null;
+      switch (doc['type']) {
+        case 'repo':
+          return (
+            branch: doc['branch']?.toString() ?? 'main',
+            url: doc['url']?.toString(),
+          );
+        case 'multi':
+          final repo = doc['repo'];
+          return (
+            branch: 'quest/$id',
+            url: repo is YamlMap ? repo['url']?.toString() : null,
+          );
       }
-      return out;
+      return null;
     } on Exception {
-      return const {};
+      return null;
     }
   }
 }

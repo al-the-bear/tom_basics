@@ -168,8 +168,8 @@ const wsOffBranch = MessageDefinition(
   level: MessageLevel.error,
   label: 'OFF BRANCH',
   summary:
-      'A repository is on another branch than repos.yaml (or '
-      '_ai/quests.yaml) expects.',
+      'A repository is on another branch than repos.yaml (or a quest\'s '
+      'record in _ai/quest_repos/) expects.',
   description:
       'The fleet keeps every repository on its expected branch; work on '
       'another branch would not reach the other machines. Nothing was '

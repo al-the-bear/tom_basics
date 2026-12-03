@@ -1034,7 +1034,7 @@ class WsUpdateRun {
     List<String> commits = const [],
   }) {
     final from = m.repoClass == RepoClass.questClone
-        ? '_ai/quests.yaml'
+        ? '_ai/quest_repos/'
         : 'repos.yaml';
     return wsOffBranch.raise(
       repository: m.relPath,

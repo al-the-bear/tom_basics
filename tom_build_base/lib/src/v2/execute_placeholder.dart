@@ -628,7 +628,7 @@ class ExecutePlaceholderResolver {
       'repo.kind':
           'root, code, fork, ai, binaries, upstream (or the class of a clone with no entry)',
       'repo.class': 'entry, questClone, unmanaged, toolOwned, unknown',
-      'repo.branch': 'The branch it should be on (repos.yaml, _ai/quests.yaml)',
+      'repo.branch': 'The branch it should be on (repos.yaml, _ai/quest_repos/)',
       'repo.pin': "An upstream's pinned commit",
       'repo.url': 'Its origin URL as recorded',
       'repo.path': 'Its path from the repos.yaml root (. for the root)',

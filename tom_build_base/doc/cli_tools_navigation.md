@@ -252,8 +252,8 @@ disk below the folder holding it, each in its class:
   (`{basename}_master.yaml`); `-w` runs the command there. A workspace folder inside a repository that is not a
   repository itself (a test fixture) is no boundary, so `-w` never processes a repository twice.
 - **The expected branch:** each repository carries its entry: kind, branch, pin, URL and the branch it should be on
-  (the entry's `branch:`, `root.branch`, for a quest clone the `_ai/quests.yaml` record: the `branch` of a repo
-  quest, `quest/<id>` of a multi-quest one). Executors read it as `CommandContext.repo`; `:execute` and pipelines
+  (the entry's `branch:`, `root.branch`, for a quest clone its descriptor `_ai/quest_repos/<id>.quest.yaml`, else
+  the clone's own `quest.yaml`: the `branch` of a repo quest (default `main`), `quest/<id>` of a multi-quest one). Executors read it as `CommandContext.repo`; `:execute` and pipelines
   as `%{repo.kind}`, `%{repo.class}`, `%{repo.branch}`, `%{repo.pin}`, `%{repo.url}`, `%{repo.path}` and
   `%{repo.exists?(..):(..)}`.
 - A run started inside an unmanaged clone or a scratch folder below the root (the workspace clone, a test fixture
