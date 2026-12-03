@@ -1,3 +1,15 @@
+## 2.56.0
+
+### Changed
+
+- **Quest records.** The repository set reads a repo-based quest's branch and
+  URL from its records instead of `_ai/quests.yaml`: the descriptor
+  `_ai/quest_repos/<id>.quest.yaml` (the id is the file name), else the
+  checkout's own `_ai/quests/<id>/quest.yaml`. A `repo` quest expects its
+  `branch` (default `main`), a `multi` quest `quest/<id>` with the shared
+  repository's `repo.url`; a descriptor of a quest not checked out adds no
+  member. The help and `--help` texts name `_ai/quest_repos/`. BLDBAS-RSET-14.
+
 ## 2.55.0
 
 ### Added

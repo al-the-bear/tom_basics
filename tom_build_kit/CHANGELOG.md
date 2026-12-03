@@ -1,3 +1,10 @@
+## 1.50.0
+
+- **Quest records.** The git and workspace commands take a quest clone's
+  expected branch from its quest records (tom_build_base 2.56.0):
+  `expectedFrom` and the off-branch summaries name `_ai/quest_repos/`
+  instead of `_ai/quests.yaml`.
+
 ## 1.49.0
 
 - **`:tom-resources`** checks a Tom widget against the key list of its element
