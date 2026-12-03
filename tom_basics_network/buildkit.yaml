@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
 # buildkit configuration of tom_basics_network
 
-project_id: BSCN
-name: basics-network
+project_id: BASNET
+natures: [tom-framework]
 description: >-
   Network utilities.
 license: BSD-3-Clause

@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
 # buildkit configuration of tom_basics
 
-project_id: BSC
-name: basics
+project_id: BASICS
+natures: [tom-framework]
 description: >-
   Core utilities library.
 license: BSD-3-Clause

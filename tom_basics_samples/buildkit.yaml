@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
 # Tom Basics Samples configuration
 
-project_id: BSCS
+project_id: BASSMP
 name: tom_basics_samples
 
 doccheck:

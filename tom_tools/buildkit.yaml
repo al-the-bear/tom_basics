@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
 # buildkit configuration of tom_tools
 
-project_id: TLS
-name: tools
+project_id: BASTLS
+natures: [tom-framework]
 description: >-
   General tools library.
 license: BSD-3-Clause

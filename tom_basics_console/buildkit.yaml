@@ -2,8 +2,8 @@
 # Regenerate lib/src/version.versioner.dart (TomVersionInfo) with buildkit :versioner;
 # _bin/check_version_stamps.py holds it to the pubspec version.
 
-project_id: BSCC
-name: basics-console
+project_id: BASCON
+natures: [tom-framework]
 description: >-
   Console/CLI utilities.
 license: BSD-3-Clause

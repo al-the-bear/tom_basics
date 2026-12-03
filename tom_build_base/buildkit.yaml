@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
 # buildkit configuration of tom_build_base
 
-project_id: BB
-name: build base
+project_id: BLDBAS
+natures: [tom-framework]
 description: >-
   Build tool base library.
 license: BSD-3-Clause

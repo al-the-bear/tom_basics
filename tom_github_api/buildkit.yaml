@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
 # buildkit configuration of tom_github_api
 
-project_id: GH
-name: github
+project_id: TOMGH
+natures: [tom-framework]
 description: >-
   GitHub API client.
 license: BSD-3-Clause
