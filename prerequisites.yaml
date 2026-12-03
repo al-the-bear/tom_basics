@@ -54,9 +54,10 @@ sections:
           GITHUB_TEST_TOKEN with GITHUB_TEST_REPO (owner/repo of a scratch repository it can write to). Without it
           every GitHub live suite skips.
         obtain: >-
-          A fine-grained personal access token on the scratch repository only, with Contents and Issues read &
-          write (Metadata read comes with it). A classic PAT with `repo` is refused unless TOM_ALLOW_WIDE_TOKEN=1
-          is set too, since it can write to every repository of the account.
+          Either kind (tom_test_support's github_live.dart): a fine-grained personal access token on the scratch
+          repository (GITHUB_TEST_REPO) with Contents and Issues read & write (Metadata read comes with it) — the
+          recommended one — or a classic PAT carrying `repo` together with TOM_ALLOW_WIDE_TOKEN=1, which the
+          suites need for it because it can write to every repository of the account.
         options:
           - via: env
             name: GITHUB_TEST_TOKEN

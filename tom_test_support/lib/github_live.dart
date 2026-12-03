@@ -19,6 +19,11 @@ import 'package:tom_github_api/tom_github_api.dart';
 /// The credential for the live suites. **The requirement is a set of
 /// permissions, not a kind of token.**
 ///
+/// Two kinds are accepted: a **fine-grained** PAT on the scratch repository
+/// with the permissions below — the recommended one — or a **classic** PAT
+/// carrying `repo`, accepted together with `TOM_ALLOW_WIDE_TOKEN=1`
+/// ([tomWideTokenVar]), since it reaches every repository of the account.
+///
 /// **Contents: read & write** covers every git-data call a storage backend
 /// makes (blobs, trees, commits, refs) and the `PUT /contents/{path}` that
 /// authors a repository's first commit; **Issues: read & write** covers an
