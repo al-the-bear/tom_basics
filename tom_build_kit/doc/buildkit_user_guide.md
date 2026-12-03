@@ -1281,7 +1281,10 @@ The widget keys come from `tom_flutter_ui`'s catalogues (`tomWrapperTextKeys`, `
 ships as data in `lib/resources/tom_flutter_ui_text_keys.json`; the check runs when the application depends on
 `tom_flutter_ui`. The mounted packages' `lib/` is read lexically for Tom widgets built with a literal `tomId`
 (`TomTextField(tomId: 'nameField', …)`, at the call's own level, not in a nested widget), and every element under the
-package's scope whose path ends in that `tomId` is held to the widget's keys.
+package's scope whose path ends in that `tomId` is held to the widget's keys. A widget whose element kind has a key list
+of its own (`tomWrapperTextKeysBySuffix`, `wrappersBySuffix` in the data file) is held to that list when the last
+segment of its `tomId` ends in the kind's suffix: `TomTextField(tomId: 'querySearchField')` is a search box, which
+requires its `hint` and reads no `label`.
 
 | Option | Description |
 | ------ | ----------- |

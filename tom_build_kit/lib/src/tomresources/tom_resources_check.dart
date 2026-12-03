@@ -241,9 +241,41 @@ class WidgetUse {
   String toString() => '$widget(tomId: $tomId) at $file:$line';
 }
 
-/// The catalogues in `tom_flutter_ui`'s data file under [root], by widget
-/// class, or null when there is no such file.
-Map<String, List<_Key>>? _readCatalogues(String root) {
+/// The text keys of `tom_flutter_ui`'s widgets, read from its data file.
+class _Catalogues {
+  _Catalogues(this.byWidget, this.bySuffix);
+
+  /// The keys each widget class reads, by class.
+  final Map<String, List<_Key>> byWidget;
+
+  /// Per widget class, the keys it reads instead when its element is of a
+  /// kind named by a suffix (`SearchField`): `wrappersBySuffix`.
+  final Map<String, Map<String, List<_Key>>> bySuffix;
+
+  /// The keys a [widget] built with [tomId] reads: the variant whose suffix
+  /// ends the last segment of [tomId], else the widget's own list.
+  List<_Key> keysFor(String widget, String tomId) {
+    final element = tomId.split('.').last;
+    for (final MapEntry(key: suffix, value: keys)
+        in (bySuffix[widget] ?? const <String, List<_Key>>{}).entries) {
+      if (element.endsWith(suffix)) return keys;
+    }
+    return byWidget[widget]!;
+  }
+}
+
+List<_Key> _readKeys(Object? keys) => [
+  for (final key in keys as List)
+    _Key(
+      '${(key as Map)['suffix']}',
+      '${key['kind']}',
+      key['presence'] == 'required',
+    ),
+];
+
+/// The catalogues in `tom_flutter_ui`'s data file under [root], or null when
+/// there is no such file.
+_Catalogues? _readCatalogues(String root) {
   final file = File(p.join(root, textKeysFile));
   if (!file.existsSync()) return null;
   final Object? json;
@@ -252,22 +284,25 @@ Map<String, List<_Key>>? _readCatalogues(String root) {
   } on FormatException catch (e) {
     throw TomResourcesException('${file.path} is not JSON: ${e.message}');
   }
-  final out = <String, List<_Key>>{};
+  final byWidget = <String, List<_Key>>{};
   for (final group in const ['wrappers', 'formFields']) {
     final classes = (json as Map)[group];
     if (classes is! Map) continue;
     for (final entry in classes.entries) {
-      out['${entry.key}'] = [
-        for (final key in entry.value as List)
-          _Key(
-            '${(key as Map)['suffix']}',
-            '${key['kind']}',
-            key['presence'] == 'required',
-          ),
-      ];
+      byWidget['${entry.key}'] = _readKeys(entry.value);
     }
   }
-  return out;
+  final bySuffix = <String, Map<String, List<_Key>>>{};
+  final variants = (json as Map)['wrappersBySuffix'];
+  if (variants is Map) {
+    for (final widget in variants.entries) {
+      bySuffix['${widget.key}'] = {
+        for (final variant in (widget.value as Map).entries)
+          '${variant.key}': _readKeys(variant.value),
+      };
+    }
+  }
+  return _Catalogues(byWidget, bySuffix);
 }
 
 List<ResourceFinding> _checkCatalogues(
@@ -287,7 +322,7 @@ List<ResourceFinding> _checkCatalogues(
     if (root == null) continue;
     final uses = scanned[mount.package] ??= findWidgetUses(
       p.join(root, 'lib'),
-      catalogues.keys.toSet(),
+      catalogues.byWidget.keys.toSet(),
     );
     final scope = _at(reference, mount.scope);
     if (scope is! Map<String, Object?>) continue;
@@ -296,7 +331,7 @@ List<ResourceFinding> _checkCatalogues(
     // the text inside it share an id, and only the text reads `label`).
     final usesAt = <String, List<WidgetUse>>{};
     for (final use in uses) {
-      final keys = catalogues[use.widget]!;
+      final keys = catalogues.keysFor(use.widget, use.tomId);
       for (final path in _elementPaths(scope, use.tomId, mount.scope)) {
         (usesAt[path] ??= []).add(use);
         for (final language in byLanguage.entries) {
@@ -320,7 +355,8 @@ List<ResourceFinding> _checkCatalogues(
     for (final MapEntry(key: path, value: pathUses) in usesAt.entries) {
       final read = {
         for (final use in pathUses)
-          for (final key in catalogues[use.widget]!) key.suffix,
+          for (final key in catalogues.keysFor(use.widget, use.tomId))
+            key.suffix,
       };
       final widgets = {for (final use in pathUses) use.widget}.join(', ');
       final element = _at(reference, path) as Map<String, Object?>;

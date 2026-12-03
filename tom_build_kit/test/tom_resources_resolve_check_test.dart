@@ -487,6 +487,73 @@ final item = TomPopupMenuItem<String>(
       ]);
     });
 
+    test('BK-TOMRES-40: a widget whose element suffix has its own key list '
+        '(a search box) is checked against that list', () async {
+      const label = {'suffix': 'label', 'kind': 'text', 'presence': 'required'};
+      const hint = {'suffix': 'hint', 'kind': 'text', 'presence': 'required'};
+      package(
+        'tom_flutter_ui',
+        const {},
+        extra: {
+          textKeysFile: jsonEncode({
+            'wrappers': {
+              'TomTextField': [label, hint],
+            },
+            'wrappersBySuffix': {
+              'TomTextField': {
+                'SearchField': [hint],
+              },
+            },
+            'formFields': <String, Object?>{},
+          }),
+        },
+      );
+      package(
+        'rename_demo',
+        {
+          'en': {
+            'find': {
+              'querySearchField': {'hint': 'Find'},
+              'labelledSearchField': {'hint': 'Find', 'label': 'Unused'},
+              'emptySearchField': {'label': 'Unused'},
+              'nameField': {'hint': 'e.g. Ada'},
+            },
+          },
+        },
+        extra: {
+          'lib/find.dart': '''
+final a = TomTextField(tomId: 'querySearchField');
+final b = TomTextField(tomId: 'labelledSearchField');
+final c = TomTextField(tomId: 'emptySearchField');
+final d = TomTextField(tomId: 'nameField');
+''',
+        },
+      );
+      application(mounts, packages: ['rename_demo', 'tom_flutter_ui']);
+      final run = (await runTomResources(app))!;
+      expect(
+        run.findings.map((f) => f.toString()),
+        unorderedEquals([
+          allOf(
+            contains('key_not_read'),
+            contains('"files.find.labelledSearchField.label"'),
+          ),
+          allOf(
+            contains('required_key_missing'),
+            contains('"files.find.emptySearchField" lacks "hint"'),
+          ),
+          allOf(
+            contains('key_not_read'),
+            contains('"files.find.emptySearchField.label"'),
+          ),
+          allOf(
+            contains('required_key_missing'),
+            contains('"files.find.nameField" lacks "label"'),
+          ),
+        ]),
+      );
+    });
+
     test(
       'BK-TOMRES-38: a named hierarchy is no stem of an assembly: @ref into '
       'one fails as a missing target, a text importing from one is a warning',

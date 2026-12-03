@@ -1,3 +1,12 @@
+## 1.49.0
+
+- **`:tom-resources`** checks a Tom widget against the key list of its element
+  kind when `tom_flutter_ui`'s data file has one (`wrappersBySuffix`) and the
+  last segment of the `tomId` ends in its suffix: a
+  `TomTextField(tomId: 'querySearchField')` requires its `hint` and reads no
+  `label`, so `required_key_missing` no longer asks a search box for a label,
+  and a label in its element is `key_not_read`. BK-TOMRES-40.
+
 ## 1.48.0
 
 - **`:projects --check-ids`** checks the listed projects' identity (with
