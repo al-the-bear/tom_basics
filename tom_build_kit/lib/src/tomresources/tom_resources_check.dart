@@ -43,8 +43,8 @@ class ResourceFinding {
 
   /// What kind of finding: `malformed_text`, `unknown_function`,
   /// `script_without_evaluator`, `named_hierarchy`, `parameter_not_passed`,
-  /// `parameter_unused`, `raw_mismatch`, `required_key_missing`,
-  /// `key_not_read`.
+  /// `parameter_unused`, `raw_mismatch`, `deferred_without_fallback`,
+  /// `required_key_missing`, `key_not_read`.
   final String kind;
 
   /// The finding in words, naming the language, the path and the package.
@@ -112,6 +112,23 @@ List<ResourceFinding> checkTomResources(
           ),
         );
       }
+      final deferred = TomTextTemplate.isReference(text.value);
+      if (deferred &&
+          TomTextTemplate.hasMarkers(
+            _lastAlternative(
+              text.value.substring(TomTextTemplate.referencePrefix.length),
+            ),
+          )) {
+        findings.add(
+          ResourceFinding(
+            ResourceFindingLevel.warning,
+            'deferred_without_fallback',
+            '$language "$path" is a deferred reference whose last '
+                'alternative is built from markers: a read whose values name '
+                'no text answers nothing (add a literal last alternative)',
+          ),
+        );
+      }
       for (final stem in template.hierarchyNames) {
         findings.add(
           ResourceFinding(
@@ -156,15 +173,22 @@ List<ResourceFinding> checkTomResources(
       }
       final owner = _ownerOf(config, path);
       for (final name in template.parameterNames.difference(expected)) {
+        // Why: a deferred reference's marker only chooses a text; one the
+        // code never passes leaves that alternative out, which is a warning
+        // rather than a text showing a marker.
         findings.add(
           ResourceFinding(
-            ResourceFindingLevel.error,
+            deferred
+                ? ResourceFindingLevel.warning
+                : ResourceFindingLevel.error,
             'parameter_not_passed',
             '$language "$path" uses \${$name}, which the code never passes: '
                 'the ${config.referenceLanguage} text of $owner does not use it',
           ),
         );
       }
+      // Why: the texts a deferred reference reads carry the parameters.
+      if (deferred) continue;
       for (final name in expected.difference(template.parameterNames)) {
         findings.add(
           ResourceFinding(
@@ -185,6 +209,20 @@ List<ResourceFinding> checkTomResources(
     ),
   );
   return findings;
+}
+
+/// The last of a reference body's alternatives (split at the commas
+/// outside markers).
+String _lastAlternative(String body) {
+  var depth = 0;
+  var from = 0;
+  for (var i = 0; i < body.length; i++) {
+    final c = body[i];
+    if (c == '{') depth++;
+    if (c == '}') depth--;
+    if (c == ',' && depth == 0) from = i + 1;
+  }
+  return body.substring(from).trim();
 }
 
 /// Every text of [tree] by its dotted path.

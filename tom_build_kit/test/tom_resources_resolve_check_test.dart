@@ -487,6 +487,81 @@ final item = TomPopupMenuItem<String>(
       ]);
     });
 
+    test('BK-TOMRES-41: key directives are resolved at build time and gone '
+        'from the shipped file; deferred references stay as written', () async {
+      package('rename_demo', {
+        'en': {
+          'common': {
+            'buttons': {'ok': 'OK', 'cancel': 'Cancel'},
+          },
+          'dialog': {'buttons@..common.buttons@.': '...'},
+          'salutation': {
+            'female': r'Dear Mrs ${name}',
+            'other': r'Dear ${name}',
+          },
+          'greeting': r'@ref:.salutation.${gender}, .salutation.other',
+        },
+      });
+      application(mounts, packages: ['rename_demo']);
+      final run = (await runTomResources(app))!;
+      expect(run.findings, isEmpty);
+      final files = read('assets/resources/my_app_en.json')['files'] as Map;
+      expect(files['dialog'], {'ok': 'OK', 'cancel': 'Cancel'});
+      expect(
+        files['greeting'],
+        r'@ref:.salutation.${gender}, .salutation.other',
+      );
+    });
+
+    test('BK-TOMRES-42: a deferred reference without a literal last '
+        'alternative is a warning; its marker the code never passes a '
+        'warning too', () async {
+      package('rename_demo', {
+        'en': {
+          'salutation': {'female': 'Dear Mrs', 'male': 'Dear Mr'},
+          'greeting': r'Dear ${name}',
+          'pick': r'@ref:.salutation.${gender}',
+        },
+        'de': {
+          'salutation': {'female': 'Liebe Frau', 'male': 'Lieber Herr'},
+          'greeting': r'@ref:.salutation.${gender}, .salutation.female',
+          'pick': r'@ref:.salutation.${gender}',
+        },
+      });
+      application('$mounts  languages: [en, de]\n', packages: ['rename_demo']);
+      final run = (await runTomResources(app))!;
+      expect(run.hasErrors, isFalse);
+      final byKind = <String, List<String>>{};
+      for (final f in run.findings) {
+        (byKind[f.kind] ??= []).add(f.message);
+      }
+      expect(byKind['deferred_without_fallback'], hasLength(2));
+      expect(
+        byKind['parameter_not_passed']!.single,
+        contains(r'de "files.greeting" uses ${gender}'),
+      );
+      expect(byKind.containsKey('parameter_unused'), isFalse);
+    });
+
+    test(
+      'BK-TOMRES-43: a deferred reference whose literal alternative does '
+      'not exist, and a directive with an unknown mode, fail the assembly',
+      () async {
+        package('rename_demo', {
+          'en': {'greeting': r'@ref:.salutation.${gender}, .nothing'},
+        });
+        application(mounts, packages: ['rename_demo']);
+        await expectLater(runTomResources(app), fails('"files.nothing"'));
+        package('rename_demo', {
+          'en': {
+            'common': {'ok': 'OK'},
+            'dialog': {'ok@.common@.': 'merge'},
+          },
+        });
+        await expectLater(runTomResources(app), fails('unknown mode "merge"'));
+      },
+    );
+
     test('BK-TOMRES-40: a widget whose element suffix has its own key list '
         '(a search box) is checked against that list', () async {
       const label = {'suffix': 'label', 'kind': 'text', 'presence': 'required'};

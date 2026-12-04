@@ -1,3 +1,18 @@
+## 1.51.0
+
+- **`:tom-resources` and Tom Core's key directives and deferred references**
+  (`tom_core_kernel` 1.13.0, now required). A key directive
+  (`"<name>@<path>@<stem>": "..."`) is resolved at build time like the other
+  structural values and is gone from the shipped file; an unknown mode or a
+  missing source fails the assembly. A deferred reference
+  (`"@ref:.salutation.${gender}, .salutation.other"`) is shipped as written;
+  its literal alternatives must exist. The check warns
+  `deferred_without_fallback` for one whose last alternative is built from
+  markers, and a deferred reference's marker the code never passes is a
+  warning, not an error (it only leaves that alternative out); it gets no
+  `parameter_unused` warnings, since the texts it reads carry them.
+  BK-TOMRES-41..43.
+
 ## 1.50.0
 
 - **Quest records.** The git and workspace commands take a quest clone's
