@@ -18,6 +18,7 @@ import 'executors/apireference_executor.dart';
 import 'executors/apisummary_executor.dart';
 import 'executors/boundaries_executor.dart';
 import 'executors/doccheck_executor.dart';
+import 'executors/tom_resource_translation_executor.dart';
 import 'executors/tom_resources_executor.dart';
 import 'executors/docsite_executor.dart';
 import 'executors/buildsorter_executor.dart';
@@ -278,6 +279,8 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'apireference': ApireferenceExecutor(),
     'doccheck': DoccheckExecutor(),
     'tom-resources': TomResourcesExecutor(),
+    'tom-resource-export': TomResourceExportExecutor(),
+    'tom-resource-import': TomResourceImportExecutor(),
     'docsite': DocsiteExecutor(),
     'publisher': PublisherExecutor(),
     'projects': ProjectsExecutor(),

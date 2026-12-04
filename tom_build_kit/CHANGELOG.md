@@ -1,3 +1,31 @@
+## 1.52.0
+
+### Added
+
+- **`:tom-resource-export` and `:tom-resource-import`:** a package's texts
+  handed to translation tools as XLIFF 2.0 and taken back. The export writes
+  `<package>_<language>.xlf` per target language into the folder it is given
+  (default `build/translations`). Every text is a unit whose id is its key,
+  with notes on the element type suffix and the reference text's
+  parameters. Markers become inline codes: parameters, context values,
+  imports and scripts `<ph/>`, `%{if}` / `%{for}` a `<pc>` around their
+  block with `%{elseif}` / `%{else}` `<ph/>` inside, the markers kept in
+  `<originalData>`. A count text is one unit per plural form the language
+  needs, and existing translations are the targets. Key directives and
+  references are not exported. The import puts each code's marker back,
+  writes `lib/resources/<package>_<language>.json` and refuses the file,
+  naming every unit, when a code is missing, added, doubled or moved out of
+  its block, an `<sc/>` lacks its `<ec/>`, or a count lacks a needed form;
+  then it runs the resource check of `:tom-resources`. The languages come
+  from a package's `tom-resource-translation:` section (`reference`,
+  `languages`, `dir`), else `tom-resources:`, else its language files.
+  BK-TOMXL-1..51.
+
+### Changed
+
+- Requires `tom_build_base` 2.57.0, which hands a command its own
+  positional arguments (`:tom-resource-import <file>`).
+
 ## 1.51.0
 
 - **`:tom-resources` and Tom Core's key directives and deferred references**

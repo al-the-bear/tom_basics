@@ -52,6 +52,9 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Doccheck Command](#doccheck-command)
   - [Tom-resources Command](#tom-resources-command)
     - [The resource check](#the-resource-check)
+  - [Tom-resource-export and Tom-resource-import Commands](#tom-resource-export-and-tom-resource-import-commands)
+    - [What the export writes](#what-the-export-writes)
+    - [What the import refuses](#what-the-import-refuses)
   - [Docsite Command](#docsite-command)
   - [Projects Command](#projects-command)
   - [Status Command](#status-command)
@@ -614,6 +617,8 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `apireference` | Render each documented package's combined API reference PDF (index, module summaries, guides) with tom_md2pdf into `build/api_reference` (see [Apireference Command](#apireference-command)) |
 | `doccheck` | Report the documents each package lacks: README and its required sections, attribution, CHANGELOG, example, `doc/`, a guidelines index (see [Doccheck Command](#doccheck-command)) |
 | `tom-resources` | Assemble an application's resource files from the packages its `tom-resources:` section mounts, each under its scope: the texts (one file per language, from `lib/resources/<package>_<language>.json`) and the authorization file (from `lib/resources/<package>_auth.json` and the application's `auth_policy.yaml`, checked), with Tom Core's structural resolver, then the resource check; `:build` runs it first (see [Tom-resources Command](#tom-resources-command)) |
+| `tom-resource-export` | Hand a package's texts to translation tools: one XLIFF 2.0 file per target language, every marker an inline code, every plural form the language needs a unit (see [Tom-resource-export and Tom-resource-import Commands](#tom-resource-export-and-tom-resource-import-commands)) |
+| `tom-resource-import` | Take translated XLIFF 2.0 files back into the package's language files; a unit with a code missing, added or moved out of its block, or a count lacking a plural form, refuses the file; the resource check runs on the result |
 | `docsite` | Assemble the selected packages' dartdoc output into one browsable site with an index page, in `build/doc_site` (see [Docsite Command](#docsite-command)) |
 | `pubget` | Run `dart pub get` on projects |
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
@@ -1291,6 +1296,99 @@ requires its `hint` and reads no `label`.
 | `--check` | Write nothing; exit 1 when a committed file (texts or authorization) differs from a fresh assembly, or the resource check finds an error |
 
 Run it by hand, as part of `:build`, or as a pipeline step; it is never scheduled.
+
+### Tom-resource-export and Tom-resource-import Commands
+
+Translation tools (Crowdin, Phrase, Lokalise, Weblate, Trados, memoQ) do not know the text language's markers, and
+some read them wrongly (`%{if …}` looks like Ruby's `%{name}`). The two commands hand a package's texts to them as
+**XLIFF 2.0**, the OASIS exchange format they all read, with every marker an **inline code**: a protected token the
+translator can move inside the sentence but not edit. `:tom-resource-export` writes the files, the translator works in
+the tool, and `:tom-resource-import` takes the files back into the package's language files.
+
+```bash
+bk -p rename_demo :tom-resource-export                     # into build/translations/ of the package
+bk -p rename_demo :tom-resource-export translations/out    # into a folder of your choice
+bk -p rename_demo :tom-resource-export --languages de,fr
+bk -p rename_demo :tom-resource-import                     # every rename_demo_<language>.xlf there
+bk -p rename_demo :tom-resource-import translations/in/rename_demo_de.xlf
+bk -p rename_demo :tom-resource-import translations/in --dry-run
+```
+
+A folder or file given as the argument is relative to the folder `bk` is started in. A file of another package is
+left to that package's run. The texts are the package's own (`lib/resources/<package>_<language>.json`). An
+application's own texts are its package's file. The packages it mounts are exported in their own packages.
+
+The package's `buildkit.yaml` may say which languages it is translated into (schema:
+`.tom/json-schema/buildkit/buildkit.schema.json`, `tom-resource-translation`):
+
+```yaml
+tom-resource-translation:
+  reference: en               # the language the texts are written in (default: tom-resources' first, else en)
+  languages: [de, fr, pl]     # default: tom-resources' other languages, else the language files the package has
+  dir: build/translations     # the exchange folder, relative to the package (the default)
+```
+
+| Option | Command | Description |
+| ------ | ------- | ----------- |
+| `--dir <dir>` | both | The exchange folder, relative to the folder `bk` is started in (also the export's first argument) |
+| `--languages de,fr` | export | The target languages, instead of the configuration's |
+| `--reference en` | export | The reference language, instead of the configuration's |
+| `--dry-run` | import | Check every unit and run the resource check, write nothing |
+
+#### What the export writes
+
+One file per target language, `<dir>/<package>_<language>.xlf`, with one `<file id="<package>">` whose units are the
+reference texts in file order:
+
+- **A unit per text, its id the key** (`renameDialog.title`). A key that is no XML name token (`zoneName.Europe/Berlin`)
+  gets an id with the other characters written `_xHHHH_`, and the key as its `name`. `canResegment="no"` keeps the
+  sentence in one segment.
+- **Notes** for the translator: `tom:suffix` is the element's type suffix (`Dialog`). `tom:element` says what the text is
+  (*the title of the Dialog "renameDialog"*). `tom:parameters` lists the reference text's parameters. A count's form
+  gets `tom:form`, and `tom:source-form` when the reference lacks that form. A raw text gets `tom:raw`. An existing
+  translation whose markers differ from the reference gets `tom:previous`.
+- **Markers as inline codes.** The markers themselves travel in `<originalData>` (`dataRef`), so the codes carry the
+  exact marker back:
+
+  | Marker | Code |
+  | ------ | ---- |
+  | `${name}`, `${order.total\|number}`, `${f(${x})}`, `#{tenant}` | `<ph equiv="name" disp="${name}"/>`, `subType` `tom:parameter` or `tom:context` |
+  | `@{.other.key}`, `!{ … }` | `<ph/>`, `tom:import` or `tom:script` |
+  | `%{if …}…%{endif}`, `%{for …}…%{endfor}` | `<pc dispStart="%{if …}" dispEnd="%{endif}">…</pc>` around what the block holds (`tom:if`, `tom:for`) |
+  | `%{elseif …}`, `%{else}` | `<ph/>` inside the `<pc>` of their condition (`tom:elseif`, `tom:else`) |
+
+  Every code is `canCopy="no" canDelete="no"` and may be reordered. A doubled prefix (`$${name}`) is plain text there
+  (`${name}`). A raw text (`@raw:`) is plain text without codes.
+- **Counts:** a count text (`{"one": …, "other": …}`) is one unit per plural form the target language needs
+  (`TomPluralRules.formsOf`: Polish adds `few` and `many`), forms the reference lacks included. Their source is the
+  reference's `other` text. A `zero` the reference words is exported too.
+- **Existing translations** of the language are the units' targets (`state="translated"`) when they carry the same
+  markers, so a tool shows what is already done.
+- **Structure is not exported:** key directives (`<name>@<path>@<stem>`), the `...` spread, `@ref:` references,
+  `@file:`, `@tree:` and `@remove` belong to the file's structure, not to its texts.
+
+#### What the import refuses
+
+The import reads the files a tool returns: `<pc>` or `<sc/>`/`<ec/>` pairs, several segments, `<mrk>` annotations and
+`<cp/>` characters. It puts each code's marker where the translator left it, writes the text between codes with any
+marker opening escaped, and lays the texts over `lib/resources/<package>_<language>.json` in the reference's order.
+Texts without a target are left out (the assembly fills them from the reference language). Entries the import does not
+touch, such as structure and texts it holds no unit for, are kept.
+
+It **refuses** a file, naming every unit and writing nothing, when:
+
+- a code of the source is missing from the target, is there twice, or a code is added;
+- a block's code is not a paired code, or a code is moved out of the block it belongs to (an `%{else}` outside its
+  `%{if}`, a parameter moved out of a `%{for}`): the pairing is broken;
+- an `<sc/>` has no `<ec/>` in the element it opens in;
+- a count lacks a translated form the language needs;
+- the text a unit becomes does not parse.
+
+A unit the reference no longer has, and a reference text that changed since the export, are reported as warnings.
+Then the **resource check** of `:tom-resources` ([The resource check](#the-resource-check)) runs on the result, with
+the package mounted under its own name. An error writes nothing, and the import fails.
+
+Run both by hand; they are never scheduled.
 
 ### Docsite Command
 

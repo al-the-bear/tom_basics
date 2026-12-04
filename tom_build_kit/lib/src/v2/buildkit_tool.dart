@@ -302,6 +302,46 @@ const tomResourcesOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the tom-resource-export command.
+const tomResourceExportOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'dir',
+    description:
+        'Folder the XLIFF files are written into, relative to the folder '
+        'buildkit is started in (default: tom-resource-translation: dir, else '
+        'build/translations in each package); also the first argument',
+    valueName: 'dir',
+  ),
+  OptionDefinition.option(
+    name: 'languages',
+    description:
+        'Target languages, comma-separated (default: '
+        'tom-resource-translation: languages, else tom-resources: languages, '
+        'else the language files the package has)',
+    valueName: 'de,fr',
+  ),
+  OptionDefinition.option(
+    name: 'reference',
+    description:
+        'The reference language (default: tom-resource-translation: '
+        'reference, else the first of tom-resources: languages, else en)',
+    valueName: 'en',
+  ),
+];
+
+/// Options for the tom-resource-import command.
+const tomResourceImportOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'dir',
+    description:
+        'Folder the XLIFF files are read from when no file is named, '
+        'relative to the folder buildkit is started in (default: '
+        'tom-resource-translation: dir, else build/translations in each '
+        'package)',
+    valueName: 'dir',
+  ),
+];
+
 /// Options for the docsite command.
 const docsiteOptions = <OptionDefinition>[
   OptionDefinition.option(
@@ -955,6 +995,47 @@ const tomResourcesCommand = CommandDefinition(
     'buildkit :tom-resources',
     'buildkit :tom-resources --check',
     'buildkit -p tom_forge_app :tom-resources',
+  ],
+);
+
+const tomResourceExportCommand = CommandDefinition(
+  name: 'tom-resource-export',
+  description:
+      'Hand a package\'s texts to translation tools: one XLIFF 2.0 file per '
+      'target language (<package>_<language>.xlf) from lib/resources/'
+      '<package>_<reference>.json, every marker an inline code, every plural '
+      'form the language needs a unit; existing translations are the targets',
+  options: tomResourceExportOptions,
+  worksWithNatures: {DartProjectFolder},
+  supportsProjectTraversal: true,
+  supportsGitTraversal: false,
+  requiresTraversal: true,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :tom-resource-export',
+    'buildkit -p rename_demo :tom-resource-export translations/out',
+    'buildkit :tom-resource-export --languages de,fr',
+  ],
+);
+
+const tomResourceImportCommand = CommandDefinition(
+  name: 'tom-resource-import',
+  description:
+      'Take translated XLIFF 2.0 files back into the package\'s language '
+      'files (lib/resources/<package>_<language>.json): codes become markers '
+      'again; a unit with a code missing, added or moved out of its block, '
+      'or a count lacking a plural form, refuses the file; the resource '
+      'check runs on the result',
+  options: tomResourceImportOptions,
+  worksWithNatures: {DartProjectFolder},
+  supportsProjectTraversal: true,
+  supportsGitTraversal: false,
+  requiresTraversal: true,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :tom-resource-import',
+    'buildkit -p rename_demo :tom-resource-import translations/in/rename_demo_de.xlf',
+    'buildkit :tom-resource-import translations/in --dry-run',
   ],
 );
 
@@ -2222,6 +2303,8 @@ final buildkitTool = ToolDefinition(
     apireferenceCommand,
     doccheckCommand,
     tomResourcesCommand,
+    tomResourceExportCommand,
+    tomResourceImportCommand,
     docsiteCommand,
     publisherCommand,
     projectsCommand,

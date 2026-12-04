@@ -546,6 +546,37 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-TOMRES-23 | `--check` and the authorization file | ✅ | Passes after a run, fails once the policy changes, naming the file. |
 | BK-TOMRES-24 | A refused policy fails the command | ✅ | Exit 1 with the policy file and entry. |
 
+### Tom-resource-export and Tom-resource-import
+
+**Test file:** `test/tom_resource_translation_test.dart` (BK-TOMXL-1..41 call the library on a fixture package written under `.dart_tool`; 50..51 run `bin/buildkit.dart` on it)
+
+| ID | Feature | Status | How to Test |
+|----|---------|--------|-------------|
+| BK-TOMXL-1 | A parameter | ✅ | A `<ph/>` naming it, its marker kept: the text comes back as it was. |
+| BK-TOMXL-2 | Blocks | ✅ | `%{if}` and `%{for}` are `<pc>`; `%{elseif}`, `%{else}` and a parameter inside are codes of their block. |
+| BK-TOMXL-3 | A doubled prefix | ✅ | `$${name}` is plain `${name}` in XLIFF and doubled again on the way back. |
+| BK-TOMXL-4 | Writing and reading | ✅ | A document written and read keeps its codes, their markers and the target language. |
+| BK-TOMXL-10 | The export | ✅ | One file per language, a unit per text in file order; key directives and `@ref:` left out. |
+| BK-TOMXL-11 | Notes and codes | ✅ | `tom:suffix`, `tom:element`, `tom:parameters`; the `<ph/>` and `<pc>` as written. |
+| BK-TOMXL-12 | Plural forms | ✅ | Polish gets `one`, `few`, `many`, `other`; a form the reference lacks takes its `other` text, with a note. |
+| BK-TOMXL-13 | Existing translations | ✅ | The target when the markers match; a `tom:previous` note when they do not. |
+| BK-TOMXL-20 | The round trip | ✅ | Reordered placeholders and a moved condition come back and render; raw and escaped texts kept; an untranslated text left out. |
+| BK-TOMXL-21 | A tool's file | ✅ | `<sc/>`/`<ec/>` pairs and two segments are read as one text. |
+| BK-TOMXL-22 | An existing language file | ✅ | What the import does not touch, structure included, is kept. |
+| BK-TOMXL-23 | Nothing translated | ✅ | No language file is written. |
+| BK-TOMXL-30 | A missing placeholder | ✅ | Refused, naming the unit; nothing written. |
+| BK-TOMXL-31 | An added placeholder | ✅ | Refused. |
+| BK-TOMXL-32 | A placeholder twice | ✅ | Refused. |
+| BK-TOMXL-33 | An `%{else}` out of its condition | ✅ | Refused: the pairing is broken. |
+| BK-TOMXL-34 | A block as a standalone code | ✅ | Refused. |
+| BK-TOMXL-35 | An `<sc/>` without `<ec/>` | ✅ | The file is refused, naming the unit. |
+| BK-TOMXL-36 | A count without a needed form | ✅ | Refused, naming the forms. |
+| BK-TOMXL-37 | Another package's file | ✅ | Refused. |
+| BK-TOMXL-40 | Configuration | ✅ | `tom-resource-translation:` languages and dir, the language files without it, `--languages`; an unknown key. |
+| BK-TOMXL-41 | Unit ids | ✅ | A key that is no XML name token gets an encoded id and its key as `name`. |
+| BK-TOMXL-50 | The commands | ✅ | `:tom-resource-export <dir>` writes there; `:tom-resource-import <file>` takes only that file back. |
+| BK-TOMXL-51 | A refused unit | ✅ | Fails `:tom-resource-import`, naming the unit. |
+
 ### Docsite
 
 **Test file:** `test/docsite_test.dart` (BK-DOCSITE-1..3 read, render and build; 4..5 run `bin/buildkit.dart` on fixture packages under `.dart_tool`)
