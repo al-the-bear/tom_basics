@@ -1009,6 +1009,17 @@ void main() {
           expect(resolved.dumpDefinitions, isTrue);
         },
       );
+
+      test(
+        'BLDBAS-CLI-105: withResolvedStrings keeps and resolves each '
+        "command's positional arguments [2026-12-04]",
+        () {
+          final args = parser.parse([':a', 'x', ':b', 'y']);
+          final resolved = args.withResolvedStrings((s) => s.toUpperCase());
+          expect(resolved.commandArgs['a']!.positionalArgs, ['X']);
+          expect(resolved.commandArgs['b']!.positionalArgs, ['Y']);
+        },
+      );
     });
 
     group('global flags after command name', () {

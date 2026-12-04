@@ -505,7 +505,8 @@ class CliArgs {
   /// Create a copy with placeholders resolved in user-provided string values.
   ///
   /// Resolves placeholders in [positionalArgs], string values in
-  /// [extraOptions], and per-command [PerCommandArgs.options].
+  /// [extraOptions], and per-command [PerCommandArgs.options] and
+  /// [PerCommandArgs.positionalArgs].
   /// Other fields (flags, patterns, traversal config) are carried over
   /// unchanged by [copyWith].
   ///
@@ -522,6 +523,7 @@ class CliArgs {
             projectPatterns: v.projectPatterns,
             excludePatterns: v.excludePatterns,
             options: _resolveMapValues(v.options, resolver),
+            positionalArgs: v.positionalArgs.map(resolver).toList(),
           ),
         ),
       ),

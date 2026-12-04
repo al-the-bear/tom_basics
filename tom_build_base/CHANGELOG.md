@@ -1,3 +1,13 @@
+## 2.57.0
+
+### Fixed
+
+- **A command's own positional arguments survive placeholder resolution.**
+  `CliArgs.withResolvedStrings` rebuilt each command's arguments without its
+  positionals, so `tool :a x` reached `:a`'s executor with
+  `commandArgs['a'].positionalArgs` empty (the run's `positionalArgs` kept
+  them). They are carried and resolved like the run's. BLDBAS-CLI-105.
+
 ## 2.56.0
 
 ### Changed
