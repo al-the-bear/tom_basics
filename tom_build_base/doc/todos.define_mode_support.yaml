@@ -1,4 +1,4 @@
-# yaml-schema: https://tom.ai/schemas/yaml/todo.schema.json
+# yaml-schema: https://raw.githubusercontent.com/al-the-bear/tom_binaries/main/schemas/todo/1.0/todo.schema.json
 quest: build_tom
 scope:
   project: tom_build_base
