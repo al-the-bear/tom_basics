@@ -417,7 +417,9 @@ looser fake and fail against GitHub:
 
 - **Git objects are content-addressed** — blobs, trees and commits hash as git
   hashes them, so equal content has one sha and a subtree sha changes exactly
-  when something under it changes.
+  when something under it changes. `gitTreeShas` and `GitHubTree.withBlob`
+  compute a tree's id the same way, so a caller that wrote one file knows the
+  new tree without reading it.
 - **A ref update that is not a fast-forward is refused** with `422`, the
   compare-and-swap a multi-file commit relies on.
   `FakeGitHubServer.beforeRefUpdate` lands a competing commit inside a writer's

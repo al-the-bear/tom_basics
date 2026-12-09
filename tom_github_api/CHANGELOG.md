@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1
+
+- `gitTreeShas` and `GitHubTree.withBlob`: git's tree ids computed as git
+  computes them (checked against `git write-tree`), so a caller that wrote one
+  file and holds the listing knows the new tree without reading it.
+- `FakeGitHubServer`'s trees have git's ids.
+
 ## 1.6.0
 
 - `GitHubContentsApi.writeFile` takes `author` and `committer`, as

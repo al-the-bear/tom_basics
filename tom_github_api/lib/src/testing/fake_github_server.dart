@@ -33,6 +33,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/git_tree_hash.dart';
+
 /// A repository: its default branch, its refs, the object store they resolve
 /// into, and its issues.
 class FakeGitHubRepo {
@@ -431,16 +433,15 @@ class FakeGitHubServer {
   /// The sha of the subtree at [prefix] (empty for the root): a hash over the
   /// sorted `relative-path\x00blob-sha` pairs beneath it. Content-addressed,
   /// so it is stable across rebuilds and moves only with its content.
-  static String _treeShaOf(Map<String, String> flat, String prefix) {
-    final root = prefix.isEmpty ? '' : '$prefix/';
-    final lines = <String>[];
-    for (final entry in flat.entries) {
-      if (!entry.key.startsWith(root)) continue;
-      lines.add('${entry.key.substring(root.length)}\x00${entry.value}');
-    }
-    lines.sort();
-    return _sha1('tree ${lines.join('\n')}', const []);
-  }
+  /// The sha of the tree at [prefix] (`''` the root) of the files [flat]
+  /// (path → blob sha), as git computes it: a caller that knows a listing can
+  /// then compute a change to it and compare (`GitHubTree.withBlob`).
+  static String _treeShaOf(Map<String, String> flat, String prefix) =>
+      gitTreeShas({
+        for (final file in flat.entries)
+          file.key: (mode: '100644', sha: file.value),
+      })[prefix] ??
+      _sha1('tree 0\x00', const []);
 
   static String _sha1(String prefix, List<int> bytes) =>
       sha1.convert([...utf8.encode(prefix), ...bytes]).toString();

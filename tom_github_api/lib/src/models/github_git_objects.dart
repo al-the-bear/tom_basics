@@ -1,3 +1,7 @@
+import 'git_tree_hash.dart';
+
+export 'git_tree_hash.dart' show GitTreeLeaf, gitTreeShas;
+
 /// A git reference (`refs/heads/main`) and the object it points at.
 class GitHubGitRef {
   final String ref;
@@ -193,6 +197,61 @@ class GitHubTree {
         ],
         truncated: json['truncated'] as bool? ?? false,
       );
+
+  /// This listing with the file at [path] set to the blob [sha] of [size]
+  /// bytes (added when it is not there), and every tree's sha computed as git
+  /// computes it, so [GitHubTree.sha] is the tree a commit writing that one
+  /// file onto this tree has.
+  ///
+  /// For a caller that wrote one file and was told the new tree's sha: when
+  /// the shas agree this is that tree, with no read. Throws [StateError] for
+  /// a [truncated] listing, which does not hold every file.
+  GitHubTree withBlob(String path, String sha, int size) {
+    if (truncated) {
+      throw StateError('a truncated listing does not hold every file');
+    }
+    final leaves = <String, GitTreeLeaf>{};
+    final sizes = <String, int?>{};
+    final modes = <String, GitHubTreeEntryMode>{};
+    for (final e in entries) {
+      if (e.type == 'tree' || e.sha == null) continue;
+      leaves[e.path] = (mode: e.mode.code, sha: e.sha!);
+      sizes[e.path] = e.size;
+      modes[e.path] = e.mode;
+    }
+    final mode = modes[path] ?? GitHubTreeEntryMode.file;
+    leaves[path] = (mode: mode.code, sha: sha);
+    sizes[path] = size;
+    modes[path] = mode;
+    final shas = gitTreeShas(leaves);
+    final paths = {...leaves.keys, ...shas.keys.where((p) => p.isNotEmpty)}
+        .toList()
+      ..sort();
+    return GitHubTree(
+      sha: shas['']!,
+      truncated: false,
+      entries: [
+        for (final p in paths)
+          if (shas[p] case final tree? when !leaves.containsKey(p))
+            GitHubTreeEntry(
+              path: p,
+              mode: GitHubTreeEntryMode.subdirectory,
+              type: 'tree',
+              sha: tree,
+            )
+          else
+            GitHubTreeEntry(
+              path: p,
+              mode: modes[p]!,
+              type: modes[p] == GitHubTreeEntryMode.submodule
+                  ? 'commit'
+                  : 'blob',
+              sha: leaves[p]!.sha,
+              size: sizes[p],
+            ),
+      ],
+    );
+  }
 
   /// Blob entries whose path is inside [prefix] (a `/`-separated directory
   /// path, without a trailing slash), keyed by path relative to [prefix].
