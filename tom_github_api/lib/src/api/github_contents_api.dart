@@ -5,6 +5,7 @@ import '../github_exception.dart';
 import '../http/github_http_client.dart';
 import '../models/github_conditional.dart';
 import '../models/github_content.dart';
+import '../models/github_git_objects.dart';
 
 /// The repository **contents** API — read, write and delete a single path.
 ///
@@ -86,7 +87,9 @@ class GitHubContentsApi {
   ///
   /// [sha] is the blob sha of the version being replaced; it MUST be supplied
   /// when overwriting and MUST be omitted when creating. Passing a stale sha
-  /// is rejected with `409`, which is the API's per-path compare-and-swap.
+  /// is rejected with `409`, which is the API's per-path compare-and-swap;
+  /// omitting it while the file exists is rejected with `422`. [author] and
+  /// [committer] name who the commit is by (GitHub's defaults otherwise).
   Future<GitHubContentWriteResult> writeFile({
     required String owner,
     required String repo,
@@ -95,6 +98,8 @@ class GitHubContentsApi {
     required Uint8List bytes,
     String? sha,
     String? branch,
+    GitHubGitIdentity? author,
+    GitHubGitIdentity? committer,
   }) async {
     final json = await _http.put(
       '/repos/$owner/$repo/contents/${encodePath(path)}',
@@ -103,6 +108,8 @@ class GitHubContentsApi {
         'content': base64Encode(bytes),
         if (sha != null) 'sha': sha,
         if (branch != null) 'branch': branch,
+        if (author != null) 'author': author.toJson(),
+        if (committer != null) 'committer': committer.toJson(),
       },
     );
     return GitHubContentWriteResult.fromJson(json);

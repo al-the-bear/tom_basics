@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+- `GitHubContentsApi.writeFile` takes `author` and `committer`, as
+  `createCommit` does: a one-file save names who made it.
+- `FakeGitHubServer`: a contents write is checked as GitHub checks it (a stale
+  `sha` is `409`, a missing one for an existing file `422`), takes any bytes,
+  answers the new blob's sha, and is counted (`contentWrites`);
+  `beforeContentWrite` lands a competing commit inside a write;
+  `commitBytes` seeds binary files.
+
 ## 1.5.0
 
 - `actionsEnabled`: whether GitHub Actions is on for a repository (its Actions

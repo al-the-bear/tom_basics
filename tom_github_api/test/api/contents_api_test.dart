@@ -195,6 +195,42 @@ void main() {
       expect(result.treeSha, 'tree-sha');
     });
 
+    test('names the author and committer when given', () async {
+      late http.Request seen;
+      final client = GitHubApiClient(
+        token: 'test',
+        httpClient: createMockClient(
+          {
+            'PUT /repos/o/r/contents/v.kdbx': MockResponse(200, {
+              'content': {'sha': 'blob-sha'},
+              'commit': {
+                'sha': 'commit-sha',
+                'tree': {'sha': 'tree-sha'},
+              },
+            }),
+          },
+          onRequest: (r) => seen = r,
+        ),
+      );
+      addTearDown(client.close);
+      const who = GitHubGitIdentity(name: 'Tom', email: 'tom@example.com');
+
+      await client.contents.writeFile(
+        owner: 'o',
+        repo: 'r',
+        path: 'v.kdbx',
+        message: 'save',
+        bytes: Uint8List.fromList([1, 2]),
+        sha: 'old',
+        author: who,
+        committer: who,
+      );
+
+      final body = jsonDecode(seen.body) as Map<String, dynamic>;
+      expect(body['author'], {'name': 'Tom', 'email': 'tom@example.com'});
+      expect(body['committer'], {'name': 'Tom', 'email': 'tom@example.com'});
+    });
+
     test('sends the prior blob sha when overwriting — the per-path CAS',
         () async {
       late http.Request seen;

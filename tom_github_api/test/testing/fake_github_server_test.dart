@@ -21,6 +21,11 @@ GitHubApiClient _client(FakeGitHubServer server) {
   return client;
 }
 
+String _shaAt(FakeGitHubServer server, String slug, String path) {
+  final head = server.repo(slug).refs['heads/main']!;
+  return server.trees[server.commits[head]!.treeSha]![path]!;
+}
+
 void main() {
   test('FAKEGH-1: the server answers for a repository it holds', () async {
     final server = FakeGitHubServer()..repo('acme/handbook');
@@ -121,6 +126,97 @@ void main() {
       expect(second.notModified, isTrue);
       expect(server.notModifiedCount, 1);
     });
+  });
+
+  group('FAKEGH-W contents writes, the per-path compare-and-swap', () {
+    final bytes = Uint8List.fromList([0, 255, 1, 128, 7]);
+
+    test('FAKEGH-W1: a binary file replaces the one whose sha it names, in '
+        'one request', () async {
+      final server = FakeGitHubServer();
+      server.commitFiles('o/r', {'v.kdbx': 'old'});
+      final contents = _client(server).contents;
+      final old = _shaAt(server, 'o/r', 'v.kdbx');
+
+      final written = await contents.writeFile(
+        owner: 'o',
+        repo: 'r',
+        path: 'v.kdbx',
+        message: 'save',
+        bytes: bytes,
+        sha: old,
+      );
+
+      expect(server.bytesAt('o/r', 'v.kdbx'), bytes);
+      expect(server.contentWrites, 1);
+      expect(server.repo('o/r').refs['heads/main'], written.commitSha);
+      expect(written.contentSha, isNot(old));
+    });
+
+    test(
+      'FAKEGH-W2: a stale sha is a 409 conflict and changes nothing',
+      () async {
+        final server = FakeGitHubServer();
+        server.commitFiles('o/r', {'v.kdbx': 'old'});
+        final contents = _client(server).contents;
+        final old = _shaAt(server, 'o/r', 'v.kdbx');
+        server.beforeContentWrite = () =>
+            server.commitFiles('o/r', {'v.kdbx': 'theirs'});
+
+        await expectLater(
+          contents.writeFile(
+            owner: 'o',
+            repo: 'r',
+            path: 'v.kdbx',
+            message: 'save',
+            bytes: bytes,
+            sha: old,
+          ),
+          throwsA(
+            isA<GitHubException>().having((e) => e.statusCode, 'status', 409),
+          ),
+        );
+        expect(server.fileAt('o/r', 'v.kdbx'), 'theirs');
+        expect(server.contentWrites, 0);
+      },
+    );
+
+    test(
+      'FAKEGH-W3: replacing a file without its sha is refused (422)',
+      () async {
+        final server = FakeGitHubServer();
+        server.commitFiles('o/r', {'v.kdbx': 'old'});
+        await expectLater(
+          _client(server).contents.writeFile(
+            owner: 'o',
+            repo: 'r',
+            path: 'v.kdbx',
+            message: 'save',
+            bytes: bytes,
+          ),
+          throwsA(isA<GitHubValidationException>()),
+        );
+        expect(server.fileAt('o/r', 'v.kdbx'), 'old');
+      },
+    );
+  });
+
+  test('FAKEGH-W4: a contents write to a branch the repository does not have '
+      'is 404', () async {
+    final server = FakeGitHubServer();
+    server.commitFiles('o/r', {'a.txt': 'one'});
+    await expectLater(
+      _client(server).contents.writeFile(
+        owner: 'o',
+        repo: 'r',
+        path: 'v.kdbx',
+        message: 'save',
+        bytes: Uint8List.fromList([1]),
+        branch: 'other',
+      ),
+      throwsA(isA<GitHubNotFoundException>()),
+    );
+    expect(server.repo('o/r').refs.containsKey('heads/other'), isFalse);
   });
 
   group('FAKEGH-A commit identities', () {

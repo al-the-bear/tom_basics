@@ -210,6 +210,14 @@ class FakeGitHubServer {
   /// writer's read-modify-write window.
   void Function()? beforeRefUpdate;
 
+  /// Fired once, immediately before the next `PUT /contents/…` is checked —
+  /// the contents-API equivalent of [beforeRefUpdate]: a competing commit
+  /// landed here meets the write's sha check.
+  void Function()? beforeContentWrite;
+
+  /// How many `PUT /contents/…` writes landed.
+  int contentWrites = 0;
+
   /// Fired once, immediately before the next `PATCH /issues/{n}` is applied —
   /// the issue-body equivalent of [beforeRefUpdate]. Unlike a ref update the
   /// patch still succeeds, because GitHub offers no compare-and-swap here;
@@ -328,6 +336,27 @@ class FakeGitHubServer {
     String branch = 'main',
     String message = 'test',
   }) {
+    return commitBytes(
+      slug,
+      {
+        for (final file in files.entries)
+          file.key: Uint8List.fromList(utf8.encode(file.value)),
+      },
+      branch: branch,
+      message: message,
+    );
+  }
+
+  /// [commitFiles] for any bytes: an encrypted container as readily as text.
+  /// [author] and [committer] as a commit request names them.
+  String commitBytes(
+    String slug,
+    Map<String, Uint8List> files, {
+    String branch = 'main',
+    String message = 'test',
+    Map<String, dynamic>? author,
+    Map<String, dynamic>? committer,
+  }) {
     final r = repo(slug);
     final ref = 'heads/$branch';
     final parent = r.refs[ref];
@@ -335,10 +364,18 @@ class FakeGitHubServer {
         ? <String, String>{}
         : {...trees[commits[parent]!.treeSha]!};
     for (final file in files.entries) {
-      base[file.key] = _putBlob(utf8.encode(file.value));
+      base[file.key] = _putBlob(file.value);
     }
     final treeSha = _putTree(base);
-    final commitSha = _putCommit(FakeCommit(treeSha, [?parent], message));
+    final commitSha = _putCommit(
+      FakeCommit(
+        treeSha,
+        [?parent],
+        message,
+        author: author,
+        committer: committer,
+      ),
+    );
     r.refs[ref] = commitSha;
     return commitSha;
   }
@@ -564,14 +601,47 @@ class FakeGitHubServer {
     String path,
     Map<String, dynamic> body,
   ) {
+    final hook = beforeContentWrite;
+    beforeContentWrite = null;
+    hook?.call();
     final branch = body['branch'] as String? ?? r.defaultBranch;
     final parent = r.refs['heads/$branch'];
-    final sha = commitFiles(
+    // A repository with commits takes contents writes only on a branch it
+    // has; only an empty one gets its first commit (on its default branch).
+    if (parent == null && r.refs.isNotEmpty) {
+      return _json(404, {'message': 'Branch $branch not found'});
+    }
+    // GitHub's per-path compare-and-swap: replacing a file names the blob it
+    // replaces. A stale sha is a conflict (409); a missing one while the file
+    // exists, or one for a file that is not there, is refused (422).
+    final current =
+        parent == null ? null : trees[commits[parent]!.treeSha]![path];
+    final named = body['sha'] as String?;
+    if (current != null && named == null) {
+      return _json(422, {'message': '"sha" wasn\'t supplied.'});
+    }
+    if (current == null && named != null) {
+      return _json(422, {'message': 'sha does not match'});
+    }
+    if (current != null && named != current) {
+      return _json(409, {'message': '$path does not match $named'});
+    }
+    // As GitHub: without an author the authenticated user writes the commit,
+    // without a committer the author made it.
+    final author = (body['author'] as Map<String, dynamic>?) ??
+        {
+          'name': authenticatedUser,
+          'email': '$authenticatedUser@users.noreply.github.com',
+        };
+    final sha = commitBytes(
       _slugOf(r),
-      {path: utf8.decode(base64.decode(body['content'] as String))},
+      {path: base64.decode(body['content'] as String)},
       branch: branch,
       message: body['message'] as String? ?? '',
+      author: author,
+      committer: (body['committer'] as Map<String, dynamic>?) ?? author,
     );
+    contentWrites++;
     r.uninitialized = false;
     // A replica lags behind a ref move regardless of which endpoint moved it.
     // The contents API authors a commit and advances the branch exactly as the
@@ -581,7 +651,7 @@ class FakeGitHubServer {
     // takes.
     _markRefStale(r, 'heads/$branch', parent);
     return _json(201, {
-      'content': {'path': path},
+      'content': {'path': path, 'sha': trees[commits[sha]!.treeSha]![path]},
       // The tree as well as the commit, which is what GitHub answers: a caller
       // that has just moved a branch here knows the state it created and need
       // not read the ref back to learn it.
