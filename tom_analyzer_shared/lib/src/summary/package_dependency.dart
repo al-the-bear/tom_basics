@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dependency_resolver.dart' show DependencyResolver;
+
 /// Represents a resolved package dependency with version information.
 ///
 /// This is used to track which packages can have their analyzer summaries
@@ -31,6 +33,14 @@ class PackageDependency {
   /// For SDK dependencies, the SDK name ('dart' or 'flutter').
   final String? sdkName;
 
+  /// For a path dependency keyed by its content: the hash of its sources
+  /// ([DependencyResolver.pathContentHash]); null otherwise.
+  ///
+  /// Set only when the resolver was asked to key path dependencies by
+  /// content (`DependencyResolver(contentKeyedPaths: true)`); a path
+  /// dependency without it is not cacheable.
+  final String? contentHash;
+
   const PackageDependency({
     required this.name,
     required this.version,
@@ -38,19 +48,33 @@ class PackageDependency {
     this.path,
     this.hostedUrl,
     this.sdkName,
+    this.contentHash,
   });
 
   /// Whether this dependency can have its summary cached.
   ///
-  /// Only hosted (pub.dev) and SDK packages are cacheable because they
-  /// have stable versions. Path and git dependencies may change without
-  /// version updates.
-  bool get isCacheable => source == 'hosted' || source == 'sdk';
+  /// Hosted (pub.dev) and SDK packages are cacheable because their version
+  /// names their content. A path dependency is cacheable only when it is
+  /// keyed by its content ([contentHash]): its version can stay the same
+  /// while its sources change. Git dependencies are never cached.
+  bool get isCacheable =>
+      source == 'hosted' ||
+      source == 'sdk' ||
+      (source == 'path' && contentHash != null);
 
-  /// The `{name}@{version}` label of this dependency. A cached bundle's file
-  /// name adds the hash of the closure it is linked against
+  /// The version a cached bundle is named and fingerprinted by: [version],
+  /// or `path+<content hash>` for a path dependency keyed by content.
+  ///
+  /// A changed source file gives a new [contentHash], so the bundle of the
+  /// old sources is never read for the new ones; and as every dependent's
+  /// closure fingerprint lists this version, their bundles follow too.
+  String get cacheVersion =>
+      contentHash == null ? version : 'path+$contentHash';
+
+  /// The `{name}@{cacheVersion}` label of this dependency. A cached bundle's
+  /// file name adds the hash of the closure it is linked against
   /// (SummaryCacheManager.getCachePath).
-  String get cacheKey => '$name@$version';
+  String get cacheKey => '$name@$cacheVersion';
 
   @override
   String toString() => 'PackageDependency($name@$version, source: $source)';
@@ -62,18 +86,19 @@ class PackageDependency {
           runtimeType == other.runtimeType &&
           name == other.name &&
           version == other.version &&
-          source == other.source;
+          source == other.source &&
+          contentHash == other.contentHash;
 
   @override
-  int get hashCode => Object.hash(name, version, source);
+  int get hashCode => Object.hash(name, version, source, contentHash);
 }
 
 /// Groups dependencies by their cacheability status.
 class DependencySet {
-  /// Dependencies that can be cached (hosted + SDK).
+  /// Dependencies that can be cached (hosted, SDK, content-keyed path).
   final List<PackageDependency> cacheable;
 
-  /// Dependencies that cannot be cached (path + git).
+  /// Dependencies that cannot be cached (git, path without a content key).
   final List<PackageDependency> uncacheable;
 
   const DependencySet({required this.cacheable, required this.uncacheable});

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.14.0
+
+- **Path dependencies can be cached, keyed by their content.**
+  `runSummaryCacheStage(cachePathDependencies: true)` (and
+  `DependencyResolver(contentKeyedPaths: true)`) gives every path dependency a
+  `contentHash`: a SHA-256 of its `pubspec.yaml` and the `.dart` files under
+  its `lib/`, with their paths (`DependencyResolver.pathContentHash`). Such a
+  dependency is cacheable, and its summary is named and fingerprinted by
+  `PackageDependency.cacheVersion`, `path+<contentHash>`: an edit gives it —
+  and every package whose closure holds it — a new bundle, so a bundle of
+  older sources is never read. Off by default; `tom_d4rt_generator` and other
+  consumers keep analysing path dependencies from source.
+- **A package without libraries no longer holds up its dependents.** `lints`
+  and `cupertino_icons` have nothing under `lib/` to summarise; every package
+  depending on one was refused as "the summaries of … are not in the cache"
+  and analysed from source (`flutter_lints`, and with path caching the tom_core
+  Flutter UI chain).
+- A path dependency's root is taken from `package_config.json` when it is
+  listed there (a `pubspec_overrides.yaml` can point elsewhere than the lock).
+- `PackageDependency` equality includes `contentHash`; `cacheKey` is
+  `name@cacheVersion`.
+
 ## 0.13.1
 
 - **The tool cache's workspace root is the nearest `buildkit_master.yaml`**

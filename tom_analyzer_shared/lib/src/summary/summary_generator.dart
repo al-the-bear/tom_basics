@@ -149,7 +149,7 @@ class SummaryGenerator {
     // Check if already cached
     if (await cacheManager.hasSummary(
       dependency.name,
-      dependency.version,
+      dependency.cacheVersion,
       fingerprint: fingerprint,
     )) {
       return false;
@@ -159,7 +159,7 @@ class SummaryGenerator {
     final packagePath = await _resolvePackagePath(dependency);
     if (packagePath == null) {
       throw StateError(
-        'Could not resolve path for package ${dependency.name}@${dependency.version}',
+        'Could not resolve path for package ${dependency.name}@${dependency.cacheVersion}',
       );
     }
 
@@ -169,7 +169,7 @@ class SummaryGenerator {
     // without it.
     if (!Directory(packagePath).existsSync()) {
       throw StateError(
-        'Package ${dependency.name}@${dependency.version} not found at '
+        'Package ${dependency.name}@${dependency.cacheVersion} not found at '
         '$packagePath',
       );
     }
@@ -183,7 +183,7 @@ class SummaryGenerator {
     }
 
     stdout.writeln(
-      '    Analyzing ${dependency.name}@${dependency.version} '
+      '    Analyzing ${dependency.name}@${dependency.cacheVersion} '
       '(${libraryFiles.length} libraries)...',
     );
 
@@ -202,14 +202,14 @@ class SummaryGenerator {
     // Write to cache
     await cacheManager.writeSummary(
       dependency.name,
-      dependency.version,
+      dependency.cacheVersion,
       summaryBytes,
       fingerprint: fingerprint,
     );
 
     final sizeKB = (summaryBytes.length / 1024).toStringAsFixed(1);
     stdout.writeln(
-      '    Cached ${dependency.name}@${dependency.version} '
+      '    Cached ${dependency.name}@${dependency.cacheVersion} '
       '($sizeKB KB)',
     );
 
@@ -307,6 +307,12 @@ class SummaryGenerator {
     // be linked against. See the check before each generation below.
     final unavailable = <String>{};
 
+    // Packages with no library under `lib/` (`lints`, `cupertino_icons`):
+    // they have no bundle and need none — nothing links against them. Without
+    // this, every package depending on one was refused as "not in the cache"
+    // and analysed from source, and so were its dependents.
+    final libraryless = <String>{};
+
     // The bundle of every package that has one, by name: what a generation
     // links against. A bundle found on disk at any point counts, including
     // one another process (or isolate) sharing the partition wrote after this
@@ -316,12 +322,12 @@ class SummaryGenerator {
     for (final dep in cacheable) {
       if (await cacheManager.hasSummary(
         dep.name,
-        dep.version,
+        dep.cacheVersion,
         fingerprint: fingerprintOf(dep.name),
       )) {
         availableSummaries[dep.name] = cacheManager.getCachePath(
           dep.name,
-          dep.version,
+          dep.cacheVersion,
           fingerprint: fingerprintOf(dep.name),
         );
       }
@@ -340,14 +346,23 @@ class SummaryGenerator {
       // process sharing the partition.
       if (await cacheManager.hasSummary(
         dep.name,
-        dep.version,
+        dep.cacheVersion,
         fingerprint: fingerprintOf(dep.name),
       )) {
         availableSummaries[dep.name] = cacheManager.getCachePath(
           dep.name,
-          dep.version,
+          dep.cacheVersion,
           fingerprint: fingerprintOf(dep.name),
         );
+        skipped++;
+        continue;
+      }
+
+      final packagePath = await _resolvePackagePath(dep);
+      if (packagePath != null &&
+          Directory(packagePath).existsSync() &&
+          _findAllLibraries(packagePath).isEmpty) {
+        libraryless.add(dep.name);
         skipped++;
         continue;
       }
@@ -379,17 +394,21 @@ class SummaryGenerator {
       // would be resolved from nowhere.
       final missing = <String>[];
       for (final name in dependencyClosure(graph, dep.name)) {
-        if (name == dep.name || availableSummaries.containsKey(name)) continue;
+        if (name == dep.name ||
+            availableSummaries.containsKey(name) ||
+            libraryless.contains(name)) {
+          continue;
+        }
         final other = nameToDep[name];
         if (other != null &&
             await cacheManager.hasSummary(
               other.name,
-              other.version,
+              other.cacheVersion,
               fingerprint: fingerprintOf(name),
             )) {
           availableSummaries[name] = cacheManager.getCachePath(
             other.name,
-            other.version,
+            other.cacheVersion,
             fingerprint: fingerprintOf(name),
           );
           continue;
@@ -420,7 +439,7 @@ class SummaryGenerator {
           // Add newly generated summary to available list for subsequent packages
           availableSummaries[dep.name] = cacheManager.getCachePath(
             dep.name,
-            dep.version,
+            dep.cacheVersion,
             fingerprint: fingerprintOf(dep.name),
           );
         } else {
@@ -514,7 +533,7 @@ class SummaryGenerator {
       final closure = dependencyClosure(
         directDeps,
         dep.name,
-      ).map((n) => '$n@${nameToDep[n]!.version}').toList()..sort();
+      ).map((n) => '$n@${nameToDep[n]!.cacheVersion}').toList()..sort();
       fingerprints[dep.name] = [fingerprintFormat, ...closure].join('\n');
     }
     return fingerprints;
@@ -571,6 +590,8 @@ class SummaryGenerator {
         return dependencyResolver.getHostedPackagePath(dependency);
       case 'sdk':
         return await dependencyResolver.getSdkPackagePath(dependency);
+      case 'path':
+        return dependency.path;
       default:
         return null;
     }
@@ -760,7 +781,7 @@ class SummaryGenerator {
       if (problems.isNotEmpty) {
         throw IncompleteSummaryException(
           packageName,
-          dependency.version,
+          dependency.cacheVersion,
           problems,
         );
       }
@@ -774,7 +795,7 @@ class SummaryGenerator {
       if (absent.isNotEmpty) {
         throw IncompleteSummaryException(
           packageName,
-          dependency.version,
+          dependency.cacheVersion,
           absent,
         );
       }

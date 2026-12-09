@@ -44,7 +44,7 @@ owns that pipeline:
 
 ```text
 pubspec.lock ──▶ DependencyResolver ──▶ which deps are cacheable?
-                                          │  (hosted + SDK = stable versions)
+                                          │  (hosted + SDK; path by content key)
                                           ▼
                  SummaryGenerator ──▶ build SDK summary, then each package
                                           │  summary in topological order
@@ -72,8 +72,13 @@ linked against. That key is only trustworthy when the version pins the
 *content* — which is true for **hosted** (pub.dev) and **SDK** packages, and
 false for **path** and **git** dependencies, whose files can change without the
 version changing. So `tom_analyzer_shared` caches hosted and SDK packages and
-leaves path/git dependencies to be analysed from source every run. This is the
-single rule encoded in `PackageDependency.isCacheable`.
+leaves git dependencies to be analysed from source every run. A **path**
+dependency is cached when the caller asks for it
+(`runSummaryCacheStage(cachePathDependencies: true)`): it is then keyed by its
+*content* — a hash of its `pubspec.yaml` and its `lib/` sources, cache version
+`path+<hash>` — so an edit gives it a new summary name, and the packages whose
+closure holds it follow. This is the rule encoded in
+`PackageDependency.isCacheable`.
 
 The closure is part of the key because one `name@version` is linked against
 different dependency versions in different projects: each closure has a bundle
@@ -228,8 +233,11 @@ A `PackageDependency` carries the `name`, exact `version`, `source` (`hosted`,
 `sdk`, `path`, `git`), and the source-specific extras (`hostedUrl`, `sdkName`,
 `path`). Its two derived members are the heart of the package:
 
-- `isCacheable` — `true` only for `hosted` and `sdk` sources.
-- `cacheKey` — `'{name}@{version}'`, the cache file stem.
+- `isCacheable` — `true` for `hosted` and `sdk` sources, and for a `path`
+  source keyed by content (`contentHash`, set by
+  `DependencyResolver(contentKeyedPaths: true)`).
+- `cacheKey` — `'{name}@{cacheVersion}'`, the cache file stem; `cacheVersion`
+  is the version, or `path+<contentHash>`.
 
 ```dart
 const dep = PackageDependency(name: 'provider', version: '6.1.2', source: 'hosted');
@@ -242,7 +250,7 @@ the `DependencyListExtensions` give you focused views:
 
 ```dart
 final set = DependencySet.from(deps);
-print(set.cacheable.length);        // hosted + sdk
+print(set.cacheable.length);        // hosted + sdk (+ path by content)
 print(deps.hosted.map((d) => d.name));  // hosted only
 print(deps.findByName('flutter')?.cacheKey);
 ```

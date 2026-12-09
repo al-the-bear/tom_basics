@@ -15,7 +15,7 @@ import 'summary_generator.dart';
 /// `AnalysisContextCollectionImpl(..., sdkSummaryPath:
 /// sdkSummaryPath, librarySummaryPaths: summaryPaths ?? const [])`.
 class SummaryCacheResult {
-  /// Paths of cached package summaries (one `.sum` per hosted/SDK package).
+  /// Paths of cached package summaries (one `.sum` per cached package).
   ///
   /// `null` means no package summaries are available. An empty list is
   /// never returned — callers receive either a non-empty list or `null`.
@@ -54,6 +54,13 @@ class SummaryCacheResult {
 /// * [cacheManager] overrides the default shared-cache manager — used by
 ///   tests to keep the cache hermetic (a fixed temp directory) instead of
 ///   writing into the workspace-resolved shared tool cache.
+/// * When [cachePathDependencies] is `true` the path dependencies are
+///   cached too, each keyed by the content of its sources
+///   ([DependencyResolver.pathContentHash]): an edit to a path dependency
+///   gives it — and every package depending on it — a new bundle name, so a
+///   bundle of older sources is never read. Off by default: a consumer that
+///   needs the source AST of its path dependencies must not get their
+///   summaries instead.
 ///
 /// Returns `null` when no dependencies could be resolved or no
 /// summaries are available. Otherwise returns a [SummaryCacheResult]
@@ -66,10 +73,13 @@ Future<SummaryCacheResult?> runSummaryCacheStage(
   List<String> cacheOnlyPackages = const [],
   void Function(String message)? log,
   SummaryCacheManager? cacheManager,
+  bool cachePathDependencies = false,
 }) async {
   final out = log ?? print;
   final cache = cacheManager ?? SummaryCacheManager(projectRoot);
-  final depResolver = DependencyResolver();
+  final depResolver = DependencyResolver(
+    contentKeyedPaths: cachePathDependencies,
+  );
 
   out('Resolving dependencies for summary caching...');
   List<PackageDependency> dependencies;
@@ -189,19 +199,19 @@ Future<SummaryCacheResult?> runSummaryCacheStage(
     final fingerprint = fingerprints[dep.name] ?? '';
     if (await cache.hasSummary(
       dep.name,
-      dep.version,
+      dep.cacheVersion,
       fingerprint: fingerprint,
     )) {
       final cachePath = cache.getCachePath(
         dep.name,
-        dep.version,
+        dep.cacheVersion,
         fingerprint: fingerprint,
       );
       await cache.markUsed(cachePath);
       summaryPaths.add(cachePath);
       if (verbose) {
         // Per-summary trace so a run can be audited for actual cache use.
-        out('  using ${dep.name}@${dep.version} from cache at $cachePath');
+        out('  using ${dep.name}@${dep.cacheVersion} from cache at $cachePath');
       }
     }
   }
@@ -246,7 +256,7 @@ Future<void> _printCacheStatus(
   for (final dep in cacheable) {
     final hasSummary = await cacheManager.hasSummary(
       dep.name,
-      dep.version,
+      dep.cacheVersion,
       fingerprint: fingerprints[dep.name] ?? '',
     );
     final status = hasSummary ? 'CACHED' : 'MISSING';
@@ -255,7 +265,7 @@ Future<void> _printCacheStatus(
     } else {
       missing++;
     }
-    out('  [$status] ${dep.name}@${dep.version} (${dep.source})');
+    out('  [$status] ${dep.name}@${dep.cacheVersion} (${dep.source})');
   }
 
   out('');

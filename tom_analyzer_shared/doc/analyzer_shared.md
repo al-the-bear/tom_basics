@@ -34,8 +34,9 @@ layout, fingerprints, a grouped bundle build and summary stamps.
 | **Summary** (`.sum`) | A binary bundle of analysed type information for a set of libraries, written by the analyzer. An analysis context given summaries reads types from them instead of parsing and resolving the sources. |
 | **SDK summary** | A summary of the `dart:` libraries; with Flutter's embedder it also holds `dart:ui`. Package summaries are linked against it. |
 | **Package summary** | A summary of one package's `lib/` libraries, one file per package, version and dependency closure. |
-| **Cacheable dependency** | A `hosted` (pub.dev or another pub server) or `sdk` dependency. Its version fixes its content, so its summary can be reused. `path` and `git` dependencies are not cacheable and are always analysed from source. |
-| **Dependency closure** | The set of cacheable packages a package transitively depends on, each with its resolved version. A package summary is only valid together with the closure it was linked against. |
+| **Cacheable dependency** | A `hosted` (pub.dev or another pub server) or `sdk` dependency, whose version fixes its content, so its summary can be reused; and a `path` dependency when the resolver keys path dependencies by content (`DependencyResolver(contentKeyedPaths: true)`, the stage's `cachePathDependencies`). `git` dependencies, and path dependencies without a content key, are analysed from source. |
+| **Content key** | Of a path dependency: the first 16 hex digits of a SHA-256 over its `pubspec.yaml` and every `.dart` file under its `lib/`, each with its relative path, in sorted order (`DependencyResolver.pathContentHash`). Its cache version is `path+<content key>` (`PackageDependency.cacheVersion`), so an edited path dependency gets a new summary name, and so does every package whose closure contains it. |
+| **Dependency closure** | The set of cacheable packages a package transitively depends on, each with its cache version (the resolved version, or a path dependency's `path+<content key>`). A package summary is only valid together with the closure it was linked against. |
 | **Fingerprint** | A text naming the fingerprint format and the sorted `name@version` list of a package's closure. Its hash is part of the summary's file name. |
 | **Tool cache** | A workspace-local directory, normally `<workspace>/.tom/`, where Tom tools keep reusable artefacts. Summaries live in its `analyzer-cache/` sub-directory. |
 | **Partition** | `analyzer-cache/<analyzer-major>/<dart-sdk>+d<data-version>/`: the folder for summaries written by one toolchain. A summary is only readable by the analyzer that wrote it, so each toolchain has its own partition. |
@@ -63,7 +64,8 @@ What it does, in order:
 1. Reads `pubspec.lock` (and `.dart_tool/package_config.json`) with
    `DependencyResolver`. If that fails, it logs a warning and returns `null`.
 2. Keeps the cacheable dependencies, narrowed to `cacheOnlyPackages` when that
-   list is not empty.
+   list is not empty. With `cachePathDependencies: true` the path dependencies
+   are among them, each keyed by its content.
 3. With `showCacheStatus: true`, prints the cache directory, its size, the Dart
    SDK version and one `[CACHED]` / `[MISSING]` line per dependency, then
    returns `null` without building anything.
@@ -71,8 +73,10 @@ What it does, in order:
 5. With `rebuildCache: true`, deletes every file of the current partition.
 6. Builds the SDK summary if it is missing.
 7. Computes each package's closure fingerprint, finds the summaries that are
-   missing and builds them in dependency order. Packages that fail are named
-   in the log with their error; the stage carries on.
+   missing and builds them in dependency order. A package without libraries
+   under `lib/` (`lints`, `cupertino_icons`) needs no summary and does not hold
+   up the packages depending on it. Packages that fail are named in the log
+   with their error; the stage carries on.
 8. Collects the summaries that now exist, marks each as used (sets its
    modification time, which protects it from cleanup), and returns them.
 
@@ -132,9 +136,14 @@ cache setting. Only when a package is not listed there does the resolver guess:
 for hosted packages, and the Flutter SDK's `packages/` or `bin/cache/pkg/` for
 SDK packages. Dart SDK packages are not located.
 
+With `contentKeyedPaths: true` a path dependency's root is the one in
+`package_config.json` (a `pubspec_overrides.yaml` may point elsewhere than the
+lock), and its `contentHash` is computed from that root.
+
 `PackageDependency` itself is a plain value: `isCacheable` is `true` for
-`hosted` and `sdk`, `cacheKey` is `name@version`, and equality uses name,
-version and source. The `DependencyListExtensions` on `List<PackageDependency>`
+`hosted`, `sdk` and a path dependency with a `contentHash`; `cacheVersion` is
+the version, or `path+<contentHash>`; `cacheKey` is `name@cacheVersion`; and
+equality uses name, version, source and content hash. The `DependencyListExtensions` on `List<PackageDependency>`
 give `hosted`, `sdk`, `paths`, `cacheable` and `findByName(name)`.
 
 ## Where the cache lives
@@ -367,8 +376,13 @@ static `selectForCollection` and `currentPartitionKey()`), returning
   resolver, a warning and `null` from the stage. No `package_config.json`: the
   resolver falls back to its guesses; the grouped bundle builder throws
   `SummaryConfigException`.
-- **Only hosted and SDK packages are cached.** Path and git dependencies, and
-  the project's own code, are always analysed from source.
+- **Path dependencies are cached only when asked.** By default only hosted
+  and SDK packages are cached; with `cachePathDependencies: true` path
+  dependencies are too, under their content key. Git dependencies and the
+  project's own code are always analysed from source. A consumer that needs
+  the source AST of a path dependency's libraries must leave it off.
+- **Every edit of a path dependency leaves a bundle.** The bundles of older
+  contents stay until `analyzer_cache_gc clean` sweeps them by age.
 - **Summaries are toolchain-specific.** A summary is never shared between
   analyzer data versions or Dart SDK versions; a new toolchain starts with an
   empty partition and builds it once.

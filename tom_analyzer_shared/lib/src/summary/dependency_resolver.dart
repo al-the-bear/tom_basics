@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -27,6 +28,18 @@ import 'package_dependency.dart';
 /// final cacheable = deps.where((d) => d.isCacheable).toList();
 /// ```
 class DependencyResolver {
+  /// Creates a resolver.
+  ///
+  /// With [contentKeyedPaths], every path dependency is keyed by the content
+  /// of its sources ([pathContentHash], [PackageDependency.contentHash]),
+  /// which makes it cacheable: its summary is named by that key, so a bundle
+  /// built from other sources is never read. Without it (the default) path
+  /// dependencies are analysed from source, as before.
+  DependencyResolver({this.contentKeyedPaths = false});
+
+  /// Whether path dependencies are keyed by content and so cacheable.
+  final bool contentKeyedPaths;
+
   /// Package roots as the project's `.dart_tool/package_config.json` records
   /// them, by package name. Filled by [resolveVersionedDependencies].
   ///
@@ -275,12 +288,58 @@ class DependencyResolver {
       }
     }
 
+    // The root pub resolved the package to wins over the lock's description
+    // (a pubspec_overrides.yaml can point elsewhere).
+    path = packageRootFromConfig(name) ?? path;
+
     return PackageDependency(
       name: name,
       version: version,
       source: 'path',
       path: path,
+      contentHash: contentKeyedPaths && path != null
+          ? pathContentHash(path)
+          : null,
     );
+  }
+
+  /// The content key of the package at [packageRoot]: the first 16 hex digits
+  /// of a SHA-256 over its `pubspec.yaml` and every `.dart` file under its
+  /// `lib/` — each file's path relative to the package root and its bytes, in
+  /// sorted path order. Null when the directory has no `pubspec.yaml`.
+  ///
+  /// These are what a summary of the package is built from (its libraries
+  /// and the language version and dependencies its pubspec declares); a
+  /// change to any of them gives another key. Nothing else (tests, tools,
+  /// timestamps) enters it, so an untouched package keeps its key.
+  static String? pathContentHash(String packageRoot) {
+    final pubspec = File(p.join(packageRoot, 'pubspec.yaml'));
+    if (!pubspec.existsSync()) return null;
+    final files = <String>['pubspec.yaml'];
+    final libDir = Directory(p.join(packageRoot, 'lib'));
+    if (libDir.existsSync()) {
+      for (final entity in libDir.listSync(recursive: true)) {
+        if (entity is File && entity.path.endsWith('.dart')) {
+          files.add(
+            p.posix.joinAll(
+              p.split(p.relative(entity.path, from: packageRoot)),
+            ),
+          );
+        }
+      }
+    }
+    files.sort();
+    final output = _DigestSink();
+    final input = sha256.startChunkedConversion(output);
+    for (final relative in files) {
+      final bytes = File(p.join(packageRoot, relative)).readAsBytesSync();
+      // Path and length frame each file, so no two file sets hash alike by
+      // moving bytes from one file into the next.
+      input.add(utf8.encode('$relative\u0000${bytes.length}\u0000'));
+      input.add(bytes);
+    }
+    input.close();
+    return output.value.toString().substring(0, 16);
   }
 
   /// Parses a git dependency.
@@ -443,4 +502,15 @@ extension DependencyListExtensions on List<PackageDependency> {
   /// Returns only cacheable dependencies.
   List<PackageDependency> get cacheable =>
       where((d) => d.isCacheable).toList();
+}
+
+/// Receives the digest of a chunked hash ([DependencyResolver.pathContentHash]).
+class _DigestSink implements Sink<Digest> {
+  late Digest value;
+
+  @override
+  void add(Digest data) => value = data;
+
+  @override
+  void close() {}
 }

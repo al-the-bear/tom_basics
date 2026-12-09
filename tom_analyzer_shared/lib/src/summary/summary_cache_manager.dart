@@ -237,7 +237,7 @@ class SummaryCacheManager {
 
       if (!await hasSummary(
         dep.name,
-        dep.version,
+        dep.cacheVersion,
         fingerprint: fingerprints[dep.name] ?? '',
       )) {
         missing.add(dep);
@@ -295,13 +295,13 @@ class SummaryCacheManager {
       final fingerprint = fingerprints[dep.name] ?? '';
       final bundle = await loadSummary(
         dep.name,
-        dep.version,
+        dep.cacheVersion,
         fingerprint: fingerprint,
       );
       if (bundle != null) {
         final path = getCachePath(
           dep.name,
-          dep.version,
+          dep.cacheVersion,
           fingerprint: fingerprint,
         );
         store.addBundle(path, bundle);
