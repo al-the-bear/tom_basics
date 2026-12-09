@@ -1486,7 +1486,11 @@ every project of the tree). It reports each project without a `project_id`
 (`invalid-id`), each id and each name used by more than one project with all
 their paths (`duplicate-id`, `duplicate-name`), and each custom nature that
 breaks its pattern or takes the name of a nature buildkit detects itself
-(`invalid-nature`). It exits 1 when it reports anything, 0 otherwise; with
+(`invalid-nature`), and each `project_id` that is also a quest's issue key
+(`quest-key`: the `key:` of a quest record `_ai/quests/<quest>/quest.yaml`, or
+of a retired quest's descriptor in `_ai/quest_repos/`, which keeps the key
+reserved; project ids and quest keys are one namespace, because a test id
+names either). It exits 1 when it reports anything, 0 otherwise; with
 `--json` the findings are a list, `{formatVersion, tool, check: "ids", root,
 all, count, findings: [{kind, paths, id?, name?, nature?, reason?}]}`.
 "Unique" is measured among the projects buildkit lists, the projects of one

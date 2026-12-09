@@ -12,7 +12,7 @@ This document lists all testable features across buildkit tools and tracks test 
 ## Overview
 
 | # | Feature Area | Tests | Status | Test File | Details |
-|---|-------------|-------|--------|-----------|---------|
+| --- | --- | --- | --- | --- | --- |
 | 1 | [ToolBase — Shared Infrastructure](#1-toolbase--shared-infrastructure) | 14 | 14✅ | `toolbase_test.dart` | [→](#1-toolbase--shared-infrastructure) |
 | 2 | [Versioner — Version File Generation](#2-versioner--version-file-generation) | 13 | 13✅ | `versioner_test.dart`, `versioner_build_number_test.dart`, `versioner_dart_sdk_test.dart` | [→](#2-versioner--version-file-generation) |
 | 3 | [Cleanup — File Deletion](#3-cleanup--file-deletion) | 9 | 9✅ | `cleanup_test.dart` | [→](#3-cleanup--file-deletion) |
@@ -29,13 +29,13 @@ This document lists all testable features across buildkit tools and tracks test 
 | 14 | [Built-in Commands — Parsing & Resolution](#14-built-in-commands--parsing--resolution) | 19 | 19✅ | `builtin_commands_test.dart` | [→](#14-built-in-commands--parsing--resolution) |
 | 15 | [Unreferenced — Export Audit](#15-unreferenced--export-audit) | 9 | 9✅ | `unreferenced_exports_test.dart` | [→](#15-unreferenced--export-audit) |
 | 16 | [Build, Test, Clean — Per Nature](#16-build-test-clean--per-nature) | 7 | 7✅ | `project_action_test.dart` | [→](#16-build-test-clean--per-nature) |
-| 17 | [Projects — The Project Listing](#17-projects--the-project-listing) | 11 | 11✅ | `projects_command_test.dart` | [→](#17-projects--the-project-listing) |
+| 17 | [Projects — The Project Listing](#17-projects--the-project-listing) | 12 | 12✅ | `projects_command_test.dart` | [→](#17-projects--the-project-listing) |
 | 18 | [Versioner — Build Number](#2-versioner--version-file-generation) | 5 | 5✅ | `versioner_build_number_test.dart` | [→](#2-versioner--version-file-generation) |
 | 19 | [Help Footer](#19-help-footer) | 1 | 1✅ | `help_footer_test.dart` | [→](#19-help-footer) |
 | 20 | [Pub Get — Stale Git Refs](#20-pub-get--stale-git-refs) | 3 | 3✅ | `pubget_git_ref_test.dart` | [→](#20-pub-get--stale-git-refs) |
 | 21 | [Status — Git Mode](#21-status--git-mode) | 1 | 1✅ | `status_git_mode_test.dart` | [→](#21-status--git-mode) |
 | 21 | [wssetup — Tree Setup](#21-wssetup--tree-setup) | 11 | 11✅ | `wssetup_test.dart` | [→](#21-wssetup--tree-setup) |
-| — | **Total** | **201** | **201✅** | | |
+| — | **Total** | **202** | **202✅** | | |
 
 ---
 
@@ -46,7 +46,7 @@ This document lists all testable features across buildkit tools and tracks test 
 These features are shared by all tools. Test via any tool (e.g., versioner or dependencies) since they all inherit from `ToolBase`.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | TB_VER01 | Version argument (`version`, `--version`, `-version`) | ✅ | Run tool with `version` as first arg. Verify stdout contains tool name and version string. |
 | TB_HLP01 | `--help` flag | ✅ | Run tool with `--help`. Verify exit code 0 and stdout contains usage text. |
 | TB_LST01 | `--list` with `--scan` and `--recursive` | ✅ | Run versioner `--scan . --recursive --list`. Verify output lists discovered projects. |
@@ -71,7 +71,7 @@ These features are shared by all tools. Test via any tool (e.g., versioner or de
 Target project: `_build` (main repo, has `variable-prefix: tomTools` in its `buildkit.yaml`).
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | VER_GEN01 | Generates `version.versioner.dart` with correct class name | ✅ | Run versioner `--project _build`. Verify file contains `class TomToolsVersionInfo` (project config overrides workspace default). |
 | VER_GIT01 | `--no-git` omits git commit field | ✅ | Run with `--no-git`. Verify `gitCommit` is empty string. Bug #12 FIXED. |
 | VER_LST01 | `--list` shows matching projects | ✅ | Run with `--list`. Verify `_build` appears in output. |
@@ -98,7 +98,7 @@ Target project: `_build` (main repo, has `variable-prefix: tomTools` in its `bui
 Target project: `_build` (has cleanup config) or a test project.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | CLN_DEL01 | Deletes files matching glob patterns | ✅ | Create temp `.g.dart` files in target project. Run cleanup. Verify files deleted. |
 | CLN_DRY01 | `--dry-run` lists files without deleting | ✅ | Create temp files. Run with `--dry-run`. Verify files still exist and stdout lists them. |
 | CLN_EXC01 | `excludes` patterns prevent deletion | ✅ | Create a `version.versioner.dart` file. Configure exclude for it. Run cleanup. Verify it survives. |
@@ -118,7 +118,7 @@ Target project: `_build` (has cleanup config) or a test project.
 Target project: `_build` or another project with `compiler:` config.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | CMP_LST01 | `--list` shows compiler-configured projects | ✅ | Run with `--list`. Verify only projects with `compiler:` config appear. |
 | CMP_SHW01 | `--show` displays compiler config | ✅ | Run with `--show`. Verify compile sections, targets, and pre/postcompile displayed. |
 | CMP_DRY01 | `--dry-run` shows commands without executing | ✅ | Run with `--dry-run`. Verify stdout shows planned compilation commands. No binaries produced. |
@@ -130,7 +130,7 @@ Target project: `_build` or another project with `compiler:` config.
 builds, and the named reason for every other one.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | CMP_PLAN01 | A plain run builds the host and names the rest | ✅ | `planTargets` on darwin-arm64 for `[darwin-arm64, linux-x64]`; linux-x64 is not built, with `--all-platforms` in the reason. |
 | CMP_PLAN02 | `--all-platforms` builds every listed target | ✅ | Same list with `allPlatforms`; both built. |
 | CMP_PLAN03 | A target the host cannot build is a named skip | ✅ | `win32-x64` listed, built from darwin-arm64: in `unbuildable` with the reason. |
@@ -148,7 +148,7 @@ builds, and the named reason for every other one.
 Target project: Any project with `build.yaml` (e.g., `_build`).
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | RUN_LST01 | `--list` shows runner-eligible projects | ✅ | Run with `--list`. Verify projects with `build.yaml` appear. |
 | RUN_SHW01 | `--show` displays runner config and builders | ✅ | Run with `--show`. Verify builder names and filter config displayed. |
 | RUN_DRY01 | `--dry-run` shows build_runner command | ✅ | Run with `--dry-run`. Verify planned command shown without execution. |
@@ -164,7 +164,7 @@ Target project: Any project with `build.yaml` (e.g., `_build`).
 Target project: Any project with dependencies (e.g., `_build`).
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | DEP_NRM01 | Default mode shows normal dependencies | ✅ | Run dependencies. Verify stdout lists `->` prefixed dependency names. |
 | DEP_DEV01 | `--dev` shows dev dependencies only | ✅ | Run with `--dev`. Verify stdout lists `+>` prefixed dependencies. No `->` entries. |
 | DEP_ALL01 | `--all` shows both normal and dev | ✅ | Run with `--all`. Verify both `->` and `+>` entries present. |
@@ -184,7 +184,7 @@ Target project: `_build` (has `version:` in pubspec.yaml).
 **Note:** VersionBump `-v` abbreviation conflict (issues.md #13) has been fixed. All tests now pass.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | VBM_BUG13 | Bug #13 FIXED: `--help` works after removing `-v` abbreviation | ✅ | Run `versionbump --help`. Verify exit code 0 and usage text displayed. |
 | VBM_PAT01 | Default patch bump | ✅ | Run versionbump on `_build`. Verify `version:` in pubspec.yaml incremented patch (e.g., 1.0.0 → 1.0.1). |
 | VBM_MIN01 | `--minor` bump for specific project | ✅ | Run with `--minor _build`. Verify minor version bumped (e.g., 1.0.0 → 1.1.0). |
@@ -201,7 +201,7 @@ Target project: `_build` (has `version:` in pubspec.yaml).
 Uses workspace-level pipeline configuration from `buildkit_master.yaml`.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BKT_LST01 | `--list` shows available pipelines | ✅ | Run `buildkit --list`. Verify pipeline names from `buildkit_master.yaml` are listed. |
 | BKT_HLP01 | `--help` shows usage | ✅ | Run `buildkit --help`. Verify usage text displayed. |
 | BKT_HLP03 | `help <command>` | ✅ | `buildkit help compiler`, `help :compiler` and `help comp` print what `buildkit :compiler --help` prints; `help bump` the :bumpversion help; an unknown name fails with `Unknown help topic`. |
@@ -225,7 +225,7 @@ Uses workspace-level pipeline configuration from `buildkit_master.yaml`.
 Tests that verify the config merge hierarchy works correctly across all tools.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | CFG_DEF01 | Workspace defaults apply when project has no config | ✅ | Use fixture with workspace-level `versioner:` prefix. Target project without `versioner:` in `buildkit.yaml`. Verify workspace prefix used. |
 | CFG_OVR01 | Project config overrides workspace config | ✅ | Use fixture with workspace prefix `testDefault`. Target project with `tomTools`. Verify project prefix used. |
 | CFG_CLI01 | CLI args override both project and workspace config | ✅ | Run with `--variable-prefix myCustom`. Verify `MyCustomVersionInfo`. Bug #12 FIXED. |
@@ -240,11 +240,11 @@ Tests that verify the config merge hierarchy works correctly across all tools.
 Tests that verify security boundaries are enforced.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | SEC_PRJ01 | `--project` rejects paths outside workspace | ✅ | Run versioner `--project /tmp/evil`. Verify non-zero exit code and error message about path containment. |
 | SEC_SCN01 | `--scan` rejects paths outside workspace | ✅ | Run versioner `--scan /tmp`. Verify rejection. |
 | SEC_PRO01 | Protected folders survive cleanup | ✅ | Configure cleanup that would match `.git/` contents. Run. Verify `.git/` untouched. |
-| SEC_CMD01 | Pipeline rejects unknown commands | ✅ | Configure pipeline with `rm -rf /`. Run. Verify command rejected (not an allowed binary or `shell ` prefix). |
+| SEC_CMD01 | Pipeline rejects unknown commands | ✅ | Configure pipeline with `rm -rf /`. Run. Verify command rejected (not an allowed binary or `shell` prefix). |
 
 ---
 
@@ -257,7 +257,7 @@ Comprehensive cross-tool tests for all project exclusion features. Tests every t
 ### Basename Patterns (`--exclude-projects`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | EXCL_BN01 | Versioner excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent from `--list`. |
 | EXCL_BN02 | Cleanup excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent. |
 | EXCL_BN03 | Compiler excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent. |
@@ -269,7 +269,7 @@ Comprehensive cross-tool tests for all project exclusion features. Tests every t
 ### Path Patterns (`--exclude-projects`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | EXCL_PP01 | Path pattern `core/*` | ✅ | `--exclude-projects 'core/*'`. No `core/` projects in output. |
 | EXCL_PP02 | Path pattern `devops/**` for runner | ✅ | `--exclude-projects 'devops/**'`. No `devops/` projects (including nested). |
 | EXCL_PP03 | `**` glob matches nested paths | ✅ | `--exclude-projects '**/tom_core_*'`. No `tom_core_*` at any depth. |
@@ -278,7 +278,7 @@ Comprehensive cross-tool tests for all project exclusion features. Tests every t
 ### `buildkit_skip.yaml` Marker File
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | EXCL_SF01 | Skip file excludes from versioner | ✅ | Place skip file in `_build`. Run `--list`. Verify `_build` absent. |
 | EXCL_SF02 | Skip file excludes from cleanup | ✅ | Place skip file in `_build`. Verify absent. |
 | EXCL_SF03 | Skip file excludes from compiler | ✅ | Place skip file in `_build`. Verify absent. |
@@ -291,7 +291,7 @@ Comprehensive cross-tool tests for all project exclusion features. Tests every t
 ### BuildKit Exclusion
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | EXCL_BK01 | BuildKit excludes by basename | ✅ | `--exclude-projects '_build' --verbose`. Verify not in project listing. |
 | EXCL_BK02 | BuildKit excludes by path pattern | ✅ | `--exclude-projects 'core/*' --verbose`. No `core/` in listing. |
 | EXCL_BK03 | BuildKit respects skip file | ✅ | Place skip file. Verify not in listing, skip message present. |
@@ -299,14 +299,14 @@ Comprehensive cross-tool tests for all project exclusion features. Tests every t
 ### Master YAML Exclusion
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | EXCL_MY01 | Master YAML basename exclude | ✅ | Set `exclude-projects: ['_build']` in fixture. Verify `_build` absent. |
 | EXCL_MY02 | Master YAML path pattern exclude | ✅ | Set `exclude-projects: ['core/*']` in fixture. No `core/` projects. |
 
 ### Baseline (No Exclusion)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | EXCL_BL01 | Versioner finds _build without filters | ✅ | No exclusions. `_build` in output. |
 | EXCL_BL02 | Dependencies finds core projects | ✅ | No exclusions. `core/` projects in output. |
 | EXCL_BL03 | Runner finds projects | ✅ | No exclusions. Projects with `build.yaml` in output. |
@@ -322,7 +322,7 @@ Integration tests that spawn BuildKit as an external process against a temp work
 ### Basic Execution
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK_EXEC_01 | Echo with `%{folder.name}` placeholder | ✅ | Run `:execute "echo %{folder.name}"`. Verify folder names in output. |
 | BK_EXEC_02 | `%{folder.relative}` placeholder | ✅ | Run `:execute "echo %{folder.relative}"`. Verify relative paths in output. |
 | BK_EXEC_03 | Skip projects with `buildkit_skip.yaml` | ✅ | Place skip file. Run `:execute`. Verify skipped project not in output. |
@@ -331,7 +331,7 @@ Integration tests that spawn BuildKit as an external process against a temp work
 ### Placeholder Resolution
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK_EXEC_05 | `%{dart.exists?...}` ternary expression | ✅ | Run `:execute` with Dart ternary. Verify correct branch taken based on project type. |
 | BK_EXEC_06 | `%{root}` resolves to workspace root | ✅ | Run `:execute "echo %{root}"`. Verify absolute workspace root path. |
 | BK_EXEC_07 | `%{folder}` resolves to absolute path | ✅ | Run `:execute "echo %{folder}"`. Verify absolute folder path. |
@@ -339,7 +339,7 @@ Integration tests that spawn BuildKit as an external process against a temp work
 ### Navigation Integration
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK_EXEC_08 | `-p` project filter limits execution | ✅ | Run with `-p project_a`. Verify only one project processed. |
 | BK_EXEC_09 | `-x` exclude removes matching projects | ✅ | Run with `-x project_b`. Verify excluded project absent. |
 | BK_EXEC_10 | Git inner-first with `:execute` | ✅ | Run with `-i`. Verify git-based traversal ordering. |
@@ -347,7 +347,7 @@ Integration tests that spawn BuildKit as an external process against a temp work
 ### Condition Filtering
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK_EXEC_11 | `--condition dart.exists` filters non-Dart | ✅ | Run with `--condition dart.exists`. Verify only Dart projects processed. |
 | BK_EXEC_12 | Non-existent condition skips all | ✅ | Run with `--condition nonexistent`. Verify all projects skipped. |
 | BK_EXEC_14 | `-c dart.exists` short flag | ✅ | Run with `-c dart.exists`. Verify same result as `--condition`. |
@@ -355,7 +355,7 @@ Integration tests that spawn BuildKit as an external process against a temp work
 ### Syntax Regression
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK_EXEC_13 | `%{folder.name}` resolves correctly (not literal) | ✅ | Verify `%{folder.name}` is replaced, not passed through as literal text. |
 
 ---
@@ -369,7 +369,7 @@ Unit tests for script parsing and integration tests for multi-line pipeline exec
 ### Parsing
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | SCR_PRS01 | `isMultiLineShellScript` detects `shell\n` prefix | ✅ | Pass multi-line string. Verify returns true. |
 | SCR_PRS02 | `isMultiLineShellScript` rejects non-multiline | ✅ | Pass single-line string. Verify returns false. |
 | SCR_PRS03 | `extractScriptBody` extracts content after `shell\n` | ✅ | Extract body. Verify correct content. |
@@ -380,7 +380,7 @@ Unit tests for script parsing and integration tests for multi-line pipeline exec
 ### Multi-Line Execution
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | SCR_MLN01 | Multi-line shell script executes all lines | ✅ | Run pipeline with multi-line shell step. Verify all lines execute. |
 | SCR_MLN02 | Multi-line shell in verbose mode | ✅ | Run with `--verbose`. Verify command echoing. |
 | SCR_STD01 | Stdin piping sends content to command | ✅ | Run pipeline with stdin step. Verify content piped correctly. |
@@ -399,7 +399,7 @@ Unit tests for argument parsing and command shorthand resolution.
 ### Argument Parsing
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BIC_PAR01 | Simple command with no arguments | ✅ | Parse `:command`. Verify name extracted. |
 | BIC_PAR02 | Command with unquoted arguments | ✅ | Parse `:command arg1 arg2`. Verify args split. |
 | BIC_PAR03 | Double-quoted strings as single argument | ✅ | Parse `"quoted arg"`. Verify kept as one arg. |
@@ -413,7 +413,7 @@ Unit tests for argument parsing and command shorthand resolution.
 ### Shorthand Resolution
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BIC_SHR01 | Returns exact match for full command name | ✅ | Resolve `versioner`. Verify exact match. |
 | BIC_SHR02 | Case-insensitive matching | ✅ | Resolve `VERSIONER`. Verify case-insensitive match. |
 | BIC_SHR03 | Unique prefix resolves to full command | ✅ | Resolve `vers`. Verify resolves to `versioner`. |
@@ -424,7 +424,7 @@ Unit tests for argument parsing and command shorthand resolution.
 ### isBuiltin Checks
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BIC_ISB01 | Full command names recognized | ✅ | Check `isBuiltin(:versioner)`. Verify true. |
 | BIC_ISB02 | Command with arguments recognized | ✅ | Check `isBuiltin(:versioner --list)`. Verify true. |
 | BIC_ISB03 | Unique shorthand recognized | ✅ | Check `isBuiltin(:vers)`. Verify true. |
@@ -435,7 +435,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/buildsorter_test.dart`
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-SORT-1 | Dev dependencies do not order by default | ✅ | Two packages, one a dev dependency of the other; `:buildsorter --names` lists them alphabetically. |
 | BK-SORT-2 | `--include-dev` after the command orders by dev dependencies | ✅ | Same fixture with `--include-dev`; the dev dependency comes first. |
 
@@ -444,7 +444,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/boundaries_test.dart` (runs `bin/buildkit.dart` on fixture packages under `.dart_tool`, rooted there with `-R`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-BND-1 | A package that keeps its boundaries exits 0 | ✅ | `:boundaries` in the package; `clean`. |
 | BK-BND-2 | A violation exits 1 and names file and line | ✅ | A billing library imports identity's internal library. |
 | BK-BND-3 | `--json` | ✅ | One JSON line with the verdict and the violation (file, line, kind). |
@@ -457,7 +457,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/apidoc_test.dart` (BK-APIDOC-1..3 read dartdoc's output; 4..9 run `bin/buildkit.dart` on fixture packages under `.dart_tool`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-APIDOC-1 | Warnings, unresolved references, libraries, undocumented elements | ✅ | dartdoc output and an `index.json` with one element without `desc`. |
 | BK-APIDOC-2 | Failures | ✅ | A non-zero exit, dartdoc errors, no public library. |
 | BK-APIDOC-3 | Output folder | ✅ | Inside the package, never inside `doc/`, not absolute. |
@@ -473,7 +473,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/apisummary_test.dart` (BK-APISUM-1..6 call the check on fixture packages; 7..8 run `bin/buildkit.dart` on them under `.dart_tool`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-APISUM-1 | A complete summary | ✅ | Class, enum, extension, function and constant documented: no finding. |
 | BK-APISUM-2 | A missing class | ✅ | The `Base` section removed: `Base` reported (class, its file), its members not one by one. |
 | BK-APISUM-3 | Removed member, function, class | ✅ | A `checkout` row, a `closeCart` row and a `### SavedCart` heading: each reported with the summary line. |
@@ -488,7 +488,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/apireference_test.dart` (BK-APIREF-1..3 and 10 collect and assemble; 4..7 and 9 run buildkit (compiled once) with a stand-in md2pdf; 8 with the real tom_md2pdf, compiled from the workspace when its source is there)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-APIREF-1 | Inputs of a documented package | ✅ | Index, summaries in order, guides in `doc/<m>/<m>.md` and `doc/<m>.md`, guide-less modules listed; no `doc/api/` is not documented. |
 | BK-APIREF-2 | Missing inputs | ✅ | A summary the index links to is gone; no index and no module summary. |
 | BK-APIREF-3 | The assembled document | ✅ | Title and date, parts in order, headlines dropped, headings deeper outside code, link columns removed, links as text, `\|` kept. |
@@ -505,7 +505,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/doccheck_test.dart` (BK-DOCCHK-1..5 call the check on fixture packages; 6..8 run `bin/buildkit.dart` on them under `.dart_tool`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-DOCCHK-1 | A complete package | ✅ | README with attribution and the four sections, CHANGELOG, example, doc/, guidelines index: no gap. |
 | BK-DOCCHK-2 | An incomplete package | ✅ | Every missing document and section named, in check order; no README at all. |
 | BK-DOCCHK-3 | Matching | ✅ | Case and hyphens aside, a heading in fenced code and a blockquote after the first section not counted, no guidelines folder needs no index. |
@@ -551,7 +551,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/tom_resource_translation_test.dart` (BK-TOMXL-1..41 call the library on a fixture package written under `.dart_tool`; 50..51 run `bin/buildkit.dart` on it)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-TOMXL-1 | A parameter | ✅ | A `<ph/>` naming it, its marker kept: the text comes back as it was. |
 | BK-TOMXL-2 | Blocks | ✅ | `%{if}` and `%{for}` are `<pc>`; `%{elseif}`, `%{else}` and a parameter inside are codes of their block. |
 | BK-TOMXL-3 | A doubled prefix | ✅ | `$${name}` is plain `${name}` in XLIFF and doubled again on the way back. |
@@ -582,7 +582,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/docsite_test.dart` (BK-DOCSITE-1..3 read, render and build; 4..5 run `bin/buildkit.dart` on fixture packages under `.dart_tool`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-DOCSITE-1 | A package as the site shows it | ✅ | Name, version, description from the pubspec; API docs and README found or not. |
 | BK-DOCSITE-2 | The index | ✅ | Every package with API docs linked to its API docs and README, sorted, HTML escaped; one without API docs named without a link. |
 | BK-DOCSITE-3 | Building | ✅ | API docs copied, README rendered, an older site replaced whole. |
@@ -594,7 +594,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/changelog_draft_test.dart` (each test builds a git repository under `.dart_tool`; 5..6 run `bin/buildkit.dart` there)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-CLOG-1 | With earlier versions | ✅ | Commits since the 1.1.0 release that touched the package, newest first; another folder's commit left out. |
 | BK-CLOG-2 | Without an earlier version change | ✅ | Everything since the package was created; uncommitted changes detected. |
 | BK-CLOG-3 | The draft section | ✅ | Version, origin comment, subjects, the uncommitted line; no git history named. |
@@ -607,7 +607,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/pubget_parallel_test.dart` (runs `bin/buildkit.dart` on three fixture packages under `.dart_tool`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-PUBJ-1 | At once, output together, timing | ✅ | `:pubget --jobs 3`: every package resolved, each project's pub output and status inside its own block; the summary's Timing section names the step. |
 | BK-PUBJ-2 | `--jobs 1` | ✅ | The same blocks one after another. |
 
@@ -616,7 +616,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/incremental_steps_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`, a git repository of its own; its compile step appends one line per run to a log beside the projects)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-INC-1 | Unchanged projects skipped | ✅ | A second `:compiler` compiles nothing and reports both projects up to date; `.dart_tool/buildkit/steps.json` holds the step. |
 | BK-INC-2 | A changed input runs again | ✅ | A changed source, a changed (gitignored) `pubspec.lock`, a changed path dependency and a new untracked file each make exactly the affected projects compile again. |
 | BK-INC-3 | `--force`; failures | ✅ | `--force` compiles both again; a failed compile removes the project's entry, and the next run runs it again. |
@@ -634,7 +634,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/binary_fingerprint_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`, a git repository of its own whose `buildkit_master.yaml` names the binaries layer; a second clone of it stands for another host, and the binaries folder is moved before it builds; a fake `d4rtgen`, named by its path in `nested_tools:`, stands for the generator)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-FP-1 | Another clone skips | ✅ | `:versioner :d4rtgen :compiler` in the first clone writes the shared records (`:compiler`'s per platform, with the binary relative to `TOM_BINARY_PATH`; the others for every platform); the second clone compiles nothing, runs no generator, keeps the version file and reports each step `up to date (fingerprint)`; its next run skips by its own `steps.json`. |
 | BK-FP-2 | A changed input rebuilds | ✅ | A changed source in the second clone: a new build number, the generator and the compile run; the next run skips `:versioner` (recorded with the project as the run left it). |
 | BK-FP-3 | `--force` | ✅ | Runs every step although the shared records match. |
@@ -647,7 +647,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/generator_step_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`; the generator wired as `:d4rtgen` is a Dart program on tom_build_base, compiled once, whose executor implements only `execute()` as d4rtgen's does; it writes `lib/generated.dart` from the version the project's `pubspec.lock` resolves)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-GEN-1 | The nested generator runs | ✅ | `:d4rtgen` runs the generator with `--nested` in the project and it writes its output; a second run over unchanged inputs skips it (`up to date`). On tom_build_base before 2.53.2 the nested call did nothing. |
 | BK-GEN-2 | A dependency upgrade | ✅ | A changed version in `pubspec.lock` makes the step stale: the generator runs again without `--force` and its output follows the new version. |
 | BK-GEN-3 | `--force` | ✅ | Runs the generator although the inputs are unchanged. |
@@ -657,7 +657,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/compile_cache_test.dart` (unit tests on a temporary cache folder; BK-CACHE-6 runs `bin/buildkit.dart` on a fixture project under `.dart_tool` with `TOM_BUILDKIT_CACHE_DIR` set, compiling with `dart compile kernel`)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-CACHE-1 | What is cacheable; the key | ✅ | `mkdir` + `dart compile ... -o` is cacheable, any other command or a compile without output is not; the key ignores the output path and changes with inputs, SDK and target. |
 | BK-CACHE-2 | Hit | ✅ | A stored compile is copied back, executable; an unknown key copies nothing. |
 | BK-CACHE-3 | Miss | ✅ | Another Dart SDK or other inputs (a changed lock) miss. |
@@ -671,7 +671,7 @@ Unit tests for argument parsing and command shorthand resolution.
 **Test file:** `test/bootstrap_binaries_test.dart` (sources `bootstrap_binaries.sh`'s functions in a temporary `HOME`; nothing is built)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-BOOT-1 | zsh users get `~/.zshenv`, bash users `~/.bashrc` | ✅ | `shell_env_files` with `SHELL=/bin/zsh` and `/bin/bash` in an empty `HOME`. |
 | BK-BOOT-2 | The block goes above the interactive guard of `~/.bashrc` | ✅ | Write it into a distribution-style `~/.bashrc`; a non-interactive bash sourcing it gets `TOM_BINARY_PATH` and the platform folder first on `PATH`. |
 | BK-BOOT-3 | A rerun replaces the block, never adds one | ✅ | Write it three times with two paths; one block, the latest path, the rest of the file intact. |
@@ -688,7 +688,7 @@ executor directly over a project with an `unreferenced:` section — no
 workspace protocol, so it runs whatever the state of the workspace.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | UNREF-1 | Findings, with whether a test names them | ✅ | A planted tree: dead members, a symbol used only inside its type (make it private), and uses in another lib, the declaring file and an example application. |
 | UNREF-2 | Declared test seams | ✅ | A `@visibleForTesting` member passes while a test names it and is a finding once none does. |
 | UNREF-3 | The allowlist | ✅ | An entry excuses its symbol, a type entry its members; a stale entry fails the audit. |
@@ -706,7 +706,7 @@ workspace protocol, so it runs whatever the state of the workspace.
 The integration suites run on the machine's workspace clone (tom_test_support `TomWorkspaceClone`, taken by `TestWorkspace.isolated()`); see `_agent_guidelines/testing.md`.
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-ISO-1 | The workspace is the clone, outside the live workspace | ✅ | Clone marker present; the root is not inside the live root; `liveRoot` is the live workspace. |
 | BK-ISO-2 | Fixtures, skip files and reverts stay in the clone | ✅ | The live `buildkit_master.yaml` is unchanged and no skip file appears in the live tree. |
 | BK-ISO-3 | buildkit is not run outside the clone | ✅ | `runTool` with a live `workingDirectory` throws. |
@@ -728,7 +728,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/project_action_test.dart`
 
 | ID | Feature | Status | Description |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-ACT-1 | Defaults | ✅ | Each language's default build / test / clean step. |
 | BK-ACT-2 | buildkit.yaml | ✅ | A command, a list or `false` replaces the default; a map is refused. |
 | BK-ACT-3 | Primary nature | ✅ | Dart before the other languages; no nature, no step. |
@@ -744,7 +744,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/projects_command_test.dart`
 
 | ID | Feature | Status | Description |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-PRJ-1 | JSON | ✅ | One document: format version, root, count; each project with identity from `buildkit.yaml`, path, language, type, natures, version; skipped and nested projects left out. |
 | BK-PRJ-2 | Selection | ✅ | `-r` lists nested fixtures; `-p` and `--exclude-projects` select as for every project command. |
 | BK-PRJ-3 | Table | ✅ | Without `--json`: path, id, natures per line and the count. |
@@ -756,6 +756,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-PRJ-9 | `--check-ids`, text | ✅ | Each finding with its subject, paths and reason; the count last. |
 | BK-PRJ-10 | `--natures` | ✅ | Every nature in use with its project count, detected and custom; `--json` marks the custom ones. |
 | BK-PRJ-11 | `--nature` | ✅ | `--nature tom-framework :projects` lists the project declaring it. |
+| BK-PRJ-12 | `--check-ids`, quest keys | ✅ | A `project_id` that is a quest's key (`_ai/quests/<quest>/quest.yaml`) or a retired quest's reserved key (`_ai/quest_repos/<quest>.quest.yaml`) is a `quest-key` finding with its paths and the quest. |
 
 ---
 
@@ -764,7 +765,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/help_footer_test.dart`
 
 | ID | Feature | Status | Description |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-HELPFOOT-1 | Where pipelines live | ✅ | The footer names the top-level `pipelines:` of `buildkit_master.yaml` and no project file. |
 
 ---
@@ -774,7 +775,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/pubget_git_ref_test.dart` (local git repositories and a `PUB_CACHE` of its own under `.dart_tool`; runs `bin/buildkit.dart`)
 
 | ID | Feature | Status | Description |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-PUBGIT-1 | Retry for an untracked lock | ✅ | A lock pinning a moved git branch that no longer solves is upgraded once (`pub upgrade` of the lock's git packages); the output says so. |
 | BK-PUBGIT-2 | Tracked lock left alone | ✅ | A lock git tracks is not upgraded; `:pubget` fails as `pub get` did. |
 | BK-PUBGIT-3 | Git packages of a lock | ✅ | `gitPackagesInLock` names the `source: git` packages in the lock's order; none for a missing file. |
@@ -786,7 +787,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/status_git_mode_test.dart` (repositories made with `git init` in a temporary folder; the buildkit runner in-process)
 
 | ID | Feature | Status | Description |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-STAT-1 | `:status -i` | ✅ | Accepted (git traversal declared); lists the repositories git mode walks, without `ztmp/` and a repository holding `buildkit_skip.yaml`; `--no-skip` lists the marked one. |
 
 ---
@@ -796,7 +797,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/wssetup_test.dart` (a fixture of bare local repositories under the system temp folder, `git@fixture:<name>.git` mapped onto them with `insteadOf`; no `.tom`, no `_ai`)
 
 | ID | Feature | Status | Description |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-WSS-1 | Whole tree | ✅ | From a root checkout: every entry for this host on its branch, an upstream at its pin, the AI entry and other hosts' / on-demand entries skipped, each parent's ignore block written. |
 | BK-WSS-2 | Idempotent | ✅ | A second run clones nothing and writes nothing. |
 | BK-WSS-3 | One workspace folder | ✅ | Run in a workspace folder (or `--folder`): only its repositories; the root's block is left alone. |
@@ -815,7 +816,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/ws_push_test.dart` (a tree of real repositories with bare remotes, a `repos.yaml` and a fixed host in a temporary folder; faked window heartbeats in a folder of the test; never the live workspace)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-WSP-1 | Clean tree | ✅ | Nothing to do, exit 0; the upstream and an unknown clone are no part of the run. |
 | BK-WSP-2 | Commit and push | ✅ | `_ai` first, deeper first, the root last; the default message; after exit 0 nothing uncommitted and every `origin/<branch>` holds HEAD; the committed files listed. |
 | BK-WSP-3 | Incoming merge, `-m` | ✅ | Incoming commits merged before the push; `-m` is the commit message. |
@@ -844,7 +845,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/ws_update_test.dart` (a tree of real repositories with bare remotes in a temporary folder; the entries' URLs `git@fixture:<name>.git` mapped onto the remotes by an `insteadOf` rule of the test's git configuration; never the live workspace)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-WSU-1 | Behind the remotes | ✅ | Root, `_ai`, code merged, the fork fast-forwarded; every repository at or ahead of `origin/<branch>`; an uncommitted file the merge does not touch stays; nothing pushed; an `insteadOf` rewrite is no changed origin; exit 0. |
 | BK-WSU-2 | Root first, missing entries | ✅ | The root's merge brings new entries; repos.yaml read again; a code entry cloned on its branch, an upstream at its pin. |
 | BK-WSU-3 | `ws-clone-failed` | ✅ | An entry whose remote does not exist; `--skip <name>` as the repeat line. |
@@ -872,7 +873,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/ws_repo_cleanup_test.dart` (a tree of real repositories with bare remotes in a temporary folder, `git@fixture:<name>.git` mapped onto them with `insteadOf`; surplus clones removable, dirty, unpushed, with a stash, holding a clone, holding an entry, and one under `_ai`; never the live workspace)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-WSR-1 | Report only | ✅ | Every surplus clone named with origin, branch, uncommitted files, commits on no remote branch, branches without upstream, stashes, what is inside; options and repeat lines (`--apply`, `--delete`, `--force-remove`, `--skip`, the `:ws-push --include-unknown` alternative); a nest offers no `--force-remove`; nothing changed, nothing under `_ai` named; exit 1. |
 | BK-WSR-2 | Only removable clones | ✅ | Warnings only, exit 0. |
 | BK-WSR-3 | `--apply` | ✅ | Only the removable clones moved to `ztmp/<yymmdd>_ws_repo_cleanup/<path>`; the others, the entry inside a clone and `_ai` untouched; a second run does not look into `ztmp/` and moves a nest emptied by the first. |
@@ -888,7 +889,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/skill_commands_test.dart` (the fleet skills' own fixture, `.claude/skills/_lib/fixtures/make_fixture_repos.sh`, two hosts with shared bare remotes in a temporary folder; its URLs rewritten to `git@fixture:<name>.git` and mapped onto the remotes with `insteadOf`; the rows checked against the test's own expectations and, while the skills carry their shell implementation, compared with it on the same tree, run with `TOM_SKILL_SHELL=1`; skipped without the skills)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-SKS-1 | Status rows | ✅ | On a tree with a stale, a behind and an ahead clone, an upstream off its pin, a missing clone, run branches and an old tree, `--rows` are the expected rows (SHAs and commit times read from the fixture, the sync time and the old tree's size masked), and equal `status_probe.sh` while the skills carry it; the JSON carries what `test_fleet_status.sh` case 11 checks; messages for off pin, missing, the run branch, the old tree. |
 | BK-SKS-2 | `nobranch` | ✅ | A branch origin lacks: the expected `nobranch` row (and the probe's while the skills carry it), `skill-no-branch`. |
 | BK-SKS-3 | `-n` | ✅ | Nothing fetched. |
@@ -915,7 +916,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/binaries_test.dart` (a workspace and a tom_binaries clone with a bare remote in a temporary folder; the buildkit subprocess and the self-compile are fakes that write what the real ones write; never the live workspace)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-BIN-1 | The set from both declarations | ✅ | `release: true` flags and the master list summed; an entry in both is one, declared in both; `release: false` and test fixtures left out; projects by folder name or path; external, bundled, short names, platforms. |
 | BK-BIN-2 | Problems | ✅ | A missing project and an entry that says nothing of how it is built: `--list` names them (exit 2), the build refuses (`bin-set`). |
 | BK-BIN-3 | `--list` | ✅ | Every entry with where it is declared, text and JSON. |
@@ -934,7 +935,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/ws_help_test.dart` (the help read through the tool as a user runs it)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-WSH-1 | `buildkit --help` | ✅ | Every new command listed with its one line. |
 | BK-WSH-2 | Command pages | ✅ | Each `:ws-*` and `:skill-*` page has its steps, every option, the exit codes. |
 | BK-WSH-3 | Topics | ✅ | `help ws`, `help ws-options`, `help skill-json` print their contents. |
@@ -947,7 +948,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 **Test file:** `test/git_commands_set_test.dart` (real repositories with bare remotes and a `repos.yaml` in a temporary folder; never the live workspace)
 
 | ID | Feature | Status | How to Test |
-|----|---------|--------|-------------|
+| --- | --- | --- | --- |
 | BK-GSET-1 | `:gitcommit` stages nothing by itself | ✅ | Without `--only` / `--all` nothing is committed; what is already staged is. |
 | BK-GSET-2 | `--only` | ✅ | Exactly the named paths, an untracked one included, the rest left; a path of another repository is not this one's; absolute paths. |
 | BK-GSET-3 | `--all` | ✅ | Every change staged first; `--only` with `--all` refused. |
@@ -955,4 +956,3 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-GSET-5 | `:gitstatus --json` | ✅ | Every repository of the set with branch, expected branch and where it comes from, ahead / behind `origin/<expected>`; detached, off branch and off pin as messages; exit 0. |
 | BK-GSET-6 | `:gitstatus` text; without repos.yaml | ✅ | One line per repository; without `repos.yaml` the branch checked out is the expected one. |
 | BK-GSET-7 | Help | ✅ | `:gitpush` (`gp`), `:gitcommit`'s `--only` / `--all`, `:gitstatus --json`, one topic per `:gitstatus` message. |
-

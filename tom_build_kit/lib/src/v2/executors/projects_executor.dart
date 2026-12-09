@@ -21,6 +21,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
+import 'package:yaml/yaml.dart';
 
 /// The `formatVersion` of the JSON document; raised only when a change is not
 /// backwards compatible (a field removed or its meaning changed).
@@ -102,7 +103,7 @@ class ProjectsExecutor extends CommandExecutor {
     required bool all,
     required bool json,
   }) {
-    final findings = identityFindings(projects);
+    final findings = identityFindings(projects, questKeys: questKeys(root));
     if (json) {
       out.writeln(
         const JsonEncoder.withIndent('  ').convert({
@@ -192,8 +193,8 @@ class IdentityFinding {
     this.reason,
   });
 
-  /// `missing-id`, `invalid-id`, `duplicate-id`, `duplicate-name` or
-  /// `invalid-nature`.
+  /// `missing-id`, `invalid-id`, `duplicate-id`, `duplicate-name`,
+  /// `invalid-nature` or `quest-key`.
   final String kind;
 
   /// The projects' paths, sorted.
@@ -217,7 +218,10 @@ class IdentityFinding {
 /// listing): each project without a `project_id`, each `project_id` breaking
 /// `projectIdError`, each `project_id` and each name used more than once (with
 /// every path), each custom nature breaking `customNatureError`.
-List<IdentityFinding> identityFindings(List<ListedProject> projects) {
+List<IdentityFinding> identityFindings(
+  List<ListedProject> projects, {
+  Map<String, List<String>> questKeys = const {},
+}) {
   final sorted = [...projects]..sort((a, b) => a.path.compareTo(b.path));
   final findings = <IdentityFinding>[];
   for (final project in sorted) {
@@ -276,5 +280,63 @@ List<IdentityFinding> identityFindings(List<ListedProject> projects) {
       }
     }
   }
+  for (final e in pathsBy((x) => x.idFromBuildkit ? x.id : null).entries) {
+    final quests = questKeys[e.key];
+    if (quests == null) continue;
+    findings.add(
+      IdentityFinding(
+        'quest-key',
+        e.value,
+        id: e.key,
+        reason:
+            'is also the issue key of quest ${quests.join(', ')}: project ids '
+            'and quest keys are one namespace (build_tom issues_in_quests.md '
+            '§ 4.4)',
+      ),
+    );
+  }
   return findings;
+}
+
+/// The issue keys of the quests of the `_ai` folder at or above [root]
+/// (`key:` of `_ai/quests/<quest>/quest.yaml`, and of the descriptors in
+/// `_ai/quest_repos/`, which keep a retired quest's key reserved), each with
+/// the quests holding it; empty without an `_ai` folder.
+Map<String, List<String>> questKeys(String root) {
+  String? ai;
+  for (var dir = p.normalize(p.absolute(root)); ; dir = p.dirname(dir)) {
+    if (Directory(p.join(dir, '_ai', 'quests')).existsSync()) {
+      ai = p.join(dir, '_ai');
+      break;
+    }
+    if (p.dirname(dir) == dir) break;
+  }
+  if (ai == null) return const {};
+  final keys = <String, List<String>>{};
+  void add(File record, String quest) {
+    try {
+      final doc = loadYaml(record.readAsStringSync());
+      final key = doc is Map ? doc['key'] : null;
+      if (key != null) (keys['$key'] ??= []).add(quest);
+    } on YamlException {
+      // A record that does not read holds no key; the _ai checks report it.
+    }
+  }
+
+  final quests = Directory(p.join(ai, 'quests'));
+  for (final dir in quests.listSync().whereType<Directory>()) {
+    final record = File(p.join(dir.path, 'quest.yaml'));
+    if (record.existsSync()) add(record, p.basename(dir.path));
+  }
+  final descriptors = Directory(p.join(ai, 'quest_repos'));
+  if (descriptors.existsSync()) {
+    for (final f in descriptors.listSync().whereType<File>()) {
+      final name = p.basename(f.path);
+      if (!name.endsWith('.quest.yaml')) continue;
+      final quest = name.substring(0, name.length - '.quest.yaml'.length);
+      if (keys.values.any((q) => q.contains(quest))) continue;
+      add(f, quest);
+    }
+  }
+  return keys;
 }

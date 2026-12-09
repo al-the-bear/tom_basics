@@ -1,3 +1,16 @@
+# Changelog
+
+## Unreleased
+
+### Added — project ids that are quest keys
+
+- **`:projects --check-ids` reports a project id that is also a quest key**
+  (`quest-key`): the `key:` of a quest record `_ai/quests/<quest>/quest.yaml`
+  or of a retired quest's descriptor in `_ai/quest_repos/`, read from the
+  `_ai` folder at or above the root. Project ids and quest keys are one
+  namespace: a test id names either a project or a quest's issue (build_tom
+  `issues_in_quests.md` § 4.4). BK-PRJ-12.
+
 ## 1.52.0
 
 ### Added
@@ -21,7 +34,7 @@
   `languages`, `dir`), else `tom-resources:`, else its language files.
   BK-TOMXL-1..51.
 
-### Changed
+### Changed of 1.52.0
 
 - Requires `tom_build_base` 2.57.0, which hands a command its own
   positional arguments (`:tom-resource-import <file>`).
@@ -357,7 +370,7 @@
   the run leaves it: a generator that rewrites files after `:versioner` no
   longer makes the next run stamp a new build number.
 
-### Changed
+### Changed of 1.39.0
 
 - `:compiler`'s fingerprint no longer holds `TOM_BINARY_PATH` (a host's
   path); its binaries are kept relative to it instead, so a record names
@@ -465,7 +478,7 @@ reads `repos.yaml` (BK-WSS-1..10). Compiled with buildkit and findproject.
   repository git mode walks, with its skips; `--no-skip` lists the marked
   ones (BK-STAT-1).
 
-## 1.32.0
+## 1.30.13
 
 ### Fixed — `:compiler` from the workspace root with `-p`
 
@@ -628,7 +641,7 @@ step in `<project>/.dart_tool/buildkit/steps.json`; a failed run removes it.
 `--force` runs every project anyway. Every other command runs as before.
 BK-INC-1..8.
 
-### Changed
+### Changed of 1.29.0
 
 - `:versioner` no longer writes a new build number when its project did not
   change; VER_BLD01 now forces its second run.
@@ -1092,10 +1105,10 @@ internally consistent and numbered wrong.
 
 Two changes:
 
-* a selector may now name a project's pubspec `name:`, as well as its
+- a selector may now name a project's pubspec `name:`, as well as its
   traversal name or a suffix of its path (`.` being the project you are
   standing in);
-* a selector that named NO project is printed and exits non-zero, listing the
+- a selector that named NO project is printed and exits non-zero, listing the
   projects that were processed so the correction does not cost a second run to
   find the right name.
 
@@ -1148,7 +1161,7 @@ packages, and a prefix rule would bump the wrong one.
 
 - **`--project` filter applied before nature detection** — Fixed regression where `--project` with ID/name values always returned empty results because folder natures were not yet detected at filter time.
 
-### Dependencies
+### Dependencies of 1.8.0
 
 - Requires tom_build_base v1.11.0 or later.
 
@@ -1163,7 +1176,7 @@ packages, and a prefix rule would bump the wrong one.
   - Removed ~30 lines of duplicated code from each tool.
   - `bumppubspec` now uses `WorkspaceScanner().findPublishable()` for package discovery.
 
-### Dependencies
+### Dependencies of 1.7.0
 
 - Requires tom_build_base v1.11.0 or later for WorkspaceScanner API.
 
@@ -1171,7 +1184,7 @@ packages, and a prefix rule would bump the wrong one.
 
 ## 1.6.0
 
-### Features
+### Features of 1.6.0
 
 - **`:status` command** — New internal command showing buildkit version, binary status, and git state.
   - Source version display (version, build number, git commit, build time, Dart SDK)
@@ -1185,20 +1198,20 @@ packages, and a prefix rule would bump the wrong one.
 
 ## 1.5.0
 
-### Bug Fixes
+### Bug fixes of 1.5.0
 
 - **`pubgetall` / `pubupdateall` showing 0 projects** — These commands now correctly run once at workspace level with their own project discovery instead of being invoked per-project.
 - **Progress line not clearing** — Fixed progress display in `pubget` and `pubupdate` commands by padding output to 120 chars and flushing stdout immediately.
 - **Build order path normalization** — Fixed `computeBuildOrder()` filtering out all projects due to non-normalized paths.
 
-### Features
+### Features of 1.5.0
 
 - **`ownDiscoveryCommands`** — New pattern in `buildkit.dart` for commands that do their own project discovery (e.g., `pubgetall`, `pubupdateall`).
 - **`--no-recursive` support** — Respects the new negatable `--recursive` flag from tom_build_base v1.6.0.
 
 ## 1.4.0
 
-### Features
+### Features of 1.4.0
 
 - **`--modules` / `-m` navigation option** — Filter projects/repositories to specific git modules. Comma-separated list of module names (e.g., `--modules tom_module_d4rt,tom_module_basics`). Use "root" or "tom" for main repository.
 - All 17 git tools now support modules filtering (`gitstatus`, `gitcommit`, `gitpull`, `gitsync`, `gitbranch`, `gittag`, `gitcheckout`, `gitreset`, `gitclean`, `gitprune`, `gitstash`, `gitunstash`, `git`, `gitcompare`, `gitmerge`, `gitsquash`, `gitrebase`).

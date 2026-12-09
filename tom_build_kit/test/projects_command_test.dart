@@ -240,6 +240,39 @@ required-environment:
       );
     });
 
+    test('BK-PRJ-12: --check-ids reports a project id that is also a quest '
+        'key, a retired quest\'s reserved key included [2026-12-09]', () async {
+      write('rt/py/buildkit.yaml', 'project_id: PY\n');
+      write('_ai/quests/alpha/quest.yaml', 'type: folder\nkey: PY\n');
+      write('_ai/quests/beta/quest.yaml', 'type: folder\nkey: BE\n');
+      write(
+        '_ai/quest_repos/gone.quest.yaml',
+        'type: folder\nkey: CX\nretired: 2026-11-30\n',
+      );
+      final (result, doc) = await buildkit([
+        ':projects',
+        '--check-ids',
+        '--json',
+      ]);
+      expect(result.exitCode, 1, reason: doc);
+      final findings = (jsonDecode(doc)['findings'] as List)
+          .cast<Map<String, dynamic>>()
+          .where((f) => f['kind'] == 'quest-key')
+          .toList();
+      expect({for (final f in findings) f['id']: f['paths']}, {
+        'PY': ['rt/py'],
+        'CX': ['pkgs/core'],
+      });
+      expect(
+        findings.firstWhere((f) => f['id'] == 'PY')['reason'],
+        contains('quest alpha'),
+      );
+      expect(
+        findings.firstWhere((f) => f['id'] == 'CX')['reason'],
+        contains('quest gone'),
+      );
+    });
+
     test('BK-PRJ-9: --check-ids as text names each finding with its paths '
         '[2026-12-02]', () async {
       identityTree();
