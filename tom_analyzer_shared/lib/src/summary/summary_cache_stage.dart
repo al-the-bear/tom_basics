@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'dependency_resolver.dart';
 import 'package_dependency.dart';
+import 'pub_resolution_root.dart';
 import 'summary_cache_manager.dart';
 import 'summary_generator.dart';
 
@@ -62,6 +63,11 @@ class SummaryCacheResult {
 ///   needs the source AST of its path dependencies must not get their
 ///   summaries instead.
 ///
+/// A member of a Dart pub workspace is run as its workspace root
+/// ([pubResolutionRoot]): the root's `pubspec.lock` resolves it, and the
+/// shared cache is located from the root, so member and root load the same
+/// summaries.
+///
 /// Returns `null` when no dependencies could be resolved or no
 /// summaries are available. Otherwise returns a [SummaryCacheResult]
 /// with whichever summaries exist on disk after the stage ran.
@@ -76,7 +82,8 @@ Future<SummaryCacheResult?> runSummaryCacheStage(
   bool cachePathDependencies = false,
 }) async {
   final out = log ?? print;
-  final cache = cacheManager ?? SummaryCacheManager(projectRoot);
+  final resolutionRoot = pubResolutionRoot(projectRoot);
+  final cache = cacheManager ?? SummaryCacheManager(resolutionRoot);
   final depResolver = DependencyResolver(
     contentKeyedPaths: cachePathDependencies,
   );
@@ -84,7 +91,9 @@ Future<SummaryCacheResult?> runSummaryCacheStage(
   out('Resolving dependencies for summary caching...');
   List<PackageDependency> dependencies;
   try {
-    dependencies = await depResolver.resolveVersionedDependencies(projectRoot);
+    dependencies = await depResolver.resolveVersionedDependencies(
+      resolutionRoot,
+    );
   } catch (e) {
     out('Warning: Could not resolve dependencies for summary caching: $e');
     return null;

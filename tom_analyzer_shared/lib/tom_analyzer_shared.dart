@@ -49,6 +49,7 @@ export 'src/summary/analyzer_version.dart'
 export 'src/summary/dependency_resolver.dart';
 export 'src/summary/grouped_package_bundle.dart';
 export 'src/summary/package_dependency.dart';
+export 'src/summary/pub_resolution_root.dart';
 export 'src/summary/summary_cache_manager.dart';
 export 'src/summary/summary_cache_stage.dart';
 export 'src/summary/summary_generator.dart';

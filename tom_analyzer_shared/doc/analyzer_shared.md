@@ -63,6 +63,9 @@ What it does, in order:
 
 1. Reads `pubspec.lock` (and `.dart_tool/package_config.json`) with
    `DependencyResolver`. If that fails, it logs a warning and returns `null`.
+   A member of a Dart pub workspace is run as its workspace root
+   (`pubResolutionRoot`): the root's lock resolves it, and the shared cache is
+   located from the root, so member and root load the same summaries.
 2. Keeps the cacheable dependencies, narrowed to `cacheOnlyPackages` when that
    list is not empty. With `cachePathDependencies: true` the path dependencies
    are among them, each keyed by its content.
@@ -104,14 +107,20 @@ final resolver = DependencyResolver();
 final deps = await resolver.resolveVersionedDependencies(projectRoot);
 ```
 
-`resolveVersionedDependencies` parses `<projectRoot>/pubspec.lock` and returns
-one `PackageDependency` per entry, sorted by name:
+`resolveVersionedDependencies` parses the `pubspec.lock` of
+`pubResolutionRoot(projectRoot)` and returns one `PackageDependency` per entry,
+sorted by name. `pubResolutionRoot` answers the project itself, except for a
+member of a Dart pub workspace (`resolution: workspace`), which has no lock or
+package config of its own: it answers the workspace root, found through the
+member's `.dart_tool/pub/workspace_ref.json`, else as the nearest directory
+above it holding `.dart_tool/package_config.json`. The workspace's members are
+no entries of the lock.
 
 | Lock `source` | `version` | Extras |
 | ------------- | --------- | ------ |
 | `hosted` | the locked version | `hostedUrl` (default `https://pub.dev`) |
 | `sdk` | for `flutter` SDK packages: the Flutter framework version from `flutter --version --machine` (`0.0.0` when Flutter is not found); for `dart` SDK packages: the running Dart version | `sdkName` (`flutter` or `dart`) |
-| `path` | the locked version | `path`, made absolute against `projectRoot` when relative |
+| `path` | the locked version | `path`, made absolute against the resolution root when relative |
 | `git` | the locked version, or `git` | — |
 
 Entries without a version (hosted, path) or with an unknown source are skipped.

@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'package_dependency.dart';
+import 'pub_resolution_root.dart';
 
 /// Resolves project dependencies with their versions from pubspec.lock.
 ///
@@ -134,10 +135,15 @@ class DependencyResolver {
   /// - source: 'hosted', 'sdk', 'path', or 'git'
   /// - path: For path dependencies, the resolved path
   ///
+  /// A member of a Dart pub workspace is resolved through the workspace
+  /// root's `pubspec.lock` and package config ([pubResolutionRoot]); its path
+  /// dependencies are relative to that root.
+  ///
   /// Throws [FileSystemException] if pubspec.lock doesn't exist.
   Future<List<PackageDependency>> resolveVersionedDependencies(
-    String projectRoot,
+    String projectDir,
   ) async {
+    final projectRoot = pubResolutionRoot(projectDir);
     final lockFile = File(p.join(projectRoot, 'pubspec.lock'));
     _loadPackageRoots(projectRoot);
 

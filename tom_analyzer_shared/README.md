@@ -62,8 +62,9 @@ and tool on the machine.
 
 The whole pipeline is wrapped by one function — `runSummaryCacheStage` — that a
 CLI tool calls once and then feeds the result straight into its analysis
-context. The individual stages are public too, for tools that need finer
-control.
+context. Given a member of a Dart pub workspace, it resolves through the
+workspace root's `pubspec.lock`. The individual stages are public too, for
+tools that need finer control.
 
 ### Why only some dependencies are cached
 
@@ -122,6 +123,7 @@ runs on desktop, server, and CLI hosts.
 | `runSummaryCacheStage` | function | The one-call orchestration entry point used by CLI tools |
 | `SummaryCacheResult` | class | The returned `summaryPaths` + `sdkSummaryPath`, ready for the analyzer |
 | `DependencyResolver` | class | Parses `pubspec.lock`; resolves hosted/SDK source locations |
+| `pubResolutionRoot` | function | The directory whose lock resolves a project: the workspace root for a pub workspace member |
 | `PackageDependency` | class | One resolved dependency: name, version, source, cacheability |
 | `DependencySet` | class | Dependencies split into `cacheable` / `uncacheable` |
 | `DependencyListExtensions` | extension | `hosted` / `sdk` / `paths` / `cacheable` / `findByName` |

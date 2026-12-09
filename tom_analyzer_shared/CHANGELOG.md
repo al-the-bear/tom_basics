@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0
+
+- **A pub workspace member gets its summaries.** `runSummaryCacheStage` and
+  `DependencyResolver.resolveVersionedDependencies` resolve a member of a Dart
+  pub workspace (`resolution: workspace`) through the workspace root's
+  `pubspec.lock` and package config instead of failing with "pubspec.lock not
+  found"; path dependencies are relative to that root, and the stage locates
+  the shared cache from the root, so member and root load the same summaries.
+- `pubResolutionRoot(projectDir)`: the workspace root for a member (through
+  `.dart_tool/pub/workspace_ref.json`, else the nearest package config above a
+  `resolution: workspace` pubspec), the project itself otherwise.
+
 ## 0.14.0
 
 - **Path dependencies can be cached, keyed by their content.**
