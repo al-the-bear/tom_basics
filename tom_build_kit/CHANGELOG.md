@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.53.0
 
 ### Added — project ids that are quest keys
 
