@@ -72,7 +72,7 @@ class BuildSorterExecutor extends CommandExecutor {
       final path = ordered[i];
       if (showNames) {
         final name = BuildOrderComputer.getProjectName(path);
-        print('  ${i + 1}. $name');
+        print('  ${i + 1}. ${consoleLiteral(name)}');
       } else {
         print('  ${i + 1}. ${p.relative(path, from: executionRoot)}');
       }

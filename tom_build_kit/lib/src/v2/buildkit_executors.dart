@@ -65,7 +65,9 @@ class PubGetExecutor extends CommandExecutor {
     final executable = isFlutter ? 'flutter' : 'dart';
 
     if (args.dryRun) {
-      print('  [DRY RUN] $executable pub get in ${context.name}');
+      print(
+        '  [DRY RUN] $executable pub get in ${consoleLiteral(context.name)}',
+      );
       return ItemResult.success(
         path: projectPath,
         name: context.name,
@@ -75,7 +77,7 @@ class PubGetExecutor extends CommandExecutor {
 
     if (args.verbose) {
       print('  Running: $executable pub get');
-      print('  Working directory: ${context.name}');
+      print('  Working directory: ${consoleLiteral(context.name)}');
     }
 
     return _pubGetItem(context, executable);
@@ -102,7 +104,9 @@ class PubUpdateExecutor extends CommandExecutor {
     final executable = isFlutter ? 'flutter' : 'dart';
 
     if (args.dryRun) {
-      print('  [DRY RUN] $executable pub upgrade in ${context.name}');
+      print(
+        '  [DRY RUN] $executable pub upgrade in ${consoleLiteral(context.name)}',
+      );
       return ItemResult.success(
         path: projectPath,
         name: context.name,
@@ -112,7 +116,7 @@ class PubUpdateExecutor extends CommandExecutor {
 
     if (args.verbose) {
       print('  Running: $executable pub upgrade');
-      print('  Working directory: ${context.name}');
+      print('  Working directory: ${consoleLiteral(context.name)}');
     }
 
     // Printed, not streamed: under --jobs the projects run at once, and
@@ -155,7 +159,9 @@ class PubUpdateAllExecutor extends CommandExecutor {
     final executable = isFlutter ? 'flutter' : 'dart';
 
     if (args.dryRun) {
-      print('  [DRY RUN] $executable pub upgrade in ${context.name}');
+      print(
+        '  [DRY RUN] $executable pub upgrade in ${consoleLiteral(context.name)}',
+      );
       return ItemResult.success(
         path: projectPath,
         name: context.name,
@@ -165,7 +171,7 @@ class PubUpdateAllExecutor extends CommandExecutor {
 
     if (args.verbose) {
       print('  Running: $executable pub upgrade');
-      print('  Working directory: ${context.name}');
+      print('  Working directory: ${consoleLiteral(context.name)}');
     }
 
     // Printed, not streamed: under --jobs the projects run at once, and

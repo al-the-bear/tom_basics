@@ -195,7 +195,7 @@ class PubUpdateCommand {
         final cmd = majorVersions
             ? 'dart pub upgrade --major-versions'
             : 'dart pub upgrade';
-        print('  [$projectName] $cmd  ($relativePath)');
+        print('  [$projectName] $cmd  (${consoleLiteral(relativePath)})');
       }
       print('');
       print('[DRY RUN] ${projectPaths.length} project(s) would be processed');
@@ -345,7 +345,7 @@ class PubUpdateCommand {
   ) {
     final status = result.success ? '✓' : '✗ FAILED';
     print('  ($current/$total) ${result.projectName}  $status');
-    print('   ${result.projectPath}');
+    print('   ${consoleLiteral(result.projectPath)}');
 
     if (result.stdout.isNotEmpty) {
       final lines = result.stdout

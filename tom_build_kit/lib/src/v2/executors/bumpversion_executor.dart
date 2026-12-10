@@ -87,7 +87,7 @@ class BumpVersionExecutor extends CommandExecutor {
         run: (context) async {
           final versionFile = ProjectVersionFile.of(context.path);
           if (versionFile != null) {
-            print('  ${context.relativePath} (${versionFile.fileName})');
+            print('  ${consoleLiteral(context.relativePath)} (${versionFile.fileName})');
           }
           return true;
         },
@@ -106,7 +106,7 @@ class BumpVersionExecutor extends CommandExecutor {
       run: (context) async {
         if (ProjectVersionFile.of(context.path) == null) {
           if (args.verbose) {
-            print('  Skipping ${context.relativePath}: no version file');
+            print('  Skipping ${consoleLiteral(context.relativePath)}: no version file');
           }
           skipped++;
           return true;
@@ -127,7 +127,7 @@ class BumpVersionExecutor extends CommandExecutor {
         if (args.dumpConfig) {
           final version = _readCurrentVersion(context.path);
           if (version != null) {
-            print('  ${context.relativePath}: '
+            print('  ${consoleLiteral(context.relativePath)}: '
                 '$version -> ${_bumpVersionString(version, bumpType)} ($bumpType)');
           }
           return true;

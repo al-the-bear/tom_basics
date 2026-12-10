@@ -557,7 +557,7 @@ class StatusExecutor extends CommandExecutor {
         print('  ⚠ Outdated (${outdated.length}):');
         for (final tool in outdated) {
           print(
-            '    ${tool.name}: '
+            '    ${consoleLiteral(tool.name)}: '
             '${tool.version}+${tool.buildNumber}.${tool.gitCommit}',
           );
         }
@@ -571,7 +571,7 @@ class StatusExecutor extends CommandExecutor {
       if (nonConformant.isNotEmpty) {
         print('  ? Non-conformant (${nonConformant.length}):');
         for (final tool in nonConformant) {
-          print('    ${tool.name}: ${tool.error}');
+          print('    ${consoleLiteral(tool.name)}: ${tool.error}');
         }
       }
       print('');
@@ -601,7 +601,7 @@ class StatusExecutor extends CommandExecutor {
 
           if (verbose) {
             for (final repo in reposWithChanges) {
-              print('    ${repo.name} (${repo.branch}):');
+              print('    ${consoleLiteral(repo.name)} (${repo.branch}):');
               for (final f in repo.stagedFiles) {
                 print('      [staged] $f');
               }
@@ -632,7 +632,7 @@ class StatusExecutor extends CommandExecutor {
 
           if (verbose) {
             for (final repo in reposWithUnpushed) {
-              print('    ${repo.name} (${repo.branch}):');
+              print('    ${consoleLiteral(repo.name)} (${repo.branch}):');
               for (final commit in repo.unpushedCommits) {
                 print('      $commit');
               }

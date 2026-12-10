@@ -184,14 +184,14 @@ class IncrementalStep extends CommandExecutor {
         ];
         if (stale.isNotEmpty) {
           print(
-            '  ${context.name}: :$step runs again, inputs unchanged but '
+            '  ${consoleLiteral(context.name)}: :$step runs again, inputs unchanged but '
             '${stale.join('; ')}',
           );
           break;
         }
         if (source.byFingerprint) {
           print(
-            '  ${context.name}: :$step $upToDateByFingerprintMessage '
+            '  ${consoleLiteral(context.name)}: :$step $upToDateByFingerprintMessage '
             '(inputs as recorded in ${shared!.dir}; --force runs it)',
           );
           if (!args.dryRun) {
@@ -199,7 +199,7 @@ class IncrementalStep extends CommandExecutor {
           }
         } else {
           print(
-            '  ${context.name}: :$step $upToDateMessage (inputs unchanged; '
+            '  ${consoleLiteral(context.name)}: :$step $upToDateMessage (inputs unchanged; '
             '--force runs it)',
           );
         }

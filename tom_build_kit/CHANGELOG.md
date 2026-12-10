@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.55.1
+
+### Fixed
+
+- Paths, project names and file lists are printed as written (tom_build_base
+  2.59.0, `consoleLiteral`, and item messages written literally by the
+  runner): `__tests__`, `*` and `~` in them were read as console markdown
+  and changed, in the git commands' file lists and the other commands.
+
 ## 1.55.0
 
 ### Changed — the binaries build keeps each consumer's bridges and generator lock together (binstamps2)

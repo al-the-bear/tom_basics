@@ -43,7 +43,7 @@ class BoundariesExecutor extends CommandExecutor {
       const why =
           'NOT MEASURED: no `$kBoundariesSection:` section in '
           'buildkit.yaml';
-      if (!json) print('  $rel: $why');
+      if (!json) print('  ${consoleLiteral(rel)}: $why');
       return explicit
           ? ItemResult.failure(
               path: context.path,
@@ -59,10 +59,10 @@ class BoundariesExecutor extends CommandExecutor {
 
     if (!json) {
       for (final finding in [...report.ruleErrors, ...report.violations]) {
-        print('  $rel: $finding');
+        print('  ${consoleLiteral(rel)}: $finding');
       }
       print(
-        '  $rel: ${report.verdict} — ${report.librariesChecked} libraries, '
+        '  ${consoleLiteral(rel)}: ${report.verdict} — ${report.librariesChecked} libraries, '
         '${report.importsChecked} imports, ${report.violations.length} '
         'violation(s), ${report.ruleErrors.length} rule error(s)',
       );

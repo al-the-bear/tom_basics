@@ -194,7 +194,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
     // Dump config mode: show compiler configuration
     if (args.dumpConfig) {
       final config = _CompilerConfig.loadFromYaml(projectPath);
-      print('  ${context.name}:');
+      print('  ${consoleLiteral(context.name)}:');
       if (config != null) {
         if (config.compileSections.isNotEmpty) {
           print('    compiles: ${config.compileSections.length} sections');
@@ -236,7 +236,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
     // self-lock case no longer counts against the run's exit code. See
     // tool_run_analysis §b.5 / §b.7.
     if (_skipsCompileWithBuildkit(projectPath)) {
-      print('  ${context.name}: $compileSkippedMessage');
+      print('  ${consoleLiteral(context.name)}: $compileSkippedMessage');
       return ItemResult.skipped(
         path: projectPath,
         name: context.name,
@@ -667,7 +667,9 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
           p.normalize(p.join(Directory.current.path, o)),
       ];
       if (cache!.restore(key, outputs)) {
-        print('  $fileBasename ($targetPlatform): from the build cache');
+        print(
+          '  ${consoleLiteral(fileBasename)} ($targetPlatform): from the build cache',
+        );
         written?.addAll(_compileOutputs(commands));
         return true;
       }
@@ -699,7 +701,9 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
       } on FileSystemException catch (e) {
         // The binary is built; a cache that cannot be written costs only the
         // next compile.
-        print('  Warning: build cache not written: ${e.message} (${e.path})');
+        print(
+          '  Warning: build cache not written: ${e.message} (${consoleLiteral(e.path)})',
+        );
       }
     }
     if (!args.dryRun) written?.addAll(_compileOutputs(commands));
@@ -945,7 +949,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
       if (existingType != FileSystemEntityType.notFound) {
         if (!force) {
           print(
-            '  Error: Destination already exists: $linkPath '
+            '  Error: Destination already exists: ${consoleLiteral(linkPath)} '
             '(use --force to replace).',
           );
           return false;
@@ -1236,7 +1240,9 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
     if (!platformDir.existsSync()) {
       platformDir.createSync(recursive: true);
       if (args.verbose) {
-        print('  Created output directory: ${platformDir.path}');
+        print(
+          '  Created output directory: ${consoleLiteral(platformDir.path)}',
+        );
       }
     }
   }

@@ -474,15 +474,19 @@ class BuiltinCommands {
     if (!File(absolutePath).existsSync()) {
       // Silent skip — file doesn't exist (optional script pattern).
       if (verbose) {
-        print('  [builtin] Skipping dcli — file not found: $resolvedPath');
+        print(
+          '  [builtin] Skipping dcli — file not found: ${consoleLiteral(resolvedPath)}',
+        );
       }
       return true;
     }
 
-    if (verbose) print('  [builtin] Running dcli $resolvedPath...');
+    if (verbose) {
+      print('  [builtin] Running dcli ${consoleLiteral(resolvedPath)}...');
+    }
     if (dryRun) {
       print(
-        '  [DRY RUN] Would run dcli $resolvedPath ${dcliArgs.join(' ')}'
+        '  [DRY RUN] Would run dcli ${consoleLiteral(resolvedPath)} ${dcliArgs.join(' ')}'
             .trimRight(),
       );
       return true;

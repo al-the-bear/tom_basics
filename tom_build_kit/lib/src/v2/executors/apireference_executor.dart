@@ -179,7 +179,7 @@ class ApireferenceExecutor extends CommandExecutor {
     stdout.writeln('  $rel: ok — $parts -> $where ($kb KB)');
     if (await trackedByGit(packageDir, pdf)) {
       print(
-        '  $rel: note: git would track $where; add '
+        '  ${consoleLiteral(rel)}: note: git would track $where; add '
         '${p.relative(outDir, from: packageDir)} to .gitignore '
         '(the reference is generated)',
       );

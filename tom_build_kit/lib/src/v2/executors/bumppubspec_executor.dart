@@ -347,12 +347,18 @@ class BumpPubspecExecutor extends CommandExecutor {
 
             final relProjectPath = p.relative(projectPath, from: executionRoot);
             if (dryRun) {
-              print('[DRY-RUN] $relProjectPath: $name $oldValue → $newVersion');
+              print(
+                '[DRY-RUN] ${consoleLiteral(relProjectPath)}: ${consoleLiteral(name)} $oldValue → $newVersion',
+              );
             } else if (verbose) {
-              print('$relProjectPath: $name $oldValue → $newVersion');
+              print(
+                '${consoleLiteral(relProjectPath)}: ${consoleLiteral(name)} $oldValue → $newVersion',
+              );
             }
           } catch (e) {
-            print('Error updating $name in $projectPath: $e');
+            print(
+              'Error updating ${consoleLiteral(name)} in ${consoleLiteral(projectPath)}: $e',
+            );
           }
         }
       }
@@ -369,7 +375,7 @@ class BumpPubspecExecutor extends CommandExecutor {
           '($changeCount changes)',
         );
       } catch (e) {
-        print('Error writing $pubspecPath: $e');
+        print('Error writing ${consoleLiteral(pubspecPath)}: $e');
         return -1;
       }
     }

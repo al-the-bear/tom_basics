@@ -161,7 +161,7 @@ class ApidocExecutor extends CommandExecutor {
       defaultDir: kApidocDefaultOutput,
     );
     if (refused != null) {
-      print('  $rel: $refused');
+      print('  ${consoleLiteral(rel)}: $refused');
       return ItemResult.failure(
         path: context.path,
         name: context.name,
@@ -186,7 +186,7 @@ class ApidocExecutor extends CommandExecutor {
     }
 
     if (args.dryRun) {
-      print('  [DRY RUN] $rel: dart ${docArgs.join(' ')}');
+      print('  [DRY RUN] ${consoleLiteral(rel)}: dart ${docArgs.join(' ')}');
       return ItemResult.success(
         path: context.path,
         name: context.name,
@@ -202,7 +202,7 @@ class ApidocExecutor extends CommandExecutor {
       const why =
           'not resolved (no .dart_tool/package_config.json): '
           'run buildkit :pubget first';
-      print('  $rel: $why');
+      print('  ${consoleLiteral(rel)}: $why');
       return ItemResult.failure(
         path: context.path,
         name: context.name,
@@ -249,7 +249,7 @@ class ApidocExecutor extends CommandExecutor {
     if (failure == null &&
         await trackedByGit(packageDir, p.join(outputDir, 'index.html'))) {
       print(
-        '  $rel: note: git would track $where; add it to .gitignore '
+        '  ${consoleLiteral(rel)}: note: git would track $where; add it to .gitignore '
         '(API docs are generated)',
       );
     }

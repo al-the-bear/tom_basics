@@ -76,7 +76,9 @@ class ExecuteExecutor extends CommandExecutor {
         );
         if (!conditionMet) {
           if (verbose) {
-            print('  [SKIP] ${context.name}: condition "$condition" not met');
+            print(
+              '  [SKIP] ${consoleLiteral(context.name)}: condition "$condition" not met',
+            );
           }
           return ItemResult.success(
             path: context.path,
@@ -111,7 +113,9 @@ class ExecuteExecutor extends CommandExecutor {
     // Skip empty commands (e.g., from empty ternary branch)
     if (resolvedCommand.trim().isEmpty) {
       if (verbose) {
-        print('  [SKIP] ${context.name}: command resolved to empty');
+        print(
+          '  [SKIP] ${consoleLiteral(context.name)}: command resolved to empty',
+        );
       }
       return ItemResult.success(
         path: context.path,
@@ -122,7 +126,7 @@ class ExecuteExecutor extends CommandExecutor {
 
     // Execute the command
     if (dryRun) {
-      print('[DRY-RUN] ${context.name}: $resolvedCommand');
+      print('[DRY-RUN] ${consoleLiteral(context.name)}: $resolvedCommand');
       return ItemResult.success(
         path: context.path,
         name: context.name,
@@ -130,7 +134,7 @@ class ExecuteExecutor extends CommandExecutor {
       );
     }
 
-    print('${context.name}: $resolvedCommand');
+    print('${consoleLiteral(context.name)}: $resolvedCommand');
 
     try {
       final result = await ProcessRunner.runShell(

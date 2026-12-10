@@ -167,7 +167,7 @@ class CleanupExecutor extends CommandExecutor {
     // Dump config mode: show cleanup configuration
     if (args.dumpConfig) {
       final config = CleanupConfig.loadFromYaml(projectPath);
-      print('  ${context.name}:');
+      print('  ${consoleLiteral(context.name)}:');
       if (config != null && config.cleanupSections.isNotEmpty) {
         for (final section in config.cleanupSections) {
           print('    globs: ${section.globs.join(', ')}');
@@ -254,7 +254,7 @@ class CleanupExecutor extends CommandExecutor {
       print('');
       print(
         'WARNING: Cleanup would delete ${filesToDelete.length} files '
-        'in ${context.name} (limit: $maxFiles)',
+        'in ${consoleLiteral(context.name)} (limit: $maxFiles)',
       );
       print('  Use --force or --max-files=${filesToDelete.length} to proceed');
       return ItemResult.failure(
@@ -290,11 +290,15 @@ class CleanupExecutor extends CommandExecutor {
         entity.deleteSync(recursive: true);
         deleted++;
       } catch (e) {
-        if (args.verbose) print('  Warning: Failed to remove $filePath: $e');
+        if (args.verbose) {
+          print('  Warning: Failed to remove ${consoleLiteral(filePath)}: $e');
+        }
       }
     }
 
-    print('  Cleanup: deleted $deleted file(s) in ${context.name}');
+    print(
+      '  Cleanup: deleted $deleted file(s) in ${consoleLiteral(context.name)}',
+    );
     return ItemResult.success(
       path: projectPath,
       name: context.name,

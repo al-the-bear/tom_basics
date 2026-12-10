@@ -123,7 +123,7 @@ class RunnerExecutor extends CommandExecutor with DeclaresStepInputs {
     // Dump config mode: show builder information (even if no build.yaml)
     if (args.dumpConfig) {
       if (!hasBuildYaml) {
-        print('  ${context.name}: (no build.yaml)');
+        print('  ${consoleLiteral(context.name)}: (no build.yaml)');
         return ItemResult.success(
           path: projectPath,
           name: context.name,
@@ -131,8 +131,8 @@ class RunnerExecutor extends CommandExecutor with DeclaresStepInputs {
         );
       }
       final builders = _extractBuilders(projectPath);
-      print('  ${context.name}:');
-      print('    build.yaml: $projectPath/build.yaml');
+      print('  ${consoleLiteral(context.name)}:');
+      print('    build.yaml: ${consoleLiteral(projectPath)}/build.yaml');
       if (builders.isNotEmpty) {
         print('    builders:');
         for (final b in builders) {
@@ -151,7 +151,9 @@ class RunnerExecutor extends CommandExecutor with DeclaresStepInputs {
     // Requires build.yaml for actual execution
     if (!hasBuildYaml) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: skipped $command (no build.yaml)');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: skipped $command (no build.yaml)',
+        );
         return ItemResult.success(
           path: projectPath,
           name: context.name,

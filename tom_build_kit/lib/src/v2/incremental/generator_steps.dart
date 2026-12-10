@@ -118,7 +118,7 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
         }
         if (move.outcome == GeneratorLockOutcome.moved) {
           print(
-            '  ${context.name}: $generatorPackage lock moved '
+            '  ${consoleLiteral(context.name)}: $generatorPackage lock moved '
             '${move.from} -> $target (the installed generator)',
           );
         }

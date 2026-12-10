@@ -314,7 +314,7 @@ class ProjectActionExecutor extends CommandExecutor {
       );
     }
     if (step.isEmpty) {
-      print('  ${action.name}: nothing to do (${step.origin})');
+      print('  ${consoleLiteral(action.name)}: nothing to do (${step.origin})');
       return ItemResult.success(
         path: context.path,
         name: context.name,
@@ -322,7 +322,9 @@ class ProjectActionExecutor extends CommandExecutor {
       );
     }
     if (args.listOnly || args.dryRun) {
-      print('  ${action.name}: ${step.describe()}   [${step.origin}]');
+      print(
+        '  ${consoleLiteral(action.name)}: ${step.describe()}   [${step.origin}]',
+      );
       return ItemResult.success(
         path: context.path,
         name: context.name,

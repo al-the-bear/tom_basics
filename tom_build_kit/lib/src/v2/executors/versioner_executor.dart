@@ -306,7 +306,7 @@ class VersionerExecutor extends CommandExecutor with DeclaresStepInputs {
     // Read pubspec.yaml
     final pubspecFile = File('$projectPath/pubspec.yaml');
     if (!pubspecFile.existsSync()) {
-      print('  Error: No pubspec.yaml found in $projectPath');
+      print('  Error: No pubspec.yaml found in ${consoleLiteral(projectPath)}');
       return 'no pubspec.yaml';
     }
 

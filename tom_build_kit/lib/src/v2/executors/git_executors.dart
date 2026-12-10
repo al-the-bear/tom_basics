@@ -508,7 +508,7 @@ class GitCommitExecutor extends CommandExecutor {
         : await _ownChangedPaths(dir, only);
     if (only.isNotEmpty && paths.isEmpty && !amend) {
       print(
-        '  ${context.name}: nothing to commit (no --only path changed here)',
+        '  ${consoleLiteral(context.name)}: nothing to commit (no --only path changed here)',
       );
       return ItemResult.success(
         path: dir,
@@ -527,7 +527,7 @@ class GitCommitExecutor extends CommandExecutor {
       final why = !changed
           ? 'nothing to commit'
           : 'nothing staged (name the paths with --only, or --all)';
-      print('  ${context.name}: $why');
+      print('  ${consoleLiteral(context.name)}: $why');
       return ItemResult.success(path: dir, name: context.name, message: why);
     }
 
@@ -539,7 +539,7 @@ class GitCommitExecutor extends CommandExecutor {
           : 'what is staged';
       final action = amend ? 'amend' : 'commit "${message ?? "..."}"';
       print(
-        '  [DRY RUN] ${context.name}: $action of $what${push ? ' + push' : ''}',
+        '  [DRY RUN] ${consoleLiteral(context.name)}: $action of $what${push ? ' + push' : ''}',
       );
       return ItemResult.success(
         path: dir,
@@ -596,7 +596,9 @@ class GitCommitExecutor extends CommandExecutor {
             '${result.stdout.trim().isEmpty ? '' : ' ${result.stdout.trim()}'}',
       );
     }
-    print('  ${context.name}: ${amend ? 'amended' : 'committed "$message"'}');
+    print(
+      '  ${consoleLiteral(context.name)}: ${amend ? 'amended' : 'committed "$message"'}',
+    );
 
     if (push) {
       final pushed = await _pushCurrentBranch(dir, verbose: args.verbose);
@@ -715,7 +717,9 @@ class GitPushExecutor extends CommandExecutor {
     final dir = context.path;
     if (args.dryRun) {
       final branch = await _getCurrentBranch(dir) ?? '?';
-      print('  [DRY RUN] ${context.name}: push $branch to origin');
+      print(
+        '  [DRY RUN] ${consoleLiteral(context.name)}: push $branch to origin',
+      );
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -723,7 +727,7 @@ class GitPushExecutor extends CommandExecutor {
       );
     }
     final pushed = await _pushCurrentBranch(dir, verbose: args.verbose);
-    print('  ${context.name}: ${pushed.message}');
+    print('  ${consoleLiteral(context.name)}: ${pushed.message}');
     return pushed.ok
         ? ItemResult.success(
             path: dir,
@@ -753,7 +757,7 @@ class GitPullExecutor extends CommandExecutor {
 
     if (args.dryRun) {
       final mode = rebase ? '--rebase' : (ffOnly ? '--ff-only' : 'merge');
-      print('  [DRY RUN] ${context.name}: pull ($mode)');
+      print('  [DRY RUN] ${consoleLiteral(context.name)}: pull ($mode)');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -773,7 +777,7 @@ class GitPullExecutor extends CommandExecutor {
 
     if (result.exitCode != 0) {
       final stderr = result.stderr.trim();
-      print('  ${context.name}: pull failed');
+      print('  ${consoleLiteral(context.name)}: pull failed');
       if (args.verbose && stderr.isNotEmpty) print('    $stderr');
       return ItemResult.failure(
         path: dir,
@@ -783,7 +787,9 @@ class GitPullExecutor extends CommandExecutor {
     }
 
     final isUpToDate = output.contains('Already up to date');
-    print('  ${context.name}: ${isUpToDate ? 'up to date' : 'pulled'}');
+    print(
+      '  ${consoleLiteral(context.name)}: ${isUpToDate ? 'up to date' : 'pulled'}',
+    );
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -808,7 +814,9 @@ class GitBranchExecutor extends CommandExecutor {
 
     if (create != null) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: create branch $create');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: create branch $create',
+        );
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -823,7 +831,7 @@ class GitBranchExecutor extends CommandExecutor {
           error: 'create branch failed',
         );
       }
-      print('  ${context.name}: created $create');
+      print('  ${consoleLiteral(context.name)}: created $create');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -833,7 +841,9 @@ class GitBranchExecutor extends CommandExecutor {
 
     if (delete != null) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: delete branch $delete');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: delete branch $delete',
+        );
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -848,7 +858,7 @@ class GitBranchExecutor extends CommandExecutor {
           error: 'delete branch failed',
         );
       }
-      print('  ${context.name}: deleted $delete');
+      print('  ${consoleLiteral(context.name)}: deleted $delete');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -860,7 +870,7 @@ class GitBranchExecutor extends CommandExecutor {
     final branchArgs = showAll ? ['branch', '-a'] : ['branch'];
     final result = await _runGit(branchArgs, dir);
     final output = result.stdout.trim();
-    print('  ${context.name}:');
+    print('  ${consoleLiteral(context.name)}:');
     for (final line in output.split('\n')) {
       print('    $line');
     }
@@ -885,7 +895,9 @@ class GitTagExecutor extends CommandExecutor {
 
     if (create != null) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: create tag $create');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: create tag $create',
+        );
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -903,7 +915,7 @@ class GitTagExecutor extends CommandExecutor {
           error: 'create tag failed',
         );
       }
-      print('  ${context.name}: tagged $create');
+      print('  ${consoleLiteral(context.name)}: tagged $create');
       if (pushTags) {
         await _runGit(['push', '--tags'], dir);
       }
@@ -916,7 +928,9 @@ class GitTagExecutor extends CommandExecutor {
 
     if (delete != null) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: delete tag $delete');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: delete tag $delete',
+        );
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -924,7 +938,7 @@ class GitTagExecutor extends CommandExecutor {
         );
       }
       await _runGit(['tag', '-d', delete], dir);
-      print('  ${context.name}: deleted tag $delete');
+      print('  ${consoleLiteral(context.name)}: deleted tag $delete');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -936,9 +950,11 @@ class GitTagExecutor extends CommandExecutor {
     final result = await _runGit(['tag', '-l'], dir);
     final output = result.stdout.trim();
     if (output.isEmpty) {
-      print('  ${context.name}: no tags');
+      print('  ${consoleLiteral(context.name)}: no tags');
     } else {
-      print('  ${context.name}: ${output.split('\n').join(', ')}');
+      print(
+        '  ${consoleLiteral(context.name)}: ${output.split('\n').join(', ')}',
+      );
     }
     return ItemResult.success(path: dir, name: context.name, message: 'listed');
   }
@@ -966,7 +982,7 @@ class GitCheckoutExecutor extends CommandExecutor {
     }
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: checkout $branch');
+      print('  [DRY RUN] ${consoleLiteral(context.name)}: checkout $branch');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -988,7 +1004,7 @@ class GitCheckoutExecutor extends CommandExecutor {
       );
     }
 
-    print('  ${context.name}: checked out $branch');
+    print('  ${consoleLiteral(context.name)}: checked out $branch');
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -1017,7 +1033,9 @@ class GitResetExecutor extends CommandExecutor {
     if (toRef != null) resetArgs.add(toRef);
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: git ${resetArgs.join(' ')}');
+      print(
+        '  [DRY RUN] ${consoleLiteral(context.name)}: git ${resetArgs.join(' ')}',
+      );
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1034,7 +1052,7 @@ class GitResetExecutor extends CommandExecutor {
       );
     }
     print(
-      '  ${context.name}: reset${hard
+      '  ${consoleLiteral(context.name)}: reset${hard
           ? ' (hard)'
           : soft
           ? ' (soft)'
@@ -1066,9 +1084,9 @@ class GitCleanExecutor extends CommandExecutor {
       final dryResult = await _runGit([...cleanArgs, '-n'], dir);
       final output = dryResult.stdout.trim();
       if (output.isEmpty) {
-        print('  ${context.name}: nothing to clean');
+        print('  ${consoleLiteral(context.name)}: nothing to clean');
       } else {
-        print('  [DRY RUN] ${context.name}:');
+        print('  [DRY RUN] ${consoleLiteral(context.name)}:');
         for (final line in output.split('\n')) {
           print('    $line');
         }
@@ -1088,7 +1106,7 @@ class GitCleanExecutor extends CommandExecutor {
         error: 'clean failed',
       );
     }
-    print('  ${context.name}: cleaned');
+    print('  ${consoleLiteral(context.name)}: cleaned');
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -1110,7 +1128,9 @@ class GitSyncExecutor extends CommandExecutor {
     final rebase = opts['rebase'] == true;
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: sync${rebase ? ' (rebase)' : ''}');
+      print(
+        '  [DRY RUN] ${consoleLiteral(context.name)}: sync${rebase ? ' (rebase)' : ''}',
+      );
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1132,7 +1152,7 @@ class GitSyncExecutor extends CommandExecutor {
       );
     }
 
-    print('  ${context.name}: synced');
+    print('  ${consoleLiteral(context.name)}: synced');
     return ItemResult.success(path: dir, name: context.name, message: 'synced');
   }
 }
@@ -1150,7 +1170,7 @@ class GitPruneExecutor extends CommandExecutor {
     final remote = opts['remote']?.toString() ?? 'origin';
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: prune $remote');
+      print('  [DRY RUN] ${consoleLiteral(context.name)}: prune $remote');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1170,7 +1190,7 @@ class GitPruneExecutor extends CommandExecutor {
         error: 'prune failed',
       );
     }
-    print('  ${context.name}: pruned $remote');
+    print('  ${consoleLiteral(context.name)}: pruned $remote');
     return ItemResult.success(path: dir, name: context.name, message: 'pruned');
   }
 }
@@ -1190,7 +1210,7 @@ class GitStashExecutor extends CommandExecutor {
 
     if (args.dryRun) {
       print(
-        '  [DRY RUN] ${context.name}: stash${message != null ? ' "$message"' : ''}',
+        '  [DRY RUN] ${consoleLiteral(context.name)}: stash${message != null ? ' "$message"' : ''}',
       );
       return ItemResult.success(
         path: dir,
@@ -1208,9 +1228,9 @@ class GitStashExecutor extends CommandExecutor {
     final nothingToStash = output.contains('No local changes');
 
     if (nothingToStash) {
-      print('  ${context.name}: nothing to stash');
+      print('  ${consoleLiteral(context.name)}: nothing to stash');
     } else {
-      print('  ${context.name}: stashed');
+      print('  ${consoleLiteral(context.name)}: stashed');
     }
     return ItemResult.success(
       path: dir,
@@ -1234,7 +1254,9 @@ class GitUnstashExecutor extends CommandExecutor {
     final index = opts['index']?.toString();
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: ${pop ? 'pop' : 'apply'} stash');
+      print(
+        '  [DRY RUN] ${consoleLiteral(context.name)}: ${pop ? 'pop' : 'apply'} stash',
+      );
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1249,7 +1271,7 @@ class GitUnstashExecutor extends CommandExecutor {
     if (result.exitCode != 0) {
       final stderr = result.stderr.trim();
       if (stderr.contains('No stash entries')) {
-        print('  ${context.name}: no stash entries');
+        print('  ${consoleLiteral(context.name)}: no stash entries');
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -1262,7 +1284,9 @@ class GitUnstashExecutor extends CommandExecutor {
         error: 'unstash failed',
       );
     }
-    print('  ${context.name}: ${pop ? 'popped' : 'applied'} stash');
+    print(
+      '  ${consoleLiteral(context.name)}: ${pop ? 'popped' : 'applied'} stash',
+    );
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -1292,9 +1316,9 @@ class GitCompareExecutor extends CommandExecutor {
     final output = result.stdout.trim();
 
     if (output.isEmpty) {
-      print('  ${context.name}: no differences from $base');
+      print('  ${consoleLiteral(context.name)}: no differences from $base');
     } else {
-      print('  ${context.name} (vs $base):');
+      print('  ${consoleLiteral(context.name)} (vs $base):');
       for (final line in output.split('\n')) {
         print('    $line');
       }
@@ -1330,7 +1354,7 @@ class GitMergeExecutor extends CommandExecutor {
     }
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: merge $branch');
+      print('  [DRY RUN] ${consoleLiteral(context.name)}: merge $branch');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1350,7 +1374,7 @@ class GitMergeExecutor extends CommandExecutor {
         error: 'merge failed',
       );
     }
-    print('  ${context.name}: merged $branch');
+    print('  ${consoleLiteral(context.name)}: merged $branch');
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -1381,7 +1405,9 @@ class GitSquashExecutor extends CommandExecutor {
     }
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: squash last $count commits');
+      print(
+        '  [DRY RUN] ${consoleLiteral(context.name)}: squash last $count commits',
+      );
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1410,7 +1436,7 @@ class GitSquashExecutor extends CommandExecutor {
       );
     }
 
-    print('  ${context.name}: squashed $count commits');
+    print('  ${consoleLiteral(context.name)}: squashed $count commits');
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -1436,7 +1462,9 @@ class GitRebaseExecutor extends CommandExecutor {
 
     if (continueRebase) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: would continue rebase');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: would continue rebase',
+        );
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -1446,7 +1474,7 @@ class GitRebaseExecutor extends CommandExecutor {
       final result = await _runGit(['rebase', '--continue'], dir);
       final success = result.exitCode == 0;
       print(
-        '  ${context.name}: rebase ${success ? 'continued' : 'continue failed'}',
+        '  ${consoleLiteral(context.name)}: rebase ${success ? 'continued' : 'continue failed'}',
       );
       return success
           ? ItemResult.success(
@@ -1463,7 +1491,9 @@ class GitRebaseExecutor extends CommandExecutor {
 
     if (abort) {
       if (args.dryRun) {
-        print('  [DRY RUN] ${context.name}: would abort rebase');
+        print(
+          '  [DRY RUN] ${consoleLiteral(context.name)}: would abort rebase',
+        );
         return ItemResult.success(
           path: dir,
           name: context.name,
@@ -1471,7 +1501,7 @@ class GitRebaseExecutor extends CommandExecutor {
         );
       }
       await _runGit(['rebase', '--abort'], dir);
-      print('  ${context.name}: rebase aborted');
+      print('  ${consoleLiteral(context.name)}: rebase aborted');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1488,7 +1518,7 @@ class GitRebaseExecutor extends CommandExecutor {
     }
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: rebase onto $onto');
+      print('  [DRY RUN] ${consoleLiteral(context.name)}: rebase onto $onto');
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1508,7 +1538,7 @@ class GitRebaseExecutor extends CommandExecutor {
         error: 'rebase failed',
       );
     }
-    print('  ${context.name}: rebased onto $onto');
+    print('  ${consoleLiteral(context.name)}: rebased onto $onto');
     return ItemResult.success(
       path: dir,
       name: context.name,
@@ -1538,7 +1568,9 @@ class GitPassthroughExecutor extends CommandExecutor {
     }
 
     if (args.dryRun) {
-      print('  [DRY RUN] ${context.name}: git ${gitArgs.join(' ')}');
+      print(
+        '  [DRY RUN] ${consoleLiteral(context.name)}: git ${gitArgs.join(' ')}',
+      );
       return ItemResult.success(
         path: dir,
         name: context.name,
@@ -1550,7 +1582,7 @@ class GitPassthroughExecutor extends CommandExecutor {
     final output = result.stdout.trim();
     final stderr = result.stderr.trim();
 
-    print('  ${context.name}:');
+    print('  ${consoleLiteral(context.name)}:');
     if (output.isNotEmpty) {
       for (final line in output.split('\n')) {
         print('    $line');

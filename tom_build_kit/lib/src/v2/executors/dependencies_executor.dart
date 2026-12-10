@@ -137,13 +137,13 @@ class DependenciesExecutor extends CommandExecutor {
 
       // Print
       print('');
-      print('$projectName (${context.relativePath})');
+      print('$projectName (${consoleLiteral(context.relativePath)})');
       if (deps.isEmpty) {
         print('  (no dependencies)');
       } else {
         for (final dep in deps) {
           final prefix = dep.isDev ? '  +> ' : '  -> ';
-          print('$prefix${dep.name}: ${dep.displaySource}');
+          print('$prefix${consoleLiteral(dep.name)}: ${dep.displaySource}');
         }
       }
 
@@ -300,7 +300,9 @@ class DependenciesExecutor extends CommandExecutor {
           final ver = value is String
               ? value
               : (value is YamlMap ? value['version']?.toString() : null);
-          print('$indent├── +> $name ${ver ?? ""}'.trimRight());
+          print(
+            '$indent├── +> ${consoleLiteral(name)} ${ver ?? ""}'.trimRight(),
+          );
         }
       }
 
@@ -316,7 +318,7 @@ class DependenciesExecutor extends CommandExecutor {
             p.join(projectPath, value['path'].toString()),
           );
           // Path deps are navigation edges: always shown and recursed.
-          print('$indent├── $name (path)');
+          print('$indent├── ${consoleLiteral(name)} (path)');
           if (File('$depPath/pubspec.yaml').existsSync()) {
             _printDeepTree(
               depPath,
@@ -332,7 +334,7 @@ class DependenciesExecutor extends CommandExecutor {
           final ver = value is String
               ? value
               : (value is YamlMap ? value['version']?.toString() : null);
-          print('$indent├── $name ${ver ?? ""}'.trimRight());
+          print('$indent├── ${consoleLiteral(name)} ${ver ?? ""}'.trimRight());
         }
       }
     } catch (_) {}
