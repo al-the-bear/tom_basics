@@ -103,8 +103,8 @@ class NestedToolExecutor extends CommandExecutor {
   ///
   /// Forwards:
   /// - `--nested` (always)
-  /// - `--verbose` always, and `--dry-run` only when the nested tool
-  ///   declares a dry-run mode
+  /// - `--verbose` and `--force` when given, and `--dry-run` only when the
+  ///   nested tool declares a dry-run mode
   /// - The nested command name (for multi-command tools)
   /// - Command-specific options from the host invocation
   ///
@@ -125,6 +125,12 @@ class NestedToolExecutor extends CommandExecutor {
     // before that refusal existed, silently do the work).
     if (hostArgs.verbose) args.add('--verbose');
     if (hostArgs.dryRun && nestedSupportsDryRun) args.add('--dry-run');
+    // `--force` is a global of every tool on this base: the nested tool reads
+    // it as its own (d4rtgen rewrites generated files whose code is
+    // unchanged). The command's own `--force`, below, is not given twice.
+    final perCmdForce =
+        hostArgs.commandArgs[hostCommandName]?.options['force'] == true;
+    if (hostArgs.force && !perCmdForce) args.add('--force');
 
     // For multi-command tools, add the nested command
     if (!isStandalone) {

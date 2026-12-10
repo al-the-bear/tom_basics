@@ -1,3 +1,13 @@
+## 2.58.0
+
+### Changed
+
+- **A nested tool gets the host's `--force`.** `NestedToolExecutor.buildNestedArgs`
+  forwards the global `--force` as it forwards `--verbose` (a `--force` the
+  command's own options already carry is not given twice): `buildkit --force
+  :d4rtgen` now reaches d4rtgen, which rewrites the generated files whose code
+  is unchanged only when forced (build_tom binstamps1).
+
 ## 2.57.0
 
 ### Fixed

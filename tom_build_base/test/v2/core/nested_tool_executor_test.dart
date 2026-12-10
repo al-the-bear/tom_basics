@@ -47,6 +47,28 @@ void main() {
         },
       );
 
+      test(
+        'BLDBAS-NTE-17: Forwards a global --force, which the nested tool '
+        'reads as its own (binstamps1) [2026-12-10]',
+        () {
+          final forced = NestedToolExecutor.buildNestedArgs(
+            hostArgs: const CliArgs(force: true),
+            hostCommandName: 'd4rtgen',
+            nestedCommand: '',
+            isStandalone: true,
+          );
+          expect(forced, equals(['--nested', '--force']));
+
+          final plain = NestedToolExecutor.buildNestedArgs(
+            hostArgs: const CliArgs(),
+            hostCommandName: 'd4rtgen',
+            nestedCommand: '',
+            isStandalone: true,
+          );
+          expect(plain, isNot(contains('--force')));
+        },
+      );
+
       test('BLDBAS-NTE-4: Forwards command-specific flag options [2026-02-27]', () {
         final args = NestedToolExecutor.buildNestedArgs(
           hostArgs: CliArgs(
