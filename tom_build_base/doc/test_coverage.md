@@ -1204,13 +1204,13 @@ it visited.
 
 | ID | Feature | Status | Description |
 |----|---------|--------|-------------|
-| BLDBAS-REP-1 | `-s a -s b` refused | ✅ | In every written form; the error names `--scan`, both values and the comma form `--scan a,b`. |
-| BLDBAS-REP-2 | Other one-value options | ✅ | `--root`, `--config`, a tool option, a command option and `--jobs` given twice are refused, also with the same value. |
-| BLDBAS-REP-3 | What may repeat | ✅ | `--project`, `--exclude`, flags, a declared multi option; one value per command. |
-| BLDBAS-REP-4 | `scanRoots` | ✅ | `--scan a,b` gives two roots and no error; no `--scan` gives `.`. |
-| BLDBAS-REP-5 | The run stops | ✅ | A repeated option fails the run before any project. |
-| BLDBAS-REP-6–7 | Several roots | ✅ | `--scan a,b` visits the projects of both; overlapping roots visit a project once. |
-| BLDBAS-REP-8 | Roots in the workspace | ✅ | A root outside the workspace refuses the run. |
+| BLDBAS-RPO-1 | `-s a -s b` refused | ✅ | In every written form; the error names `--scan`, both values and the comma form `--scan a,b`. |
+| BLDBAS-RPO-2 | Other one-value options | ✅ | `--root`, `--config`, a tool option, a command option and `--jobs` given twice are refused, also with the same value. |
+| BLDBAS-RPO-3 | What may repeat | ✅ | `--project`, `--exclude`, flags, a declared multi option; one value per command. |
+| BLDBAS-RPO-4 | `scanRoots` | ✅ | `--scan a,b` gives two roots and no error; no `--scan` gives `.`. |
+| BLDBAS-RPO-5 | The run stops | ✅ | A repeated option fails the run before any project. |
+| BLDBAS-RPO-6–7 | Several roots | ✅ | `--scan a,b` visits the projects of both; overlapping roots visit a project once. |
+| BLDBAS-RPO-8 | Roots in the workspace | ✅ | A root outside the workspace refuses the run. |
 
 ---
 

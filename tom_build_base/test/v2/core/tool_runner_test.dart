@@ -1046,7 +1046,7 @@ void main() {
         }
       });
 
-      test('BLDBAS-RUN-40: help skips env checks for fast startup '
+      test('BLDBAS-RUN-77: help skips env checks for fast startup '
           '[2026-03-11]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_help_checks_',
@@ -1103,7 +1103,7 @@ required-environment:
         );
       });
 
-      test('BLDBAS-RUN-45: a regular run stops on a required-environment error '
+      test('BLDBAS-RUN-78: a regular run stops on a required-environment error '
           'and says how to fix it [2026-11-16]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_run_checks_',
@@ -1140,7 +1140,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-46: doctor warnings print setup instructions '
+      test('BLDBAS-RUN-79: doctor warnings print setup instructions '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(
           'bb_doctor_checks_',
@@ -1180,7 +1180,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-41: ToolRunner dispatches pipeline invocation '
+      test('BLDBAS-RUN-80: ToolRunner dispatches pipeline invocation '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_pipe_run_');
         final workspace = _workspace(tempRoot);
@@ -1263,7 +1263,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-42: macro/macros runtime built-ins work when eligible '
+      test('BLDBAS-RUN-81: macro/macros runtime built-ins work when eligible '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_macro_');
         final workspace = _workspace(tempRoot);
@@ -1364,7 +1364,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-43: define/undefine persist sorted defines in master yaml '
+      test('BLDBAS-RUN-82: define/undefine persist sorted defines in master yaml '
           '[2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_define_');
         final workspace = _workspace(tempRoot);
@@ -1409,7 +1409,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-44: built-in define commands show master yaml error when '
+      test('BLDBAS-RUN-83: built-in define commands show master yaml error when '
           'file is missing [2026-02-28]', () async {
         final tempRoot = await Directory.systemTemp.createTemp('bb_gate_');
         final workspace = _workspace(tempRoot);

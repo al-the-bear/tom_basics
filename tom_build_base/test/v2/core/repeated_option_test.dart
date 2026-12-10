@@ -11,7 +11,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// take several values (`--project`, `--exclude`, a declared multi option)
 /// and flags may be repeated as before.
 ///
-/// Test IDs: BLDBAS-REP-1..8.
+/// Test IDs: BLDBAS-RPO-1..8.
 
 const _tool = ToolDefinition(
   name: 'reptool',
@@ -60,7 +60,7 @@ void main() {
       CliArgParser(toolDefinition: _tool).parse(args);
 
   group('a single-value option given twice', () {
-    test('BLDBAS-REP-1: `-s a -s b` is refused, naming --scan, both values and '
+    test('BLDBAS-RPO-1: `-s a -s b` is refused, naming --scan, both values and '
         'the comma form [2026-11-14]', () {
       for (final args in [
         ['-s', 'a', '-s', 'b', ':write'],
@@ -76,7 +76,7 @@ void main() {
       }
     });
 
-    test('BLDBAS-REP-2: every other single-value option given twice is refused, '
+    test('BLDBAS-RPO-2: every other single-value option given twice is refused, '
         'also with the same value [2026-11-14]', () {
       for (final (args, option) in [
         (['-R', 'x', '--root', 'y', ':write'], '--root'),
@@ -91,7 +91,7 @@ void main() {
       }
     });
 
-    test('BLDBAS-REP-3: options that take several values, flags and one value '
+    test('BLDBAS-RPO-3: options that take several values, flags and one value '
         'per command stay as they were [2026-11-14]', () {
       final args = parse([
         '-p', 'a', '-p', 'b', '-x', 'c', '-x', 'd', '-v', '-v', //
@@ -106,7 +106,7 @@ void main() {
       expect(args.commandArgs['check']!.options['out'], 'o2');
     });
 
-    test('BLDBAS-REP-4: several scan roots written once, comma-separated, are no '
+    test('BLDBAS-RPO-4: several scan roots written once, comma-separated, are no '
         'repeat [2026-11-14]', () {
       final args = parse(['-s', 'a,b', ':write']);
       expect(args.argumentErrors, isEmpty);
@@ -151,7 +151,7 @@ void main() {
       return (result, recorder);
     }
 
-    test('BLDBAS-REP-5: a repeated option stops the run before any project '
+    test('BLDBAS-RPO-5: a repeated option stops the run before any project '
         '[2026-11-14]', () async {
       final (result, recorder) = await run([
         '-s', p.join(root.path, 'one'), //
@@ -162,7 +162,7 @@ void main() {
       expect(out.toString(), contains('`--scan` given twice'));
     });
 
-    test('BLDBAS-REP-6: `--scan a,b` visits the projects of both roots '
+    test('BLDBAS-RPO-6: `--scan a,b` visits the projects of both roots '
         '[2026-11-14]', () async {
       final (result, recorder) = await run([
         '-r',
@@ -175,7 +175,7 @@ void main() {
     });
 
     test(
-      'BLDBAS-REP-7: overlapping roots visit a project once [2026-11-14]',
+      'BLDBAS-RPO-7: overlapping roots visit a project once [2026-11-14]',
       () async {
         final (result, recorder) = await run([
           '-r',
@@ -189,7 +189,7 @@ void main() {
     );
 
     test(
-      'BLDBAS-REP-8: every root must lie in the workspace [2026-11-14]',
+      'BLDBAS-RPO-8: every root must lie in the workspace [2026-11-14]',
       () async {
         final outside = Directory.systemTemp.createTempSync('bb_rep_out_');
         addTearDown(() => outside.deleteSync(recursive: true));

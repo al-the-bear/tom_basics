@@ -30,7 +30,7 @@ buildkit is compiled once per suite to a kernel snapshot under this package's `.
 
 ### Directory Layout
 
-```
+```text
 tom_build_kit/
   test/
     helpers/
@@ -99,6 +99,10 @@ A marker file `buildkit_skip.yaml` in a directory root excludes that directory f
 - Each test reverts its changes in `tearDown`; untracked files a test creates are its own to delete
 - Tests **must not depend on execution order**
 - Test files run one at a time (`dart_test.yaml` `concurrency: 1`); they share the one clone, which its lock serialises anyway
+
+## Test Ids
+
+A test name starts with its id, `BK-<AREA>-<n>: <description> [<date>]` (`BK-TOMRES-12`, `BK-WSP-3`); an area is the command or module the file tests. Every id is unique in the package, across all test files: `issuekit :validate` reports a second use as `Duplicate <id>`, and an issue linked to the id would match both tests. A new test continues after the highest number of its area (`grep -rhoE "BK-TOMRES-[0-9]+" test | sort -t- -k3 -n | tail -1`); a group that carries an id takes `BK-<AREA>-G<n>`.
 
 ## Test Coverage
 

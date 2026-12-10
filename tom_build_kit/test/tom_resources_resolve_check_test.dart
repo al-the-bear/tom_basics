@@ -667,7 +667,7 @@ final d = TomTextField(tomId: 'nameField');
     );
 
     test(
-      'BK-TOMRES-39: a raw text is shipped as written and never checked; '
+      'BK-TOMRES-44: a raw text is shipped as written and never checked; '
       'a translation that differs from its reference in being raw is a warning',
       () async {
         package('rename_demo', {

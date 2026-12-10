@@ -351,7 +351,7 @@ void main() {
   });
 
   test(
-    'WC-14: release removes the leftover checkout of a submodule that '
+    'WC-16: release removes the leftover checkout of a submodule that '
     'is no longer recorded (an untracked nested repository) [2026-11-13]',
     () async {
       final clone = await acquire();

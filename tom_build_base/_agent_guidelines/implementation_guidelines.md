@@ -11,7 +11,7 @@ This document defines the development workflow for `tom_build_base`, emphasizing
 This distinction is critical:
 
 | Approach | What It Tests | Problem |
-|----------|---------------|---------|
+| ---------- | --------------- | --------- |
 | Testing implementation | "Does the code do what it currently does?" | Tests pass even when the code is wrong |
 | Testing specification | "Does the code do what it should do?" | Tests fail when the code deviates from design |
 
@@ -34,7 +34,7 @@ Always write tests from the specification. If a test fails, the implementation i
 
 The correct sequence for implementing features or fixing bugs:
 
-```
+```text
 1. Specification    → What should the code do?
 2. Tests            → How do we verify it does that?
 3. Implementation   → Make the tests pass
@@ -117,14 +117,14 @@ After implementation:
 
 All tests use a structured naming format for traceability and baseline tracking:
 
-```
+```text
 <ID>: <description> [<creation-timestamp>] (<expectation>)
 ```
 
 ### Components
 
 | Component | Format | Description |
-|-----------|--------|-------------|
+| ----------- | -------- | ------------- |
 | **ID** | `BLDBAS-<CAT>-<num>` | Unique identifier (BLDBAS = Build Base, its `project_id`) |
 | **Description** | Free text | What the test verifies |
 | **Creation timestamp** | `YYYY-MM-DD HH:MM` | When the test was created |
@@ -133,7 +133,7 @@ All tests use a structured naming format for traceability and baseline tracking:
 ### ID Categories
 
 | Prefix | Category | Examples |
-|--------|----------|----------|
+| -------- | ---------- | ---------- |
 | `BLDBAS-NAT-n` | Nature detection | BLDBAS-NAT-1, BLDBAS-NAT-42 |
 | `BLDBAS-FLT-n` | Filter pipeline | BLDBAS-FLT-1 |
 | `BLDBAS-SCN-n` | Folder scanner | BLDBAS-SCN-1 |
@@ -141,6 +141,10 @@ All tests use a structured naming format for traceability and baseline tracking:
 | `BLDBAS-CTX-n` | Command context | BLDBAS-CTX-1 |
 | `BLDBAS-CLI-n` | CLI argument parsing | BLDBAS-CLI-1 |
 | `BLDBAS-INT-n` | Integration tests | BLDBAS-INT-1 |
+| `BLDBAS-REP-n` | Run reports (`test/v2/report/`) | BLDBAS-REP-1 |
+| `BLDBAS-RPO-n` | Repeated options (`repeated_option_test.dart`) | BLDBAS-RPO-1 |
+
+Every id is unique in the package, across all test files: `issuekit :validate` reports a second use as `Duplicate <id>`. A category's numbers run on across files (a new test continues after the highest number in use, `grep -rhoE "BLDBAS-RUN-[0-9]+" test | sort -t- -k3 -n | tail -1`); a new area that would reuse a category's numbers gets a category of its own. A group that carries an id takes `BLDBAS-<CAT>-G<n>`, never the id of a test inside it.
 
 ### Examples
 
@@ -165,7 +169,7 @@ test('BLDBAS-156-NAT-3: Empty pubspec handling [2026-02-12 15:00] (FAIL)', () {
 
 Tests linked to a `tom_issues` issue embed the issue number:
 
-```
+```text
 BLDBAS-<issue-number>-<CAT>-<num>
 ```
 
@@ -236,7 +240,7 @@ test('BLDBAS-NAT-42: Dart project without bin/ or lib/src/ is generic DartProjec
 
 ### Directory Structure
 
-```
+```text
 test/
 ├── v2/
 │   ├── core/                    # CLI core tests
@@ -258,7 +262,7 @@ test/
 ### Test Categories
 
 | Category | Purpose | Location |
-|----------|---------|----------|
+| ---------- | --------- | ---------- |
 | **Unit tests** | Test individual classes/functions in isolation | `test/v2/<component>/` |
 | **Integration tests** | Test components working together | `test/v2/traversal/*_integration_test.dart` |
 | **Design verification** | Verify behavior matches specification | Group: "Design specification: ..." |
@@ -268,7 +272,7 @@ test/
 Integration tests use real project structures in `zom_workspaces/zom_analyzer_test/`:
 
 | Test Project | Purpose |
-|--------------|---------|
+| -------------- | --------- |
 | `zom_test_standalone` | Standalone Dart project (no lib/) |
 | `zom_test_flutter` | Flutter project |
 | `zom_test_package` | Dart package with lib/src/ |
@@ -312,7 +316,7 @@ Baseline files in `doc/baseline_MMDD_HHMM.csv` track test results over time.
 `<current>/<baseline>` where `-` = SKIP, `X` = FAIL, `OK` = PASS
 
 | Result | Meaning |
-|--------|---------|
+| -------- | --------- |
 | `OK/OK` | Test passes, as expected |
 | `X/OK` | **Regression** — test now fails |
 | `OK/X` | **Fix** — test now passes |

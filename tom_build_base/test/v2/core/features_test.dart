@@ -685,7 +685,7 @@ testtool:
     );
 
     test(
-      'BLDBAS-PIP-09: hasDisqualifyingTraversalOptions detects root [2026-06-15]',
+      'BLDBAS-PIP-12: hasDisqualifyingTraversalOptions detects root [2026-06-15]',
       () {
         const cliArgs = CliArgs(root: '/some/path');
         expect(
