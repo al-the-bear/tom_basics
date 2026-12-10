@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.54.0
+
+### Changed
+
+- **`--force` reaches the nested generators** (tom_build_base 2.58.0).
+  `buildkit --force :d4rtgen` runs the step even when its inputs are
+  unchanged, and the generator rewrites every generated file. Without
+  `--force`, d4rtgen (tom_d4rt_generator 1.77.0) leaves a file alone when its
+  code is unchanged. A binaries build after a generator release no longer
+  leaves stamp-only bridge changes in the consumers (build_tom binstamps1).
+
 ## 1.53.0
 
 ### Added — project ids that are quest keys
