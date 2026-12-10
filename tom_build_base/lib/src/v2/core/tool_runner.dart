@@ -129,8 +129,16 @@ class ToolResult {
   /// it ran on, their summed time and the three slowest; then the run's
   /// total [elapsed] and how much of it was startup and traversal rather
   /// than the commands' own work.
-  String renderRunSummary({Duration? elapsed}) {
+  ///
+  /// [literal] wraps each item's message and error (paths, ids, data) for an
+  /// output that renders console markdown ([markConsoleLiteral]); by default
+  /// they are written as they are.
+  String renderRunSummary({
+    Duration? elapsed,
+    String Function(String text)? literal,
+  }) {
     if (itemResults.isEmpty) return '';
+    final lit = literal ?? (String text) => text;
 
     final failures = itemResults.where((i) => !i.success).toList();
     final skips = itemResults.where((i) => i.success && i.skipped).toList();
@@ -148,7 +156,9 @@ class ToolResult {
     if (skips.isNotEmpty) {
       lines.add('=== Skipped ===');
       for (final item in skips) {
-        lines.add(describe(item, item.message ?? 'skipped'));
+        lines.add(
+          describe(item, item.message == null ? 'skipped' : lit(item.message!)),
+        );
       }
       final skippedProjects = skips.map((s) => s.name).toSet().length;
       lines.add('$skippedProjects project(s) skipped.');
@@ -160,7 +170,12 @@ class ToolResult {
     if (failures.isNotEmpty) {
       lines.add('=== Errors ===');
       for (final item in failures) {
-        lines.add(describe(item, item.error ?? 'unknown error'));
+        lines.add(
+          describe(
+            item,
+            item.error == null ? 'unknown error' : lit(item.error!),
+          ),
+        );
       }
       final failedProjects = failures.map((f) => f.name).toSet().length;
       lines.add('${failures.length} error(s) in $failedProjects project(s).');
@@ -464,16 +479,22 @@ class ToolRunner {
 
   static String _formatMs(Duration d) => '${d.inMilliseconds}ms';
 
+  /// [text] for [output]: marked literal when [output] renders console
+  /// markdown, so a message's paths and ids are written as they are (an item
+  /// message or error is data, not markup); else as it is.
+  String _literal(String text) =>
+      output is ConsoleMarkdownSink ? markConsoleLiteral(text) : text;
+
   String _formatCommandStatus(ItemResult result) {
     if (result.success) {
       final message = result.message?.trim();
-      if (message != null && message.isNotEmpty) return message;
+      if (message != null && message.isNotEmpty) return _literal(message);
       return 'ok';
     }
 
     final error = result.error?.trim();
     if (error != null && error.isNotEmpty) {
-      return 'ERROR: $error';
+      return 'ERROR: ${_literal(error)}';
     }
     return 'ERROR: failed';
   }
@@ -611,7 +632,10 @@ class ToolRunner {
     final watch = Stopwatch()..start();
     final result = await run(args);
 
-    final summary = result.renderRunSummary(elapsed: watch.elapsed);
+    final summary = result.renderRunSummary(
+      elapsed: watch.elapsed,
+      literal: _literal,
+    );
     if (summary.isNotEmpty) {
       output.writeln('\n$summary');
     }

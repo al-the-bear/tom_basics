@@ -71,11 +71,57 @@ bool streamStylingEnabled(Stdout stream) => consoleStylingEnabled(
 /// what a tool's own colored output carries.
 final RegExp _sgr = RegExp(r'\x1B\[[0-9;]*m');
 
+// ---------------------------------------------------------------------------
+// Literal text
+// ---------------------------------------------------------------------------
+
+// Private-use characters: no markdown, never in a tool's own text.
+const _literalOpen = '\uE000';
+const _literalClose = '\uE001';
+const _tokenOpen = '\uE002';
+const _tokenClose = '\uE003';
+
+final RegExp _literalSpan = RegExp(
+  '$_literalOpen([^$_literalOpen$_literalClose]*)$_literalClose',
+);
+final RegExp _literalToken = RegExp('$_tokenOpen(\\d+)$_tokenClose');
+
+/// [text] marked so that [renderConsoleMarkdown] writes it as it is: a path,
+/// a glob, an id or user data that may hold console-markdown characters
+/// (`src/__tests__/a.ts` would lose its underscores, `lib/*.dart` its
+/// asterisk). The markup around it is still rendered.
+///
+/// Use it where the text is known to go through the rendering (a
+/// [ConsoleMarkdownSink], a `print` in [runWithConsoleMarkdown]); elsewhere
+/// the markers would be written with it. [consoleLiteral] decides that by
+/// itself.
+String markConsoleLiteral(Object? text) =>
+    '$_literalOpen${'$text'.replaceAll(_literalOpen, '').replaceAll(_literalClose, '')}$_literalClose';
+
+/// [text] for a `print` of the current zone: marked literal
+/// ([markConsoleLiteral]) when the zone renders console markdown
+/// ([isConsoleMarkdownActive]), else as it is, since nothing renders it.
+String consoleLiteral(Object? text) =>
+    isConsoleMarkdownActive ? markConsoleLiteral(text) : '$text';
+
 /// [text] with its console markdown rendered: as ANSI styling when [styled],
-/// else as plain text, the markers removed and any escape code dropped.
+/// else as plain text, the markers removed and any escape code dropped. Text
+/// marked literal ([markConsoleLiteral]) is written as it is.
 String renderConsoleMarkdown(String text, {required bool styled}) {
-  final rendered = text.toConsole();
-  return styled ? rendered : rendered.replaceAll(_sgr, '');
+  final literals = <String>[];
+  final protected = text.contains(_literalOpen)
+      ? text.replaceAllMapped(_literalSpan, (m) {
+          literals.add(m[1]!);
+          return '$_tokenOpen${literals.length - 1}$_tokenClose';
+        })
+      : text;
+  var rendered = protected.toConsole();
+  if (!styled) rendered = rendered.replaceAll(_sgr, '');
+  if (literals.isEmpty) return rendered;
+  return rendered
+      .replaceAllMapped(_literalToken, (m) => literals[int.parse(m[1]!)])
+      .replaceAll(_literalOpen, '')
+      .replaceAll(_literalClose, '');
 }
 
 // ---------------------------------------------------------------------------

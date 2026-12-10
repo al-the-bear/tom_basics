@@ -1,3 +1,20 @@
+## 2.59.0
+
+### Fixed — literal text survives the console-markdown rendering
+
+- **`markConsoleLiteral(text)` / `consoleLiteral(text)`** mark text that
+  `renderConsoleMarkdown` writes as it is: a path, glob, id or user data that
+  holds console-markdown characters. Before, `src/__tests__/a.ts` came out as
+  `src/tests/a.ts` (underlined on a terminal, the underscores gone in a pipe),
+  `lib/*.dart` lost its asterisk and `~/x` its tilde. The markup around a
+  marked span still renders. `consoleLiteral` marks only where `print` is
+  rendered (`isConsoleMarkdownActive`), so a plain sink never sees a marker.
+- **Item messages and errors are data.** The runner writes every
+  `ItemResult` message and error literally, in its `-> :command` status
+  line and in the run summary, when its output renders console markdown
+  (`renderRunSummary(literal:)`). `issuekit :validate` prints
+  `src/utils/__tests__/...` as written. BLDBAS-LIT-1..6.
+
 ## 2.58.0
 
 ### Changed
