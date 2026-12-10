@@ -71,7 +71,7 @@ Tom Build Kit provides seven CLI tools and additional built-in commands that sha
 | **Build, Test, Clean** | `build`, `test`, `clean` | One step in every project with its language's tool |
 | **Cleanup** | `cleanup` | Remove generated and temporary files with safety checks |
 | **Compiler** | `compiler` | Cross-platform Dart compilation with pre/post-compile phases |
-| **Runner** | `runner` | `build_runner` wrapper with builder filtering |
+| **Runner** | `runner` | `build_runner` wrapper with builder filtering (not for reflection: `:reflectiongenerator`) |
 | **Dependencies** | `dependencies` | Dependency tree visualization |
 | **Pub Get** | via `:pubget` | Run `dart pub get` across projects with output filtering |
 | **Pub Update** | via `:pubupdate` | Run `dart pub upgrade` across projects with output filtering |
@@ -790,6 +790,10 @@ compiler --project _build --show
 ### Runner
 
 `build_runner` wrapper with multi-project scanning and builder include/exclude filtering.
+
+Reflection is not generated with it: `buildkit :reflectiongenerator` runs the shared `reflectiongenerator` binary
+(`--check` verifies the committed files, `--segment-only` only the package's segment), and the workspace pipelines run
+that, not `:runner`.
 
 **Usage:**
 

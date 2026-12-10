@@ -33,8 +33,8 @@ managing git across all of them by hand does not scale. `buildkit` makes the
 whole workspace addressable from one command in two complementary ways:
 
 - **Pipelines** — named sequences of steps defined in `buildkit_master.yaml`
-  (e.g. a `build` pipeline that runs `:versioner`, then `:runner`, then
-  `:compiler`). Run `buildkit build` and the steps execute in order, across the
+  (e.g. a `build` pipeline that runs `:pubget`, then `:reflectiongenerator`,
+  `:d4rtgen` and `:versioner`, then `:compiler`). Run `buildkit build` and the steps execute in order, across the
   selected projects, in dependency order.
 - **Direct commands** — invoke a single build tool with `:command` syntax
   (`buildkit :compiler`), optionally across a project selection.
@@ -51,7 +51,7 @@ pipelines, option precedence, multi-workspace navigation — lives in
 
 ### How a command flows
 
-```
+```text
 buildkit :pubget --project='tom_*'
         │
         ▼
@@ -176,7 +176,7 @@ Run summary: 20 ok · 0 skipped · 0 errors
 
 ## Usage
 
-```
+```text
 buildkit [options] <pipeline|:command> [args...] [<pipeline|:command> [args...]]...
 
 Options:
@@ -195,7 +195,7 @@ Options:
 | ------- | ----------- |
 | `:versioner` | Generate `version.versioner.dart` from `pubspec.yaml`. |
 | `:compiler` | Compile Dart to native executables. |
-| `:runner` | Run `build_runner` for code generation. |
+| `:runner` | Run `build_runner` for builders that need it; reflection is generated with `:reflectiongenerator`, not build_runner. |
 | `:cleanup` | Clean build artifacts. |
 | `:dependencies` | Report/resolve inter-project dependencies. |
 | `:publisher` | Publish packages. |
@@ -419,7 +419,7 @@ declares **what** the commands are (`buildkitTool`) and **how** each one runs
 (the executor map); the framework decides **where** they run (traversal) and
 **when** (pipeline order).
 
-```
+```text
                 bin/buildkit.dart
                        │ builds
                        ▼
@@ -466,7 +466,7 @@ Adding a command is therefore two coordinated edits: a `CommandDefinition` in
 buildkit sits at the top of the build toolchain, built on the shared framework
 `tom_build_base`, which also holds the workspace and project model.
 
-```
+```text
                 buildkit · findproject · wssetup   (this package)
                              │ built on
                              ▼

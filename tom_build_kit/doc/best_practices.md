@@ -102,7 +102,7 @@ al_the_bear/.claude/skills/tom_app_locks/tom_app_locks.sh --refresh
 A **pipeline** is a named sequence of steps in `buildkit_master.yaml`, run by its name without a colon:
 
 ```bash
-buildkit build          # :pubget :runner :d4rtgen :v :comp over the workspace
+buildkit build          # :pubget :reflectiongenerator :d4rtgen :v :comp over the workspace
 buildkit buildupdate    # the same with :pubupdate
 ```
 
@@ -144,8 +144,9 @@ buildkit :pubget :versioner
   binary, or to write a new build number on purpose.
 - `:compiler` copies a binary from its build cache (`~/.tom/cache/buildkit/`) when the same inputs were compiled for
   the same target before. `--no-cache` compiles.
-- The full `build` pipeline is dominated by build_runner's code generation; the second and later runs skip the
-  projects that did not change.
+- Reflection is generated with `:reflectiongenerator` (the shared `reflectiongenerator` binary), not with build_runner
+  or `:runner`; `buildkit :reflectiongenerator --check` verifies the committed files. The second and later runs of
+  the `build` pipeline skip the projects that did not change.
 
 The buildkit user guide's "Run time", "Skipping unchanged projects" and "Build cache" sections describe the details.
 

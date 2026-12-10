@@ -205,7 +205,7 @@ A pipeline prints `=== Pipeline <name>: timing ===` with each step's time and th
 
 `:pubget`, `:pubgetall`, `:pubupdate` and `:pubupdateall` run their projects at once, up to `--jobs` (default the
 CPU count, at most 8); each project's output is printed in one piece when it is done. Every other command, and a run
-mixing them with others (the `build` pipeline's `:pubget :runner :d4rtgen :v :comp`), keeps the build order. The
+mixing them with others (the `build` pipeline's `:pubget :reflectiongenerator :d4rtgen :v :comp`), keeps the build order. The
 measured figures are in the build_tom quest (`buildkit_performance.build_tom.md`).
 
 **A git dependency on a moving branch.** A library's `pubspec.lock` is not tracked, so each host keeps its own, and
@@ -239,9 +239,9 @@ The summary counts such a project as skipped. **The inputs** of a step in a proj
 The hash of these is recorded per step in `<project>/.dart_tool/buildkit/steps.json` right after a successful run,
 so the files the step wrote itself count as unchanged on the next run. A failed run removes the entry, and deleting
 `.dart_tool` makes every step run again. A step that changes a file an earlier step read makes the earlier step run
-once more on the next run: in the `build` pipeline, `:versioner` writes `version.versioner.dart` after `:runner` has
-run, so the second `buildkit build` runs `:runner` again (and `:versioner` skips), and from the third on both skip
-while nothing changes. `:versioner` and the generators are the exception: they are recorded once more with the
+once more on the next run: `buildkit :runner :versioner` writes `version.versioner.dart` after `:runner` has run, so
+the second run runs `:runner` again (and `:versioner` skips), and from the third on both skip while nothing changes.
+`:versioner` and the generators are the exception: they are recorded once more with the
 project as the run leaves it, so a generator that rewrites files after `:versioner` does not make the next run stamp
 a new build number.
 
@@ -608,7 +608,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `versioner` | Generate `version.versioner.dart` files with build metadata |
 | `bumpversion` | Bump versions across projects (`pubspec.yaml`, `package.json`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `build.sbt`); `--changelog` drafts the CHANGELOG section from the commits since the last version change |
 | `compiler` | Cross-platform Dart compilation |
-| `runner` | `build_runner` wrapper with builder filtering |
+| `runner` | `build_runner` wrapper with builder filtering, for builders that need build_runner; not for reflection (see [Reflection](#reflection)) |
 | `cleanup` | Delete the globs a project's `buildkit.yaml` `cleanup:` lists (alias `cl`) |
 | `dependencies` | Dependency tree visualization |
 | `boundaries` | Context-boundary check: imports across a package's bounded contexts |
@@ -1845,6 +1845,26 @@ buildkit -v -n test
 
 > For complete details on the design and implementation of tool wiring, see
 > [Tool Inheritance and Nesting](../../tom_build_base/doc/tool_inheritance_and_nesting.md).
+
+### Reflection
+
+Reflection (`*.reflection.dart` seeds and the reflection segments) is generated with `:reflectiongenerator`, which
+runs the shared `reflectiongenerator` binary from the binaries layer; build_runner is not used for it, and `:runner`
+does not generate it. The workspace pipelines `build`, `buildupdate` and `setup` run `:reflectiongenerator` after
+`:pubget` and before `:compiler`, beside `:d4rtgen`.
+
+The command's options go to the generator:
+
+```bash
+buildkit :reflectiongenerator                           # generate; an unchanged output is not written
+buildkit :reflectiongenerator --check                   # verify the committed files, fail when one is stale
+buildkit :reflectiongenerator --check --segment-only    # verify only the package's segment (before publishing)
+buildkit --force :reflectiongenerator                   # run although the inputs are unchanged; rewrite every output
+```
+
+Like the other generators it skips a project whose inputs did not change since its last successful run with the same
+options (see [Skipping unchanged projects](#skipping-unchanged-projects)); a check with the same options that passed
+before is skipped as well, and `--force` runs it. With `--check`, `--force` changes nothing in the verdict.
 
 ---
 

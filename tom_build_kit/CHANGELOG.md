@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.55.2
+
+### Documentation — reflection is generated with `:reflectiongenerator` (build_tom reflbin2)
+
+- `buildkit help runner` says that `:runner` runs build_runner for the
+  builders that need it and that reflection is generated with
+  `:reflectiongenerator` (the shared `reflectiongenerator` binary), which the
+  workspace pipelines `build`, `buildupdate` and `setup` run.
+- The user guide has a Reflection section under Nested Tool Wiring: the
+  generator's options (`--check`, `--segment-only`, `--force`) go through
+  `buildkit :reflectiongenerator`; README, best practices and the tools guide
+  say the same.
+
 ## 1.55.1
 
 ### Fixed

@@ -794,6 +794,12 @@ const compilerCommand = CommandDefinition(
 const runnerCommand = CommandDefinition(
   name: 'runner',
   description: 'Build_runner wrapper with builder filtering',
+  details: '''
+Runs `dart run build_runner` in each project, for builders that need it
+(freezed, json_serializable, ...). Reflection is not generated this way:
+`:reflectiongenerator` runs the shared reflectiongenerator binary, which
+writes the seeds and segments and checks them (`--check`, `--segment-only`);
+the workspace pipelines (build, buildupdate, setup) run it, not :runner.''',
   aliases: ['run'],
   options: runnerOptions,
   worksWithNatures: {DartProjectFolder},
