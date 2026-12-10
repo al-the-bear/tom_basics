@@ -30,6 +30,7 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
     this.compileSelf,
     this.progress,
     this.platform,
+    this.generatorVersionOf,
   });
 
   final bool all;
@@ -39,6 +40,9 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
   final BinSelfCompiler? compileSelf;
   final StringSink? progress;
   final String? platform;
+
+  /// What a generator binary answers to `--version` (tests).
+  final String Function(String binary)? generatorVersionOf;
 
   String get _name => all ? 'skill-build-all-binaries' : 'skill-build-binaries';
 
@@ -96,6 +100,7 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
       buildkit: buildkit,
       compileSelf: compileSelf,
       progress: progress,
+      generatorVersionOf: generatorVersionOf,
     );
     await run.run();
     sink.writeln(

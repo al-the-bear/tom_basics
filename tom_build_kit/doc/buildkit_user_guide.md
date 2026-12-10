@@ -2021,7 +2021,11 @@ binaries:
 1. builds the generators first (`tom_d4rt_generator`, `tom_reflection_generator`), then the projects that
    compile a release executable (`:skill-build-all-binaries`: every project), with `:versioner :pubget
    :d4rtgen :reflectiongenerator --no-cache :compiler`, as the layer is always built (`TOM_BINARY_PATH` =
-   `tom_binaries/tom`, so the shared step records stay where other hosts find them);
+   `tom_binaries/tom`, so the shared step records stay where other hosts find them). Before `:d4rtgen`
+   regenerates a consumer, its `tom_d4rt_generator` lock is moved to the installed generator (`pub upgrade`
+   of that package alone), so the consumer's freshness test certifies the bridges the build writes; a
+   consumer whose constraint does not admit the installed generator is not regenerated and is reported
+   (`NOT REGENERATED`);
 2. moves every binary the run wrote into `tom/<platform>/` that is no release binary to
    `tom_binaries/all/<platform>/`, which `tom_binaries/.gitignore` ignores (the run refuses without it);
 3. compiles buildkit, findproject and wssetup (tom_build_kit opts out of being compiled by buildkit) to
@@ -2029,7 +2033,12 @@ binaries:
    its name. A running executable can be renamed, also on Windows; the next run deletes the `.old` files.
    When the running buildkit is too old for this command, `bootstrap_binaries.sh` builds buildkit instead;
 4. makes the short names: a symlink on macOS and Linux; on Windows a Git Bash script and a `.cmd` (and the
-   hard link with `windows-hard-link`).
+   hard link with `windows-hard-link`);
+5. commits what it wrote into the workspace's repositories — the version stamps, the moved generator locks
+   and the regenerated `*.b.dart` bridges — by path, one commit per repository. A file of those kinds that
+   had changes before the run is someone else's work: it is held (`HELD` in the report), never committed, and so
+   are the bridges of a project whose lock is held: a project's lock and bridges are committed together.
+   `tom_binaries` itself is committed and pushed by `:skill-push-binaries`.
 
 The binaries another tool builds and the bundled ones are named in the report and left as they are.
 `build_binaries.sh` / `.ps1` run the bootstrap, then `:skill-build-all-binaries`.

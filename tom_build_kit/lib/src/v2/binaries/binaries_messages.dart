@@ -98,6 +98,48 @@ const binPushFailed = MessageDefinition(
       'again later.',
 );
 
+/// `bin-not-regenerated`: a consumer whose generator lock could not move.
+const binNotRegenerated = MessageDefinition(
+  code: 'bin-not-regenerated',
+  level: MessageLevel.warning,
+  label: 'NOT REGENERATED',
+  summary:
+      'Consumers whose generator lock could not move to the installed '
+      'generator.',
+  description:
+      'Before :d4rtgen regenerates a consumer, the build moves its '
+      'tom_d4rt_generator lock to the installed generator, so its freshness '
+      'test certifies what the build writes. These constrain the generator '
+      'so that pub upgrade gives another version: their bridges were left as '
+      'they are. Widen the constraint, or release the generator version the '
+      'binary was built from.',
+);
+
+/// `bin-held`: files of the kinds the build writes, changed before it ran.
+const binHeld = MessageDefinition(
+  code: 'bin-held',
+  level: MessageLevel.warning,
+  label: 'HELD',
+  summary:
+      'Version stamps, locks or bridges that were changed before the '
+      'run.',
+  description:
+      'The build commits only what it wrote: a file that had uncommitted '
+      'changes when it started (another session\'s work) is left as it is, '
+      'whatever the build did to it.',
+);
+
+/// `bin-commit-failed`: committing what the build wrote did not succeed.
+const binCommitFailed = MessageDefinition(
+  code: 'bin-commit-failed',
+  level: MessageLevel.error,
+  label: 'COMMIT FAILED',
+  summary: 'What the build wrote could not be committed.',
+  description:
+      'git refused the commit (a hook, a lock). The files are left as the '
+      'build wrote them; commit them by path.',
+);
+
 /// The messages of the build commands.
 final binBuildMessages = MessageCatalog([
   binNoClone,
@@ -106,6 +148,9 @@ final binBuildMessages = MessageCatalog([
   binBuildFailed,
   binMissing,
   binNotBuilt,
+  binNotRegenerated,
+  binHeld,
+  binCommitFailed,
 ]);
 
 /// The messages of `:skill-push-binaries`.
@@ -119,6 +164,9 @@ final binAllMessages = MessageCatalog([
   binBuildFailed,
   binMissing,
   binNotBuilt,
+  binNotRegenerated,
+  binHeld,
+  binCommitFailed,
   binUnrelated,
   binPushFailed,
 ]);

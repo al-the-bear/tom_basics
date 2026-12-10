@@ -35,6 +35,8 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../platform_utils.dart';
+import '../incremental/generator_lock.dart';
+import '../incremental/generator_steps.dart' show generatorVersion;
 import 'binaries_messages.dart';
 import 'release_set.dart';
 
@@ -215,6 +217,92 @@ Future<BinStepResult> binRunStreamed(
   return (exitCode: code, output: tail.join('\n'));
 }
 
+/// Whether [dir] is a git clone (or a worktree).
+bool binIsClone(String dir) =>
+    FileSystemEntity.typeSync(p.join(dir, '.git')) !=
+    FileSystemEntityType.notFound;
+
+/// Whether [path] (relative to its repository) is a file of the kinds the
+/// build writes: a version stamp, a generated bridge, a lock.
+bool binIsBuildOutput(String path) {
+  final name = p.posix.basename(path);
+  return name == 'version.versioner.dart' ||
+      name.endsWith('.b.dart') ||
+      name == 'pubspec.lock';
+}
+
+/// The `pubspec.lock` (relative to [repo], `/`) of the project holding
+/// [path]: the nearest folder above it with a `pubspec.yaml`; null when none.
+String? binProjectLock(String repo, String path) {
+  var dir = p.posix.dirname(path);
+  while (true) {
+    final abs = p.joinAll([repo, ...p.posix.split(dir)]);
+    if (File(p.join(abs, 'pubspec.yaml')).existsSync()) {
+      return dir == '.' ? 'pubspec.lock' : '$dir/pubspec.lock';
+    }
+    if (dir == '.' || dir == '/' || dir.isEmpty) return null;
+    dir = p.posix.dirname(dir);
+  }
+}
+
+/// The changed and untracked paths of the clone [repo] (relative, `/`).
+Set<String> binChangedPaths(String repo) {
+  final r = Process.runSync('git', [
+    'status',
+    '--porcelain=v1',
+    '-z',
+    '--untracked-files=all',
+  ], workingDirectory: repo);
+  if (r.exitCode != 0) return const {};
+  final out = <String>{};
+  final parts = '${r.stdout}'.split('\u0000');
+  for (var i = 0; i < parts.length; i++) {
+    final e = parts[i];
+    if (e.length < 4) continue;
+    out.add(e.substring(3));
+    // A rename names its source next: skip it.
+    if (e[0] == 'R' || e[0] == 'C') i++;
+  }
+  return out;
+}
+
+/// Commits [paths] of [repo] by path (`git commit --only`), new files
+/// marked first; null when done, else git's message.
+String? binCommitPaths(String repo, List<String> paths, String message) {
+  final untracked = [
+    for (final f in paths)
+      if (Process.runSync('git', [
+            'ls-files',
+            '--error-unmatch',
+            '--',
+            f,
+          ], workingDirectory: repo).exitCode !=
+          0)
+        f,
+  ];
+  if (untracked.isNotEmpty) {
+    final add = Process.runSync('git', [
+      'add',
+      '-N',
+      '--',
+      ...untracked,
+    ], workingDirectory: repo);
+    if (add.exitCode != 0) return '${add.stderr}'.trim();
+  }
+  final commit = Process.runSync('git', [
+    'commit',
+    '--only',
+    '-q',
+    '-m',
+    message,
+    '--',
+    ...paths,
+  ], workingDirectory: repo);
+  return commit.exitCode == 0
+      ? null
+      : '${commit.stderr}${commit.stdout}'.trim();
+}
+
 /// One build of the release binaries ([all]: the full build).
 class SkillBinariesBuild {
   SkillBinariesBuild({
@@ -227,7 +315,9 @@ class SkillBinariesBuild {
     BinBuildkitRunner? buildkit,
     BinSelfCompiler? compileSelf,
     StringSink? progress,
-  }) : platform = platform ?? PlatformUtils.getCurrentPlatform(),
+    String Function(String binary)? generatorVersionOf,
+  }) : _generatorVersionOf = generatorVersionOf ?? generatorVersion,
+       platform = platform ?? PlatformUtils.getCurrentPlatform(),
        now = now ?? DateTime.now(),
        _progress = progress ?? stderr {
     _buildkit = buildkit ?? binDefaultBuildkit(_progress);
@@ -245,6 +335,7 @@ class SkillBinariesBuild {
   final StringSink _progress;
   late final BinBuildkitRunner _buildkit;
   late final BinSelfCompiler _compileSelf;
+  final String Function(String binary) _generatorVersionOf;
 
   late final RunReport report;
   late final DateTime _started;
@@ -319,6 +410,9 @@ class SkillBinariesBuild {
     return {
       ...Platform.environment,
       'TOM_BINARY_PATH': p.join(binaries, 'tom'),
+      // :d4rtgen moves each consumer's generator lock to the installed
+      // generator before regenerating it (generator_lock.dart).
+      generatorLockEnv: '1',
       'PATH': '$_tom$sep${Platform.environment['PATH'] ?? ''}',
     };
   }
@@ -376,6 +470,9 @@ class SkillBinariesBuild {
       }
     }
 
+    // What every repository had changed before the run: never committed.
+    final before = dryRun ? const <String, Set<String>>{} : _changedPaths();
+
     // 1. The generators.
     final generators = [
       for (final g in binGeneratorProjects)
@@ -391,12 +488,18 @@ class SkillBinariesBuild {
     }
 
     // 2. The release projects, or every project.
+    final List<String> builtDirs;
     if (all) {
       await _step('the full build', binBuildCommands);
+      builtDirs = releaseProjects(set.root);
     } else {
       final projects = <String>{
         for (final b in others) p.basename(b.projectDir!),
       }..removeAll(generators);
+      builtDirs = [
+        for (final b in others)
+          if (projects.contains(p.basename(b.projectDir!))) b.projectDir!,
+      ];
       if (projects.isNotEmpty) {
         await _step('the release projects', [
           for (final x in projects.toList()..sort()) ...['-p', x],
@@ -404,6 +507,7 @@ class SkillBinariesBuild {
         ]);
       }
     }
+    if (!dryRun) _reportGeneratorLocks(builtDirs);
 
     // 3. Every binary this run wrote that is no release binary goes to
     // all/<platform>/; the release ones stay where the compiler wrote them.
@@ -558,6 +662,9 @@ class SkillBinariesBuild {
       );
     }
 
+    // 7. What the build wrote into the repositories: committed by path.
+    if (!dryRun) _commitBuildOutputs(before);
+
     if (all && !dryRun) {
       final rest = Directory(_all).existsSync()
           ? Directory(_all)
@@ -569,6 +676,141 @@ class SkillBinariesBuild {
         ReportDone('all/$platform', [
           '$rest other binaries (no release binary; ignored by git)',
         ]),
+      );
+    }
+  }
+
+  /// The consumers among [dirs] (a `d4rtgen:` section) whose
+  /// `tom_d4rt_generator` lock is not on the installed generator after the
+  /// build: `:d4rtgen` skipped them (generator_lock.dart).
+  void _reportGeneratorLocks(List<String> dirs) {
+    final target = installedGeneratorVersion(
+      _generatorVersionOf(p.join(_tom, _win ? 'd4rtgen.exe' : 'd4rtgen')),
+    );
+    if (target == null) return;
+    final behind = <String>[];
+    for (final dir in {...dirs}.toList()..sort()) {
+      if (!_hasD4rtgen(dir)) continue;
+      final locked = lockedPackageVersion(dir, generatorPackage);
+      if (locked == null || locked == target) continue;
+      final constraint = packageConstraint(dir, generatorPackage);
+      behind.add(
+        '${p.relative(dir, from: set.root)}: locks $locked'
+        '${constraint == null ? '' : ' (constraint $constraint)'}',
+      );
+    }
+    if (behind.isEmpty) return;
+    report.add(
+      binNotRegenerated.raise(
+        finding:
+            '${behind.length} consumer(s) could not take $generatorPackage '
+            '$target, the installed generator:',
+        evidence: [ReportEvidence('consumers', behind)],
+        state: 'Their bridges were not regenerated.',
+      ),
+    );
+  }
+
+  static bool _hasD4rtgen(String dir) {
+    final file = File(p.join(dir, 'buildkit.yaml'));
+    if (!file.existsSync()) return false;
+    return RegExp(
+      r'^d4rtgen:',
+      multiLine: true,
+    ).hasMatch(file.readAsStringSync());
+  }
+
+  /// The repositories of the workspace the build writes into: the code and
+  /// fork clones of `repos.yaml` at or below the workspace root (tom_binaries
+  /// and `_ai` are pushed by their own commands), else the root's own clone.
+  List<String> _buildRepositories() {
+    final root = p.normalize(set.root);
+    RepoSet? repos;
+    try {
+      repos = RepoSet.discover(root);
+    } on Object {
+      repos = null;
+    }
+    if (repos == null) {
+      return [if (binIsClone(root)) root];
+    }
+    return [
+      for (final m in repos.members)
+        if (m.onDisk &&
+            m.inGitSet &&
+            m.kind != RepoKind.binaries &&
+            m.kind != RepoKind.ai &&
+            (p.equals(m.path, root) || p.isWithin(root, m.path)))
+          m.path,
+    ];
+  }
+
+  /// Every repository's changed and untracked paths now.
+  Map<String, Set<String>> _changedPaths() => {
+    for (final repo in _buildRepositories()) repo: binChangedPaths(repo),
+  };
+
+  /// Commits, per repository, the files of the kinds the build writes
+  /// ([binIsBuildOutput]) that changed during the run; a file already changed
+  /// before it is held ([binHeld]).
+  void _commitBuildOutputs(Map<String, Set<String>> before) {
+    final held = <String>[];
+    for (final repo in _buildRepositories()) {
+      final was = before[repo] ?? const <String>{};
+      final now = binChangedPaths(repo);
+      final rel = p.relative(repo, from: set.root);
+      final name = rel == '.' ? p.basename(repo) : rel;
+      final heldHere = {
+        for (final f in now)
+          if (binIsBuildOutput(f) && was.contains(f)) f,
+      };
+      // A project's bridges and its generator lock are one pair: its freshness
+      // test certifies the bridges against the lock. When the lock is held,
+      // so are the bridges the build wrote beside it.
+      final wrote = <String>[];
+      for (final f in now) {
+        if (!binIsBuildOutput(f) || was.contains(f)) continue;
+        final lock = f.endsWith('.b.dart') ? binProjectLock(repo, f) : null;
+        if (lock != null && heldHere.contains(lock)) {
+          heldHere.add(f);
+        } else {
+          wrote.add(f);
+        }
+      }
+      wrote.sort();
+      held.addAll([for (final f in heldHere) '$name: $f']);
+      if (wrote.isEmpty) continue;
+      final error = binCommitPaths(
+        repo,
+        wrote,
+        'binaries build ($platform): what it wrote\n\n'
+        'buildkit $command: the version stamps, the generator locks moved to '
+        'the installed\ngenerator and the bridges it regenerated.',
+      );
+      if (error != null) {
+        report.add(
+          binCommitFailed.raise(
+            finding: 'git commit in $name: $error',
+            evidence: [ReportEvidence('files', wrote)],
+            state: 'Left as the build wrote them.',
+          ),
+        );
+        continue;
+      }
+      report.changed(
+        ReportDone(name, [
+          'committed ${wrote.length} file(s) the build wrote',
+        ], files: wrote),
+      );
+    }
+    if (held.isNotEmpty) {
+      held.sort();
+      report.add(
+        binHeld.raise(
+          finding: '${held.length} file(s) were changed before the run:',
+          evidence: [ReportEvidence('files', held)],
+          state: 'Left as they are, not committed.',
+        ),
       );
     }
   }

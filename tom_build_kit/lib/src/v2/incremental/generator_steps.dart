@@ -22,6 +22,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base.dart' show hasTomBuildConfig;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
+import 'generator_lock.dart';
 import 'step_inputs.dart';
 
 /// Whether the generator wired as a command applies to a project, by command.
@@ -45,7 +46,20 @@ CommandExecutor wrapWiredGenerator(String command, CommandExecutor executor) {
 
 /// A wired generator that declares its inputs (see the library comment).
 class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
-  GeneratorStep(this.stepName, this.generator, this.applies);
+  GeneratorStep(
+    this.stepName,
+    this.generator,
+    this.applies, {
+    Map<String, String>? environment,
+    GeneratorPubRunner? runPub,
+    String Function()? installedGenerator,
+  }) : _environment = environment ?? Platform.environment,
+       _runPub = runPub,
+       _installedGenerator = installedGenerator;
+
+  final Map<String, String> _environment;
+  final GeneratorPubRunner? _runPub;
+  final String Function()? _installedGenerator;
 
   @override
   final String stepName;
@@ -72,9 +86,46 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
       'generator ${_generatorVersion()}\n'
       '${masterConfiguration(context.path)}';
 
+  /// In the binaries build ([generatorLockEnv]) `:d4rtgen` first moves the
+  /// consumer's generator lock to the installed generator
+  /// ([moveGeneratorLock]), so the consumer's freshness test certifies what
+  /// it writes; a consumer that cannot take the installed generator is
+  /// skipped (not regenerated, retried next run) with the reason.
   @override
-  Future<ItemResult> execute(CommandContext context, CliArgs args) =>
-      generator.execute(context, args);
+  Future<ItemResult> execute(CommandContext context, CliArgs args) async {
+    if (stepName == 'd4rtgen' &&
+        _environment[generatorLockEnv] == '1' &&
+        !args.dryRun) {
+      final target = installedGeneratorVersion(
+        (_installedGenerator ?? _generatorVersion)(),
+      );
+      if (target != null) {
+        final move = await moveGeneratorLock(
+          projectPath: context.path,
+          target: target,
+          flutter: context.hasNature<FlutterProjectFolder>(),
+          runPub: _runPub,
+        );
+        if (move.outcome == GeneratorLockOutcome.notAdmitted) {
+          return ItemResult.skipped(
+            path: context.path,
+            name: context.name,
+            message:
+                'not regenerated: it locks $generatorPackage ${move.from} '
+                '(constraint ${move.constraint ?? 'none'}) and pub upgrade '
+                'gives no $target, the installed generator',
+          );
+        }
+        if (move.outcome == GeneratorLockOutcome.moved) {
+          print(
+            '  ${context.name}: $generatorPackage lock moved '
+            '${move.from} -> $target (the installed generator)',
+          );
+        }
+      }
+    }
+    return generator.execute(context, args);
+  }
 
   @override
   Future<ToolResult> executeWithoutTraversal(CliArgs args) =>

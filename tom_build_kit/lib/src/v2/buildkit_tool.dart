@@ -1844,7 +1844,11 @@ prints it and where each entry is declared, and builds nothing.
    compiles). By a buildkit subprocess with TOM_BINARY_PATH=tom_binaries/tom,
    as every build of the layer (the shared step records in .buildkit/steps
    stay where the other hosts find them): :versioner :pubget :d4rtgen
-   :reflectiongenerator --no-cache :compiler.
+   :reflectiongenerator --no-cache :compiler. Before :d4rtgen regenerates a
+   consumer, its tom_d4rt_generator lock is moved to the installed generator
+   (pub upgrade of that package alone), so its freshness test certifies the
+   bridges the build writes; a consumer whose constraint does not admit the
+   installed generator is not regenerated and is reported.
 3. Every binary the run wrote into tom/<platform>/ that is no release binary
    moves to tom_binaries/all/<platform>/, which tom_binaries/.gitignore
    ignores (/all/; the run refuses without it).
@@ -1856,6 +1860,12 @@ prints it and where each entry is declared, and builds nothing.
    tom_build_kit/bootstrap_binaries.sh builds buildkit instead.
 5. The short names: a symlink on macOS and Linux; on Windows a Git Bash
    script and a .cmd, and a hard link (bk.exe).
+6. What the build wrote into the workspace's repositories (version stamps,
+   generator locks, regenerated *.b.dart bridges) is committed by path, one
+   commit per repository; a file of those kinds that had changes before the
+   run is held (reported, not committed), and so are the bridges of a project
+   whose lock is held (lock and bridges are one pair). tom_binaries itself
+   is committed and pushed by :skill-push-binaries.
 
 The binaries another tool builds (tom_bs's extension copy, tomspecs, the
 Tom Secrets Manager) and the bundled ones (MarkText, pdfium, sqlite_vec) are

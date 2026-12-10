@@ -929,6 +929,12 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-BIN-10 | Windows layout | ✅ | `.exe` binaries; a short name is a Git Bash script and a CRLF `.cmd`. |
 | BK-BIN-11 | `:skill-push-binaries` | ✅ | Committed by platform, rebased onto another platform's push, this build wins a path both changed, a no-op when level, an unrelated history refused (nothing pushed). |
 | BK-BIN-12 | `-n`, help | ✅ | The plan, nothing changed; every option and the exit codes; every message a topic. |
+| BK-BIN-13 | Feature worktrees | ✅ | The release projects leave out a feature worktree (`<clone>@<branch>`) and hidden folders. |
+| BK-BIN-14 | Generator locks | ✅ | The buildkit subprocess is told to move the consumers' generator locks (`TOM_BUILDKIT_GENERATOR_LOCK`). |
+| BK-BIN-15 | Commit by path | ✅ | The version stamps, locks and bridges the build wrote are committed, one commit per repository; a file changed before the run is held (`bin-held`); other files stay. |
+| BK-BIN-16 | Not regenerated | ✅ | A consumer whose generator lock is not on the installed generator after the build is reported (`bin-not-regenerated`); one on it is not. |
+| BK-BIN-17 | Lock and bridges one pair | ✅ | When a project's lock was changed before the run, the bridges the build wrote beside it are held with it. |
+| BK-GLOCK-1..8 | `:d4rtgen` moves the generator lock | ✅ | The installed version read off `--version`; a lock already there stays; one behind moves by `pub upgrade tom_d4rt_generator` (`flutter` for a Flutter package); a constraint that does not admit it is skipped and says why; no lock, no move; outside the binaries build and in a dry run nothing is touched. |
 
 ### Help of the workspace and skill commands
 

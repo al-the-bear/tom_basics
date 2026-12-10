@@ -7,7 +7,7 @@
 /// ignored folder are checked in seconds; the real build is run by hand on
 /// each platform.
 ///
-/// Test IDs: BK-BIN-1..13.
+/// Test IDs: BK-BIN-1..17.
 @TestOn('vm')
 @Timeout(Duration(minutes: 3))
 library;
@@ -24,6 +24,7 @@ import 'package:tom_build_kit/src/v2/binaries/binaries_messages.dart';
 import 'package:tom_build_kit/src/v2/binaries/release_set.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
+import 'package:tom_build_kit/src/v2/incremental/generator_lock.dart';
 
 late Directory base;
 late String ws;
@@ -132,6 +133,14 @@ void binaries({bool ignoreAll = true}) {
 /// What the buildkit subprocess was asked, and a fake that writes every
 /// executable the projects compile into `TOM_BINARY_PATH/<platform>`.
 final calls = <List<String>>[];
+final callEnvironments = <Map<String, String>>[];
+
+/// Run inside the fake build, after it wrote the binaries: what a step
+/// writes into the projects (version stamps, bridges, locks).
+void Function(List<String> args)? onBuild;
+
+/// What the installed d4rtgen answers to `--version`.
+var generatorAnswer = '?';
 final outputs = {
   'tom_d4rt_generator': ['d4rtgen'],
   'tom_reflection_generator': ['reflectiongenerator'],
@@ -148,6 +157,7 @@ Future<BinStepResult> fakeBuildkit(
   required String workingDirectory,
 }) async {
   calls.add(args);
+  callEnvironments.add(environment);
   final named = [
     for (var i = 0; i < args.length - 1; i++)
       if (args[i] == '-p') args[i + 1],
@@ -161,6 +171,7 @@ Future<BinStepResult> fakeBuildkit(
       if (!f.startsWith('lib')) write(p.join(dir, '$f.buildkit.json'), '{}');
     }
   }
+  onBuild?.call(args);
   if (calls.length - 1 == failStep) {
     return (exitCode: 1, output: 'boom\nerror: it broke');
   }
@@ -200,6 +211,7 @@ Future<({int exit, String text, Map<String, dynamic>? json})> bk(
               compileSelf: fakeSelf,
               progress: StringBuffer(),
               platform: platform,
+              generatorVersionOf: (_) => generatorAnswer,
             ),
             'skill-build-all-binaries': SkillBuildBinariesExecutor(
               all: true,
@@ -271,6 +283,9 @@ void main() {
       ..clear()
       ..addAll({'GIT_CONFIG_GLOBAL': config.path, 'GIT_CONFIG_NOSYSTEM': '1'});
     calls.clear();
+    callEnvironments.clear();
+    onBuild = null;
+    generatorAnswer = '?';
     selfBuilt.clear();
     skip = {};
     failStep = -1;
@@ -776,5 +791,147 @@ void main() {
         ..writeAsStringSync('compiler: {}\n');
     }
     expect(releaseProjects(root.path), [p.join(root.path, 'app')]);
+  });
+
+  test('BK-BIN-14: the build tells its buildkit subprocess to move the '
+      'generator locks (binstamps2) [2026-12-10]', () async {
+    binaries();
+    final r = await bk('skill-build-binaries', []);
+    expect(r.exit, 0, reason: r.text);
+    expect(callEnvironments, isNotEmpty);
+    for (final e in callEnvironments) {
+      expect(e[generatorLockEnv], '1');
+    }
+  });
+
+  test('BK-BIN-15: what the build wrote (stamps, bridges, locks) is committed '
+      'by path; a file changed before the run is held; other files stay '
+      '[2026-12-10]', () async {
+    binaries();
+    final tk = p.join(ws, 'tools', 'tom_test_kit');
+    final gen = p.join(ws, 'gen', 'tom_d4rt_generator');
+    write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v1');
+    write(p.join(tk, 'pubspec.lock'), 'lock 1');
+    write(p.join(tk, 'lib', 'other.dart'), 'other 1');
+    write(p.join(gen, 'lib', 'src', 'version.versioner.dart'), 'g1');
+    write(p.join(ws, '.gitignore'), 'tom_binaries/\n');
+    git(ws, ['init', '-q', '-b', 'main']);
+    git(ws, ['add', '-A']);
+    git(ws, ['commit', '-qm', 'seed']);
+    // Another session's change, before the run.
+    write(p.join(gen, 'lib', 'src', 'version.versioner.dart'), 'g2 (theirs)');
+    onBuild = (args) {
+      if (!args.contains('tom_test_kit')) return;
+      write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v2');
+      write(p.join(tk, 'pubspec.lock'), 'lock 2');
+      write(p.join(tk, 'lib', 'src', 'bridges', 'tk_bridges.b.dart'), 'new');
+      write(p.join(tk, 'lib', 'other.dart'), 'other 2 (not a build output)');
+      write(p.join(gen, 'lib', 'src', 'version.versioner.dart'), 'g3');
+    };
+
+    final r = await bk('skill-build-binaries', []);
+    expect(r.exit, 0, reason: r.text);
+
+    final committed = out(ws, [
+      'show',
+      '--name-only',
+      '--format=',
+      'HEAD',
+    ]).split('\n')..sort();
+    expect(committed, [
+      'tools/tom_test_kit/lib/src/bridges/tk_bridges.b.dart',
+      'tools/tom_test_kit/lib/src/version.versioner.dart',
+      'tools/tom_test_kit/pubspec.lock',
+    ]);
+    expect(out(ws, ['log', '-1', '--format=%s']), contains('binaries build'));
+    final status = out(ws, ['status', '--porcelain']);
+    expect(status, contains('tools/tom_test_kit/lib/other.dart'));
+    expect(
+      status,
+      contains('gen/tom_d4rt_generator/lib/src/version.versioner.dart'),
+    );
+    final held = messages(r.json, 'bin-held');
+    expect(held, hasLength(1));
+    expect(
+      '$held',
+      contains('gen/tom_d4rt_generator/lib/src/version.versioner.dart'),
+    );
+    expect(
+      doneOf(r.json)[p.basename(ws)],
+      contains('committed 3 file(s) the build wrote'),
+    );
+  });
+
+  test(
+    'BK-BIN-16: a consumer whose generator lock is not on the installed '
+    'generator after the build is reported, not regenerated [2026-12-10]',
+    () async {
+      binaries();
+      final tk = p.join(ws, 'tools', 'tom_test_kit');
+      File(p.join(tk, 'buildkit.yaml')).writeAsStringSync(
+        '${File(p.join(tk, 'buildkit.yaml')).readAsStringSync()}'
+        'd4rtgen:\n  name: tk\n',
+      );
+      write(
+        p.join(tk, 'pubspec.yaml'),
+        'name: tom_test_kit\ndev_dependencies:\n  tom_d4rt_generator: "<1.73.0"\n',
+      );
+      write(
+        p.join(tk, 'pubspec.lock'),
+        'packages:\n  tom_d4rt_generator:\n    source: hosted\n    version: "1.72.1"\n',
+      );
+      generatorAnswer = 'D4rt Bridge Generator 1.77.0+42.abc (now) [Dart 3]';
+
+      final r = await bk('skill-build-binaries', []);
+
+      final warning = messages(r.json, 'bin-not-regenerated');
+      expect(warning, hasLength(1), reason: r.text);
+      expect('$warning', contains('tools/tom_test_kit: locks 1.72.1'));
+      expect('$warning', contains('<1.73.0'));
+      expect('$warning', contains('1.77.0'));
+
+      // On the installed generator: nothing to report.
+      write(
+        p.join(tk, 'pubspec.lock'),
+        'packages:\n  tom_d4rt_generator:\n    source: hosted\n    version: "1.77.0"\n',
+      );
+      final again = await bk('skill-build-binaries', []);
+      expect(messages(again.json, 'bin-not-regenerated'), isEmpty);
+    },
+  );
+
+  test('BK-BIN-17: a consumer whose lock was changed before the run keeps its '
+      'regenerated bridges uncommitted too: lock and bridges stay one pair '
+      '[2026-12-10]', () async {
+    binaries();
+    final tk = p.join(ws, 'tools', 'tom_test_kit');
+    write(p.join(tk, 'pubspec.yaml'), 'name: tom_test_kit\n');
+    write(p.join(tk, 'pubspec.lock'), 'lock 1');
+    write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v1');
+    write(p.join(ws, '.gitignore'), 'tom_binaries/\n');
+    git(ws, ['init', '-q', '-b', 'main']);
+    git(ws, ['add', '-A']);
+    git(ws, ['commit', '-qm', 'seed']);
+    write(p.join(tk, 'pubspec.lock'), 'lock 1 (theirs)');
+    onBuild = (args) {
+      if (!args.contains('tom_test_kit')) return;
+      write(p.join(tk, 'pubspec.lock'), 'lock 2');
+      write(p.join(tk, 'lib', 'src', 'bridges', 'tk_bridges.b.dart'), 'new');
+      write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v2');
+    };
+
+    final r = await bk('skill-build-binaries', []);
+    expect(r.exit, 0, reason: r.text);
+
+    expect(
+      out(ws, ['show', '--name-only', '--format=', 'HEAD']),
+      'tools/tom_test_kit/lib/src/version.versioner.dart',
+    );
+    final held = '${messages(r.json, 'bin-held')}';
+    expect(held, contains('tools/tom_test_kit/pubspec.lock'));
+    expect(
+      held,
+      contains('tools/tom_test_kit/lib/src/bridges/tk_bridges.b.dart'),
+    );
   });
 }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.55.0
+
+### Changed — the binaries build keeps each consumer's bridges and generator lock together (binstamps2)
+
+- **`:d4rtgen` moves a consumer's generator lock first.** In the binaries
+  build, before `:d4rtgen` regenerates a consumer, its `tom_d4rt_generator`
+  lock is moved to the installed generator (`dart|flutter pub upgrade
+  tom_d4rt_generator`). The consumer's own freshness test then certifies the
+  bridges the build writes. Before, tom_vscode_bridge locked 1.72.1, the
+  build regenerated it with 1.76.0, and its BRIDGE-FRESH-01 failed. A
+  consumer whose constraint does not admit the installed generator is not
+  regenerated: `NOT REGENERATED` in the report, retried on the next run.
+- **The build commits what it wrote.** The version stamps, the moved locks
+  and the regenerated `*.b.dart` bridges are committed by path, one commit
+  per repository of the workspace. A file of those kinds that had changes
+  before the run is held (`HELD`), never committed; a failing commit is
+  `COMMIT FAILED`.
+
 ## 1.54.0
 
 ### Changed
