@@ -415,7 +415,7 @@ packages:
       path: "../../tom_analyzer_shared"
       relative: true
     source: path
-    version: "0.13.1"
+    version: "0.15.0"
   tom_build_base:
     dependency: "direct main"
     description:
