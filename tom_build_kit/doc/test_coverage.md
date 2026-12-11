@@ -262,7 +262,7 @@ Comprehensive cross-tool tests for all project exclusion features. Tests every t
 | EXCL_BN02 | Cleanup excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent. |
 | EXCL_BN03 | Compiler excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent. |
 | EXCL_BN04 | Dependencies excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent. |
-| EXCL_BN05 | Runner excludes by basename | ✅ | `tom_core_kernel` is listed without the exclusion; with `--exclude-projects 'tom_core_kernel'` no `tom_core_kernel` basename. |
+| EXCL_BN05 | Runner excludes by basename | ✅ | `tom_reflection_generator` (it has a `build.yaml`) is listed without the exclusion; with `--exclude-projects 'tom_reflection_generator'` no `tom_reflection_generator` basename. |
 | EXCL_BN06 | VersionBump excludes by basename | ✅ | `--exclude-projects '_build'`. Verify `_build` absent from `--list`. Bug #13 FIXED. |
 | EXCL_BN07 | Glob pattern excludes multiple | ✅ | `--exclude-projects 'tom_core_*'`. Verify no `tom_core_*` basenames. |
 

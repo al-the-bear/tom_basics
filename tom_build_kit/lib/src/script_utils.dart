@@ -128,8 +128,12 @@ Future<bool> executeWithStdin({
     await process.stdin.close();
 
     // Capture output
-    final stdoutStr = await process.stdout.transform(utf8.decoder).join();
-    final stderrStr = await process.stderr.transform(utf8.decoder).join();
+    final stdoutStr = await process.stdout
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .join();
+    final stderrStr = await process.stderr
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .join();
 
     final exitCode = await process.exitCode;
 
