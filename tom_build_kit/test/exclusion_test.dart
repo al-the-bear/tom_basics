@@ -232,32 +232,34 @@ void main() {
       expect(projects.isNotEmpty, isTrue);
     });
 
-    test('runner excludes core/tom_core_kernel by basename', () async {
-      log.start('EXCL_BN05', 'runner excludes tom_core_kernel by basename');
-      // Listed without the exclusion (it has a build.yaml), so the exclusion
-      // below is what removes it.
+    test('runner excludes reflection/tom_reflection_generator by basename', () async {
+      log.start('EXCL_BN05', 'runner excludes tom_reflection_generator by basename');
+      // Listed without the exclusion: it has a build.yaml (the definition of
+      // its build_runner builder), so the exclusion below is what removes it.
+      // The packages generate reflection with :reflectiongenerator and have
+      // no build.yaml.
       final baseline = parseListOutput(await runToolList('runner'));
       expect(
         baseline.map(p.basename),
-        contains('tom_core_kernel'),
-        reason: 'tom_core_kernel must be a runner project for this test',
+        contains('tom_reflection_generator'),
+        reason: 'tom_reflection_generator must be a runner project for this test',
       );
       final stdout = await runToolList(
         'runner',
-        extraArgs: ['--exclude-projects', 'tom_core_kernel'],
+        extraArgs: ['--exclude-projects', 'tom_reflection_generator'],
       );
       final projects = parseListOutput(stdout);
-      // No project should match basename tom_core_kernel
+      // No project should match basename tom_reflection_generator
       bool allExcluded = true;
       for (final proj in projects) {
-        if (p.basename(proj) == 'tom_core_kernel') allExcluded = false;
+        if (p.basename(proj) == 'tom_reflection_generator') allExcluded = false;
         expect(
           p.basename(proj),
-          isNot(equals('tom_core_kernel')),
-          reason: 'tom_core_kernel should be excluded',
+          isNot(equals('tom_reflection_generator')),
+          reason: 'tom_reflection_generator should be excluded',
         );
       }
-      log.expectation('no tom_core_kernel basename in list', allExcluded);
+      log.expectation('no tom_reflection_generator basename in list', allExcluded);
       log.expectation(
         'other projects remain (found ${projects.length})',
         projects.isNotEmpty,

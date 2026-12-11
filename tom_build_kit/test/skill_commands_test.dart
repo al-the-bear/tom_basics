@@ -557,6 +557,27 @@ void main() {
     });
   });
 
+  group('skill-status, any bytes', skip: _skip, () {
+    test('BK-SKS-4: a commit message that is not UTF-8 (in the log and the '
+        'reflog) still gives every repository its status row [2026-12-11]', () async {
+      // `\r o \xb5`, as tom_dirty_work --apply once wrote: git's reflog keeps
+      // the lone 0xB5, and a strict UTF-8 decode of git's output threw and
+      // ended the run (exit 255) with no status at all.
+      final lib = p.join(h1, 'libs/lib');
+      File(p.join(lib, 'bytes.txt')).writeAsStringSync('bytes');
+      git(lib, ['add', 'bytes.txt']);
+      final message = File(p.join(base.path, 'message.bin'))
+        ..writeAsBytesSync([0x0d, 0x6f, 0xb5, 0x0a]);
+      git(lib, ['commit', '-q', '-F', message.path]);
+      final r = await bk(h1, 'skill-status', ['-n']);
+      expect(r.exit, 0, reason: 'skill-status must report, not crash');
+      final row = (r.json!['status']['repositories'] as List)
+          .cast<Map>()
+          .firstWhere((x) => x['path'] == 'libs/lib');
+      expect(row['ahead'], greaterThanOrEqualTo(1));
+    });
+  });
+
   group('skill-dirty-scan', skip: _skip, () {
     void dirty() {
       File(p.join(h1, 'libs/lib/README.md')).writeAsStringSync('changed\n');

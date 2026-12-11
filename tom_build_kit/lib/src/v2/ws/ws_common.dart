@@ -20,9 +20,15 @@ class WsGit {
     args,
     workingDirectory: dir,
     environment: environment,
-    stdoutEncoding: utf8,
-    stderrEncoding: utf8,
+    // Why malformed bytes are accepted: git prints what it stores, and a
+    // commit message, a reflog entry or a file name need not be UTF-8 (a
+    // reflog keeps a lone byte of a cut message). A strict decoder threw and
+    // ended a whole status run with no report.
+    stdoutEncoding: _gitText,
+    stderrEncoding: _gitText,
   );
+
+  static const _gitText = Utf8Codec(allowMalformed: true);
 
   Future<String> out(List<String> args) async =>
       '${(await run(args)).stdout}'.trim();
