@@ -1,0 +1,26 @@
+name: tom_tool_installer
+description: >-
+  One place for installing the external tools an application needs but does
+  not bundle (LibreOffice, the Claude Agent SDK): descriptors with publisher,
+  terms, exact version and install routes per operating system, detection,
+  running a route with progress and a log, and the check after the install.
+  Pure Dart; the install help is tom_tool_installer_ui.
+version: 0.1.0
+repository: https://github.com/al-the-bear/tom_basics
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  # The SHA-256 of a managed download and of a detected copy's files.
+  crypto: ^3.0.0
+  meta: ^1.15.0
+  # Path arithmetic of the detector (bundles, program folders).
+  path: ^1.9.0
+  # Node discovery the Agent SDK installer runs npm with.
+  tom_llm:
+    path: ../tom_llm
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
