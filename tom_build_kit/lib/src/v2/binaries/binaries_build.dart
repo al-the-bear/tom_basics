@@ -203,12 +203,12 @@ Future<BinStepResult> binRunStreamed(
     return (exitCode: 127, output: '$e');
   }
   final a = proc.stdout
-      .transform(utf8.decoder)
+      .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter())
       .listen(line)
       .asFuture<void>();
   final b = proc.stderr
-      .transform(utf8.decoder)
+      .transform(const Utf8Decoder(allowMalformed: true))
       .transform(const LineSplitter())
       .listen(line)
       .asFuture<void>();

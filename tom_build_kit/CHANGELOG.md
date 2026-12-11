@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.55.3
+
+### Fixed
+
+- `:skill-status` (and the other `:ws-*` / `:skill-*` commands) no longer
+  end with an unhandled `FormatException: Unexpected extension byte` and no
+  report when git prints bytes that are not UTF-8 — a commit message, a
+  reflog entry (git keeps a lone byte of a cut message) or a file name. Git's
+  output, and the other process output buildkit reads as text, is decoded
+  with malformed bytes replaced (BK-SKS-4).
+
 ## 1.55.2
 
 ### Documentation — reflection is generated with `:reflectiongenerator` (build_tom reflbin2)

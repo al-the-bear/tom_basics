@@ -326,7 +326,9 @@ Future<String> skillFingerprint(WsGit g, String text) async {
   );
   proc.stdin.add(utf8.encode(text));
   await proc.stdin.close();
-  final out = await proc.stdout.transform(utf8.decoder).join();
+  final out = await proc.stdout
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .join();
   await proc.exitCode;
   final sha = out.trim();
   return sha.length >= 12 ? sha.substring(0, 12) : sha;

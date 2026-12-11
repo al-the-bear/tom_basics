@@ -12,6 +12,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -266,7 +267,7 @@ class SkillStatusRun {
       try {
         final proc = await Process.start('du', ['-sk', dir]);
         final out = proc.stdout
-            .transform(const SystemEncoding().decoder)
+            .transform(const Utf8Decoder(allowMalformed: true))
             .join();
         unawaited(proc.stderr.drain<void>());
         final code = await proc.exitCode.timeout(
