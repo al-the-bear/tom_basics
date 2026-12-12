@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.55.4
+
+### Fixed
+
+- A nested tool's help (`buildkit help reflectiongenerator`) prints a glob in
+  its footer as written: on tom_build_base 2.60.0 a code span in help text is
+  literal on every help path, so `lib/**/*.dart` no longer prints as
+  `lib//.dart`.
+
 ## 1.55.3
 
 ### Fixed
