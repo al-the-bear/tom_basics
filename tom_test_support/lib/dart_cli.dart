@@ -32,8 +32,44 @@ String? tomDartOnPath() {
     'dart',
   ], runInShell: false);
   if (found.exitCode != 0) return null;
-  final first = (found.stdout as String).trim().split('\n').first.trim();
-  return first.isEmpty ? null : first;
+  final lines = [
+    for (final line in (found.stdout as String).split('\n'))
+      if (line.trim().isNotEmpty) line.trim(),
+  ];
+  if (lines.isEmpty) return null;
+  return Platform.isWindows
+      ? tomWindowsDartFrom(lines, (path) => File(path).existsSync())
+      : lines.first;
+}
+
+/// The Dart CLI Windows can start, from what `where dart` listed: the first
+/// `dart.exe`; for a Flutter SDK's `bin\dart` (a bash script, listed first)
+/// or `bin\dart.bat`, that SDK's own `bin\cache\dart-sdk\bin\dart.exe`;
+/// else the first `.bat` or `.cmd`. Null when none of them is one.
+///
+/// `CreateProcess` starts neither an extensionless script nor, without a
+/// shell, a batch file, so handing back the first line would make every
+/// spawn fail with "not a valid Win32 application".
+String? tomWindowsDartFrom(List<String> found, bool Function(String) exists) {
+  String? batch;
+  for (final path in found) {
+    final name = p.windows.basename(path).toLowerCase();
+    if (name == 'dart.exe') return path;
+    if (name == 'dart' || name == 'dart.bat') {
+      final sdkDart = p.windows.join(
+        p.windows.dirname(path),
+        'cache',
+        'dart-sdk',
+        'bin',
+        'dart.exe',
+      );
+      if (exists(sdkDart)) return sdkDart;
+    }
+    if (batch == null && (name.endsWith('.bat') || name.endsWith('.cmd'))) {
+      batch = path;
+    }
+  }
+  return batch;
 }
 
 /// The Dart CLI for this process, or null when none is on offer.

@@ -73,5 +73,28 @@ void main() {
         );
       },
     );
+
+    test('TSUP-CLI-6: on Windows the CLI is one CreateProcess can start: the '
+        'Flutter SDK\'s dart.exe for its bin\\dart script', () {
+      const sdk = r'C:\flutter\bin';
+      const exe = r'C:\flutter\bin\cache\dart-sdk\bin\dart.exe';
+      bool has(String path) => path == exe;
+      // `where dart` on a Flutter install: the bash script, then dart.bat.
+      expect(
+        tomWindowsDartFrom([r'C:\flutter\bin\dart', '$sdk\\dart.bat'], has),
+        exe,
+      );
+      // A plain Dart SDK on PATH.
+      expect(
+        tomWindowsDartFrom([r'C:\dart-sdk\bin\dart.exe'], (_) => false),
+        r'C:\dart-sdk\bin\dart.exe',
+      );
+      // No exe anywhere: the batch file, never the script.
+      expect(
+        tomWindowsDartFrom([r'C:\x\dart', r'C:\x\dart.bat'], (_) => false),
+        r'C:\x\dart.bat',
+      );
+      expect(tomWindowsDartFrom([r'C:\x\dart'], (_) => false), isNull);
+    });
   });
 }
