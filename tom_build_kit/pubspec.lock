@@ -213,10 +213,10 @@ packages:
     dependency: transitive
     description:
       name: csv
-      sha256: "2e0a52fb729f2faacd19c9c0c954ff450bba37aa8ab999410309e2342e7013a2"
+      sha256: "6b1177c3cc6d7b2822cb81863384c2cd23137900ec0d27712ffde153372ab5e0"
       url: "https://pub.dev"
     source: hosted
-    version: "8.0.0"
+    version: "8.1.0"
   dart_console:
     dependency: transitive
     description:
@@ -741,10 +741,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_build_base
-      sha256: "3079c898e98095a6e94543a7fe6e9d7b96abc6f43956feb74945251bc535ab59"
+      sha256: "67597706f600a11b07d37a4870a0d1bbea5747dbee39e58934b98cdb0f6e6749"
       url: "https://pub.dev"
     source: hosted
-    version: "2.61.0"
+    version: "2.61.1"
   tom_core_kernel:
     dependency: "direct main"
     description:
@@ -819,10 +819,10 @@ packages:
     dependency: transitive
     description:
       name: uuid
-      sha256: "9b129329f58692f6e6578329498a8fe9fbe98f090beb764ffbb8ee2eadd01dcd"
+      sha256: "83dbef912bd344d484f1fabbde8e38e83c81b1a78d77f15d22017325e12ba013"
       url: "https://pub.dev"
     source: hosted
-    version: "4.6.0"
+    version: "4.7.0"
   validators2:
     dependency: transitive
     description:
