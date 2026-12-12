@@ -242,7 +242,7 @@ const _hidden = 0;
       ]);
     });
 
-    test('SEAMS-GRAPH-5b: packages by prefix are never found in scratch, '
+    test('SEAMS-GRAPH-5-B: packages by prefix are never found in scratch, '
         'build or dependency folders', () {
       // A tool that unpacks published archives into ztmp/ (the publishing
       // survey writes ztmp/path_deps_archives/tom_forge_core-2.0.0/) must not

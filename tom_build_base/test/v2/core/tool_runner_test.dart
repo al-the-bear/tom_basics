@@ -278,7 +278,7 @@ void main() {
         expect(output.toString(), contains('1.0.0'));
       });
 
-      test('BLDBAS-RUN-17b: the version banner names the copy that answered, on a '
+      test('BLDBAS-RUN-17-B: the version banner names the copy that answered, on a '
           'second line [2026-09-18] (PASS)', () async {
         // SCE8. The FIRST line is held byte-identical because things parse it;
         // the origin goes beneath. A version alone cannot tell a working tree
@@ -1085,7 +1085,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-40b: --verbose prints startup timing lines '
+      test('BLDBAS-RUN-40-B: --verbose prints startup timing lines '
           '[2026-03-11]', () async {
         final output = StringBuffer();
         final runner = ToolRunner(tool: testTool, output: output);
@@ -1292,7 +1292,7 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-42b: macros defined in one ToolRunner instance persist and '
+      test('BLDBAS-RUN-42-B: macros defined in one ToolRunner instance persist and '
           'are visible in a fresh instance (simulating separate buildkit calls) '
           '[2026-03-01]', () async {
         final tempRoot = await Directory.systemTemp.createTemp(

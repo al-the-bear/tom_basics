@@ -64,7 +64,7 @@ void main() {
     });
 
     test(
-        'TOMGH-ERR-3b: a secondary rate limit is its own exception, not an '
+        'TOMGH-ERR-3-B: a secondary rate limit is its own exception, not an '
         'authorization failure [0809]', () async {
       // The headers are byte-for-byte an authorization failure — the primary
       // quota is untouched — so the body message is the only signal. Calling
@@ -95,7 +95,7 @@ void main() {
     });
 
     test(
-        'TOMGH-ERR-3c: the content-creation block is distinguished from the '
+        'TOMGH-ERR-3-C: the content-creation block is distinguished from the '
         'ordinary secondary limit [0809]', () async {
       // Measured: the ordinary limit clears in about a minute, while the
       // abuse-detection block was still in force fifteen minutes later. A

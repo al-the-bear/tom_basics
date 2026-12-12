@@ -169,7 +169,7 @@ void main() {
         expect(tool.helpFooter, equals('Footer text'));
       });
 
-      test('BLDBAS-TDF-11b: Supports explicit pipelineName [2026-02-28]', () {
+      test('BLDBAS-TDF-11-B: Supports explicit pipelineName [2026-02-28]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           pipelineName: 'bktool',

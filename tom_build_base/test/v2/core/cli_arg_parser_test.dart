@@ -316,7 +316,7 @@ void main() {
       );
 
       test(
-        'BLDBAS-CLI-8b: --exclude-dev disables dev dependency ordering [2026-03-11]',
+        'BLDBAS-CLI-8-B: --exclude-dev disables dev dependency ordering [2026-03-11]',
         () {
           const args = CliArgs(excludeDev: true);
 
@@ -326,7 +326,7 @@ void main() {
       );
 
       test(
-        'BLDBAS-CLI-8c: --include-dev puts dev dependencies into the build order '
+        'BLDBAS-CLI-8-C: --include-dev puts dev dependencies into the build order '
         '[2026-11-12]',
         () {
           const args = CliArgs(includeDev: true);
@@ -368,7 +368,7 @@ void main() {
         expect(info.scan, equals('.'));
       });
 
-      test('BLDBAS-CLI-11b: Defaults to not recursive [2026-02-18]', () {
+      test('BLDBAS-CLI-11-B: Defaults to not recursive [2026-02-18]', () {
         const args = CliArgs();
 
         final info = args.toProjectTraversalInfo(executionRoot: '/workspace');
@@ -410,7 +410,7 @@ void main() {
       );
 
       test(
-        'BLDBAS-CLI-13b: Uses command default git mode when provided [2026-02-12]',
+        'BLDBAS-CLI-13-B: Uses command default git mode when provided [2026-02-12]',
         () {
           const args = CliArgs();
 
@@ -538,7 +538,7 @@ void main() {
         expect(args.outerFirstGit, isTrue);
       });
 
-      test('BLDBAS-CLI-31b: Parses --top-repo [2026-02-14]', () {
+      test('BLDBAS-CLI-31-B: Parses --top-repo [2026-02-14]', () {
         final args = parser.parse(['--top-repo']);
         expect(args.topRepo, isTrue);
       });
@@ -548,12 +548,12 @@ void main() {
         expect(args.buildOrder, isTrue);
       });
 
-      test('BLDBAS-CLI-32c: Parses --include-dev [2026-11-12]', () {
+      test('BLDBAS-CLI-32-C: Parses --include-dev [2026-11-12]', () {
         final args = parser.parse(['--include-dev']);
         expect(args.includeDev, isTrue);
       });
 
-      test('BLDBAS-CLI-32b: Parses --exclude-dev [2026-03-11]', () {
+      test('BLDBAS-CLI-32-B: Parses --exclude-dev [2026-03-11]', () {
         final args = parser.parse(['--exclude-dev']);
         expect(args.excludeDev, isTrue);
       });
@@ -615,7 +615,7 @@ void main() {
         expect(args.outerFirstGit, isTrue);
       });
 
-      test('BLDBAS-CLI-43b: Parses -T [2026-02-14]', () {
+      test('BLDBAS-CLI-43-B: Parses -T [2026-02-14]', () {
         final args = parser.parse(['-T']);
         expect(args.topRepo, isTrue);
       });

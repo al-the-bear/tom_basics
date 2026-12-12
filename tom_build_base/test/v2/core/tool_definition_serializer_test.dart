@@ -21,7 +21,7 @@ void main() {
         expect(yaml, contains('global_options: []'));
       });
 
-      test('BLDBAS-SER-1b: Serializes explicit pipeline_name [2026-02-28]', () {
+      test('BLDBAS-SER-1-B: Serializes explicit pipeline_name [2026-02-28]', () {
         const tool = ToolDefinition(
           name: 'buildkit',
           pipelineName: 'bktool',
@@ -219,7 +219,7 @@ void main() {
         expect(tool.pipelineName, equals('simple'));
       });
 
-      test('BLDBAS-SER-10b: Parses explicit pipeline_name [2026-02-28]', () {
+      test('BLDBAS-SER-10-B: Parses explicit pipeline_name [2026-02-28]', () {
         final map = {
           'name': 'buildkit',
           'version': '1.0.0',

@@ -35,7 +35,7 @@ void main() {
     });
 
     test(
-      'BLDBAS-PLX-3b: pipeline-only invocation delegates by default [2026-03-11]',
+      'BLDBAS-PLX-3-B: pipeline-only invocation delegates by default [2026-03-11]',
       () {
         const args = CliArgs();
         expect(
@@ -49,7 +49,7 @@ void main() {
     );
 
     test(
-      'BLDBAS-PLX-3c: mixed invocation requires workspace-recursion [2026-03-11]',
+      'BLDBAS-PLX-3-C: mixed invocation requires workspace-recursion [2026-03-11]',
       () {
         const mixedArgs = CliArgs(commands: ['pubget']);
         expect(
