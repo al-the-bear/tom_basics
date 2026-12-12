@@ -112,6 +112,8 @@ void main() {
     String searchPath = '',
     bool spotlight = true,
   }) => TomLibreOfficeDetector(
+    // The fixtures are macOS bundles, whatever the host is.
+    platform: TomToolPlatform.macos,
     userPath: userPath,
     applicationFolders: [apps, home],
     caskFolders: [p.join(root.path, 'Caskroom', 'libreoffice')],
