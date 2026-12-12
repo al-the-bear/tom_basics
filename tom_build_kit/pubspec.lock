@@ -741,10 +741,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_build_base
-      sha256: "0f3f211971f54b684db0548f5b2e47149b4cf2f0beb9f480adfda66681882dea"
+      sha256: "7e0d6149d4a25c76d719b29b0ce47cb6a8c6fe6d753139c6a474db0b6e0817fa"
       url: "https://pub.dev"
     source: hosted
-    version: "2.59.0"
+    version: "2.60.0"
   tom_core_kernel:
     dependency: "direct main"
     description:
