@@ -4,6 +4,7 @@
 /// logged once per episode.
 library;
 
+import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_llm/tom_llm.dart';
 
@@ -106,7 +107,9 @@ void main() {
     expect(chatText, contains('> User: Tidy.'));
     expect(chatText, isNot(contains('d0')));
     expect(defaultText, contains('### ✅ DONE'));
-    expect(writer.fileFor('chat'), '/trails/live-trail.chat.md');
+    // The trail directory is a host path; the file is joined onto it with
+    // the host's separator.
+    expect(writer.fileFor('chat'), p.join('/trails', 'live-trail.chat.md'));
   });
 
   test('a file found in the directory is continued, and '
@@ -216,7 +219,7 @@ void main() {
     final failures = log.where((e) => e.operation == 'ai.trail.write_failed');
     expect(failures, hasLength(1));
     expect(failures.single.fields, {
-      'path': '/trails/live-trail.default.md',
+      'path': p.join('/trails', 'live-trail.default.md'),
       'error': 'StateError',
     });
 

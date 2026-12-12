@@ -385,10 +385,17 @@ class TomWorkspaceClone {
       worktree.path,
     ]);
     // A relative gitdir, as `git submodule` writes it, so the tree can be
-    // read the same way from anywhere.
-    File(p.join(worktree.path, '.git')).writeAsStringSync(
-      'gitdir: ${p.relative(moduleDir.path, from: worktree.path)}\n',
+    // read the same way from anywhere. The file git wrote is removed first:
+    // Git for Windows marks `.git` hidden (core.hideDotFiles), and Windows
+    // refuses to open a hidden file for overwriting (access denied), while
+    // deleting it and writing a new one is allowed.
+    final gitFile = File(p.join(worktree.path, '.git'));
+    if (gitFile.existsSync()) gitFile.deleteSync();
+    // Written with `/`, as git writes it on every host.
+    final gitDirLink = p.posix.joinAll(
+      p.split(p.relative(moduleDir.path, from: worktree.path)),
     );
+    gitFile.writeAsStringSync('gitdir: $gitDirLink\n');
   }
 
   /// Clone an independent repository from its live repository at its path,

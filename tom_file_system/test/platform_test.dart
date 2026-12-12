@@ -235,13 +235,21 @@ void main() {
         final sub = w.stream.listen((path) => changes.add(rel(path)));
         addTearDown(sub.cancel);
         await w.started;
-        expect(driven.keys.map(rel), unorderedEquals(['.', 'a', 'a/b']));
+        // The watched folders are host paths: relative to the root they
+        // carry the host's separator.
+        expect(
+          driven.keys.map(rel),
+          unorderedEquals(['.', 'a', p.join('a', 'b')]),
+        );
 
         final later = p.join(root.path, 'later');
         Directory(p.join(later, 'deep')).createSync(recursive: true);
         driven[root.path]!.add(FileSystemCreateEvent(later, true));
         expect(await _until(() => w.watchedCount == 5), isTrue);
-        expect(driven.keys.map(rel), containsAll(['later', 'later/deep']));
+        expect(
+          driven.keys.map(rel),
+          containsAll(['later', p.join('later', 'deep')]),
+        );
 
         final file = p.join(later, 'deep', 'g.txt');
         driven[p.join(later, 'deep')]!.add(
@@ -265,7 +273,10 @@ void main() {
       final sub = w.stream.listen((_) {});
       addTearDown(sub.cancel);
       await w.started;
-      expect(driven.keys.map(rel), unorderedEquals(['.', 'src', 'src/lib']));
+      expect(
+        driven.keys.map(rel),
+        unorderedEquals(['.', 'src', p.join('src', 'lib')]),
+      );
 
       driven[root.path]!.add(
         FileSystemDeleteEvent(p.join(root.path, 'src'), true),
