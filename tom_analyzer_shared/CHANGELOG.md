@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.1
+
+- **A grouped package bundle is the same on every host.** `GroupedPackageBundleBuilder`
+  sorted nothing: it summarized a package's libraries in the order the file
+  system listed them (sorted on APFS, hash order on ext4 and NTFS), so the same
+  packages made different bytes on Linux than on macOS, and a committed bundle
+  read as stale there. The library URIs are now sorted.
+
 ## 0.15.0
 
 - **A pub workspace member gets its summaries.** `runSummaryCacheStage` and

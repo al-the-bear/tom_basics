@@ -136,5 +136,22 @@ class Bar {
       expect(uris, contains('package:foo/src/internal.dart'));
       expect(uris, contains('package:bar/bar.dart'));
     });
+
+    test('lists its libraries sorted, so every host builds the same bytes',
+        () async {
+      // The configuration names foo before bar, and a directory listing is
+      // in the file system's order (hash order on ext4 and NTFS): neither may
+      // reach the bundle.
+      final bundle =
+          await GroupedPackageBundleBuilder().buildFromDirs([consumerDir]);
+      final uris = PackageBundleReader(bundle.bytes)
+          .libraries
+          .map((l) => l.uriStr)
+          .toList();
+      expect(uris, [...uris]..sort());
+      final again =
+          await GroupedPackageBundleBuilder().buildFromDirs([consumerDir]);
+      expect(again.bytes, bundle.bytes);
+    });
   });
 }

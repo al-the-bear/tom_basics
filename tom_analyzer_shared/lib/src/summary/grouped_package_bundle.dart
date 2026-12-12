@@ -230,6 +230,10 @@ class GroupedPackageBundleBuilder {
       }
       if (count > 0) log('  ${entry.key}: $count dart files');
     }
+    // The order the files are listed in is the file system's (sorted on APFS,
+    // hash order on ext4 and NTFS), and the bundle's bytes follow it: sorted,
+    // the same packages make the same bundle on every host.
+    libraryUris.sort((a, b) => a.toString().compareTo(b.toString()));
     log('Total libraries to summarize: ${libraryUris.length}');
     if (libraryUris.isEmpty) {
       throw SummaryConfigException('No libraries found to summarize.');
