@@ -1234,7 +1234,7 @@ it visited.
 
 ## 58. Help Command
 
-**Test file:** `test/v2/core/help_command_test.dart` (BLDBAS-HELPCMD-8 runs the fixture tools `test/fixtures/help_command/host_tool.dart` and `nested_tool.dart` as processes, compiled once with `dart compile exe`)
+**Test file:** `test/v2/core/help_command_test.dart` (BLDBAS-HELPCMD-8 and -9 run the fixture tools `test/fixtures/help_command/host_tool.dart` and `nested_tool.dart` as processes, compiled once with `dart compile exe`)
 
 | ID | Feature | Status | Description |
 | ---- | --------- | -------- | ------------- |
@@ -1246,6 +1246,7 @@ it visited.
 | BLDBAS-HELPCMD-6 | `help` alone | ✅ | Prints the tool overview. |
 | BLDBAS-HELPCMD-7 | `--nested help <command>` | ✅ | A nested tool answers with the command's help (how a host delegates a wired command's help) and runs nothing. |
 | BLDBAS-HELPCMD-8 | `help <wired command>` | ✅ | A host takes the help of a wired command from its nested tool (`help fakegen`, `help :fakegen`); with the binary missing it names the command and reports the binary missing, and its own commands' help still works. |
+| BLDBAS-HELPCMD-9 | Nested help rendered once | ✅ | The host writes the nested tool's help as the nested tool printed it: a code-spanned glob in the nested tool's footer (`lib/**/*.dart`) keeps its asterisks through `help fakegen`. |
 
 ---
 

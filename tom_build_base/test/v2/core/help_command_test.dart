@@ -14,7 +14,7 @@ import '../../fixtures/compiled_tool.dart';
 /// delegates the help of a wired command) answers with that command's help,
 /// and a host asked `help <wired command>` takes the help from the nested tool.
 ///
-/// Test IDs: BLDBAS-HELPCMD-1..8.
+/// Test IDs: BLDBAS-HELPCMD-1..9.
 
 const _tool = ToolDefinition(
   name: 'helptool',
@@ -205,6 +205,25 @@ void main() {
       // its binary reported missing.
       final missing = await run(['help', 'fakegen'], onPath: false);
       expect(missing.stdout, contains('[binary fakegen not found]'));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('BLDBAS-HELPCMD-9: `help <wired command>` writes the nested tool\'s '
+        'help as the nested tool printed it: a glob in its footer keeps its '
+        'asterisks [2026-12-12]', () async {
+      final dir = Directory.systemTemp.createTempSync('bb_helpcmd_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final r = await Process.run(
+        host.path,
+        ['help', 'fakegen'],
+        workingDirectory: dir.path,
+        environment: {
+          'PATH':
+              '${p.dirname(fakegen.path)}${Platform.isWindows ? ';' : ':'}'
+              '${Platform.environment['PATH']}',
+        },
+      );
+      expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+      expect(r.stdout, contains('- lib/**/*.dart'));
     }, timeout: const Timeout(Duration(minutes: 3)));
     // The compiles in setUpAll get the group's limit.
   }, timeout: const Timeout(Duration(minutes: 10)));

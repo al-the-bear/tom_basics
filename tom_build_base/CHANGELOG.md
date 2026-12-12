@@ -1,3 +1,13 @@
+## 2.60.1
+
+### Fixed — a nested tool's help is rendered once
+
+- **`help <wired command>` writes the nested tool's help as it printed it.**
+  The nested tool renders its help itself; the host rendered it a second time,
+  so a glob in it lost its asterisks again (`lib/**/*.dart` printed as
+  `lib/*/.dart`). The host now writes that output literally
+  (BLDBAS-HELPCMD-9).
+
 ## 2.60.0
 
 ### Added — literal text in help

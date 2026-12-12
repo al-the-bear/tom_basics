@@ -2740,7 +2740,9 @@ Options:
 
   /// Delegate help for a wired command to the nested tool.
   ///
-  /// Calls the nested tool's help system for detailed command help.
+  /// Calls the nested tool's help system for detailed command help. Its
+  /// output is already rendered by the nested tool and is written as it is
+  /// ([_literal]): rendered again, a glob in it would lose its asterisks.
   Future<ToolResult> _delegateNestedHelp(
     NestedToolExecutor executor,
     CliArgs cliArgs,
@@ -2760,11 +2762,11 @@ Options:
       );
       final stdout = result.stdout.toString().trim();
       if (stdout.isNotEmpty) {
-        output.writeln(stdout);
+        output.writeln(_literal(stdout));
       }
       final stderr = result.stderr.toString().trim();
       if (stderr.isNotEmpty) {
-        output.writeln(stderr);
+        output.writeln(_literal(stderr));
       }
       return const ToolResult.success();
     } catch (_) {
