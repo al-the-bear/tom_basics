@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.55.5
+
+### Fixed
+
+- `buildkit help reflectiongenerator` prints the glob in the generator's
+  footer as written (`lib/**/*.dart`): on tom_build_base 2.60.1 buildkit
+  writes a nested tool's help as the nested tool printed it instead of
+  rendering it a second time, which still printed `lib/*/.dart` in 1.55.4.
+
 ## 1.55.4
 
 ### Fixed
