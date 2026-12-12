@@ -208,7 +208,7 @@ const List<OptionDefinition> projectTraversalOptions = [
   ),
   OptionDefinition.flag(
     name: 'no-skip',
-    description: 'Ignore skip markers (tom_skip.yaml, *_skip.yaml)',
+    description: 'Ignore skip markers (`tom_skip.yaml`, `*_skip.yaml`)',
   ),
   OptionDefinition.flag(
     name: 'workspace-recursion',
@@ -269,11 +269,11 @@ const List<OptionDefinition> commonOptions = [
   ),
   OptionDefinition.flag(
     name: 'include-test-projects',
-    description: 'Include zom_* test projects',
+    description: 'Include `zom_*` test projects',
   ),
   OptionDefinition.flag(
     name: 'test-projects-only',
-    description: 'ONLY process zom_* test projects',
+    description: 'ONLY process `zom_*` test projects',
   ),
   OptionDefinition.option(
     name: 'root',

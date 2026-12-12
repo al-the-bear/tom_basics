@@ -20,7 +20,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 5 | [CommandDefinition](#5-commanddefinition) | 15 | 15✅ | `v2/core/command_definition_test.dart` | [→](#5-commanddefinition) |
 | 6 | [Completion Generator](#6-completion-generator) | 30 | 30✅ | `v2/core/completion_generator_test.dart` | [→](#6-completion-generator) |
 | 7 | [Features — Modes, Defines, Macros, Pipelines](#7-features--modes-defines-macros-pipelines) | 33 | 33✅ | `v2/core/features_test.dart` | [→](#7-features--modes-defines-macros-pipelines) |
-| 8 | [Help Generator](#8-help-generator) | 36 | 36✅ | `v2/core/help_generator_test.dart` | [→](#8-help-generator) |
+| 8 | [Help Generator](#8-help-generator) | 37 | 37✅ | `v2/core/help_generator_test.dart` | [→](#8-help-generator) |
 | 9 | [OptionDefinition](#9-optiondefinition) | 28 | 28✅ | `v2/core/option_definition_test.dart` | [→](#9-optiondefinition) |
 | 10 | [ToolDefinition](#10-tooldefinition) | 55 | 55✅ | `v2/core/tool_definition_test.dart` | [→](#10-tooldefinition) |
 | 11 | [ToolDefinition Serializer](#11-tooldefinition-serializer) | 20 | 20✅ | `v2/core/tool_definition_serializer_test.dart` | [→](#11-tooldefinition-serializer) |
@@ -85,7 +85,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 70 | [Project Identity](#70-project-identity) | 8 | 8✅ | `v2/traversal/project_identity_test.dart` | [→](#70-project-identity) |
 | 71 | [Literal Console Text](#71-literal-console-text) | 6 | 6✅ | `v2/core/console_literal_test.dart` | [→](#71-literal-console-text) |
 | 72 | [Unknown Options](#72-unknown-options) | 10 | 10✅ | `v2/core/unknown_option_test.dart` | [→](#72-unknown-options) |
-| — | **Total** | **1260** | **1260✅** | | |
+| — | **Total** | **1261** | **1261✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -329,6 +329,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BLDBAS-HLP-38 | Code spans in the zone | ✅ | Rendered plain and styled, the code span keeps its asterisks; the markdown around it is still rendered. |
 | BLDBAS-HLP-39 | Code spans in descriptions | ✅ | A command's and an option's description keep their code spans through the rendering. |
 | BLDBAS-HLP-40 | Plain help | ✅ | `generatePlainToolHelp` (special_commands) writes the footer's code span the same way, outside and inside the zone. |
+| BLDBAS-HLP-41 | Framework option globs | ✅ | `--include-test-projects`, `--test-projects-only` and `--no-skip` keep `zom_*` and `*_skip.yaml` in rendered help. |
 
 ---
 

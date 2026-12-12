@@ -1,3 +1,12 @@
+## 2.61.1
+
+### Fixed
+
+- The help of `--include-test-projects`, `--test-projects-only` and
+  `--no-skip` keeps its globs: `zom_*` and `*_skip.yaml` are code spans, so
+  console markdown no longer takes their asterisks for emphasis (`Include
+  zom_ test projects`) (BLDBAS-HLP-41).
+
 ## 2.61.0
 
 ### Changed — a tool accepts exactly the options its help lists

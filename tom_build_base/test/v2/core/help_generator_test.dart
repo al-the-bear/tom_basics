@@ -770,5 +770,21 @@ void main() {
       );
       expect(rendered, contains('  - $glob'));
     });
+
+    test('BLDBAS-HLP-41: the framework options\' own globs survive the '
+        'rendering (`zom_*`, `*_skip.yaml`) [2026-12-12]', () {
+      const walker = ToolDefinition(
+        name: 'walker',
+        description: 'A traversal tool',
+        features: NavigationFeatures.all,
+      );
+      final out = renderConsoleMarkdown(
+        inZone(() => HelpGenerator.generateToolHelp(walker)),
+        styled: false,
+      );
+      expect(out, contains('Include zom_* test projects'));
+      expect(out, contains('ONLY process zom_* test projects'));
+      expect(out, contains('(tom_skip.yaml, *_skip.yaml)'));
+    });
   });
 }
