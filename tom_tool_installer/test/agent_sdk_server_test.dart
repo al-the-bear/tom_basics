@@ -122,12 +122,13 @@ class _FakeCommands {
     this.npmExit = 0,
     this.writeCli = true,
     this.nodeStartFails = false,
+    this.execPath = '/opt/agent-sdk-test-node/bin/node',
   });
 
   final String nodeVersion;
   final String platform;
   final String arch;
-  final String execPath = '/opt/agent-sdk-test-node/bin/node';
+  final String execPath;
   final int npmExit;
   final bool writeCli;
   final bool nodeStartFails;
@@ -431,5 +432,70 @@ void main() {
       expect(result.failure, contains('x64 build of Node.js'));
       expect(commands.ranNpm, isFalse);
     });
+  });
+
+  group('which npm the installer runs', () {
+    /// The npm call the installer made with [commands].
+    Future<_Call> npmCall(_FakeCommands commands) async {
+      final appData = _tempDir('agent_sdk_app_data').path;
+      final result = await _installer(
+        source: _source(),
+        installDir: AgentSdkServerInstaller.installDirFor(appData),
+        commands: commands,
+      ).install(node: _node);
+      expect(result.ok, isTrue, reason: result.failure);
+      return commands.calls.singleWhere((c) => c.arguments.contains('ci'));
+    }
+
+    test('the npm-cli.js beside the Windows node.exe, run by that '
+        'Node', () async {
+      final bin = _tempDir('agent_sdk_node_win').path;
+      final cli = File('$bin${_sep}node_modules${_sep}npm${_sep}bin$_sep'
+          'npm-cli.js')..createSync(recursive: true);
+      final node = '$bin${_sep}node.exe';
+      final npm = await npmCall(_FakeCommands(execPath: node));
+      expect(npm.executable, node);
+      expect(npm.arguments.first, cli.path);
+      expect(npm.arguments, containsAllInOrder(['ci', '--omit=dev']));
+    });
+
+    test('the npm-cli.js of a POSIX prefix (bin/node beside '
+        'lib/node_modules/npm), run by that Node', () async {
+      final prefix = _tempDir('agent_sdk_node_posix').path;
+      final cli = File('$prefix${_sep}lib${_sep}node_modules${_sep}npm$_sep'
+          'bin${_sep}npm-cli.js')..createSync(recursive: true);
+      final node = '$prefix${_sep}bin${_sep}node';
+      final npm = await npmCall(_FakeCommands(execPath: node));
+      expect(npm.executable, node);
+      expect(npm.arguments.first, cli.path);
+    });
+
+    test('with no npm beside the Node, npm on PATH: npm.cmd on '
+        'Windows, npm elsewhere', () async {
+      final bin = _tempDir('agent_sdk_node_bare').path;
+      final npm = await npmCall(_FakeCommands(execPath: '$bin${_sep}node'));
+      expect(npm.executable, Platform.isWindows ? 'npm.cmd' : 'npm');
+      expect(npm.arguments.first, 'ci');
+    });
+
+    test('the production runner starts a .cmd through the shell, with '
+        'its arguments, output and exit code (the npm.cmd fallback)',
+        () async {
+      final dir = _tempDir('agent_sdk_npm_cmd').path;
+      final script = File('$dir${_sep}npm.cmd')
+        ..writeAsStringSync(
+          '@echo off\r\necho npm-stub %1 %2\r\nexit /b 7\r\n',
+        );
+      final lines = <String>[];
+      final code = await runAgentSdkCommand(
+        script.path,
+        const ['ci', '--omit=dev'],
+        workingDirectory: dir,
+        environment: const {},
+        onOutput: lines.add,
+      );
+      expect(code, 7);
+      expect(lines, contains('npm-stub ci --omit=dev'));
+    }, testOn: 'windows');
   });
 }
