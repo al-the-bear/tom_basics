@@ -157,6 +157,28 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
 ''');
 
   // ---------------------------------------------------------------------------
+  // Names before 1.6.0
+  // ---------------------------------------------------------------------------
+  //
+  // Why: published packages that accept tom_crypto 1.6 still use them
+  // (tom_core_server 1.3.0 to 1.7.0), and pub resolves those together with it.
+  // They are the sample keys under their old names and refused like them.
+
+  /// The sample HMAC key under its name before 1.6.0: [sampleHmacKey].
+  @Deprecated('Use sampleHmacKey; refused like it outside development.')
+  static jwt.SecretKey get hmacKey => sampleHmacKey;
+
+  /// The sample RSA private key under its name before 1.6.0:
+  /// [sampleRsaPrivateKey].
+  @Deprecated('Use sampleRsaPrivateKey; refused like it outside development.')
+  static RSAPrivateKey get rsaPrivKey => sampleRsaPrivateKey;
+
+  /// The sample RSA public key under its name before 1.6.0:
+  /// [sampleRsaPublicKey].
+  @Deprecated('Use sampleRsaPublicKey; refused like it outside development.')
+  static RSAPublicKey get rsaPubKey => sampleRsaPublicKey;
+
+  // ---------------------------------------------------------------------------
   // The default configuration
   // ---------------------------------------------------------------------------
 
@@ -290,12 +312,18 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// [algorithm] is the signing algorithm to use.
   /// [rsaPrivateKey] is the RSA private key for decryption.
   /// [rsaPublicKey] is the RSA public key for encryption.
+  ///
+  /// A fifth positional argument, the `isDummy` flag of the constructor before
+  /// 1.6.0, is accepted and ignored: [isDummy] is derived from the keys. Why:
+  /// published packages that accept tom_crypto 1.6 still pass it
+  /// (tom_core_server 1.3.0 to 1.7.0).
   TomJwtConfiguration(
     this.key,
     this.algorithm,
     this.rsaPrivateKey,
-    this.rsaPublicKey,
-  );
+    this.rsaPublicKey, [
+    @Deprecated('Ignored: isDummy is derived from the keys.') bool? isDummy,
+  ]);
 
   // ---------------------------------------------------------------------------
   // Encryption Methods

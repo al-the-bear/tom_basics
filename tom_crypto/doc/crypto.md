@@ -115,6 +115,7 @@ TomJwtConfiguration.sampleConfiguration;
 | `installedSignConfiguration` | The installed configuration or null, without the fallback; assigning null removes it |
 | `sampleConfiguration` | The published sample keys (HS256) |
 | `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey` | The published sample keys |
+| `hmacKey`, `rsaPrivKey`, `rsaPubKey` (deprecated) | The sample keys under their names before 1.6.0, for published packages that still use them |
 | `isSampleKey(key)` | Whether a key is one of them, however wrapped or re-parsed |
 | `isDummy` | Whether the configuration holds a sample key |
 | `keyId` | Written as the `kid` header |

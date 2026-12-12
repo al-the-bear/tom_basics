@@ -1,3 +1,14 @@
+## 1.6.2
+
+- **The names before 1.6.0 are back, deprecated:** `hmacKey`, `rsaPrivKey`
+  and `rsaPubKey` answer `sampleHmacKey`, `sampleRsaPrivateKey` and
+  `sampleRsaPublicKey`, and the constructor accepts the old fifth positional
+  `isDummy` argument and ignores it (`isDummy` stays derived from the keys).
+  Published packages that accept tom_crypto 1.6 still use them:
+  tom_core_server 1.4.0 to 1.7.0 resolved with tom_core_kernel 1.10 or later
+  (which takes tom_crypto ^1.6.1) did not compile. The keys are refused like
+  the sample keys they are.
+
 ## 1.6.1
 
 - **`TomJwtConfiguration.installedSignConfiguration`** (get and set): the
