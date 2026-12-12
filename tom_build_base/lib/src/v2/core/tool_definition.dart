@@ -19,11 +19,10 @@ enum ToolMode {
 /// The common options that only steer a traversal or a nested run.
 const _traversalOnlyOptions = {
   'exclude',
-  'test',
-  'test-only',
-  'execution-root',
+  'include-test-projects',
+  'test-projects-only',
+  'root',
   'modes',
-  'nested',
 };
 
 class NavigationFeatures {

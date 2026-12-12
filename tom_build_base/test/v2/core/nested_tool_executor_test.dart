@@ -49,15 +49,26 @@ void main() {
 
       test(
         'BLDBAS-NTE-17: Forwards a global --force, which the nested tool '
-        'reads as its own (binstamps1) [2026-12-10]',
+        'reads as its own (binstamps1), only to a nested tool that declares '
+        'it: a tool refuses an option it does not declare (unkopt1) '
+        '[2026-12-10]',
         () {
           final forced = NestedToolExecutor.buildNestedArgs(
             hostArgs: const CliArgs(force: true),
             hostCommandName: 'd4rtgen',
             nestedCommand: '',
             isStandalone: true,
+            nestedSupportsForce: true,
           );
           expect(forced, equals(['--nested', '--force']));
+
+          final undeclared = NestedToolExecutor.buildNestedArgs(
+            hostArgs: const CliArgs(force: true),
+            hostCommandName: 'reflector',
+            nestedCommand: '',
+            isStandalone: true,
+          );
+          expect(undeclared, equals(['--nested']));
 
           final plain = NestedToolExecutor.buildNestedArgs(
             hostArgs: const CliArgs(),

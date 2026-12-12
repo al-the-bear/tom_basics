@@ -19,6 +19,7 @@ void main() {
       name: 'tsm',
       description: 'demo',
       prefixlessCommands: true,
+      features: NavigationFeatures(dryRun: true),
       commands: [
         CommandDefinition(
           name: 'get',
@@ -79,7 +80,11 @@ void main() {
       final get = p.parse(['get', 'a/b', '-n']);
       expect(get.dryRun, isFalse);
       expect(get.commandArgs['get']!.options['newline'], isTrue);
-      expect(p.parse(['run', '-n']).dryRun, isTrue, reason: 'not declared');
+      expect(
+        p.parse(['run', '-n']).dryRun,
+        isTrue,
+        reason: 'not declared by :run: the tool\'s --dry-run',
+      );
     });
   });
 

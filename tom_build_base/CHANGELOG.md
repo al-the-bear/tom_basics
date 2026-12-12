@@ -1,3 +1,35 @@
+## 2.61.0
+
+### Changed — a tool accepts exactly the options its help lists
+
+- **An option the tool does not support is refused** (build_tom unkopt1).
+  It used to be stored in `CliArgs.extraOptions` (or a command's options)
+  and ignored, so a typo (`--ouput`), an option the tool dropped, or a
+  framework option it does not read (`reflector --config x`) did nothing and
+  the run reported success. `CliArgParser` with a tool definition now adds an
+  argument error, so the run stops before anything runs with the tool's
+  `usageErrorExitCode`, naming the closest option (`Did you mean
+  --barrel?`) and where the options are listed (`OptionSupport`).
+  - After a command: an option of neither the command nor the tool is
+    refused, naming the command. One of the tool's own global options
+    written after a command is the tool's (`testkit :test --tui`).
+  - Before the commands: an option only commands declare must be declared by
+    one of the run's commands (or the default command).
+  - `--config`, `--guide`, `--dump-config` and `--force` are read by tools,
+    not the runner: a tool that reads one declares it.
+  - The options after a command the definition does not know at parse time
+    (a wired nested tool's) are left to the nested tool. `--help` is shown
+    whatever else the command line holds. A parser without a definition
+    keeps every option as given.
+- **The help lists every option the runner acts on.** `commonOptions`:
+  `--root` (`-R`) replaces `--execution-root`, and `--include-test-projects`
+  / `--test-projects-only` replace `--test` / `--test-only`, which nothing
+  handled; `--list` (`-l`) and `-V` are added, `--list` and `--nested` for
+  every tool. `projectTraversalOptions` adds `--workspace-recursion`.
+- **A host forwards `--force` only to a nested tool that declares it**
+  (`NestedToolExecutor.supportsForce`, read from its `--dump-definitions`),
+  as it does `--dry-run`.
+
 ## 2.60.1
 
 ### Fixed — a nested tool's help is rendered once

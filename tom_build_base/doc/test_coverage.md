@@ -24,7 +24,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 9 | [OptionDefinition](#9-optiondefinition) | 28 | 28✅ | `v2/core/option_definition_test.dart` | [→](#9-optiondefinition) |
 | 10 | [ToolDefinition](#10-tooldefinition) | 55 | 55✅ | `v2/core/tool_definition_test.dart` | [→](#10-tooldefinition) |
 | 11 | [ToolDefinition Serializer](#11-tooldefinition-serializer) | 20 | 20✅ | `v2/core/tool_definition_serializer_test.dart` | [→](#11-tooldefinition-serializer) |
-| 12 | [Wiring Loader](#12-wiring-loader) | 20 | 20✅ | `v2/core/wiring_loader_test.dart` | [→](#12-wiring-loader) |
+| 12 | [Wiring Loader](#12-wiring-loader) | 21 | 21✅ | `v2/core/wiring_loader_test.dart` | [→](#12-wiring-loader) |
 | 13 | [Pipeline Config](#13-pipeline-config) | 11 | 11✅ | `v2/core/pipeline_config_test.dart` | [→](#13-pipeline-config) |
 | 14 | [Pipeline Executor](#14-pipeline-executor) | 11 | 11✅ | `v2/core/pipeline_executor_test.dart` | [→](#14-pipeline-executor) |
 | 15 | [ToolRunner](#15-toolrunner) | 64 | 64✅ | `v2/core/tool_runner_test.dart` | [→](#15-toolrunner) |
@@ -84,7 +84,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 69 | [Folders with `@`](#69-folders-with-) | 9 | 9✅ | `v2/traversal/at_folder_skip_test.dart` | [→](#69-folders-with-) |
 | 70 | [Project Identity](#70-project-identity) | 8 | 8✅ | `v2/traversal/project_identity_test.dart` | [→](#70-project-identity) |
 | 71 | [Literal Console Text](#71-literal-console-text) | 6 | 6✅ | `v2/core/console_literal_test.dart` | [→](#71-literal-console-text) |
-| — | **Total** | **1249** | **1249✅** | | |
+| 72 | [Unknown Options](#72-unknown-options) | 10 | 10✅ | `v2/core/unknown_option_test.dart` | [→](#72-unknown-options) |
+| — | **Total** | **1260** | **1260✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -389,6 +390,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BLDBAS-WRL-18 | A standalone entry named by its key | ✅ | `fakegen: {binary: <absolute path>}` wires `:fakegen` and runs that binary. |
 | BLDBAS-WRL-19 | YAML replaces the code default of the same command | ✅ | Also with another binary (a path). |
 | BLDBAS-WRL-20 | A standalone entry's command | ✅ | Its `name`, else the base name of its binary (folder and `.exe` stripped). |
+| BLDBAS-WRL-21 | The nested tool's `--force` | ✅ | `supportsForce` is set when the wired tool's definitions declare `--force`, else not. |
 
 ---
 
@@ -459,6 +461,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BB_NTE_5–8 | Argument forwarding | ✅ | Args passed through to nested tool. |
 | BB_NTE_9–11 | Error propagation | ✅ | Nested errors bubble up correctly. |
 | BB_NTE_12–14 | Lazy loading | ✅ | Nested tools loaded on demand. |
+| BLDBAS-NTE-17 | A host's `--force` | ✅ | Forwarded to a nested tool that declares `--force`, not to one that does not (it would refuse it). |
 
 ---
 
@@ -1463,6 +1466,25 @@ independent clones).
 | BLDBAS-LIT-4 | The sink | ✅ | `ConsoleMarkdownSink` writes marked text as it is. |
 | BLDBAS-LIT-5 | Item errors | ✅ | The runner writes an item error as written, in the status line and in the summary. |
 | BLDBAS-LIT-6 | A plain sink | ✅ | A runner writing to a test buffer puts no marker in its text. |
+
+---
+
+## 72. Unknown Options
+
+**Test file:** `test/v2/core/unknown_option_test.dart` (the parser on test definitions; the runner for the exit code)
+
+| ID | Feature | Status | Description |
+| ---- | --------- | -------- | ------------- |
+| BLDBAS-UNK-1 | Refused, with a suggestion | ✅ | `--barel` names `--barrel`; nothing close, no suggestion; `-z` shown as `-z`. |
+| BLDBAS-UNK-2 | Before anything runs | ✅ | The run stops with the tool's `usageErrorExitCode` (1 or 2), no command runs. |
+| BLDBAS-UNK-3 | Framework options | ✅ | `--scan`, `-p`, `--config`, `-n`, `--guide` refused by a tool without them; a declared `--config` is accepted into `configPath`. |
+| BLDBAS-UNK-4 | After a command | ✅ | An option of neither the command nor the tool is refused, naming the command; another command's option too. |
+| BLDBAS-UNK-5 | A tool option after a command | ✅ | Accepted and stored as the tool's (`extraOptions`), seen by `optionsFor` too. |
+| BLDBAS-UNK-6 | Before the commands | ✅ | An option only commands declare must be one of the run's commands, or the default command. |
+| BLDBAS-UNK-7 | A command the definition does not know | ✅ | Its options are left as given (a wired nested tool checks them). |
+| BLDBAS-UNK-8 | `--no-<flag>` and `--help` | ✅ | Only a declared negatable flag has `--no-`; `--help` is shown despite an unknown option. |
+| BLDBAS-UNK-9 | Help and acceptance agree | ✅ | Every option of a traversal tool's help is accepted, `--root`, `--list`, `--workspace-recursion`, `--include-test-projects`, `--test-projects-only`, `--nested`, `--jobs` among them. |
+| BLDBAS-UNK-10 | No definition | ✅ | A parser without a tool definition keeps every option as given. |
 
 ---
 

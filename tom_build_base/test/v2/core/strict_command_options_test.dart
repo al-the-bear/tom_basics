@@ -240,16 +240,16 @@ void main() {
     );
 
     test(
-      'BLDBAS-SCO-10: without strict options nothing is checked or defaulted',
+      'BLDBAS-SCO-10: without strict options a declared option is neither '
+      'checked nor defaulted; an undeclared one is still refused (unkopt1)',
       () {
-        final args = _parse([
-          ':one',
-          '--bogus',
-          '--standard',
-          'icu',
-        ], strict: false);
+        final args = _parse([':one', '--standard', 'icu'], strict: false);
         expect(args.argumentErrors, isEmpty);
         expect(args.commandArgs['one']!.options.containsKey('out'), isFalse);
+        expect(
+          _parse([':one', '--bogus'], strict: false).argumentErrors,
+          [contains('`:one` has no option `--bogus`')],
+        );
       },
     );
   });

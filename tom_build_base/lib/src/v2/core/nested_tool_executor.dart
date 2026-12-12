@@ -47,12 +47,20 @@ class NestedToolExecutor extends CommandExecutor {
   /// is treated as "does not support it".
   final bool supportsDryRun;
 
+  /// Whether the nested tool (or the nested command) declares `--force`.
+  ///
+  /// Read from the nested tool's `--dump-definitions` during wiring. A tool
+  /// refuses an option it does not declare, so the host's `--force` goes
+  /// only to one that does.
+  final bool supportsForce;
+
   NestedToolExecutor({
     required this.binary,
     required this.hostCommandName,
     this.nestedCommand,
     this.isStandalone = false,
     this.supportsDryRun = false,
+    this.supportsForce = false,
   });
 
   @override
@@ -76,6 +84,7 @@ class NestedToolExecutor extends CommandExecutor {
       nestedCommand: nestedCommand ?? '',
       isStandalone: isStandalone,
       nestedSupportsDryRun: supportsDryRun,
+      nestedSupportsForce: supportsForce,
     );
 
     // Stream the nested tool's stdout/stderr live, so its own output (progress,
@@ -103,8 +112,9 @@ class NestedToolExecutor extends CommandExecutor {
   ///
   /// Forwards:
   /// - `--nested` (always)
-  /// - `--verbose` and `--force` when given, and `--dry-run` only when the
-  ///   nested tool declares a dry-run mode
+  /// - `--verbose` when given, `--dry-run` only when the nested tool declares
+  ///   a dry-run mode, `--force` only when it declares `--force` (a tool
+  ///   refuses an option it does not declare)
   /// - The nested command name (for multi-command tools)
   /// - Command-specific options from the host invocation
   ///
@@ -117,6 +127,7 @@ class NestedToolExecutor extends CommandExecutor {
     required String nestedCommand,
     required bool isStandalone,
     bool nestedSupportsDryRun = false,
+    bool nestedSupportsForce = false,
   }) {
     final args = <String>['--nested'];
 
@@ -125,12 +136,14 @@ class NestedToolExecutor extends CommandExecutor {
     // before that refusal existed, silently do the work).
     if (hostArgs.verbose) args.add('--verbose');
     if (hostArgs.dryRun && nestedSupportsDryRun) args.add('--dry-run');
-    // `--force` is a global of every tool on this base: the nested tool reads
-    // it as its own (d4rtgen rewrites generated files whose code is
-    // unchanged). The command's own `--force`, below, is not given twice.
+    // `--force` goes to a nested tool that declares it, as its own (d4rtgen
+    // rewrites generated files whose code is unchanged). The command's own
+    // `--force`, below, is not given twice.
     final perCmdForce =
         hostArgs.commandArgs[hostCommandName]?.options['force'] == true;
-    if (hostArgs.force && !perCmdForce) args.add('--force');
+    if (hostArgs.force && nestedSupportsForce && !perCmdForce) {
+      args.add('--force');
+    }
 
     // For multi-command tools, add the nested command
     if (!isStandalone) {

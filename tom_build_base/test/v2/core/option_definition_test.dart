@@ -333,8 +333,8 @@ void main() {
       final names = commonOptions.map((o) => o.name).toList();
 
       expect(names, contains('exclude'));
-      expect(names, contains('test'));
-      expect(names, contains('test-only'));
+      expect(names, contains('include-test-projects'));
+      expect(names, contains('test-projects-only'));
     });
 
     test('BLDBAS-OPT-26: Exclude option is multi-value [2026-02-12]', () {

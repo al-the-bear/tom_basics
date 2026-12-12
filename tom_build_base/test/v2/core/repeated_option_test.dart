@@ -21,6 +21,7 @@ const _tool = ToolDefinition(
   features: NavigationFeatures.all,
   globalOptions: [
     OptionDefinition.option(name: 'level', description: 'One value'),
+    OptionDefinition.option(name: 'config', description: 'One value'),
   ],
   commands: [
     CommandDefinition(

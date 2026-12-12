@@ -210,6 +210,12 @@ const List<OptionDefinition> projectTraversalOptions = [
     name: 'no-skip',
     description: 'Ignore skip markers (tom_skip.yaml, *_skip.yaml)',
   ),
+  OptionDefinition.flag(
+    name: 'workspace-recursion',
+    description:
+        'Also run in the nested workspaces below the root (their own '
+        'buildkit_master.yaml)',
+  ),
 ];
 
 /// Standard options for git traversal.
@@ -262,18 +268,25 @@ const List<OptionDefinition> commonOptions = [
     valueName: 'pattern',
   ),
   OptionDefinition.flag(
-    name: 'test',
+    name: 'include-test-projects',
     description: 'Include zom_* test projects',
   ),
   OptionDefinition.flag(
-    name: 'test-only',
+    name: 'test-projects-only',
     description: 'ONLY process zom_* test projects',
   ),
   OptionDefinition.option(
-    name: 'execution-root',
+    name: 'root',
     abbr: 'R',
-    description: 'Workspace root path',
+    description: 'Workspace root path (bare -R: the workspace root)',
     valueName: 'path',
+  ),
+  OptionDefinition.flag(
+    name: 'list',
+    abbr: 'l',
+    description:
+        'List what would run (the projects, the commands of a '
+        'multi-command tool) without running it',
   ),
   OptionDefinition.multi(
     name: 'modes',
@@ -295,7 +308,11 @@ const List<OptionDefinition> commonOptions = [
     abbr: 'h',
     description: 'Show help message',
   ),
-  OptionDefinition.flag(name: 'version', description: 'Show version'),
+  OptionDefinition.flag(
+    name: 'version',
+    abbr: 'V',
+    description: 'Show version',
+  ),
   OptionDefinition.flag(
     name: 'nested',
     description: 'Run in nested mode (skip traversal, single-project)',

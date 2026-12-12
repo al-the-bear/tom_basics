@@ -4,6 +4,7 @@ import 'package:yaml/yaml.dart';
 
 import 'command_definition.dart';
 import 'option_definition.dart';
+import 'option_support.dart';
 import 'tool_definition.dart';
 import '../traversal/traversal_info.dart';
 import '../workspace_utils.dart';
@@ -592,6 +593,13 @@ class CliArgParser {
 
   CliArgParser({this.toolDefinition, this.allowedOptions = const []});
 
+  /// What [toolDefinition]'s command line may name; null without a
+  /// definition, which leaves every option as given (nothing to check it
+  /// against).
+  late final OptionSupport? _support = toolDefinition == null
+      ? null
+      : OptionSupport(toolDefinition!);
+
   /// Parse command-line arguments.
   /// `-X-` (one letter) or `--name-`: the per-command suppression syntax.
   /// `-sdir-` stays `-s` with the value `dir-`.
@@ -685,6 +693,7 @@ class CliArgParser {
       i++;
     }
 
+    _checkOptionsBeforeCommands(result);
     _applyFlagDefaults(result);
     _applyCommandOptionRules(result);
     return result.toCliArgs();
@@ -761,6 +770,7 @@ class CliArgParser {
   }
 
   void _setOption(_ParseState state, String name, String? value) {
+    if (_refuseUnsupported(state, name)) return;
     // Handle per-command options
     if (state.currentCommand != null) {
       final cmdState = state.commandArgs[state.currentCommand!]!;
@@ -841,7 +851,9 @@ class CliArgParser {
       // Global navigation/feature flags remain global even when placed after
       // a command name, so `buildkit :cmd --dry-run` works the same as
       // `buildkit --dry-run :cmd`.
-      if (!_isGlobalNavigationFlag(name)) {
+      // One of the tool's own global options, written after a command the
+      // option is not declared by, is the tool's: `testkit :test --tui`.
+      if (!_isGlobalNavigationFlag(name) && !_isToolGlobalOnly(cmdDef, name)) {
         if (value != null && _declaresMultiOption(name, state.currentCommand)) {
           _store(cmdState.options, name, value, multi: true);
         } else {
@@ -1005,6 +1017,73 @@ class CliArgParser {
           state.extraOptions[name] = value ?? true;
         }
     }
+  }
+
+  /// Refuses [name] when the tool does not support it at this place
+  /// ([OptionSupport]): after a command, an option of neither the command
+  /// nor the tool; before the commands, one that no command and not the tool
+  /// declares (one a command declares is checked against the run's commands
+  /// at the end, [_checkOptionsBeforeCommands]). The options after a command
+  /// the definition does not know (a wired nested tool's, which checks them
+  /// itself, or an unknown command, reported as such) are left as given.
+  bool _refuseUnsupported(_ParseState state, String name) {
+    final support = _support;
+    if (support == null) return false;
+    final current = state.currentCommand;
+    if (current != null) {
+      final cmd = toolDefinition!.findCommand(current);
+      if (cmd == null ||
+          support.commandSupports(cmd, name) ||
+          support.supportsGlobally(name)) {
+        return false;
+      }
+      state.unsupportedOptions.add(support.unknownForCommand(cmd, name));
+      return true;
+    }
+    if (support.supportsGlobally(name)) return false;
+    if (support.commandsDeclaring(name).isNotEmpty) {
+      state.optionsBeforeCommands.add(name);
+      return false;
+    }
+    state.unsupportedOptions.add(support.unknownForTool(name));
+    return true;
+  }
+
+  /// An option written before the commands that only commands declare must
+  /// be declared by one of the run's commands (the default command when none
+  /// is named). Not checked when the run names a command the definition does
+  /// not know, or none at all without a default (a pipeline run).
+  /// The refusals go to [CliArgs.argumentErrors], unless the run asks for
+  /// `--help`: help is shown whatever else the command line holds.
+  void _checkOptionsBeforeCommands(_ParseState state) {
+    _checkRunCommandsDeclare(state);
+    if (!state.help) state.argumentErrors.addAll(state.unsupportedOptions);
+  }
+
+  void _checkRunCommandsDeclare(_ParseState state) {
+    final support = _support;
+    if (support == null || state.optionsBeforeCommands.isEmpty) return;
+    final def = toolDefinition!;
+    final names = state.commands.isNotEmpty
+        ? state.commands
+        : [?def.defaultCommand];
+    final run = [for (final n in names) def.findCommand(n)];
+    if (run.isEmpty || run.contains(null)) return;
+    final commands = run.cast<CommandDefinition>();
+    for (final name in state.optionsBeforeCommands) {
+      if (commands.any((c) => support.commandSupports(c, name))) continue;
+      state.unsupportedOptions.add(support.notForCommands(name, commands));
+    }
+  }
+
+  /// Whether [name] is one of the tool's own global options that [command]
+  /// does not declare itself.
+  bool _isToolGlobalOnly(CommandDefinition? command, String name) {
+    if (command != null && _commandOption(command, name) != null) return false;
+    for (final opt in _declaredGlobalFlags()) {
+      if (opt.name == name || opt.abbr == name) return true;
+    }
+    return false;
   }
 
   /// Records [value] of the single-value option [name] in [scope] (a command,
@@ -1492,6 +1571,13 @@ class _ParseState {
   /// The first value of each single-value option, by `<scope>\u0000<name>`
   /// (scope: the command, or '' for the run's options).
   final Map<String, String> singleValues = {};
+
+  /// Options written before the commands that only commands declare
+  /// (checked against the run's commands once they are all known).
+  final Set<String> optionsBeforeCommands = {};
+
+  /// The refusals of options the tool does not support.
+  final List<String> unsupportedOptions = [];
   String? scan;
   bool scanExplicitlySet = false;
   bool recursive = false;

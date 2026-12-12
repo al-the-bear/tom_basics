@@ -5,6 +5,7 @@ import 'package:yaml/yaml.dart';
 import 'binary_helpers.dart';
 import 'command_definition.dart';
 import 'nested_tool_executor.dart';
+import 'option_definition.dart';
 import 'tool_definition.dart';
 import 'tool_definition_serializer.dart';
 import 'tool_wiring_entry.dart';
@@ -306,6 +307,7 @@ class WiringLoader {
         hostCommandName: hostName,
         isStandalone: true,
         supportsDryRun: dumpResult.features.dryRun,
+        supportsForce: _declaresForce(dumpResult.allGlobalOptions),
       );
     } else {
       // Multi-command tool: create one host command per mapping
@@ -338,10 +340,17 @@ class WiringLoader {
           hostCommandName: hostName,
           nestedCommand: nestedName,
           supportsDryRun: dumpResult.features.dryRun,
+          supportsForce: _declaresForce([
+            ...dumpResult.allGlobalOptions,
+            ...?nestedCmd?.options,
+          ]),
         );
       }
     }
   }
+
+  static bool _declaresForce(Iterable<OptionDefinition> options) =>
+      options.any((o) => o.name == 'force');
 
   /// Add placeholder commands for tools whose binary is unavailable.
   void _addUnavailableCommands(

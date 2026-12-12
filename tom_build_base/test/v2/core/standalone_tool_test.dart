@@ -153,16 +153,17 @@ void main() {
       '--help',
       '--version',
       '--verbose',
+      // The runner acts on it for every tool (a host may wire any tool).
+      '--nested',
     ]) {
       expect(text, contains(shown));
     }
     for (final hidden in [
       '--instance',
       '--exclude',
-      '--test-only',
-      '--execution-root',
+      '--test-projects-only',
+      '--root',
       '--modes',
-      '--nested',
     ]) {
       expect(text, isNot(contains(hidden)), reason: hidden);
     }

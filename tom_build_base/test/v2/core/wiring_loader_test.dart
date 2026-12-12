@@ -442,4 +442,56 @@ echo "ran $*" > "$PWD/ran.txt"
       );
     });
   });
+  group('The nested tool\'s --force', () {
+    test('BLDBAS-WRL-21: a wired tool takes the host\'s --force only when its '
+        'definitions declare --force (a tool refuses an option it does not '
+        'declare, unkopt1) [2026-12-12]', () async {
+      final bin = Directory('${tmpDir.path}/bin')..createSync(recursive: true);
+      File gen(String name, String globalOptions) {
+        final file = File('${bin.path}/$name')
+          ..writeAsStringSync("""#!/bin/sh
+if [ "\$1" = "--dump-definitions" ]; then
+cat <<YAML
+name: $name
+version: 1.0.0
+description: A generator
+mode: single_command
+$globalOptions
+YAML
+exit 0
+fi
+""");
+        Process.runSync('chmod', ['+x', file.path]);
+        return file;
+      }
+
+      final forcing = gen(
+        'forcegen',
+        'global_options:\n  - name: force\n    type: flag\n'
+            '    description: Rewrite',
+      );
+      final plain = gen('plaingen', '');
+      File('${tmpDir.path}/hosttool_master.yaml').writeAsStringSync(
+        'nested_tools:\n'
+        '  forcegen:\n'
+        '    binary: ${forcing.path}\n'
+        '    mode: standalone\n'
+        '  plaingen:\n'
+        '    binary: ${plain.path}\n'
+        '    mode: standalone\n',
+      );
+      const tool = ToolDefinition(
+        name: 'hosttool',
+        description: 'Host',
+        wiringFile: '',
+      );
+      final result = await WiringLoader(tool: tool).resolve(
+        requestedCommands: {'forcegen', 'plaingen'},
+        workspaceRoot: tmpDir.path,
+      );
+      expect(result.errors, isEmpty);
+      expect(result.executors['forcegen']!.supportsForce, isTrue);
+      expect(result.executors['plaingen']!.supportsForce, isFalse);
+    }, testOn: '!windows');
+  });
 }

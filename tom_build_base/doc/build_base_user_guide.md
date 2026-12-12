@@ -447,19 +447,58 @@ All tools automatically include these options (from `commonOptions`):
 
 | Option | Abbr | Type | Description |
 | --- | --- | --- | --- |
-| `--exclude` | `-x` | multi | Exclude patterns (path-based globs) |
-| `--test` | | flag | Include test projects |
-| `--test-only` | | flag | Process only test projects |
-| `--execution-root` | `-R` | option | Execution root path |
-| `--modes` | | multi | Active modes for mode-specific defines |
+| `--exclude` | `-x` | multi | Exclude patterns (path-based globs); traversal tools |
+| `--include-test-projects` | | flag | Include `zom_*` test projects; traversal tools |
+| `--test-projects-only` | | flag | Process only `zom_*` test projects; traversal tools |
+| `--root` | `-R` | option | Workspace root path (bare `-R`: the workspace root); traversal tools |
+| `--list` | `-l` | flag | List what would run (the projects, a multi-command tool's commands) |
+| `--modes` | | multi | Active modes for mode-specific defines; traversal tools |
 | `--verbose` | `-v` | flag | Enable verbose output |
-| `--dry-run` | `-n` | flag | Show what would be done |
+| `--dry-run` | `-n` | flag | Show what would be done; tools with `features.dryRun` |
 | `--help` | `-h` | flag | Show help |
-| `--version` | | flag | Show version |
-| `--nested` | | flag | Run in nested mode (skip traversal) |
+| `--version` | `-V` | flag | Show version |
+| `--nested` | | flag | Run in nested mode (skip traversal), as a host's wiring calls a tool |
 | `--dump-definitions` | | flag | Dump tool definition as YAML |
+| `--completion` | | option | Print a shell completion script (bash, zsh, fish) |
 
-Tools with `projectTraversal` enabled also get `projectTraversalOptions` (scan, recursive, build-order, include-dev, exclude-dev, project, etc.). `--build-order` includes `dev_dependencies` by default; use `--exclude-dev` to opt out. Tools with `gitTraversal` enabled get `gitTraversalOptions` (inner-first-git, outer-first-git, top-repo, modules, etc.).
+Tools with `projectTraversal` enabled also get `projectTraversalOptions` (scan, recursive, build-order, include-dev, exclude-dev, project, jobs, workspace-recursion, etc.). `--build-order` includes `dev_dependencies` by default; use `--exclude-dev` to opt out. Tools with `gitTraversal` enabled get `gitTraversalOptions` (inner-first-git, outer-first-git, top-repo, modules, etc.).
+
+#### A tool accepts exactly the options its help lists
+
+An option the tool does not support stops the run before anything runs, with
+the tool's `usageErrorExitCode`, naming the closest option it has:
+
+```text
+$ reflector --bogus
+Error: `reflector` has no option `--bogus`. Its options: `reflector --help`.
+$ reflector --barel lib/x.dart
+Error: `reflector` has no option `--barel`. Did you mean `--barrel`? Its options: `reflector --help`.
+```
+
+What a tool supports is what its help lists (`OptionSupport`): its
+`globalOptions`, the framework options its features give
+(`ToolDefinition.allGlobalOptions`), and each command's own options, with
+their abbreviations and `--no-<flag>` for a declared negatable flag.
+
+- **After a command,** an option of neither the command nor the tool is
+  refused, naming the command (`` `:build` has no option `--x` ``). One of the
+  tool's own global options written after a command is the tool's
+  (`testkit :test --tui`).
+- **Before the commands,** an option only commands declare must be declared
+  by one of the run's commands (or the default command).
+- **A framework option the parser knows but the tool does not declare is
+  refused too:** `--config`, `--guide`, `--dump-config` and `--force` are
+  read by tools, not by the runner, so a tool that reads one declares it
+  (`OptionDefinition.option(name: 'config', ...)`); the parser still puts the
+  value where it always did (`CliArgs.configPath`, `CliArgs.force`, ...).
+- **The options after a command the definition does not know at parse time**
+  (a wired nested tool's) are left as given: the nested tool checks them. A
+  host forwards `--dry-run` and `--force` only to a nested tool whose
+  definitions declare them.
+- **`--help`** is shown whatever else the command line holds.
+- **Arguments after a bare `--`** are passed through unchecked.
+- A `CliArgParser` without a `toolDefinition` keeps every option as given
+  (`CliArgs.extraOptions`): there is nothing to check it against.
 
 ### Help Topics
 
