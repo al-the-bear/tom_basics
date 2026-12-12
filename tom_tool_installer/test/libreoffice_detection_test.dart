@@ -7,6 +7,13 @@ import 'package:test/test.dart';
 import 'package:path/path.dart' as p;
 import 'package:tom_tool_installer/io.dart';
 
+/// The tests that search a macOS or Linux `PATH` run on POSIX hosts only.
+/// The detector reads the `PATH` in the searched platform's syntax (`:`
+/// between folders on macOS and Linux, `;` on Windows): a macOS or Linux
+/// `PATH` cannot hold a folder of a Windows host, whose drive letter
+/// (`C:\...`) is cut at its `:`. Such a search never runs on Windows.
+const posixPathSearch = '!windows';
+
 /// A fake LibreOffice bundle at `<folder>/<name>`.
 String makeBundle(
   String folder, {
@@ -159,10 +166,8 @@ void main() {
         final incomplete = makeBundle(apps, library: false);
         var r = await detector(ScriptedRunner()).check(incomplete);
         expect(r.state, LibreOfficeState.damaged);
-        expect(
-          r.reason,
-          contains(p.join('Contents', 'Frameworks', 'libmergedlo.dylib')),
-        );
+        // A macOS bundle's parts are named with `/`, whatever the host is.
+        expect(r.reason, contains('Contents/Frameworks/libmergedlo.dylib'));
 
         final noPlist = makeBundle(apps, name: 'B.app', plist: false);
         r = await detector(ScriptedRunner()).check(noPlist);
@@ -294,7 +299,7 @@ void main() {
         ('Collabora Office.app', LibreOfficeState.tooOld),
       ]);
       expect(all.map((c) => c.source), containsAll(['path', 'applications']));
-    });
+    }, testOn: posixPathSearch);
   });
 
   test('TTI-LO-DETECT-10: versions compare numerically', () {
@@ -420,6 +425,7 @@ void main() {
         );
         expect(all.single.source, 'path');
       },
+      testOn: posixPathSearch,
     );
 
     test(
@@ -489,7 +495,7 @@ void main() {
         'linux-apt-ppa': false,
         'linux-download': true,
       });
-    });
+    }, testOn: posixPathSearch);
 
     test('TTI-LO-DETECT-19: Windows: winget\'s app execution alias counts as on '
         'PATH', () {

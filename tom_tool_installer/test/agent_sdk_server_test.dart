@@ -482,9 +482,11 @@ void main() {
         'its arguments, output and exit code (the npm.cmd fallback)',
         () async {
       final dir = _tempDir('agent_sdk_npm_cmd').path;
+      // `%*` as npm.cmd forwards its arguments: cmd splits `%1`, `%2` at
+      // `=` too (`--omit=dev` would read as `--omit` and `dev`).
       final script = File('$dir${_sep}npm.cmd')
         ..writeAsStringSync(
-          '@echo off\r\necho npm-stub %1 %2\r\nexit /b 7\r\n',
+          '@echo off\r\necho npm-stub %*\r\nexit /b 7\r\n',
         );
       final lines = <String>[];
       final code = await runAgentSdkCommand(

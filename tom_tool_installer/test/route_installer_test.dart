@@ -281,7 +281,9 @@ void main() {
       expect(starter.started, hasLength(2));
       expect(dpkg.executable, 'pkexec');
       expect(dpkg.arguments.take(2), ['dpkg', '-i']);
-      expect(dpkg.arguments.skip(2).map((f) => f.split('/').last), [
+      // The packages are files of this host's scratch folder.
+      final packages = dpkg.arguments.skip(2);
+      expect(packages.map((f) => f.split(Platform.pathSeparator).last), [
         'libreoffice26.8-core.deb',
         'libreoffice26.8-writer.deb',
       ]);

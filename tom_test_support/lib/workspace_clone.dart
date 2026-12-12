@@ -345,11 +345,10 @@ class TomWorkspaceClone {
     for (final line in LineSplitter.split(out)) {
       if (line.trim().isEmpty) continue;
       final f = line.split('\t');
-      final parent = p.relative(f[3], from: liveRoot.path);
       repos.add(
         _Repo(
           p.normalize(f[0]),
-          parent: parent == '.' ? '' : parent,
+          parent: _parentOf(f[0], f[1], f[3]),
           name: f[2],
           pathInParent: f[1],
         ),
@@ -358,15 +357,54 @@ class TomWorkspaceClone {
     return repos;
   }
 
+  /// The parent repository of a submodule, relative to the live root: its
+  /// display path ([displayPath], relative to the live root, with `/`) less
+  /// its path in the parent ([smPath]). Git names the parent's [toplevel] by
+  /// its real path, which is another root than [liveRoot]'s on a Windows
+  /// drive made with `subst` (`C:\...` for `T:\...`): made relative to the
+  /// live root it would stay absolute and name the live parent, not the
+  /// clone's. [toplevel] is only the fallback for a display path that does
+  /// not end in the submodule's path.
+  String _parentOf(String displayPath, String smPath, String toplevel) {
+    if (displayPath == smPath) return '';
+    if (displayPath.endsWith('/$smPath')) {
+      return p.normalize(
+        displayPath.substring(0, displayPath.length - smPath.length - 1),
+      );
+    }
+    final parent = p.relative(toplevel, from: liveRoot.path);
+    if (p.isAbsolute(parent)) {
+      throw StateError(
+        'The parent of submodule $displayPath ($toplevel) is not below '
+        '${liveRoot.path}.',
+      );
+    }
+    return parent == '.' ? '' : parent;
+  }
+
   /// Clone a submodule from its live repository into the parent's
   /// `.git/modules/<name>`, the layout `git submodule` gives it.
   Future<void> _addSubmodule(_Repo repo) async {
     final parentDir = Directory(p.join(root.path, repo.parent!));
-    final gitDir = (await _git(parentDir, [
-      'rev-parse',
-      '--absolute-git-dir',
-    ])).trim();
-    final moduleDir = Directory(p.join(gitDir, 'modules', repo.name!));
+    // The parent's git directory relative to the parent (git answers it with
+    // `/`), joined to the parent's path as this process names it: an absolute
+    // answer would be git's real path, another root than the clone's on a
+    // `subst` drive, and every path handed to git below is then built from
+    // one root with the host's separators.
+    final gitDir = p.normalize(
+      p.join(
+        parentDir.path,
+        (await _git(parentDir, [
+          'rev-parse',
+          '--path-format=relative',
+          '--git-dir',
+        ])).trim(),
+      ),
+    );
+    // A submodule's name may hold `/` (`pkgs/mid`).
+    final moduleDir = Directory(
+      p.normalize(p.join(gitDir, 'modules', repo.name!)),
+    );
     final worktree = Directory(p.join(root.path, repo.path));
     if (moduleDir.existsSync()) moduleDir.deleteSync(recursive: true);
     moduleDir.parent.createSync(recursive: true);

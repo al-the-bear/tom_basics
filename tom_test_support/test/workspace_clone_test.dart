@@ -385,4 +385,35 @@ void main() {
       expect(where.path, p.normalize(p.absolute(env.trim())));
     }
   });
+
+  // On Windows a `subst` drive reaches the same tree as a different root
+  // (T:\ for C:\...), and git names a submodule's parent by its real path.
+  // A link to the scratch folder makes the same split here; creating one
+  // needs a privilege on Windows, where the subst run of the CI covers it.
+  test(
+    'WC-17: a live workspace reached through another path than its real one '
+    'clones, and the live submodules stay as they were [2026-12-12]',
+    () async {
+      final alias = Link('${scratch.path}_alias')..createSync(scratch.path);
+      addTearDown(() => alias.deleteSync());
+      final before = await _snapshot(live);
+      final clone = await TomWorkspaceClone.acquire(
+        liveRoot: Directory(p.join(alias.path, 'ws')),
+        cloneRoot: Directory(p.join(alias.path, 'ws_testclone')),
+        lockTimeout: const Duration(minutes: 1),
+        log: (_) {},
+      );
+      addTearDown(clone.release);
+
+      for (final rel in ['', 'pkgs/mid', 'pkgs/mid/nested/inner']) {
+        expect(
+          await head(p.join(cloneDir.path, rel)),
+          await head(p.join(live, rel)),
+          reason: '$rel is at the live commit',
+        );
+      }
+      expect(await _snapshot(live), before);
+    },
+    testOn: '!windows',
+  );
 }
