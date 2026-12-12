@@ -273,7 +273,10 @@ void main() {
       final tar = starter.started.first;
       expect(tar.executable, 'tar');
       expect(tar.arguments.first, '-xzf');
-      expect(tar.arguments[1], endsWith('/${download.fileName()}'));
+      expect(
+        tar.arguments[1],
+        endsWith('${Platform.pathSeparator}${download.fileName()}'),
+      );
       final dpkg = starter.started.last;
       expect(starter.started, hasLength(2));
       expect(dpkg.executable, 'pkexec');

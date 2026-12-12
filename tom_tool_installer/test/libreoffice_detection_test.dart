@@ -159,7 +159,10 @@ void main() {
         final incomplete = makeBundle(apps, library: false);
         var r = await detector(ScriptedRunner()).check(incomplete);
         expect(r.state, LibreOfficeState.damaged);
-        expect(r.reason, contains('Contents/Frameworks/libmergedlo.dylib'));
+        expect(
+          r.reason,
+          contains(p.join('Contents', 'Frameworks', 'libmergedlo.dylib')),
+        );
 
         final noPlist = makeBundle(apps, name: 'B.app', plist: false);
         r = await detector(ScriptedRunner()).check(noPlist);
