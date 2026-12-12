@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.56.0
+
+### Changed — buildkit accepts exactly the options its help lists
+
+- On tom_build_base 2.61.0 (build_tom unkopt1) an option buildkit does not
+  support stops the run with a usage error naming the closest option, instead
+  of being ignored. buildkit now declares the framework options its code
+  reads: `--guide` (with its documented `-g`, which before was parsed as an
+  unknown `-g` and did nothing) and `--dump-config` on `:versioner`,
+  `:bumpversion`, `:bumppubspec`, `:compiler`, `:runner` and `:cleanup`
+  (BK-OPTDECL-1..3).
+- `--force` reaches a wired nested tool (`:d4rtgen`, `:reflectiongenerator`)
+  only when that tool declares `--force`.
+
 ## 1.55.5
 
 ### Fixed

@@ -18,7 +18,15 @@ import 'ws/ws_topics.dart';
 // =============================================================================
 
 /// Options for versioner command.
+/// `--dump-config` of the commands whose executors read it
+/// ([CliArgs.dumpConfig]): a tool accepts only the options it declares.
+const dumpConfigOption = OptionDefinition.flag(
+  name: 'dump-config',
+  description: 'Show the configuration the command would use; run nothing',
+);
+
 const versionerOptions = <OptionDefinition>[
+  dumpConfigOption,
   OptionDefinition.flag(
     name: 'force',
     abbr: 'f',
@@ -52,6 +60,7 @@ const versionerOptions = <OptionDefinition>[
 
 /// Options for bumpversion command.
 const bumpversionOptions = <OptionDefinition>[
+  dumpConfigOption,
   OptionDefinition.multi(
     name: 'minor',
     description: 'Projects to bump minor version (comma-separated or repeated)',
@@ -76,6 +85,7 @@ const bumpversionOptions = <OptionDefinition>[
 
 /// Options for bumppubspec command.
 const bumppubspecOptions = <OptionDefinition>[
+  dumpConfigOption,
   OptionDefinition.multi(
     name: 'refs',
     description:
@@ -98,6 +108,7 @@ const bumppubspecOptions = <OptionDefinition>[
 
 /// Options for compiler command.
 const compilerOptions = <OptionDefinition>[
+  dumpConfigOption,
   OptionDefinition.flag(
     name: 'force',
     abbr: 'f',
@@ -136,6 +147,7 @@ const compilerOptions = <OptionDefinition>[
 
 /// Options for runner command.
 const runnerOptions = <OptionDefinition>[
+  dumpConfigOption,
   OptionDefinition.flag(
     name: 'force',
     abbr: 'f',
@@ -174,6 +186,7 @@ const runnerOptions = <OptionDefinition>[
 
 /// Options for cleanup command.
 const cleanupOptions = <OptionDefinition>[
+  dumpConfigOption,
   OptionDefinition.flag(
     name: 'force',
     abbr: 'f',
@@ -2286,6 +2299,13 @@ final buildkitTool = ToolDefinition(
     verbose: true,
   ),
   globalOptions: const [
+    OptionDefinition.flag(
+      name: 'guide',
+      abbr: 'g',
+      description:
+          'Ask the questions of a guided flow first (the git commands that '
+          'have one), then run with the answers',
+    ),
     OptionDefinition.flag(
       name: 'list',
       abbr: 'l',
