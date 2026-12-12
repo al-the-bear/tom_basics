@@ -1,3 +1,4 @@
+import 'console_markdown_zone.dart';
 import 'help_topic.dart';
 import 'option_definition.dart';
 import 'command_definition.dart';
@@ -8,6 +9,19 @@ import 'tool_definition.dart';
 /// Produces markdown-styled help output that can be rendered
 /// by console_markdown for ANSI-colored terminal output.
 class HelpGenerator {
+  /// A code span of help text: `` `lib/**/*.dart` ``.
+  static final RegExp _codeSpan = RegExp(r'`([^`\n]+)`');
+
+  /// A tool's help text ([ToolDefinition.description], a footer, a command's
+  /// or option's description, a topic) as help writes it: a code span
+  /// (`` `lib/**/*.dart` ``) is literal text, written without its backticks
+  /// and protected from console markdown ([consoleLiteral]), so a glob keeps
+  /// its asterisks and a path its underscores; the rest stays console
+  /// markdown. Every help path applies it, so the text reads the same
+  /// rendered, piped and in a nested tool's help.
+  static String helpText(String text) =>
+      text.replaceAllMapped(_codeSpan, (m) => consoleLiteral(m[1]));
+
   /// How a command is written on [tool]'s command line:  before it,
   /// nothing for a tool with [ToolDefinition.prefixlessCommands].
   static String _prefix(ToolDefinition? tool) =>
@@ -27,7 +41,7 @@ class HelpGenerator {
     // Header
     buf.writeln('**${tool.name}** v${tool.version}');
     buf.writeln();
-    buf.writeln(tool.description);
+    buf.writeln(helpText(tool.description));
     buf.writeln();
 
     // Usage
@@ -67,7 +81,7 @@ class HelpGenerator {
             ? ' (${cmd.aliases.join(', ')})'
             : '';
         buf.writeln('  ${_prefix(tool)}${cmd.name}$aliasStr');
-        buf.writeln('      ${cmd.description}');
+        buf.writeln('      ${helpText(cmd.description)}');
       }
       buf.writeln();
     }
@@ -77,15 +91,17 @@ class HelpGenerator {
       buf.writeln('<green>**Nested Commands**</green>');
       for (final cmd in nestedCommands) {
         buf.writeln('  ${_prefix(tool)}${cmd.name}');
-        buf.writeln('      ${cmd.description}');
+        buf.writeln('      ${helpText(cmd.description)}');
       }
       buf.writeln();
     }
 
     if (nativeCommands.isNotEmpty || nestedCommands.isNotEmpty) {
       buf.writeln(
-        '  Use `${tool.name} ${_prefix(tool)}command --help` for '
-        'command-specific help.',
+        helpText(
+          '  Use `${tool.name} ${_prefix(tool)}command --help` for '
+          'command-specific help.',
+        ),
       );
       buf.writeln();
     }
@@ -94,18 +110,18 @@ class HelpGenerator {
     if (tool.helpTopics.isNotEmpty) {
       buf.writeln('<magenta>**Help Topics**</magenta>');
       for (final topic in tool.helpTopics) {
-        buf.writeln('  ${topic.name.padRight(20)} ${topic.summary}');
+        buf.writeln('  ${topic.name.padRight(20)} ${helpText(topic.summary)}');
       }
       buf.writeln();
       buf.writeln(
-        '  Use `${tool.name} help <topic>` for detailed information.',
+        helpText('  Use `${tool.name} help <topic>` for detailed information.'),
       );
       buf.writeln();
     }
 
     // Footer
     if (tool.helpFooter != null) {
-      buf.writeln(tool.helpFooter!);
+      buf.writeln(helpText(tool.helpFooter!));
     }
 
     return buf.toString();
@@ -131,7 +147,7 @@ class HelpGenerator {
       );
     }
     buf.writeln();
-    buf.writeln(command.description);
+    buf.writeln(helpText(command.description));
     buf.writeln();
     if (command.details != null) {
       buf.writeln(command.details!.trimRight());
@@ -205,7 +221,7 @@ class HelpGenerator {
     if (command.examples.isNotEmpty) {
       buf.writeln('<green>**Examples**</green>');
       for (final example in command.examples) {
-        buf.writeln('  $example');
+        buf.writeln('  ${consoleLiteral(example)}');
       }
       buf.writeln();
     }
@@ -221,7 +237,7 @@ class HelpGenerator {
       buf.writeln();
     }
     final toolName = tool?.name ?? 'tool';
-    buf.write(topic.content.replaceAll('{TOOL}', toolName));
+    buf.write(helpText(topic.content.replaceAll('{TOOL}', toolName)));
     return buf.toString();
   }
 
@@ -265,7 +281,7 @@ class HelpGenerator {
 
     // Description
     buf.writeln();
-    buf.write('      ${option.description}');
+    buf.write('      ${helpText(option.description)}');
 
     // Default value
     if (option.defaultValue != null) {
@@ -307,7 +323,7 @@ class HelpGenerator {
       } else if (opt.type == OptionType.flag && opt.negatable) {
         suffix.write(' (--no-${opt.name} to disable)');
       }
-      buf.writeln('${opt.description}$suffix');
+      buf.writeln('${helpText(opt.description)}$suffix');
 
       if (opt.defaultValue != null) {
         buf.writeln('${' ' * _optionColumn}Default: ${opt.defaultValue}');

@@ -1,3 +1,17 @@
+## 2.60.0
+
+### Added — literal text in help
+
+- **A code span in help text is literal.** A tool's description,
+  `helpFooter`, a command's or option's description and a help topic are
+  console markdown, so a glob lost its asterisks (`lib/**/*.dart` printed as
+  `lib//.dart`). Text in backticks is now written as it is, without the
+  backticks, and protected from the rendering (`HelpGenerator.helpText`), on
+  every help path: `HelpGenerator` (rendered or piped), the plain help of
+  `special_commands.dart`, and a nested tool's help, which its wiring tool
+  prints from the text `--dump-definitions` hands over. A command's `examples`
+  are written exactly as they are (BLDBAS-HLP-37..40).
+
 ## 2.59.0
 
 ### Fixed — literal text survives the console-markdown rendering
@@ -2115,7 +2129,7 @@ All these APIs have v2 replacements in `tom_build_base_v2.dart`:
 
 ### API Changes
 
-- `WorkspaceNavigationArgs` now includes a `modules` field (List<String>).
+- `WorkspaceNavigationArgs` now includes a `modules` field (`List<String>`).
 - `addNavigationOptions()` registers the `-m, --modules` option.
 - `parseNavigationArgs()` parses the modules option as comma-separated values.
 - Help text updated with modules documentation.

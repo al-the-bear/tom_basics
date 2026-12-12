@@ -4,6 +4,7 @@
 /// commands that should work without full argument parsing.
 library;
 
+import 'console_markdown_zone.dart';
 import 'help_generator.dart';
 import 'help_topic.dart';
 import 'tool_definition.dart';
@@ -125,13 +126,17 @@ void _printCommandHelp(
     buf.writeln();
     buf.writeln('Available commands:');
     for (final c in tool.visibleCommands) {
-      buf.writeln('  :${c.name.padRight(16)} ${c.description}');
+      buf.writeln(
+        '  :${c.name.padRight(16)} ${HelpGenerator.helpText(c.description)}',
+      );
     }
     if (tool.helpTopics.isNotEmpty) {
       buf.writeln();
       buf.writeln('Help Topics:');
       for (final topic in tool.helpTopics) {
-        buf.writeln('  ${topic.name.padRight(16)} ${topic.summary}');
+        buf.writeln(
+          '  ${topic.name.padRight(16)} ${HelpGenerator.helpText(topic.summary)}',
+        );
       }
     }
     printer(buf.toString());
@@ -155,7 +160,7 @@ String generatePlainCommandHelp(ToolDefinition tool, CommandDefinition cmd) {
     buf.writeln('Aliases: ${cmd.aliases.map((a) => ':$a').join(', ')}');
   }
   buf.writeln();
-  buf.writeln(cmd.description);
+  buf.writeln(HelpGenerator.helpText(cmd.description));
   buf.writeln();
 
   // Command-specific options
@@ -166,7 +171,7 @@ String generatePlainCommandHelp(ToolDefinition tool, CommandDefinition cmd) {
       final name = '--${opt.name}';
       final valuePart = opt.valueName != null ? '=<${opt.valueName}>' : '';
       buf.writeln('  $abbr$name$valuePart');
-      buf.writeln('      ${opt.description}');
+      buf.writeln('      ${HelpGenerator.helpText(opt.description)}');
       if (opt.defaultValue != null) {
         buf.writeln('      (default: ${opt.defaultValue})');
       }
@@ -178,7 +183,7 @@ String generatePlainCommandHelp(ToolDefinition tool, CommandDefinition cmd) {
   if (cmd.examples.isNotEmpty) {
     buf.writeln('Examples:');
     for (final ex in cmd.examples) {
-      buf.writeln('  $ex');
+      buf.writeln('  ${consoleLiteral(ex)}');
     }
     buf.writeln();
   }
@@ -205,7 +210,9 @@ String generatePlainCommandHelp(ToolDefinition tool, CommandDefinition cmd) {
 String generatePlainToolHelp(ToolDefinition tool) {
   final buf = StringBuffer();
 
-  buf.writeln('${tool.name} v${tool.version} - ${tool.description}');
+  buf.writeln(
+    '${tool.name} v${tool.version} - ${HelpGenerator.helpText(tool.description)}',
+  );
   buf.writeln();
   buf.writeln('Usage: ${tool.name} [options] <pipeline|:command> [args...]');
   buf.writeln();
@@ -241,7 +248,9 @@ String generatePlainToolHelp(ToolDefinition tool) {
   if (buildCmds.isNotEmpty) {
     buf.writeln('Build Commands:');
     for (final cmd in buildCmds) {
-      buf.writeln('  :${cmd.name.padRight(16)} ${cmd.description}');
+      buf.writeln(
+        '  :${cmd.name.padRight(16)} ${HelpGenerator.helpText(cmd.description)}',
+      );
     }
     buf.writeln();
   }
@@ -249,7 +258,9 @@ String generatePlainToolHelp(ToolDefinition tool) {
   if (gitCmds.isNotEmpty) {
     buf.writeln('Git Commands:');
     for (final cmd in gitCmds) {
-      buf.writeln('  :${cmd.name.padRight(16)} ${cmd.description}');
+      buf.writeln(
+        '  :${cmd.name.padRight(16)} ${HelpGenerator.helpText(cmd.description)}',
+      );
     }
     buf.writeln();
   }
@@ -257,7 +268,9 @@ String generatePlainToolHelp(ToolDefinition tool) {
   if (otherCmds.isNotEmpty) {
     buf.writeln('Other Commands:');
     for (final cmd in otherCmds) {
-      buf.writeln('  :${cmd.name.padRight(16)} ${cmd.description}');
+      buf.writeln(
+        '  :${cmd.name.padRight(16)} ${HelpGenerator.helpText(cmd.description)}',
+      );
     }
     buf.writeln();
   }
@@ -272,7 +285,9 @@ String generatePlainToolHelp(ToolDefinition tool) {
   if (tool.helpTopics.isNotEmpty) {
     buf.writeln('Help Topics:');
     for (final topic in tool.helpTopics) {
-      buf.writeln('  ${topic.name.padRight(20)} ${topic.summary}');
+      buf.writeln(
+        '  ${topic.name.padRight(20)} ${HelpGenerator.helpText(topic.summary)}',
+      );
     }
     buf.writeln();
     buf.writeln('Use "${tool.name} help <topic>" for detailed information.');
@@ -281,7 +296,7 @@ String generatePlainToolHelp(ToolDefinition tool) {
 
   // Footer from tool definition
   if (tool.helpFooter != null) {
-    buf.writeln(tool.helpFooter!);
+    buf.writeln(HelpGenerator.helpText(tool.helpFooter!));
   }
 
   return buf.toString();

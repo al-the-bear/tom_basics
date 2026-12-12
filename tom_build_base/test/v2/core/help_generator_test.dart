@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
@@ -701,5 +703,72 @@ void main() {
     );
     // One that fits stays on its line.
     expect(help, contains('      --skip=<repos>${' ' * 10}Leave these out\n'));
+  });
+
+  group('BLDBAS-HLP-G1: code spans in help text are literal', () {
+    const glob = 'lib/**/*.dart';
+    const tool = ToolDefinition(
+      name: 'gen',
+      description: 'Generates `*.g.dart` files',
+      mode: ToolMode.multiCommand,
+      commands: [
+        CommandDefinition(
+          name: 'run',
+          description: 'Runs over `**/*_test.dart`',
+          options: [
+            OptionDefinition.option(
+              name: 'glob',
+              description: 'Targets, default `lib/**/*.dart`',
+            ),
+          ],
+        ),
+      ],
+      helpFooter: 'generate_for:\n  - `$glob`\n  - **bold** stays markdown',
+    );
+
+    /// [body] as it runs in the console-markdown zone.
+    T inZone<T>(T Function() body) =>
+        runZoned(body, zoneValues: {kConsoleMarkdownZoneKey: true});
+
+    test('BLDBAS-HLP-37: outside the console-markdown zone a code span is '
+        'written without its backticks [2026-12-12]', () {
+      final help = HelpGenerator.generateToolHelp(tool);
+      expect(help, contains('  - $glob'));
+      expect(help, isNot(contains('`')));
+    });
+
+    test('BLDBAS-HLP-38: in the zone a code span survives the rendering, '
+        'piped and styled; the markdown around it is still rendered '
+        '[2026-12-12]', () {
+      final help = inZone(() => HelpGenerator.generateToolHelp(tool));
+      for (final styled in [false, true]) {
+        final out = renderConsoleMarkdown(help, styled: styled);
+        expect(out, contains('  - $glob'), reason: 'styled: $styled');
+        expect(out, contains('Generates *.g.dart files'));
+        expect(out, isNot(contains('**bold**')));
+      }
+    });
+
+    test('BLDBAS-HLP-39: command and option descriptions keep their code '
+        'spans [2026-12-12]', () {
+      final help = inZone(
+        () => HelpGenerator.generateCommandHelp(tool.commands.first, tool: tool),
+      );
+      final out = renderConsoleMarkdown(help, styled: false);
+      expect(out, contains('Runs over **/*_test.dart'));
+      expect(out, contains('default lib/**/*.dart'));
+    });
+
+    test('BLDBAS-HLP-40: the plain help of special_commands writes the footer '
+        'the same way [2026-12-12]', () {
+      final plain = generatePlainToolHelp(tool);
+      expect(plain, contains('  - $glob'));
+      expect(plain, isNot(contains('`$glob`')));
+      final rendered = renderConsoleMarkdown(
+        inZone(() => generatePlainToolHelp(tool)),
+        styled: false,
+      );
+      expect(rendered, contains('  - $glob'));
+    });
   });
 }

@@ -59,7 +59,7 @@ The tool framework lets you define tools declaratively. The framework handles ar
 ### Core Classes
 
 | Class | Purpose |
-|-------|---------|
+| --- | --- |
 | `ToolDefinition` | Declares tool name, version, mode, commands, options, features |
 | `CommandDefinition` | Declares a command with options, nature requirements, aliases |
 | `OptionDefinition` | Declares a CLI option (flag, option, or multi-option) |
@@ -125,7 +125,7 @@ const myTool = ToolDefinition(
 ### Tool Modes
 
 | Mode | Description | Example |
-|------|-------------|---------|
+| --- | --- | --- |
 | `ToolMode.multiCommand` | Tool has named sub-commands (`:build`, `:clean`) | `buildkit`, `testkit` |
 | `ToolMode.singleCommand` | Tool has one implicit command | `astgen`, `d4rtgen` |
 | `ToolMode.hybrid` | Multi-command with a default single-command mode | |
@@ -135,7 +135,7 @@ const myTool = ToolDefinition(
 `NavigationFeatures` controls which traversal capabilities are enabled:
 
 | Feature | Default | Description |
-|---------|---------|-------------|
+| --- | --- | --- |
 | `projectTraversal` | `true` | Project scanning and discovery |
 | `gitTraversal` | `false` | Git repository traversal (`-i`, `-o`, `-T`) |
 | `recursiveScan` | `true` | Recursive directory scanning (`-r`) |
@@ -291,7 +291,7 @@ class BuildExecutor extends CommandExecutor {
 **Built-in executor types:**
 
 | Executor | Description |
-|----------|-------------|
+| --- | --- |
 | `CallbackExecutor` | Wraps `Future<ItemResult> Function(CommandContext, CliArgs)` |
 | `SyncExecutor` | Wraps synchronous `ItemResult Function(CommandContext, CliArgs)` |
 | `ShellExecutor` | Runs a shell command string |
@@ -341,7 +341,7 @@ void main(List<String> args) async {
 Executors receive a `CommandContext` with:
 
 | Property | Type | Description |
-|----------|------|-------------|
+| --- | --- | --- |
 | `path` | `String` | Absolute path to current project/folder |
 | `name` | `String` | Folder name |
 | `relativePath` | `String` | Relative to execution root |
@@ -364,7 +364,7 @@ context.tryGetNature<GitFolder>();        // Get typed nature (null if missing)
 Natures are auto-detected for each folder during traversal:
 
 | Nature | Detection | Key Properties |
-|--------|-----------|----------------|
+| --- | --- | --- |
 | `DartProjectFolder` | `pubspec.yaml` exists | `projectName`, `version`, `dependencies` |
 | `FlutterProjectFolder` | `pubspec.yaml` + Flutter SDK dep | `platforms`, `isPlugin` |
 | `DartConsoleFolder` | `pubspec.yaml` + `bin/` entries | `executables` |
@@ -446,7 +446,7 @@ Folders).
 All tools automatically include these options (from `commonOptions`):
 
 | Option | Abbr | Type | Description |
-|--------|------|------|-------------|
+| --- | --- | --- | --- |
 | `--exclude` | `-x` | multi | Exclude patterns (path-based globs) |
 | `--test` | | flag | Include test projects |
 | `--test-only` | | flag | Process only test projects |
@@ -468,7 +468,7 @@ Help topics provide contextual documentation accessible via `<tool> help <topic>
 **Built-in topics (auto-injected for multi-command tools):**
 
 | Topic | Constant | Available To |
-|-------|----------|-------------|
+| --- | --- | --- |
 | `placeholders` | `placeholdersHelpTopic` | All tools |
 | `defines` | `definesHelpTopic` | Multi-command tools with `<tool>_master.yaml` |
 | `macros` | `macrosHelpTopic` | Multi-command tools with `<tool>_master.yaml` |
@@ -568,6 +568,8 @@ This enables ANSI-colored formatting for headers (`## Title`), bold (`**text**`)
 
 The styling goes to a terminal only. Piped or redirected output (`| grep`, `> file`, a log, a test capturing stdout) and all output under `NO_COLOR` (set to any non-empty value, no-color.org) get the plain text: the markers removed, no escape code. `FORCE_COLOR` (anything but `0` / `false`) forces the styling through a pipe; `NO_COLOR` wins when both are set. `consoleStylingEnabled()` makes the decision, `renderConsoleMarkdown(text, styled:)` renders one string, and `ConsoleMarkdownSink(sink, styled:)` lets a caller choose.
 
+**Literal text in help.** A tool's help text — its description, `helpFooter`, a command's or option's description, a help topic — is console markdown, so `**` and `*` would turn a glob such as `lib/**/*.dart` into `lib//.dart`. Write such text as a code span: `` `lib/**/*.dart` `` is printed as `lib/**/*.dart`, without the backticks and untouched by the rendering, while the markdown around it is still rendered. Every help path does the same (`HelpGenerator.helpText`): the help rendered on a terminal or piped, the plain help of `special_commands.dart`, and a nested tool's help printed by the tool that wires it (`--dump-definitions` hands the text over as written). A command's `examples` are written exactly as they are. Outside help, protect a path or glob with `consoleLiteral` / `markConsoleLiteral`.
+
 ---
 
 ## Utility Classes
@@ -617,7 +619,7 @@ The `navigation:` section in the master file provides shared defaults (scan, rec
 ### TomBuildConfig Properties
 
 | Property | Type | Description |
-|----------|------|-------------|
+| --- | --- | --- |
 | `project` | `String?` | Single project directory path |
 | `projects` | `List<String>` | Glob patterns for project discovery |
 | `scan` | `String?` | Root directory to scan |
@@ -671,7 +673,7 @@ if (config.hasProjectOptions) {
 ### Tool Framework
 
 | Class / Function | Module | Purpose |
-|------------------|--------|---------|
+| --- | --- | --- |
 | `ToolDefinition` | core/tool_definition | Declarative tool definition with commands and options |
 | `CommandDefinition` | core/command_definition | Command definition with options and nature requirements |
 | `OptionDefinition` | core/option_definition | CLI option definition (flag, option, multi) |
@@ -703,7 +705,7 @@ if (config.hasProjectOptions) {
 ### Folder Natures
 
 | Class | Module | Detection |
-|-------|--------|-----------|
+| --- | --- | --- |
 | `FsFolder` | folder/fs_folder | Base folder wrapper |
 | `RunFolder` | folder/run_folder | Abstract nature base |
 | `DartProjectFolder` | folder/natures | `pubspec.yaml` |
@@ -719,7 +721,7 @@ if (config.hasProjectOptions) {
 ### Utility Classes
 
 | Class / Function | Module | Purpose |
-|------------------|--------|---------|
+| --- | --- | --- |
 | `TomBuildConfig` | build_config | Load, merge, copy-with config |
 | `TomBuildConfig.load()` | build_config | Read `buildkit.yaml` |
 | `TomBuildConfig.loadMaster()` | build_config | Read `buildkit_master.yaml` |

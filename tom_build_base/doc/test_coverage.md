@@ -324,6 +324,10 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 | BLDBAS-HLP-34 | Details and exit codes | ✅ | A command's `details` follow its description and its `exitCodes` get their own section before the examples; neither without them. |
 | BLDBAS-HLP-35 | Prefixless commands | ✅ | Tool help, command help and the usage summary of a tool with `prefixlessCommands` name the commands without the colon. |
 | BLDBAS-HLP-36 | Wide options | ✅ | An option wider than the column gets its description on the next line at the column; one that fits stays on its line. |
+| BLDBAS-HLP-37 | Code spans outside the zone | ✅ | A footer's code span (`` `lib/**/*.dart` ``) is written without its backticks when nothing renders the help. |
+| BLDBAS-HLP-38 | Code spans in the zone | ✅ | Rendered plain and styled, the code span keeps its asterisks; the markdown around it is still rendered. |
+| BLDBAS-HLP-39 | Code spans in descriptions | ✅ | A command's and an option's description keep their code spans through the rendering. |
+| BLDBAS-HLP-40 | Plain help | ✅ | `generatePlainToolHelp` (special_commands) writes the footer's code span the same way, outside and inside the zone. |
 
 ---
 
