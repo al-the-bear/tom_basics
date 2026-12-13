@@ -102,6 +102,12 @@ String resolveDartExecutable({
     if (entry.isEmpty) continue;
     final candidate = '$entry/$dartName';
     if (isFile(candidate)) return candidate;
+    // Flutter's bin/ holds only a `dart` wrapper on Windows (dart.bat, which
+    // Process.run cannot start without a shell); the real executable is the
+    // bundled SDK beside it. Without DART_SDK / FLUTTER_ROOT (legiondary01's
+    // build environment, 2026-12-13) PATH is the only way to it.
+    final bundled = '$entry/cache/dart-sdk/bin/$dartName';
+    if (isFile(bundled)) return bundled;
   }
 
   return dartName;

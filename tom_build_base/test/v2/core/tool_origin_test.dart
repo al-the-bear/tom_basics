@@ -22,32 +22,38 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 void main() {
   group('SCE8: the version banner names the copy that answered', () {
-    test('BLDBAS-ORIGIN-1: an AOT binary reports the executable that is running '
-        '[2026-09-18] (PASS)', () {
-      expect(
-        toolOriginLine(
-          resolvedExecutable: '/Users/dev/.tom/bin/darwin_arm64/d4rtgen',
-          script: Uri.file('/Users/dev/.tom/bin/darwin_arm64/d4rtgen'),
-        ),
-        'binary: /Users/dev/.tom/bin/darwin_arm64/d4rtgen',
-      );
-    });
+    test(
+      'BLDBAS-ORIGIN-1: an AOT binary reports the executable that is running '
+      '[2026-09-18] (PASS)',
+      () {
+        expect(
+          toolOriginLine(
+            resolvedExecutable: '/Users/dev/.tom/bin/darwin_arm64/d4rtgen',
+            script: Uri.file('/Users/dev/.tom/bin/darwin_arm64/d4rtgen'),
+          ),
+          'binary: /Users/dev/.tom/bin/darwin_arm64/d4rtgen',
+        );
+      },
+    );
 
-    test('BLDBAS-ORIGIN-2: a JIT run reports the SCRIPT, not the dart that ran it '
-        '[2026-09-18] (PASS)', () {
-      // The discriminating case. Both forms have a `resolvedExecutable`; only
-      // one of them is the tool. Printing it unconditionally would name
-      // `/usr/local/bin/dart` for every source run — the same string for every
-      // tool in the workspace, which is the opposite of an origin.
-      expect(
-        toolOriginLine(
-          resolvedExecutable:
-              '/opt/homebrew/Cellar/dart/3.10.4/libexec/bin/dart',
-          script: Uri.file('/work/tom_d4rt_generator/bin/d4rtgen.dart'),
-        ),
-        'source: /work/tom_d4rt_generator/bin/d4rtgen.dart',
-      );
-    });
+    test(
+      'BLDBAS-ORIGIN-2: a JIT run reports the SCRIPT, not the dart that ran it '
+      '[2026-09-18] (PASS)',
+      () {
+        // The discriminating case. Both forms have a `resolvedExecutable`; only
+        // one of them is the tool. Printing it unconditionally would name
+        // `/usr/local/bin/dart` for every source run — the same string for every
+        // tool in the workspace, which is the opposite of an origin.
+        expect(
+          toolOriginLine(
+            resolvedExecutable:
+                '/opt/homebrew/Cellar/dart/3.10.4/libexec/bin/dart',
+            script: Uri.file('/work/tom_d4rt_generator/bin/d4rtgen.dart'),
+          ),
+          'source: /work/tom_d4rt_generator/bin/d4rtgen.dart',
+        );
+      },
+    );
 
     test('BLDBAS-ORIGIN-3: the three source origins that matter are '
         'distinguishable [2026-09-18] (PASS)', () {
@@ -207,5 +213,19 @@ void main() {
         );
       },
     );
+
+    test('BLDBAS-DARTEXE-8: a Flutter bin/ on PATH supplies its bundled SDK '
+        '[2026-12-13] (PASS)', () {
+      // Flutter's bin/ on Windows holds dart.bat, not dart.exe: without
+      // DART_SDK or FLUTTER_ROOT the bundled SDK beside it is the answer.
+      expect(
+        resolveDartExecutable(
+          resolvedExecutable: '/bin/d4rtgen',
+          environment: const {'PATH': '/nowhere:/flutter/bin'},
+          exists: (path) => path == '/flutter/bin/cache/dart-sdk/bin/dart',
+        ),
+        '/flutter/bin/cache/dart-sdk/bin/dart',
+      );
+    });
   });
 }
