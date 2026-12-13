@@ -494,7 +494,10 @@ their abbreviations and `--no-<flag>` for a declared negatable flag.
 - **The options after a command the definition does not know at parse time**
   (a wired nested tool's) are left as given: the nested tool checks them. A
   host forwards `--dry-run` and `--force` only to a nested tool whose
-  definitions declare them.
+  definitions declare them. With `--verbose` it prints each nested
+  invocation before running it (`[nested] d4rtgen --nested --verbose
+  --force`) and names an option it left out (`--force not forwarded: <tool>
+  does not declare it`).
 - **`--help`** is shown whatever else the command line holds.
 - **Arguments after a bare `--`** are passed through unchecked.
 - A `CliArgParser` without a `toolDefinition` keeps every option as given

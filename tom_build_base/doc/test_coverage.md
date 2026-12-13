@@ -85,7 +85,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 70 | [Project Identity](#70-project-identity) | 8 | 8✅ | `v2/traversal/project_identity_test.dart` | [→](#70-project-identity) |
 | 71 | [Literal Console Text](#71-literal-console-text) | 6 | 6✅ | `v2/core/console_literal_test.dart` | [→](#71-literal-console-text) |
 | 72 | [Unknown Options](#72-unknown-options) | 10 | 10✅ | `v2/core/unknown_option_test.dart` | [→](#72-unknown-options) |
-| — | **Total** | **1262** | **1262✅** | | |
+| 73 | [Nested Invocation in Verbose Mode](#73-nested-invocation-in-verbose-mode) | 3 | 3✅ | `v2/core/nested_invocation_verbose_test.dart` | [→](#73-nested-invocation-in-verbose-mode) |
+| — | **Total** | **1265** | **1265✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1486,6 +1487,18 @@ independent clones).
 | BLDBAS-UNK-8 | `--no-<flag>` and `--help` | ✅ | Only a declared negatable flag has `--no-`; `--help` is shown despite an unknown option. |
 | BLDBAS-UNK-9 | Help and acceptance agree | ✅ | Every option of a traversal tool's help is accepted, `--root`, `--list`, `--workspace-recursion`, `--include-test-projects`, `--test-projects-only`, `--nested`, `--jobs` among them. |
 | BLDBAS-UNK-10 | No definition | ✅ | A parser without a tool definition keeps every option as given. |
+
+---
+
+## 73. Nested Invocation in Verbose Mode
+
+**Test file:** `test/v2/core/nested_invocation_verbose_test.dart` (a host over fake nested tools, shell scripts answering `--dump-definitions`, on a one-project workspace in a temporary folder)
+
+| ID | Feature | Status | Description |
+| ---- | --------- | -------- | ------------- |
+| BLDBAS-NIV-1 | The invocation | ✅ | `-v` prints `[nested] <binary> --nested --verbose --force` before running a nested tool that declares `--force`; the nested tool receives exactly that; nothing without `-v`. |
+| BLDBAS-NIV-2 | An option left out | ✅ | `--force not forwarded: plaingen does not declare it` for a nested tool without `--force`. |
+| BLDBAS-NIV-3 | A runnable line | ✅ | Arguments with a space or quote are shell-quoted; a glob comes through the console-markdown rendering as written. |
 
 ---
 

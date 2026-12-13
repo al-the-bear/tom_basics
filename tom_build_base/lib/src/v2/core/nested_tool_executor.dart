@@ -1,6 +1,7 @@
 import 'binary_helpers.dart';
 import 'cli_arg_parser.dart';
 import 'command_executor.dart';
+import 'console_markdown_zone.dart';
 import 'tool_runner.dart';
 import '../traversal/command_context.dart';
 
@@ -86,6 +87,11 @@ class NestedToolExecutor extends CommandExecutor {
       nestedSupportsDryRun: supportsDryRun,
       nestedSupportsForce: supportsForce,
     );
+    if (args.verbose) {
+      for (final line in invocationLines(hostArgs: args, nestedArgs: cmdArgs)) {
+        print(line);
+      }
+    }
 
     // Stream the nested tool's stdout/stderr live, so its own output (progress,
     // `--show-cache-status` reports, warnings) reaches the user as it happens.
@@ -106,6 +112,31 @@ class NestedToolExecutor extends CommandExecutor {
         error: '$resolved exited with code $exitCode',
       );
     }
+  }
+
+  /// What `--verbose` prints before the nested tool runs: the invocation,
+  /// `[nested] <binary> <arguments>` (the arguments as [buildNestedArgs] made
+  /// them, written literally), and for each host option the nested tool does
+  /// not declare and so does not get, a line such as
+  /// `--force not forwarded: <tool> does not declare it`. Which options reach
+  /// a nested tool is otherwise visible only from their effect.
+  List<String> invocationLines({
+    required CliArgs hostArgs,
+    required List<String> nestedArgs,
+  }) {
+    final tool = binary.split(RegExp(r'[/\\]')).last;
+    return [
+      '[nested] ${consoleLiteral([binary, ...nestedArgs].map(_shellWord).join(' '))}',
+      if (hostArgs.force && !supportsForce)
+        '--force not forwarded: ${consoleLiteral(tool)} does not declare it',
+    ];
+  }
+
+  /// [word] as a shell would need it: quoted when it is empty or holds a
+  /// space or a quote, so the printed line can be run as it stands.
+  static String _shellWord(String word) {
+    if (word.isNotEmpty && !word.contains(RegExp('[\\s\'"]'))) return word;
+    return "'${word.replaceAll("'", "'\\''")}'";
   }
 
   /// Build CLI args for the nested tool invocation.

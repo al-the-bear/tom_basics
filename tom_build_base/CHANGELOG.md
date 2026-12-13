@@ -1,3 +1,15 @@
+## 2.62.0
+
+### Added — `--verbose` shows what a nested tool is given
+
+- With `--verbose` a host prints each nested tool's invocation before it
+  runs it, `[nested] <binary> --nested --verbose --force ...`. It also names
+  each host option it leaves out because the nested tool does not declare it
+  (`--force not forwarded: <tool> does not declare it`). Which options reach
+  a nested tool used to be visible only from their effect
+  (`NestedToolExecutor.invocationLines`; build_tom nestedargsv1,
+  BLDBAS-NIV-1..3).
+
 ## 2.61.2
 
 ### Fixed — the Dart executable beside a Flutter `bin/` on PATH
