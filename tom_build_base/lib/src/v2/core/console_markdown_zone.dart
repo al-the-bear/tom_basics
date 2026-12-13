@@ -81,10 +81,22 @@ const _literalClose = '\uE001';
 const _tokenOpen = '\uE002';
 const _tokenClose = '\uE003';
 
+const _codeTokenOpen = '\uE004';
+const _codeTokenClose = '\uE005';
+
 final RegExp _literalSpan = RegExp(
   '$_literalOpen([^$_literalOpen$_literalClose]*)$_literalClose',
 );
 final RegExp _literalToken = RegExp('$_tokenOpen(\\d+)$_tokenClose');
+
+/// A code span: backticks around text on one line; an escaped backtick
+/// (`` \` ``) opens none, as in console_markdown.
+final RegExp _codeSpan = RegExp(r'(?<!\\)`([^`\n]+)`');
+final RegExp _codeToken = RegExp('$_codeTokenOpen(\\d+)$_codeTokenClose');
+
+/// console_markdown's style for a code span: dim.
+const _codeStyleOn = '\x1B[2m';
+const _codeStyleOff = '\x1B[22m';
 
 /// [text] marked so that [renderConsoleMarkdown] writes it as it is: a path,
 /// a glob, an id or user data that may hold console-markdown characters
@@ -106,17 +118,33 @@ String consoleLiteral(Object? text) =>
 
 /// [text] with its console markdown rendered: as ANSI styling when [styled],
 /// else as plain text, the markers removed and any escape code dropped. Text
-/// marked literal ([markConsoleLiteral]) is written as it is.
+/// marked literal ([markConsoleLiteral]) is written as it is, and so is the
+/// content of a code span (`` `C:\a\b` ``, `` `lib/**/*.dart` ``): without its
+/// backticks, dim when [styled] as console_markdown draws a code span, but
+/// with no escape or emphasis read inside it (build_tom codespanlit1).
 String renderConsoleMarkdown(String text, {required bool styled}) {
   final literals = <String>[];
-  final protected = text.contains(_literalOpen)
+  var protected = text.contains(_literalOpen)
       ? text.replaceAllMapped(_literalSpan, (m) {
           literals.add(m[1]!);
           return '$_tokenOpen${literals.length - 1}$_tokenClose';
         })
       : text;
+  final codes = <String>[];
+  if (protected.contains('`')) {
+    protected = protected.replaceAllMapped(_codeSpan, (m) {
+      codes.add(m[1]!);
+      return '$_codeTokenOpen${codes.length - 1}$_codeTokenClose';
+    });
+  }
   var rendered = protected.toConsole();
   if (!styled) rendered = rendered.replaceAll(_sgr, '');
+  if (codes.isNotEmpty) {
+    rendered = rendered.replaceAllMapped(_codeToken, (m) {
+      final code = codes[int.parse(m[1]!)];
+      return styled ? '$_codeStyleOn$code$_codeStyleOff' : code;
+    });
+  }
   if (literals.isEmpty) return rendered;
   return rendered
       .replaceAllMapped(_literalToken, (m) => literals[int.parse(m[1]!)])

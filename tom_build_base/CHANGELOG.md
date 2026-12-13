@@ -1,3 +1,17 @@
+## 2.64.0
+
+### Changed — a code span is literal in all console output
+
+- `renderConsoleMarkdown`, and so every `print` inside
+  `runWithConsoleMarkdown` and every `ConsoleMarkdownSink`, writes the
+  content of a code span as it is (build_tom codespanlit1). console_markdown
+  dropped the backticks but read the content as markdown: `` `C:\a\b` ``
+  printed as `C:ab`, `` `lib/**/*.dart` `` as `lib/*/.dart`. The span keeps
+  console_markdown's dim style on a terminal and is plain when piped; an
+  escaped backtick opens no span. Help text already protected its code spans
+  (`HelpGenerator.helpText`, 2.60.0); now all output does
+  (BLDBAS-LIT-7..10).
+
 ## 2.63.1
 
 ### Fixed

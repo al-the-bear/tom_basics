@@ -83,11 +83,11 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 68 | [Run Report](#68-run-report) | 9 | 9✅ | `v2/report/run_report_test.dart` | [→](#68-run-report) |
 | 69 | [Folders with `@`](#69-folders-with-) | 9 | 9✅ | `v2/traversal/at_folder_skip_test.dart` | [→](#69-folders-with-) |
 | 70 | [Project Identity](#70-project-identity) | 8 | 8✅ | `v2/traversal/project_identity_test.dart` | [→](#70-project-identity) |
-| 71 | [Literal Console Text](#71-literal-console-text) | 6 | 6✅ | `v2/core/console_literal_test.dart` | [→](#71-literal-console-text) |
+| 71 | [Literal Console Text](#71-literal-console-text) | 10 | 10✅ | `v2/core/console_literal_test.dart` | [→](#71-literal-console-text) |
 | 72 | [Unknown Options](#72-unknown-options) | 10 | 10✅ | `v2/core/unknown_option_test.dart` | [→](#72-unknown-options) |
 | 73 | [Nested Invocation in Verbose Mode](#73-nested-invocation-in-verbose-mode) | 3 | 3✅ | `v2/core/nested_invocation_verbose_test.dart` | [→](#73-nested-invocation-in-verbose-mode) |
 | 74 | [Command Option Precedence](#74-command-option-precedence) | 6 | 6✅ | `v2/core/command_option_precedence_test.dart` | [→](#74-command-option-precedence) |
-| — | **Total** | **1273** | **1273✅** | | |
+| — | **Total** | **1277** | **1277✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1470,6 +1470,10 @@ independent clones).
 | BLDBAS-LIT-4 | The sink | ✅ | `ConsoleMarkdownSink` writes marked text as it is. |
 | BLDBAS-LIT-5 | Item errors | ✅ | The runner writes an item error as written, in the status line and in the summary. |
 | BLDBAS-LIT-6 | A plain sink | ✅ | A runner writing to a test buffer puts no marker in its text. |
+| BLDBAS-LIT-7 | A code span | ✅ | `C:\a\b`, `lib/**/*.dart`, `src/__tests__/a.ts` in backticks come out as written, without the backticks. |
+| BLDBAS-LIT-8 | A styled code span | ✅ | Keeps console_markdown's dim style around its literal content; the markup around it still renders. |
+| BLDBAS-LIT-9 | Backticks that open no span | ✅ | An escaped backtick stays a backtick, a lone one stays; a literal marker inside a span stays literal. |
+| BLDBAS-LIT-10 | `print` in the zone | ✅ | `print` inside `runWithConsoleMarkdown` writes a code span as it is. |
 
 ---
 

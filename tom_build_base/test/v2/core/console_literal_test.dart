@@ -6,7 +6,10 @@
 /// [markConsoleLiteral]) is written as it is, and the runner marks every item
 /// message and error itself.
 ///
-/// Test IDs: BLDBAS-LIT-1..6.
+/// A code span is literal too (build_tom codespanlit1): its content as
+/// written, without the backticks, dim when styled.
+///
+/// Test IDs: BLDBAS-LIT-1..10.
 @TestOn('!browser')
 @Timeout(Duration(seconds: 30))
 library;
@@ -145,5 +148,53 @@ void main() {
     ).runToCompletion(['-R', root.path, '-s', root.path, '-r', ':check']);
     expect(buffer.toString(), contains('src/__tests__/a.ts:3'));
     expect(buffer.toString(), isNot(contains('')));
+  });
+  test('BLDBAS-LIT-7: a code span is written as it is, without its '
+      'backticks: no escape, no emphasis inside it [2026-12-13]', () {
+    expect(
+      renderConsoleMarkdown(
+        r'path `C:\a\b` glob `lib/**/*.dart` test `src/__tests__/a.ts`',
+        styled: false,
+      ),
+      r'path C:\a\b glob lib/**/*.dart test src/__tests__/a.ts',
+    );
+  });
+
+  test('BLDBAS-LIT-8: styled, a code span keeps console_markdown\'s dim style '
+      'around its literal content; the markup around it still renders '
+      '[2026-12-13]', () {
+    final out = renderConsoleMarkdown('**bold** `lib/**/*.dart`', styled: true);
+    expect(out, contains('\x1B[2mlib/**/*.dart\x1B[22m'));
+    expect(out, isNot(contains('**bold**')));
+  });
+
+  test('BLDBAS-LIT-9: an escaped backtick stays a backtick, a lone backtick '
+      'stays as it is, and a literal marker inside a code span is still '
+      'literal [2026-12-13]', () {
+    expect(renderConsoleMarkdown(r'esc \`x\` y', styled: false), 'esc `x` y');
+    expect(renderConsoleMarkdown("it`s fine", styled: false), "it`s fine");
+    expect(
+      renderConsoleMarkdown(
+        'a `${markConsoleLiteral('x__y__z')}` b',
+        styled: false,
+      ),
+      'a x__y__z b',
+    );
+  });
+
+  test('BLDBAS-LIT-10: print inside runWithConsoleMarkdown writes a code span '
+      'as it is [2026-12-13]', () async {
+    final printed = <String>[];
+    await runZoned(
+      () => runWithConsoleMarkdown(() async {
+        print(r'path `C:\a\b` glob `lib/**/*.dart`');
+      }),
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, line) => printed.add(line),
+      ),
+    );
+    expect(printed.map((l) => l.replaceAll(RegExp('\x1B\\[[0-9;]*m'), '')), [
+      r'path C:\a\b glob lib/**/*.dart',
+    ]);
   });
 }
