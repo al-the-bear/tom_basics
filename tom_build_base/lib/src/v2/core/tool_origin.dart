@@ -70,7 +70,9 @@ String currentToolOriginLine() => toolOriginLine(
 ///   1. `resolvedExecutable` itself, when it IS the Dart runtime.
 ///   2. `DART_SDK/bin/dart`.
 ///   3. `FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart`.
-///   4. The first `dart` on `PATH`.
+///   4. The first `dart` on `PATH`, or the SDK bundled beside a Flutter
+///      `bin/` there (`<folder>/cache/dart-sdk/bin/dart`: on Windows that
+///      `bin/` holds only `dart.bat`).
 ///   5. The bare name `dart`, for the OS to resolve.
 ///
 /// The last resort is deliberately a bare name rather than the current

@@ -1,3 +1,16 @@
+## 2.61.2
+
+### Fixed — the Dart executable beside a Flutter `bin/` on PATH
+
+- `resolveDartExecutable` finds the Dart SDK bundled with a Flutter on PATH:
+  after `<folder>/dart` it tries `<folder>/cache/dart-sdk/bin/dart`. On
+  Windows Flutter's `bin/` holds only `dart.bat`, which `Process.run` cannot
+  start without a shell. Without `DART_SDK` or `FLUTTER_ROOT` the resolver
+  fell back to a bare `dart.exe`, so `d4rtgen --verify-output` could not run
+  `dart analyze` (`ProcessException: Das System kann die angegebene Datei
+  nicht finden` in 9 packages of the 2026-12-13 Windows build on
+  legiondary01) (build_tom dartexe1, BLDBAS-DARTEXE-8).
+
 ## 2.61.1
 
 ### Fixed
