@@ -40,7 +40,10 @@ class MkLinkExecutor extends CommandExecutor {
       );
     }
 
-    final force = args.force || args.extraOptions['force'] == true;
+    // `--force` before the commands, or the run's command's own `--force`
+    // when the command that runs this executor declares it.
+    final force =
+        args.force || args.commands.any((c) => args.flagFor(c, 'force'));
 
     if (args.dryRun) {
       stdout.writeln('[DRY RUN] mklink "$targetPath" "$linkPath"');

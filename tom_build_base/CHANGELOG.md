@@ -1,3 +1,24 @@
+## 2.63.0
+
+### Changed — a command's own option wins over the framework's of the same name
+
+- After a command, an option the command declares is the command's, also
+  where the framework handles an option of that name (build_tom optcoll1).
+  It used to hold only for value options and in strict tools, so
+  `:document --exclude x` went into the exclude patterns, `tsm grants
+  --dry-run` became the run's dry-run (refused by a tool without one),
+  `clean --force` set `args.force` while the command read its own options,
+  and `testkit :mutations --list` started the framework's list mode.
+  Written before the commands such an option is the framework's, as before;
+  `--help` and a value option given without a value stay the framework's
+  (BLDBAS-COP-1..6).
+- `CliArgs.flagFor(command, name)` reads a flag from both places: the
+  command's options or the framework field (`force`, `dryRun`, `listOnly`,
+  `dumpConfig`, `verbose`). An executor whose command declares such a flag
+  reads it this way.
+- `MkLinkExecutor` reads `--force` with `flagFor`; its `extraOptions['force']`
+  lookup was dead (the parser never puts `force` there).
+
 ## 2.62.0
 
 ### Added — `--verbose` shows what a nested tool is given

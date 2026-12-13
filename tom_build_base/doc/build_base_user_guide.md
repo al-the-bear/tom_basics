@@ -483,7 +483,12 @@ their abbreviations and `--no-<flag>` for a declared negatable flag.
 - **After a command,** an option of neither the command nor the tool is
   refused, naming the command (`` `:build` has no option `--x` ``). One of the
   tool's own global options written after a command is the tool's
-  (`testkit :test --tui`).
+  (`testkit :test --tui`). An option the command declares is the command's,
+  also under a name the framework handles (`:document --exclude x`,
+  `tsm grants --dry-run`, `testkit :mutations --list`). Written before the
+  commands it is the framework's (`args.force`, `args.dryRun`, ...), so an
+  executor reads such a flag with `args.flagFor('<command>', 'force')`,
+  which looks in both places.
 - **Before the commands,** an option only commands declare must be declared
   by one of the run's commands (or the default command).
 - **A framework option the parser knows but the tool does not declare is

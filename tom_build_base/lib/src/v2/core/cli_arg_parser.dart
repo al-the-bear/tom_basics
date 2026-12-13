@@ -393,6 +393,31 @@ class CliArgs {
     return merged;
   }
 
+  /// Whether the flag [name] is on for [commandName], written in EITHER
+  /// position.
+  ///
+  /// A command that declares a flag the framework also handles (`--force`,
+  /// `--dry-run`, `--list`, `--dump-config`, `--verbose`) gets it when it is
+  /// written after the command, in its own options; written before the
+  /// commands it is the framework's field ([force], [dryRun], [listOnly],
+  /// [dumpConfig], [verbose]). Any other flag is read from [optionsFor].
+  /// [aliases] as for [optionsFor].
+  bool flagFor(
+    String commandName,
+    String name, {
+    List<String> aliases = const [],
+  }) {
+    if (optionsFor(commandName, aliases: aliases)[name] == true) return true;
+    return switch (name) {
+      'force' => force,
+      'dry-run' => dryRun,
+      'list' => listOnly,
+      'dump-config' => dumpConfig,
+      'verbose' => verbose,
+      _ => false,
+    };
+  }
+
   /// Create a copy of this instance with the given fields replaced.
   ///
   /// Every field defaults to the current value, so a caller only names what it
@@ -824,28 +849,34 @@ class CliArgParser {
           return;
         }
       }
+      // An option the current command declares is the command's, also where
+      // the framework handles an option of that name (build_tom optcoll1):
+      // `:document --exclude x` reaches the command, `tsm grants --dry-run`
+      // is its own flag, `buildkit :versioner --version 9.9.9` its version
+      // override. Before the commands the framework keeps it
+      // ([CliArgs.flagFor] reads both). A value option given without a value
+      // (`buildkit :versioner --version`) and `--help` stay the framework's.
+      final own = cmdDef == null ? null : _commandOption(cmdDef, name);
+      if (own != null && own.name != 'help') {
+        if (own.type == OptionType.flag) {
+          cmdState.options[own.name] = value ?? true;
+          return;
+        }
+        if (value != null) {
+          final multi = own.type == OptionType.multiOption;
+          if (!multi) {
+            _noteSingleValue(state, state.currentCommand!, own.name, value);
+          }
+          _store(cmdState.options, own.name, value, multi: multi);
+          return;
+        }
+      }
       if (name == 'project' || name == 'p') {
         if (value != null) cmdState.projectPatterns.addAll(_splitValue(value));
         return;
       }
       if (name == 'exclude' || name == 'exclude-projects') {
         if (value != null) cmdState.excludePatterns.addAll(_splitValue(value));
-        return;
-      }
-      // A value-bearing option explicitly declared by the current command takes
-      // precedence over a colliding global navigation flag of the same name.
-      // This lets a command define e.g. `--version <v>` (a version override)
-      // without it being hijacked by the global `--version` print-version flag:
-      // `buildkit :versioner --version 9.9.9` routes 9.9.9 to the command, while
-      // a bare `buildkit :versioner --version` (no value) still prints the tool
-      // version via the global handling below.
-      if (value != null &&
-          _commandDeclaresValueOption(state.currentCommand!, name)) {
-        final multi = _declaresMultiOption(name, state.currentCommand);
-        if (!multi) {
-          _noteSingleValue(state, state.currentCommand!, name, value);
-        }
-        _store(cmdState.options, name, value, multi: multi);
         return;
       }
       // Global navigation/feature flags remain global even when placed after
@@ -1332,28 +1363,6 @@ class CliArgParser {
       'jobs',
     };
     return globalFlags.contains(name);
-  }
-
-  /// Whether [command] explicitly declares an option named (or abbreviated)
-  /// [name] that expects a value (i.e. is not a bare flag).
-  ///
-  /// Used to let a command's own value-bearing option win over a colliding
-  /// global navigation flag of the same name (e.g. versioner's `--version`
-  /// override vs the global `--version` print-version flag).
-  bool _commandDeclaresValueOption(String command, String name) {
-    final def = toolDefinition;
-    if (def == null) return false;
-    for (final cmd in def.commands) {
-      if (cmd.name != command) continue;
-      for (final opt in cmd.options) {
-        if ((opt.name == name || opt.abbr == name) &&
-            opt.type != OptionType.flag) {
-          return true;
-        }
-      }
-      break;
-    }
-    return false;
   }
 
   bool _optionExpectsValue(String name, {String? currentCommand}) {

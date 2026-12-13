@@ -86,7 +86,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 71 | [Literal Console Text](#71-literal-console-text) | 6 | 6✅ | `v2/core/console_literal_test.dart` | [→](#71-literal-console-text) |
 | 72 | [Unknown Options](#72-unknown-options) | 10 | 10✅ | `v2/core/unknown_option_test.dart` | [→](#72-unknown-options) |
 | 73 | [Nested Invocation in Verbose Mode](#73-nested-invocation-in-verbose-mode) | 3 | 3✅ | `v2/core/nested_invocation_verbose_test.dart` | [→](#73-nested-invocation-in-verbose-mode) |
-| — | **Total** | **1265** | **1265✅** | | |
+| 74 | [Command Option Precedence](#74-command-option-precedence) | 6 | 6✅ | `v2/core/command_option_precedence_test.dart` | [→](#74-command-option-precedence) |
+| — | **Total** | **1271** | **1271✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1499,6 +1500,21 @@ independent clones).
 | BLDBAS-NIV-1 | The invocation | ✅ | `-v` prints `[nested] <binary> --nested --verbose --force` before running a nested tool that declares `--force`; the nested tool receives exactly that; nothing without `-v`. |
 | BLDBAS-NIV-2 | An option left out | ✅ | `--force not forwarded: plaingen does not declare it` for a nested tool without `--force`. |
 | BLDBAS-NIV-3 | A runnable line | ✅ | Arguments with a space or quote are shell-quoted; a glob comes through the console-markdown rendering as written. |
+
+---
+
+## 74. Command Option Precedence
+
+**Test file:** `test/v2/core/command_option_precedence_test.dart` (the parser on a definition whose commands declare framework-named options; the runner for a tool without a dry-run mode)
+
+| ID | Feature | Status | Description |
+| ---- | --------- | -------- | ------------- |
+| BLDBAS-COP-1 | A command's `--exclude` | ✅ | Reaches the command's options, not the exclude patterns. |
+| BLDBAS-COP-2 | A command's `--dry-run`, `--force`, `--list` | ✅ | The command's flags; `dryRun`, `force`, `listOnly` stay off. |
+| BLDBAS-COP-3 | A command without them | ✅ | They stay the framework's, as before. |
+| BLDBAS-COP-4 | Before the commands | ✅ | The framework's, also for a command that declares them. |
+| BLDBAS-COP-5 | `flagFor` | ✅ | Reads a flag from the command's options or the framework field. |
+| BLDBAS-COP-6 | A tool without a dry-run mode | ✅ | Runs a command whose own `--dry-run` it declares (tsm `grants --dry-run`). |
 
 ---
 
