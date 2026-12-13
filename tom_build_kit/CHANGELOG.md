@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.56.1
+
+### Changed
+
+- `buildkit -v` prints the invocation of each wired nested tool before
+  running it (`[nested] d4rtgen --nested --verbose --force`), and names a
+  host option it leaves out because the nested tool does not declare it
+  (tom_build_base 2.62.0, build_tom nestedargsv1).
+
 ## 1.56.0
 
 ### Changed — buildkit accepts exactly the options its help lists
