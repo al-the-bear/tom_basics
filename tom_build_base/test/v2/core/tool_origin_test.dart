@@ -20,6 +20,19 @@ library;
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
+/// A [ConsoleMarkdownSink] that keeps what it was given, before rendering.
+class _RecordingSink extends ConsoleMarkdownSink {
+  _RecordingSink() : super(StringBuffer(), styled: false);
+
+  final lines = <String>[];
+
+  @override
+  void writeln([Object? object = '']) {
+    lines.add('$object');
+    super.writeln(object);
+  }
+}
+
 void main() {
   group('SCE8: the version banner names the copy that answered', () {
     test(
@@ -226,6 +239,36 @@ void main() {
         ),
         '/flutter/bin/cache/dart-sdk/bin/dart',
       );
+    });
+  });
+  group('originpath1: the origin line is written literally', () {
+    test('BLDBAS-ORIGIN-5: a Windows path marked literal comes through the '
+        'console-markdown rendering with its backslashes [2026-12-13]', () {
+      const line = r'binary: C:\Code\al_the_bear\win32-x64\d4rtgen.exe';
+      expect(
+        renderConsoleMarkdown(line, styled: false),
+        isNot(line),
+        reason: 'unmarked, console markdown takes each backslash as an escape',
+      );
+      expect(
+        renderConsoleMarkdown(markConsoleLiteral(line), styled: false),
+        line,
+      );
+    });
+
+    test('BLDBAS-ORIGIN-6: the runner writes the origin line under the '
+        'version literally [2026-12-13]', () async {
+      final sink = _RecordingSink();
+      final result = await ToolRunner(
+        tool: const ToolDefinition(
+          name: 'origintool',
+          description: 'A tool',
+          version: '1.0.0',
+        ),
+        output: sink,
+      ).run(['--version']);
+      expect(result.success, isTrue);
+      expect(sink.lines, contains(markConsoleLiteral(currentToolOriginLine())));
     });
   });
 }

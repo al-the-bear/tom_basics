@@ -1,3 +1,12 @@
+## 2.63.1
+
+### Fixed
+
+- `<tool> version` prints the binary's path as it is. The origin line under
+  the version (`binary: <path>`) went through console markdown, which takes a
+  backslash as an escape: on Windows `C:\Code\...\d4rtgen.exe` printed as
+  `C:Code...d4rtgen.exe` (build_tom originpath1, BLDBAS-ORIGIN-5..6).
+
 ## 2.63.0
 
 ### Changed — a command's own option wins over the framework's of the same name

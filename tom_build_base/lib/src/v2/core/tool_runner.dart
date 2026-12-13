@@ -876,7 +876,9 @@ class ToolRunner {
       // working tree carrying an unpublished fix from a pub-cache copy or a
       // binary on PATH out of another clone; SCC70 lost a regeneration batch
       // to exactly that ambiguity.
-      output.writeln(currentToolOriginLine());
+      // Written literally: a Windows path's backslashes are escapes to
+      // console markdown, `_` and `*` emphasis (build_tom originpath1).
+      output.writeln(_literal(currentToolOriginLine()));
       return const ToolResult.success();
     }
 
