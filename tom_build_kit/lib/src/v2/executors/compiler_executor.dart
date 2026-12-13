@@ -192,7 +192,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
     }
 
     // Dump config mode: show compiler configuration
-    if (args.dumpConfig) {
+    if (args.flagFor('compiler', 'dump-config', aliases: const ['c', 'comp'])) {
       final config = _CompilerConfig.loadFromYaml(projectPath);
       print('  ${consoleLiteral(context.name)}:');
       if (config != null) {

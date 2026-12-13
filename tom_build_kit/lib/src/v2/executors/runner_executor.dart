@@ -121,7 +121,7 @@ class RunnerExecutor extends CommandExecutor with DeclaresStepInputs {
     }
 
     // Dump config mode: show builder information (even if no build.yaml)
-    if (args.dumpConfig) {
+    if (args.flagFor('runner', 'dump-config', aliases: const ['run'])) {
       if (!hasBuildYaml) {
         print('  ${consoleLiteral(context.name)}: (no build.yaml)');
         return ItemResult.success(

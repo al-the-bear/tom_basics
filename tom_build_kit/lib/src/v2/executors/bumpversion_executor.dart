@@ -124,7 +124,7 @@ class BumpVersionExecutor extends CommandExecutor {
         processedProjects.add(projectName ?? context.name);
 
         // Show mode
-        if (args.dumpConfig) {
+        if (args.flagFor('bumpversion', 'dump-config', aliases: const ['bump'])) {
           final version = _readCurrentVersion(context.path);
           if (version != null) {
             print('  ${consoleLiteral(context.relativePath)}: '

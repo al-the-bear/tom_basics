@@ -148,7 +148,7 @@ class IncrementalStep extends CommandExecutor {
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
     _executions++;
     if (args.listOnly ||
-        args.dumpConfig ||
+        args.flagFor(inner.stepName, 'dump-config') ||
         !inner.tracksInputs(context, args)) {
       return inner.execute(context, args);
     }
@@ -161,7 +161,7 @@ class IncrementalStep extends CommandExecutor {
     final root = inner.outputsRoot(context);
     final step = inner.stepName;
     final configuration = inner.stepConfiguration(context, args);
-    final force = args.force || args.optionsFor(step)['force'] == true;
+    final force = args.flagFor(step, 'force');
     if (!force) {
       final sources = [
         (state: local, byFingerprint: false),

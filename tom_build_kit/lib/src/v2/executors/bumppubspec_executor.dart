@@ -42,7 +42,11 @@ class BumpPubspecExecutor extends CommandExecutor {
     final verbose = args.verbose;
     final dryRun = args.dryRun;
     final listMode = args.listOnly;
-    final showMode = args.dumpConfig;
+    final showMode = args.flagFor(
+      'bumppubspec',
+      'dump-config',
+      aliases: const ['bumprefs'],
+    );
     final root = args.scan ?? args.root ?? Directory.current.path;
 
     // Options for this command, written in EITHER position. Reading only

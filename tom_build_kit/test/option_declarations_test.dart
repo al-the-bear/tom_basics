@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/tom_build_kit.dart';
@@ -7,7 +9,7 @@ import 'package:tom_build_kit/tom_build_kit.dart';
 /// `--guide` (`-g`) for the guided flows, `--dump-config` for the commands
 /// that show their configuration.
 ///
-/// Test IDs: BK-OPTDECL-1..3.
+/// Test IDs: BK-OPTDECL-1..4.
 void main() {
   CliArgs parse(List<String> args) =>
       CliArgParser(toolDefinition: buildkitTool).parse(args);
@@ -35,12 +37,17 @@ void main() {
       'runner',
       'cleanup',
     ]) {
+      // After the command it is the command's own flag (tom_build_base
+      // 2.63.0), before it the framework's: the executors read both with
+      // flagFor.
       final parsed = parse([':$command', '--dump-config']);
       expect(parsed.argumentErrors, isEmpty, reason: command);
-      expect(parsed.dumpConfig, isTrue, reason: command);
+      expect(parsed.flagFor(command, 'dump-config'), isTrue, reason: command);
+      final before = parse(['--dump-config', ':$command']);
+      expect(before.argumentErrors, isEmpty, reason: 'before $command');
       expect(
-        parse(['--dump-config', ':$command']).argumentErrors,
-        isEmpty,
+        before.flagFor(command, 'dump-config'),
+        isTrue,
         reason: 'before $command',
       );
     }
@@ -54,5 +61,25 @@ void main() {
     expect(parse(['--bogus']).argumentErrors, [
       contains('`buildkit` has no option `--bogus`'),
     ]);
+  });
+  test('BK-OPTDECL-4: :dcli takes --init-source written after the command, '
+      'the documented form (build_tom optcoll1) [2026-12-13]', () async {
+    for (final argv in [
+      [':dcli', 'x.dart', '--init-source', 'init.dart', '-n'],
+      ['--init-source', 'init.dart', '-n', ':dcli', 'x.dart'],
+    ]) {
+      final args = parse(argv);
+      expect(args.argumentErrors, isEmpty, reason: '$argv');
+      final printed = <String>[];
+      await runZoned(
+        () => DcliExecutor().executeWithoutTraversal(args),
+        zoneSpecification: ZoneSpecification(
+          print: (self, parent, zone, line) => printed.add(line),
+        ),
+      );
+      expect(printed, [
+        '[DRY RUN] Would run: dcli -init-source init.dart x.dart',
+      ], reason: '$argv');
+    }
   });
 }

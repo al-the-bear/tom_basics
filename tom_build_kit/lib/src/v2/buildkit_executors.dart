@@ -224,11 +224,14 @@ class DcliExecutor extends CommandExecutor {
 
     final dcliArgs = <String>[];
 
-    final initSource = args.extraOptions['init-source'];
+    // In either position: `buildkit :dcli --init-source x` (the documented
+    // form) puts it in the command's options, not in extraOptions.
+    final options = args.optionsFor('dcli');
+    final initSource = options['init-source'];
     if (initSource is String) {
       dcliArgs.addAll(['-init-source', initSource]);
     }
-    if (args.extraOptions['no-init-source'] == true) {
+    if (options['no-init-source'] == true) {
       dcliArgs.add('-no-init-source');
     }
     dcliArgs.addAll(args.positionalArgs);

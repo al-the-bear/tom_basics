@@ -199,7 +199,7 @@ class VersionerExecutor extends CommandExecutor with DeclaresStepInputs {
     }
 
     // Dump config mode
-    if (args.dumpConfig) {
+    if (args.flagFor('versioner', 'dump-config', aliases: const ['v', 'ver'])) {
       _printConfig(projectPath, context.executionRoot);
       return ItemResult.success(
         path: projectPath,

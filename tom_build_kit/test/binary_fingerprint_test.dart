@@ -225,7 +225,9 @@ void main() {
     await build(clone1);
     cloneAfterBuild();
     final stamped = stamp(clone2).readAsStringSync();
-    await build(clone2, ['--force']);
+    // Before the commands: the run's --force, for every step. Written after
+    // :compiler it would be :compiler's own (tom_build_base 2.63.0).
+    await buildkit(clone2, ['--force', ':versioner', ':d4rtgen', ':compiler']);
     expect(lines(clone2, 'runs.log'), ['alpha']);
     expect(lines(clone2, 'gen.log'), ['alpha']);
     expect(stamp(clone2).readAsStringSync(), isNot(stamped));

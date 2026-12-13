@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.56.2
+
+### Fixed — options after the command reach it
+
+- On tom_build_base 2.63.0 an option a command declares is the command's
+  when written after it (build_tom optcoll1):
+  - `:dcli --init-source x`, the documented form, reached nothing, because
+    the executor read only `extraOptions`;
+  - the executors read `--dump-config` and `--force` with
+    `CliArgs.flagFor`, so either position works.
+- `:cleanup` read its options under the aliases `clean` and `cl`; `clean` is
+  a separate command, so its `--force` counted as cleanup's. Only `cl` now
+  (BK-OPTDECL-2, 4).
+
 ## 1.56.1
 
 ### Changed

@@ -307,6 +307,11 @@ workspace whose `buildkit_master.yaml` names no `binaryPath`), and for a project
 `ztmp/`: a test's fixture), only the project's own `.dart_tool/buildkit/steps.json` is used. `--force` runs the step
 anyway and records the new state in both places; a failed run removes only the project's own entry.
 
+Where `--force` is written decides what it forces. Before the commands it is the run's, for every step
+(`buildkit --force :versioner :d4rtgen :compiler`). After a command that declares `--force` it is that command's own
+(`buildkit :d4rtgen :compiler --force` forces `:compiler` only). The same holds for every option a command declares
+under a framework name (`--dump-config`, `--dry-run`, `--list`).
+
 ### Build cache
 
 `:compiler` keeps the binaries it compiles in a cache outside the repositories and copies a binary from there instead

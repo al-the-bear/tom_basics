@@ -165,7 +165,7 @@ class CleanupExecutor extends CommandExecutor {
     }
 
     // Dump config mode: show cleanup configuration
-    if (args.dumpConfig) {
+    if (args.flagFor('cleanup', 'dump-config', aliases: const ['cl'])) {
       final config = CleanupConfig.loadFromYaml(projectPath);
       print('  ${consoleLiteral(context.name)}:');
       if (config != null && config.cleanupSections.isNotEmpty) {
@@ -192,7 +192,7 @@ class CleanupExecutor extends CommandExecutor {
     }
 
     final cmdOpts = _getCmdOpts(args);
-    final force = cmdOpts['force'] == true || args.force;
+    final force = args.flagFor('cleanup', 'force', aliases: const ['cl']);
     final maxFiles =
         int.tryParse(cmdOpts['max-files']?.toString() ?? '') ?? 100;
 
@@ -313,7 +313,7 @@ class CleanupExecutor extends CommandExecutor {
   /// `optionsFor` merges them, so an option given in both positions no
   /// longer hides the other.
   Map<String, dynamic> _getCmdOpts(CliArgs args) =>
-      args.optionsFor('cleanup', aliases: const ['clean', 'cl']);
+      args.optionsFor('cleanup', aliases: const ['cl']);
 
   void _collectMatchingFiles(
     String projectPath,
