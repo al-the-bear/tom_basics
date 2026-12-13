@@ -271,7 +271,7 @@ fi
 
 echo "Running versioner..."
 if ! TOM_BOOTSTRAP_ALLOW_MISSING_SETUP=1 \
-    dart run bin/buildkit.dart --scan . --no-recursive :versioner --variable-prefix buildkit; then
+    dart run bin/buildkit.dart --scan . --not-recursive :versioner --variable-prefix buildkit; then
     warn "Versioner step failed during bootstrap; continuing with existing version file."
 fi
 

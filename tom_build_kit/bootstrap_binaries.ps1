@@ -198,7 +198,7 @@ class BuildkitVersionInfo {
 Write-Host 'Running versioner...'
 $env:TOM_BOOTSTRAP_ALLOW_MISSING_SETUP = '1'
 try {
-  dart run bin/buildkit.dart --scan . --no-recursive :versioner --variable-prefix buildkit
+  dart run bin/buildkit.dart --scan . --not-recursive :versioner --variable-prefix buildkit
   if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" }
 } catch {
   Write-Warn "Versioner step failed during bootstrap ($_); continuing with existing version file."
