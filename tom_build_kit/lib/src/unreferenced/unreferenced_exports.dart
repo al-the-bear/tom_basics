@@ -199,7 +199,8 @@ final _identifier = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*');
 /// pubspec, named with [packagePrefix]), and the `lib/` of every package
 /// directly under each of [consumerRepositories] — code that uses the audited
 /// packages without being audited itself. Tests are the audited packages'
-/// `test/`.
+/// `test/` and the consumer repositories' packages' `test/`: a test seam an
+/// application's suite drives is a seam in use.
 UnreferencedExportReport auditUnreferencedExports({
   required String root,
   required String packagePrefix,
@@ -228,6 +229,9 @@ UnreferencedExportReport auditUnreferencedExports({
   ];
   final testRoots = [
     for (final pubspec in auditedPackages) p.join(pubspec.directory, 'test'),
+    for (final repository in consumerRepositories)
+      for (final pubspec in packagesIn(repository))
+        p.join(pubspec.directory, 'test'),
   ];
 
   // name → the consumer files that contain it as an identifier.

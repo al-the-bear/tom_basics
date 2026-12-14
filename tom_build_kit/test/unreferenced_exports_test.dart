@@ -4,7 +4,7 @@
 /// `unreferenced:` section of `buildkit.yaml` configures it, refusing an
 /// allowlist entry without a reason.
 ///
-/// Test IDs: UNREF-1 – UNREF-9
+/// Test IDs: UNREF-1 – UNREF-10
 @TestOn('!browser')
 @Timeout(Duration(minutes: 2))
 library;
@@ -131,6 +131,26 @@ void alphaSibling() {}
       );
       expect(dead.symbol.declaredTestSeam, isTrue);
       expect(dead.verdict, contains('no test names'));
+    });
+
+    test('UNREF-10: a test seam a consumer repository\'s suite names is in '
+        'use; one only a consumer\'s lib names is used, not a seam', () {
+      final root = fixture({
+        ...tree(),
+        'apps/my_app/pubspec.yaml': pubspec('my_app'),
+        'apps/my_app/test/app_test.dart':
+            'void main() { AlphaUsed().deadSeam; }\n',
+      });
+      final report = auditUnreferencedExports(
+        root: root,
+        packagePrefix: 'my_',
+        consumerRepositories: [p.join(root, 'apps')],
+      );
+      expect(
+        symbolsOf(report.unreferenced),
+        isNot(contains('AlphaUsed.deadSeam')),
+      );
+      expect(report.testSeams, 2);
     });
 
     test('UNREF-3: an allowlist entry excuses its symbol — a type entry its '

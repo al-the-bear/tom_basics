@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed — a consumer repository's tests count for test seams
+
+- `:unreferenced` counts the `test/` of every package under a
+  `consumer-repositories` entry as a test, beside the audited packages' own: a
+  `@visibleForTesting` seam that only an application's suite drives is in use
+  (UNREF-10). Webwork's libraries moved into `tom_forge_modules`, and the
+  applications whose tests drive some of their seams stayed in `app_webwork`
+  (webwork 04d_woneb1).
+
 ## 1.56.2
 
 ### Fixed — options after the command reach it
