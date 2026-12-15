@@ -31,7 +31,7 @@ void main() {
 
   // Verifying with a tampered spec (2 iterations instead of 4) derives a
   // different key, so it fails — the spec is part of the credential.
-  const tamperedSpec = 'Argon2;2i,13,2,65536,4,128';
+  const tamperedSpec = 'Argon2;2id,13,2,65536,4,128;utf8-nfkc';
   print('verify, correct spec: '
       '${TomPasswordHasher.verifyPassword(password, hash, spec)}');
   print('verify, tampered spec: '
@@ -47,7 +47,7 @@ void main() {
   // expected output:
   // hash parts: 2
   // salt hex length: 32
-  // spec: Argon2;2i,13,4,65536,4,128
+  // spec: Argon2;2id,13,4,65536,4,128;utf8-nfkc
   // verify, correct spec: true
   // verify, tampered spec: false
   // toHexString([0,10,255]): 000aff

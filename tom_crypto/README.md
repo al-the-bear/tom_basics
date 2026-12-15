@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.6.2](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.7.0](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -46,7 +46,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.6.2
+  tom_crypto: ^1.7.0
 ```
 
 or from the command line:
@@ -171,15 +171,15 @@ void main() {
 Output (the hash differs every run because the salt is random):
 
 ```text
-spec : Argon2;2i,13,4,65536,4,128
+spec : Argon2;2id,13,4,65536,4,128;utf8-nfkc
 hash : 7f3c…$a91b…
 correct password valid? true
 wrong   password valid? false
 ```
 
 The `spec` string is self-describing
-(`Argon2;variant,version,iterations,memory,lanes,keyLength`), so verification
-needs nothing but the values you already stored.
+(`Argon2;variant,version,iterations,memory,lanes,keyLength;encoding`), so
+verification needs nothing but the values you already stored.
 
 ---
 
@@ -219,14 +219,43 @@ final (hash, spec) = TomPasswordHasher.hashPassword('userPassword123');
 final ok = TomPasswordHasher.verifyPassword('userPassword123', hash, spec);
 ```
 
-The default spec is `Argon2;2i,13,4,65536,4,128` — Argon2i, version 1.3, 4
-iterations, 64 MB of memory, 4 lanes, 128-byte output. To raise the cost for new
-hashes (existing hashes keep verifying against their own stored spec):
+The default spec is `Argon2;2id,13,4,65536,4,128;utf8-nfkc` — Argon2id,
+version 1.3, 4 iterations, 64 MB of memory, 4 lanes, 128-byte output, and the
+password hashed as the UTF-8 bytes of its Unicode NFKC form: every character
+counts in full, and `é` typed as one code point or as `e` plus a combining
+accent is one password. Hashes are compared in constant time.
+
+To raise the cost for new hashes (existing hashes keep verifying against their
+own stored spec):
 
 ```dart
 // 6 iterations, 128 MB memory — slower, stronger.
-TomPasswordHasher.globalSettingDefaultHashSpec = 'Argon2;2i,13,6,131072,4,128';
+TomPasswordHasher.globalSettingDefaultHashSpec =
+    'Argon2;2id,13,6,131072,4,128;utf8-nfkc';
 ```
+
+#### Replacing out-of-date hashes at sign-in
+
+`needsRehash(spec)` is true for every spec other than the current default.
+`verifyAndRehash` verifies and, when the stored hash is out of date, hashes the
+password again with the default — at sign-in, the one moment the plaintext is
+at hand — so stronger parameters reach existing accounts without a reset:
+
+```dart
+final result = TomPasswordHasher.verifyAndRehash(password, user.passwordHash, user.hashSpec);
+if (!result.verified) throw InvalidCredentials();
+if (result.needsRehash) {
+  user.passwordHash = result.newHash!;
+  user.hashSpec = result.newHashSpec!;
+  // save the user
+}
+```
+
+A spec without the third (encoding) segment was written by tom_crypto 1.6 or
+earlier, which hashed the low 8 bits of each UTF-16 code unit: characters above
+U+00FF lost their upper bits, so passwords differing only there collided. Such
+hashes still verify under the encoding they were made with, and `needsRehash`
+reports them, so `verifyAndRehash` replaces them at the user's next sign-in.
 
 Tune these on the hardware that will run the verification so a login stays
 comfortably under your latency budget.
@@ -494,7 +523,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.6.2`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.7.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the

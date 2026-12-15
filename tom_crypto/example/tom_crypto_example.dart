@@ -17,7 +17,7 @@ Future<void> main() async {
   // --- Password hashing ------------------------------------------------------
   // `hashPassword` returns the hash and the spec that produced it; store both.
   final (hash, spec) = TomPasswordHasher.hashPassword('correct horse battery');
-  print('password spec      : $spec'); // Argon2;2i,13,4,65536,4,128
+  print('password spec      : $spec'); // Argon2;2id,13,4,65536,4,128;utf8-nfkc
   print(
     'correct password   : '
     '${TomPasswordHasher.verifyPassword('correct horse battery', hash, spec)}',

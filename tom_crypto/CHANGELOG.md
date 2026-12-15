@@ -1,3 +1,28 @@
+# Changelog
+
+## 1.7.0
+
+- **Passwords are hashed as the UTF-8 bytes of their NFKC form.** Up to 1.6,
+  `TomPasswordHasher` hashed `password.codeUnits` into a `Uint8List`, which
+  keeps the low 8 bits of each UTF-16 code unit: every character above U+00FF
+  lost its upper bits, so two passwords differing only there hashed alike (and
+  verified against each other). A new hash's spec carries the encoding as a
+  third segment (`...;utf8-nfkc`); a spec without one is verified under the
+  old code-unit encoding (`encodingLegacyCodeUnits`) so existing hashes keep
+  working. New dependency: `unorm_dart` (NFKC, pure Dart, MIT).
+- **Argon2id is the default** (`Argon2;2id,13,4,65536,4,128;utf8-nfkc`),
+  RFC 9106's recommendation for password hashing; it was Argon2i.
+- **Hashes are compared in constant time** (`constantTimeEquals`); the
+  comparison was `==`.
+- **`needsRehash(spec)` and `verifyAndRehash(...)`**: a hash made with any
+  spec but the current default — older parameters, or the old encoding — is
+  reported, and `verifyAndRehash` returns its replacement
+  (`TomPasswordVerification.newHash` / `newHashSpec`) on a successful verify,
+  so it is replaced at the next sign-in.
+- `makeArgon2Params` refuses an unknown variant or version instead of reading
+  it as Argon2d / 1.0, and `parameterString` writes `2d`, `2id` and version
+  `10` back (it wrote only `2i` and `13`).
+
 ## 1.6.2
 
 - **The names before 1.6.0 are back, deprecated:** `hmacKey`, `rsaPrivKey`

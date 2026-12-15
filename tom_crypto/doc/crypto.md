@@ -22,7 +22,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
 The crypto module provides a complete set of cryptographic primitives for building secure applications:
 
 | Component | Purpose | Key Features |
-|-----------|---------|--------------|
+| ----------- | --------- | -------------- |
 | `jwt_token.dart` | Token-based authentication | HMAC/RSA signing, encrypted payloads |
 | `password_hashing.dart` | Secure password storage | Argon2 algorithm, configurable parameters |
 | `rsa_encryption.dart` | Asymmetric encryption | OAEP padding, digital signatures |
@@ -174,12 +174,17 @@ Secure password hashing using the Argon2 algorithm.
 
 Passwords are stored in a dual-value format:
 
-```
+```text
 hash = "salt$hash"      // e.g., "a1b2c3$d4e5f6..."
-spec = "Argon2;2i,13,4,65536,4,128"
+spec = "Argon2;2id,13,4,65536,4,128;utf8-nfkc"
 ```
 
-The specification allows future algorithm changes without breaking existing hashes.
+The specification allows future algorithm changes without breaking existing
+hashes: `TomPasswordHasher.needsRehash(spec)` is true for every specification
+but the current default, and `TomPasswordHasher.verifyAndRehash` verifies and
+returns the replacement hash to store, at sign-in.
+
+Hashes are compared in constant time.
 
 #### Configuration
 
@@ -187,19 +192,27 @@ Default parameters (adjustable via static fields):
 
 ```dart
 TomPasswordHasher.globalSettingDefaultSaltLength = 16;  // 128-bit salt
-TomPasswordHasher.globalSettingDefaultHashSpec = "Argon2;2i,13,4,65536,4,128";
+TomPasswordHasher.globalSettingDefaultHashSpec =
+    "Argon2;2id,13,4,65536,4,128;utf8-nfkc";
 ```
 
-Specification format: `Argon2;variant,version,iterations,memoryKB,lanes,keyLength`
+Specification format:
+`Argon2;variant,version,iterations,memoryKB,lanes,keyLength;encoding`
 
 | Parameter | Default | Description |
-|-----------|---------|-------------|
-| variant | 2i | Argon2i (side-channel resistant) |
+| ----------- | --------- | ------------- |
+| variant | 2id | Argon2id (RFC 9106's recommendation for passwords) |
 | version | 13 | Version 1.3 |
 | iterations | 4 | Time cost |
 | memory | 65536 | 64 MB memory |
 | lanes | 4 | Parallelism |
 | keyLength | 128 | Output size in bytes |
+| encoding | utf8-nfkc | The password as the UTF-8 bytes of its Unicode NFKC form |
+
+A specification without the encoding segment was written by tom_crypto 1.6 or
+earlier, which hashed the low 8 bits of each UTF-16 code unit, so passwords
+differing only in characters above U+00FF collided. Such hashes still verify
+under that encoding, and `needsRehash` reports them for replacement.
 
 ---
 
@@ -473,7 +486,7 @@ if (!rsaVerify(publicKey, data, signature)) {
 
 ## Module Structure
 
-```
+```text
 crypto/
 ├── crypto.md              # This documentation
 ├── jwt_token.dart         # JWT token handling

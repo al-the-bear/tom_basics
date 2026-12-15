@@ -21,7 +21,7 @@ lets the whole set run in CI and be checked line by line.
 > skimmed [`tom_ai/basics/tom_crypto/README.md`](../../tom_crypto/README.md),
 > which documents the full API. Here we re-derive only what the examples need
 > and spend the words on *why* each primitive is shaped the way it is.
-
+>
 > **Pairs with** the other `tom_basics_samples` walkthroughs. The
 > [samples index](../README.md) lists them; each follows the same shape — a
 > handful of one-concept example files plus a single aggregator that runs them
@@ -50,8 +50,8 @@ naïve code is dangerous:
 `tom_crypto` gives each chore one obvious entry point:
 
 | Chore | API | Primitive |
-|-------|-----|-----------|
-| Hash & verify a password | `TomPasswordHasher.hashPassword` / `verifyPassword` | Argon2id-family (Argon2i default) |
+| ------- | ----- | ----------- |
+| Hash & verify a password | `TomPasswordHasher.hashPassword` / `verifyPassword` | Argon2id default, UTF-8 of the NFKC form |
 | Issue & read a JWT | `TomServerJwtToken` / `TomClientJwtToken` | HMAC (HS256) or RSA signing |
 | Verify a JWT signature | `JWT.verify` (`dart_jsonwebtoken`) | HS256 over a shared secret |
 | Encrypt / decrypt | `rsaEncrypt` / `rsaDecrypt` | RSA-OAEP |
@@ -63,7 +63,7 @@ naïve code is dangerous:
 ## What you will learn
 
 | # | Example | Concept |
-|---|---------|---------|
+| --- | --------- | --------- |
 | 1 | [`01_hashing_a_password`](example/01_hashing_a_password_example.dart) | `hashPassword` / `verifyPassword`; salts make equal passwords hash differently |
 | 2 | [`02_the_hash_specification`](example/02_the_hash_specification_example.dart) | The `salt$hash` + spec storage contract; the spec is part of the credential |
 | 3 | [`03_issuing_and_reading_a_jwt`](example/03_issuing_and_reading_a_jwt_example.dart) | `TomServerJwtToken` issues, `TomClientJwtToken` reads public claims |
@@ -100,7 +100,7 @@ tally; it exits non-zero if any example throws — the single command CI needs:
 ## Layout
 
 | Path | What it is |
-|------|------------|
+| ------ | ------------ |
 | [`example/01..07_*.dart`](example/) | One concept per file, each ending in a verbatim `// expected output` block |
 | [`example/run_all_examples.dart`](example/run_all_examples.dart) | Aggregator: runs all seven, tallies, throws on failure |
 | [`pubspec.yaml`](pubspec.yaml) | `publish_to: none`; path dep on `../../tom_crypto`, plus `dart_jsonwebtoken` and `pointycastle` for the types `tom_crypto` takes but does not re-export |
@@ -125,7 +125,7 @@ print('verify wrong:   ${TomPasswordHasher.verifyPassword('wrong password', hash
 
 ```text
 hash has salt$hash shape: true
-spec: Argon2;2i,13,4,65536,4,128
+spec: Argon2;2id,13,4,65536,4,128;utf8-nfkc
 verify correct: true
 verify wrong:   false
 two hashes differ: true
@@ -142,14 +142,14 @@ re-derives. The salt is what defeats precomputed "rainbow table" attacks.
 
 A stored credential is three things working together: a **salt**, a **hash**, and
 a **spec**. The salt and hash live in one string as `salt$hash` (both hex); the
-spec — `Argon2;variant,version,iterations,memory,lanes,keyLength` — is a separate
+spec — `Argon2;variant,version,iterations,memory,lanes,keyLength;encoding` — is a separate
 field recording *how* the hash was made.
 
 ```dart
 final parts = hash.split(r'$');
 print('salt hex length: ${parts[0].length}');   // 16 bytes -> 32 hex chars
 
-const tamperedSpec = 'Argon2;2i,13,2,65536,4,128'; // 2 iterations, not 4
+const tamperedSpec = 'Argon2;2id,13,2,65536,4,128;utf8-nfkc'; // 2 iterations, not 4
 print('verify, correct spec:  ${TomPasswordHasher.verifyPassword(password, hash, spec)}');
 print('verify, tampered spec: ${TomPasswordHasher.verifyPassword(password, hash, tamperedSpec)}');
 ```
@@ -157,7 +157,7 @@ print('verify, tampered spec: ${TomPasswordHasher.verifyPassword(password, hash,
 ```text
 hash parts: 2
 salt hex length: 32
-spec: Argon2;2i,13,4,65536,4,128
+spec: Argon2;2id,13,4,65536,4,128;utf8-nfkc
 verify, correct spec: true
 verify, tampered spec: false
 toHexString([0,10,255]): 000aff
@@ -369,7 +369,7 @@ and every `// expected output` block matches byte for byte.
 ## Concept reference
 
 | API | Role | Seen in |
-|-----|------|---------|
+| ----- | ------ | --------- |
 | `TomPasswordHasher.hashPassword` | Argon2 hash → `(hash, spec)` | 1, 2 |
 | `TomPasswordHasher.verifyPassword` | Re-derive and compare | 1, 2 |
 | `TomPasswordHasher.toHexString` / `toUint8List` | Hex codec for the storage format | 2 |
