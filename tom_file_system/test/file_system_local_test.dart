@@ -134,4 +134,30 @@ void main() {
     )).firstWhere((e) => e.name == 'loop');
     expect(loop.expandable, isFalse);
   });
+
+  test('FS-T7: readSlice reads the newest end a file grows at, cut at a '
+      'whole line; the start cut at a whole line; a missing file is null '
+      '[1215]', () async {
+    final file = File(p.join(root.path, 'lines.md'))
+      ..writeAsStringSync([for (var i = 0; i < 100; i++) 'line $i'].join('\n'));
+    final uri = tree.uriOf('lines.md');
+    final tail = (await tree.readSlice(uri, maxBytes: 40, fromEnd: true))!;
+    expect(tail, endsWith('line 99'));
+    expect(tail, startsWith('line '));
+    final head = (await tree.readSlice(uri, maxBytes: 40, fromEnd: false))!;
+    expect(head, startsWith('line 0\n'));
+    expect(head, endsWith('\n'));
+    expect(
+      await tree.readSlice(uri, maxBytes: 1 << 20, fromEnd: true),
+      file.readAsStringSync(),
+    );
+    expect(
+      await tree.readSlice(
+        tree.uriOf('missing.md'),
+        maxBytes: 10,
+        fromEnd: true,
+      ),
+      isNull,
+    );
+  });
 }
