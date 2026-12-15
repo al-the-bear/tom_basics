@@ -1,3 +1,12 @@
+## 2.66.0
+
+### Changed — a tool's own `doctor`
+
+- A tool that defines a `doctor` command of its own runs it in place of the
+  base's required-environment report (`tsm doctor`, tom_secrets_manager
+  tsm_next0b); its environment is checked first, as for every command
+  (BLDBAS-ENV-11). A tool without one keeps the base's `doctor`.
+
 ## 2.65.0
 
 ### Added — Needs attention from Dart and scripts

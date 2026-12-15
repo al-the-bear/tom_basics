@@ -1275,6 +1275,7 @@ it visited.
 | BLDBAS-ENV-8 | Commands that need no environment | ✅ | A run of `needsEnvironment: false` commands only (by name or alias) is not stopped; next to a command that needs it, the run is checked. |
 | BLDBAS-ENV-9 | A required folder that is an unfollowable link | ✅ | A `folders:` entry whose path is a link to a missing target fails with its error plus the link, its target and the command that recreates it (`ln -sfn`, on Windows `mklink /J`); once the target is there, the run passes. |
 | BLDBAS-ENV-10 | `requiredFolderLinkNote` | ✅ | Nothing for a folder or a missing path; for a link its target; on Windows the target with backslashes and without `\??\`, and `mklink /J`. |
+| BLDBAS-ENV-11 | a tool's own `doctor` | ✅ | A tool that defines a `doctor` command runs it in place of the base's report; its environment is checked first, as for every command. |
 
 ---
 

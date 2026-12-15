@@ -27,7 +27,10 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// its substitute name, found on legiondary01) reads as not there, while
 /// .NET's `Directory.Exists`, which does not follow it, says it is.
 ///
-/// Test IDs: BLDBAS-ENV-1..9.
+/// A tool that defines a `doctor` command of its own runs it in place of the
+/// base's report.
+///
+/// Test IDs: BLDBAS-ENV-1..11.
 
 const _tool = ToolDefinition(
   name: 'envtool',
@@ -135,16 +138,19 @@ pipelines:
     expect(text, contains('envtool setup'));
   });
 
-  test('BLDBAS-ENV-2: help, version, --nested and the setup pipeline itself run '
-      'despite the error [2026-11-16]', () async {
-    master(failing);
-    expect((await run(['--help'])).success, isTrue);
-    expect((await run(['--version'])).success, isTrue);
-    expect((await run(['--nested', ':work'])).success, isTrue);
-    expect(work.runs, 1);
-    final setup = await run(['setup']);
-    expect(setup.success, isTrue, reason: out.toString());
-  });
+  test(
+    'BLDBAS-ENV-2: help, version, --nested and the setup pipeline itself run '
+    'despite the error [2026-11-16]',
+    () async {
+      master(failing);
+      expect((await run(['--help'])).success, isTrue);
+      expect((await run(['--version'])).success, isTrue);
+      expect((await run(['--nested', ':work'])).success, isTrue);
+      expect(work.runs, 1);
+      final setup = await run(['setup']);
+      expect(setup.success, isTrue, reason: out.toString());
+    },
+  );
 
   test('BLDBAS-ENV-3: warnings do not stop a run; they show with --verbose '
       '[2026-11-16]', () async {
@@ -161,16 +167,18 @@ required-environment:
     expect(out.toString(), contains('BB_ENV_SURELY_NOT_SET_2 would be nice.'));
   });
 
-  test('BLDBAS-ENV-4: a binary in binaryPath, or in its platform folder, counts '
-      'as present [2026-11-16]', () async {
-    final bin = Directory(p.join(workspace.path, 'bin'))..createSync();
-    final exe = Platform.isWindows ? '.exe' : '';
-    File(p.join(bin.path, 'bbenvflat$exe')).writeAsStringSync('');
-    Directory(p.join(bin.path, _platformFolder())).createSync();
-    File(
-      p.join(bin.path, _platformFolder(), 'bbenvplatform$exe'),
-    ).writeAsStringSync('');
-    master('''
+  test(
+    'BLDBAS-ENV-4: a binary in binaryPath, or in its platform folder, counts '
+    'as present [2026-11-16]',
+    () async {
+      final bin = Directory(p.join(workspace.path, 'bin'))..createSync();
+      final exe = Platform.isWindows ? '.exe' : '';
+      File(p.join(bin.path, 'bbenvflat$exe')).writeAsStringSync('');
+      Directory(p.join(bin.path, _platformFolder())).createSync();
+      File(
+        p.join(bin.path, _platformFolder(), 'bbenvplatform$exe'),
+      ).writeAsStringSync('');
+      master('''
 required-environment:
   binaryPath: ${bin.path}
   binaries:
@@ -179,10 +187,11 @@ required-environment:
     - binary: bbenvplatform
       error: bbenvplatform missing
 ''');
-    final result = await run([':work']);
-    expect(result.success, isTrue, reason: out.toString());
-    expect(work.runs, 1);
-  });
+      final result = await run([':work']);
+      expect(result.success, isTrue, reason: out.toString());
+      expect(work.runs, 1);
+    },
+  );
 
   test('BLDBAS-ENV-5: a missing binary\'s error gets %{version-constraint} '
       'substituted [2026-11-16]', () async {
@@ -306,5 +315,42 @@ required-environment:
     expect(out.toString(), contains('BB_ENV_SURELY_NOT_SET_1 is not set.'));
     expect(out.toString(), contains('envtool setup'));
     expect(work.runs, 0);
+  });
+
+  test('BLDBAS-ENV-11: a tool\'s own doctor command runs in place of the '
+      'base\'s report, checked as every command is [2026-12-15]', () async {
+    const own = ToolDefinition(
+      name: 'envtool',
+      description: 'A tool with a doctor of its own',
+      version: '1.0.0',
+      mode: ToolMode.multiCommand,
+      features: NavigationFeatures.minimal,
+      commands: [
+        CommandDefinition(
+          name: 'doctor',
+          description: 'Its own checks',
+          requiresTraversal: false,
+        ),
+      ],
+    );
+    final doctor = _Recorder();
+    master('');
+    final result = await ToolRunner(
+      tool: own,
+      output: out,
+      executors: {'doctor': doctor},
+    ).run([':doctor']);
+    expect(result.success, isTrue);
+    expect(doctor.runs, 1);
+    expect(out.toString(), isNot(contains('Doctor check passed.')));
+    // Its environment is still checked first.
+    master(failing);
+    final refused = await ToolRunner(
+      tool: own,
+      output: out,
+      executors: {'doctor': doctor},
+    ).run([':doctor']);
+    expect(refused.success, isFalse);
+    expect(doctor.runs, 1);
   });
 }

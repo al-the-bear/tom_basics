@@ -2780,7 +2780,11 @@ Options:
     }
   }
 
+  /// Whether the run asks for the base's `doctor` (the required-environment
+  /// report). A tool that defines a `doctor` command of its own gets its own
+  /// command instead, checked as every command is.
   bool _isDoctorRequested(CliArgs cliArgs) {
+    if (tool.findCommand('doctor') != null) return false;
     String normalize(String value) {
       final trimmed = value.trim();
       if (trimmed.startsWith(':')) return trimmed.substring(1);
