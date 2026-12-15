@@ -6,3 +6,31 @@ natures: [tom-framework]
 description: >-
   Build tool base library.
 license: BSD-3-Clause
+
+# Compiler tool configuration: tom_attention, the command line of the
+# Needs-attention store (lib/src/attention, build_tom tomattn1).
+compiler:
+  # The release executables (tom_binaries/tom/<platform>/; buildkit :skill-build-binaries --list).
+  executables:
+    tom_attention: {release: true}
+  compiles:
+    # macOS ARM64 - compile for self; with --all-platforms also linux-x64
+    - pipeline:
+        - shell mkdir -p $TOM_BINARY_PATH/%{target-platform-vs}
+        - shell dart compile exe %{file} --target-os=%{dart-target-os} --target-arch=%{dart-target-arch} -o $TOM_BINARY_PATH/%{target-platform-vs}/tom_attention
+      files: bin/tom_attention.dart
+      targets: [darwin-arm64, linux-x64]
+      platforms: [darwin-arm64]
+
+    # Unix-like platforms - compile for self only
+    - pipeline:
+        - shell mkdir -p $TOM_BINARY_PATH/%{target-platform-vs}
+        - shell dart compile exe %{file} --target-os=%{dart-target-os} --target-arch=%{dart-target-arch} -o $TOM_BINARY_PATH/%{target-platform-vs}/tom_attention
+      files: bin/tom_attention.dart
+      platforms: [darwin-x64, linux-*]
+
+    # Windows - compile for self only
+    - pipeline:
+        - shell dart compile exe %{file} --target-os=%{dart-target-os} --target-arch=%{dart-target-arch} -o $TOM_BINARY_PATH/win32-x64/tom_attention.exe
+      files: bin/tom_attention.dart
+      platforms: [win32-*]

@@ -149,6 +149,18 @@ server, and CLI hosts, not the web.
 | `resolveCiStages` / `ciFlutterLockPath` / `ciFlutterExecutable` | function | `all` expansion, the lock path, finding `flutter` |
 | `ciToolDefinition` / `ciToolRunner` | function | One command per stage plus `all`, on this package's tool framework |
 
+### Needs attention (`TomAttention`, `tom_attention`)
+
+Items for the **Needs attention** tab of the Tom AI Q&A editor, posted from Dart code or a script: the machine-wide store `~/.tom/attention/` (`%USERPROFILE%\.tom\attention\` on Windows), in the format of the extension's `doc/needs_attention_store.md`.
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| `TomAttention` | class | `post(...)` an item (id generated, source filled in: host, script, cwd, pid), `waitForAnswer(id, timeout:)`, `answerOf(id)`, `close(id)`, `item(id)`, `list()`; every file written atomically |
+| `AttentionItem` / `AttentionAction` / `AttentionAnswer` | class | The item, its buttons (`answer`, `run`, `copy`, `queueTodo`, `sendPrompt`) and the user's click, read and validated as the extension reads them |
+| `tom_attention` | command | `post --title --text [--wait [--timeout]] [--action id:label:kind[:value]]...`, `wait <id> [--timeout]`, `close <id>`, `list` |
+
+`tom_attention post` records an item for later review and prints its id. With `--wait` it blocks until the user reacts, prints the chosen action's id (`dismiss` when dismissed) and closes the item. `wait` and `post --wait` exit 0 when answered, 3 on a timeout, 4 when the item was closed without an answer; 1 is an error, 2 a usage error. The binary is in `tom_binaries`.
+
 ### Package-boundary audits (`seams.dart`)
 
 | API | Kind | Purpose |

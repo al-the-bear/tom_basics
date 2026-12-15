@@ -1,3 +1,17 @@
+## 2.65.0
+
+### Added — Needs attention from Dart and scripts
+
+- `TomAttention` posts items to the Needs attention tab of the Tom AI Q&A
+  editor: the store `~/.tom/attention/` in the format of the extension's
+  `doc/needs_attention_store.md` (needattn1). `post` generates the id, fills
+  in the source (host, script, cwd, pid) and writes atomically;
+  `waitForAnswer`, `answerOf`, `close`, `item` and `list` read and close
+  items as the extension does (build_tom tomattn1, BLDBAS-ATT-1..9).
+- The command `tom_attention` (`post`, `post --wait`, `wait`, `close`,
+  `list`), built on the CLI base and released into `tom_binaries`
+  (BLDBAS-ATTCMD-1..9).
+
 ## 2.64.0
 
 ### Changed — a code span is literal in all console output

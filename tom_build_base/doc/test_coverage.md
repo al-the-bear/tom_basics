@@ -87,7 +87,9 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 72 | [Unknown Options](#72-unknown-options) | 10 | 10✅ | `v2/core/unknown_option_test.dart` | [→](#72-unknown-options) |
 | 73 | [Nested Invocation in Verbose Mode](#73-nested-invocation-in-verbose-mode) | 3 | 3✅ | `v2/core/nested_invocation_verbose_test.dart` | [→](#73-nested-invocation-in-verbose-mode) |
 | 74 | [Command Option Precedence](#74-command-option-precedence) | 6 | 6✅ | `v2/core/command_option_precedence_test.dart` | [→](#74-command-option-precedence) |
-| — | **Total** | **1277** | **1277✅** | | |
+| 75 | [Needs Attention Store](#75-needs-attention-store) | 9 | 9✅ | `attention/attention_store_test.dart` | [→](#75-needs-attention-store) |
+| 76 | [tom_attention Command](#76-tom_attention-command) | 9 | 9✅ | `attention/attention_tool_test.dart` | [→](#76-tom_attention-command) |
+| — | **Total** | **1295** | **1295✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1520,6 +1522,42 @@ independent clones).
 | BLDBAS-COP-4 | Before the commands | ✅ | The framework's, also for a command that declares them. |
 | BLDBAS-COP-5 | `flagFor` | ✅ | Reads a flag from the command's options or the framework field. |
 | BLDBAS-COP-6 | A tool without a dry-run mode | ✅ | Runs a command whose own `--dry-run` it declares (tsm `grants --dry-run`). |
+
+---
+
+## 75. Needs Attention Store
+
+**Test file:** `test/attention/attention_store_test.dart` (a store in a temporary folder)
+
+| ID | Feature | Status | Description |
+| ---- | --------- | -------- | ------------- |
+| BLDBAS-ATT-1 | The format's examples | ✅ | The item and answer of the extension's `needs_attention_store.md` read as written and write back unchanged. |
+| BLDBAS-ATT-2 | `post` | ✅ | A valid item: generated `att-<yymmdd>-<hhmmss>-<4>` id, UTC `created`, source host (short), script, cwd, pid, quest, run. |
+| BLDBAS-ATT-3 | Atomic writes | ✅ | Through `.<id>.json.<pid>.tmp`, none left behind; an existing id refused. |
+| BLDBAS-ATT-4 | Validation | ✅ | Reserved, dotted or doubled action ids, missing command / todo / prompt / label, a bad item id or empty title refused; nothing written. |
+| BLDBAS-ATT-5 | Waiting, answered | ✅ | `waitForAnswer` returns the action the user took. |
+| BLDBAS-ATT-6 | Waiting, timeout and closed | ✅ | A timeout and an item closed without an answer end the wait; an unknown id is refused. |
+| BLDBAS-ATT-7 | `close` | ✅ | Moves the item to `closed/` with `closed: true`; a second close is false. |
+| BLDBAS-ATT-8 | `list` | ✅ | Newest first; closed ones only on request; `closed: true` in `items/` counts as closed; dot files and non-items skipped. |
+| BLDBAS-ATT-9 | The folder | ✅ | `~/.tom/attention`, `USERPROFILE` on Windows, `TOM_ATTENTION_DIR` overriding. |
+
+---
+
+## 76. tom_attention Command
+
+**Test file:** `test/attention/attention_tool_test.dart` (the tool through `ToolRunner` on a temporary store; the compiled binary as a process)
+
+| ID | Feature | Status | Description |
+| ---- | --------- | -------- | ------------- |
+| BLDBAS-ATTCMD-1 | `post` | ✅ | Writes the item and prints its id; an action spec's value may hold colons. |
+| BLDBAS-ATTCMD-2 | `post --wait` | ✅ | Blocks until answered, prints the action, closes the item. |
+| BLDBAS-ATTCMD-3 | `post --wait --timeout` | ✅ | Exit 3, the item closed; `--timeout` without `--wait` a usage error. |
+| BLDBAS-ATTCMD-4 | `wait` | ✅ | Prints the action and leaves the item open; exit 3 on a timeout, 4 when closed, 1 for an unknown id. |
+| BLDBAS-ATTCMD-5 | `close` | ✅ | Closes an open item; a second close fails. |
+| BLDBAS-ATTCMD-6 | `list` | ✅ | Tab-separated, newest first; `--all` adds the closed ones. |
+| BLDBAS-ATTCMD-7 | Usage errors | ✅ | Exit 2 for a missing `--title`, another command's option, a bad timeout, a missing id; a malformed action exit 1, nothing written. |
+| BLDBAS-ATTCMD-8 | The binary | ✅ | Compiled and run as a process with `TOM_ATTENTION_DIR`: stdout, exit codes, `--version`. |
+| BLDBAS-ATTCMD-9 | The version | ✅ | `tom_attention --version` is the pubspec's version. |
 
 ---
 

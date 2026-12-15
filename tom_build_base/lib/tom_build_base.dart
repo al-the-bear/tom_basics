@@ -72,6 +72,10 @@ export 'src/v2/core/special_commands.dart';
 export 'src/v2/core/help_topic.dart';
 export 'src/v2/core/builtin_help_topics.dart';
 export 'src/v2/core/console_markdown_zone.dart';
+
+// Needs attention: items for the Q&A editor's Needs attention tab (tomattn1).
+export 'src/attention/attention_store.dart';
+export 'src/attention/attention_tool.dart';
 export 'src/v2/core/pub_cache_integrity.dart';
 export 'src/v2/core/tool_wiring_entry.dart';
 export 'src/v2/core/tool_definition_serializer.dart';

@@ -621,6 +621,58 @@ The styling goes to a terminal only. Piped or redirected output (`| grep`, `> fi
 
 ---
 
+## Needs Attention
+
+A program that needs the user — a CI run waiting on a stale lock, a command only the user can run, a todo worth queuing — posts an item to the **Needs attention** tab of the Tom AI Q&A editor. The items live in a folder of the machine, `~/.tom/attention/` (`%USERPROFILE%\.tom\attention\` on Windows; `TOM_ATTENTION_DIR` overrides it, for tests). Every Tom AI window of the machine lists them. The format is the extension's contract, `doc/needs_attention_store.md` of tom_vscode_extension.
+
+### From Dart
+
+```dart
+final attention = TomAttention(); // the store of this machine
+final id = attention.post(
+  title: 'The CI run waits on a stale Flutter lock',
+  text: 'The lock is held by no process.',
+  mode: AttentionMode.wait, // a program waits for the answer
+  actions: const [
+    AttentionAction.copy('copy', 'Copy the command', command: 'rm -f /opt/flutter/bin/cache/lockfile'),
+    AttentionAction.answer('keep', 'Keep waiting'),
+  ],
+);
+final result = await attention.waitForAnswer(id, timeout: const Duration(minutes: 30));
+attention.close(id);
+if (result.outcome == AttentionWaitOutcome.answered) {
+  print(result.answer!.action); // copy, keep or dismiss
+}
+```
+
+`post` generates the id (`att-<yymmdd>-<hhmmss>-<4 random>`) and fills in the source: host, script, current directory and process id, plus `quest` and `run` when given. It refuses an invalid item (`AttentionException`): a reserved or doubled action id, a `run` or `copy` without a command, a `queueTodo` whose todo is not `<quest>/<todo id>`. Each file goes through a dot-named temporary file in the same folder, renamed over the target, so a window never reads half a file. `waitForAnswer` polls `answers/<id>.json` once a second and ends answered, timed out or closed. `close` moves the item to `closed/` with `closed: true`.
+
+### From a script: `tom_attention`
+
+```bash
+# Record something for later review (prints the id):
+tom_attention post --title "Clear the stale Flutter lock" \
+  --action "copy:Copy the command:copy:rm -f /opt/flutter/bin/cache/lockfile"
+
+# Block until the user reacts; the chosen action's id is printed:
+choice=$(tom_attention post --wait --timeout 30m --title "Go on?" \
+  --action yes:Yes:answer --action no:No:answer)
+```
+
+| Command | Does |
+| --- | --- |
+| `post --title <text> [--text <markdown>] [--action id:label:kind[:value]]... [--quest q] [--run r] [--script name]` | Posts an item and prints its id. `kind` is `answer`, `run` / `copy` (value: the command), `queueTodo` (value: `<quest>/<todo id>`) or `sendPrompt` (value: the prompt); the value may hold colons. |
+| `post --wait [--timeout <d>] ...` | Posts with `mode: wait`, prints the id to stderr, blocks until the user reacts, prints the chosen action's id and closes the item (also after a timeout). |
+| `wait <id> [--timeout <d>]` | Waits for the answer of an item posted earlier and prints the action's id; the item stays open. |
+| `close <id>` | Closes an open item. |
+| `list [--all]` | The open items (with `--all` also the closed ones), newest first, tab-separated: id, mode, answer (or `-`, `closed`), title. |
+
+A timeout is seconds or a number with `s`, `m` or `h`. Exit codes of `wait` and `post --wait`: **0** answered, **3** timed out, **4** closed without an answer, **1** an error (no such item, the store cannot be written), **2** a usage error.
+
+Use `--wait` only where the script needs the answer to go on. An item without it is for later review: the user decides whether to act, so the script must not depend on it.
+
+---
+
 ## Utility Classes
 
 ### Configuration — TomBuildConfig
