@@ -125,6 +125,61 @@ print(urgent.matches((key) => {'priority': 4}[key])); // true
 
 ---
 
+### 2.5 The `match:` grammar
+
+A condition written in a document is a mapping of facets to values:
+
+```yaml
+match: {course: [main, dessert], shelf: baking, cook-by: this-week}
+```
+
+An application states its facets once, as a `MatchGrammar`, and every reader
+of the mapping parses, writes and lowers it through that one grammar:
+
+```dart
+final grammar = MatchGrammar([
+  const MatchValueFacet('course'),
+  const MatchValueFacet('shelf', hierarchical: true),
+  MatchValueFacet('difficulty', check: (v) => v == 'easy' || v == 'hard'
+      ? v
+      : throw FormatException('Unknown difficulty: "$v"')),
+  const MatchValueFacet('ingredient', property: 'ingredients', item: true),
+  const MatchDateFacet('cook-by', property: 'cookBy', overdueAlso: {
+    'state': ['planned', 'shopping'],
+  }),
+], label: 'recipe match');
+
+final condition = grammar.parse({'shelf': 'baking', 'cook-by': 'overdue'});
+final query = condition.lower(today: DateTime.now());
+final hit = query.matches((key) => recipe[key]);
+```
+
+- **Value facets** take one value or a list; any of them matches. A
+  hierarchical facet also matches below a path (§2.3). A facet's `check`
+  answers a value's canonical form or throws a `FormatException`, which is how
+  a facet over a closed set refuses a value it does not know. `property` names
+  the key the lowered term reads when it differs from the facet's name.
+- **Date facets** take a keyword (`MatchDateKeyword`: `overdue`, `today`,
+  `this-week` — the ISO week, Monday-start —, `this-month`, `none`) or a
+  window `{from, to}` of `yyyy-MM-dd` days, either end open, both inclusive.
+  Keywords resolve against the day passed to `lower`, so a view evaluated
+  tomorrow answers for tomorrow; nothing relative is stored. `overdue` is
+  "before today" plus every `overdueAlso` term — what may be overdue at all,
+  stated positively, since the grammar has no negation.
+- **No operators.** A mapping or a list inside a facet value is refused:
+  `{not: draft}` is an error, not a value of that name.
+- **Re-encoding.** `toMap` writes the named facets in the grammar's order and
+  one value as a scalar, so `parse` then `toMap` gives back what was read.
+  `MatchGrammar.condition` builds a condition from values instead of a mapping,
+  through the same checks.
+- **Items.** A facet marked `item` filters the items of a record rather than
+  the record; `hasItemFacets` tells a caller that shows the two differently.
+
+A `MatchSortKey` is a named sort key whose direction is part of what the key
+means ("newest first"): `MatchSortKey.parse` finds one by name among a
+caller's keys, and `key.sorter(value:, tieBreak:)` is the `TomPropertySorter`
+in that direction (§3).
+
 ## 3. Sorting
 
 `TomPropertySorter<T>({value, tieBreak, descending, caseInsensitive})` orders

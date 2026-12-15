@@ -10,7 +10,8 @@ evaluator over a property lookup, a deterministic sorter, one index contract
 every aggregation implements, and a reverse index of references across open
 documents. Nothing here knows what a status, a due date or a document is — an
 application supplies how a property is looked up and how a reference is read,
-and gets one way of deciding a condition everywhere it asks.
+and gets one way of deciding a condition everywhere it asks — and one way of
+writing it, the `match:` grammar.
 
 ## Overview
 
@@ -26,6 +27,19 @@ and gets one way of deciding a condition everywhere it asks.
   covers `docs/api` and not `docsets` (`tomCoversPath`, the one implementation
   of that rule). `TomDateWindow` is inclusive and open on a null bound. An
   application adds a predicate by extending `TomPropertyPredicate`.
+- **The `match:` grammar** (`MatchGrammar`, `MatchCondition`) is the form a
+  condition takes in a document — `{type: todo, category: docs, due:
+  this-week}`. An application lists its facets once: a value facet (one value
+  or a list; any matches; optionally hierarchical; a check that refuses a
+  value it does not know) or a date facet (a keyword — `overdue`, `today`,
+  `this-week`, `this-month`, `none` — or a `{from, to}` window), each lowered
+  onto a property. Parsing refuses an unknown facet and a nested value, so
+  `{not: draft}` is an error rather than a category of that name; `toMap`
+  writes the facets back in the grammar's order with one value as a scalar,
+  so a load and a save keep the bytes; `lower` gives the query, with relative
+  dates resolved against the day passed in. `overdue` is "before today" plus
+  what the facet's `overdueAlso` requires (an open status, say). A
+  `MatchSortKey` is a named sort whose direction belongs to the key.
 - **A sort** (`TomPropertySorter`) is by one property. Unset sorts last in both
   directions, and ties break by the identity keys ascending in both directions,
   so the order is total and reversing it never floats empty values to the top.
@@ -68,6 +82,9 @@ browser build.
 | `TomPropertyQuery`, `TomQueryTerm`, `TomPropertyLookup` | A condition, its terms, and the lookup it is evaluated over. |
 | `TomPropertyPredicate`, `TomAnyOf`, `TomDateWindow`, `TomUnset` | The predicates, and the base an application's own extend. |
 | `tomCoversPath` | The segment-aware path-hierarchy rule. |
+| `MatchGrammar`, `MatchValueFacet`, `MatchDateFacet`, `MatchCondition` | The `match:` grammar: its facets, parsing, canonical re-encoding and lowering. |
+| `MatchDateKeyword`, `MatchDateValue`, `encodeMatchDate`, `decodeMatchDate` | A date facet's keywords and windows, and the `yyyy-MM-dd` day. |
+| `MatchSortKey` | A named sort key whose direction is the key's. |
 | `TomPropertySorter` | A total, deterministic sort by one property. |
 | `TomIndex`, `TomIndexEntry`, `TomIndexQuery` | The index contract and its one `query`. |
 | `TomBacklinkIndex`, `TomRefSource`, `TomRefSlot`, `TomBackref` | The reverse index of references and how a document is read. |
@@ -254,6 +271,7 @@ The compiled form of this section is
 
 ## Status
 
-Version **0.1.0**. `dart test` runs the suite: the predicates and the query,
-the sorter, the index contract, the backlink index over a fake document type,
+Version **0.2.0** (0.1.0 is on pub.dev; 0.2.0 is published when an
+application release needs it). `dart test` runs the suite: the predicates and
+the query, the `match:` grammar over a plain property map, the sorter, the index contract, the backlink index over a fake document type,
 the package's shape, and the example.
