@@ -1,3 +1,12 @@
+## 3.6.0
+
+- **Added: a block-scalar rule** for `tomEmitYamlDocument`: `blockScalar`, a
+  `TomBlockScalarRule` asked for every string value of a mapping with its path
+  from the top (keys as strings, list positions as ints) and the value, writes
+  the values it accepts as literal blocks — a family of designated keys (a
+  text field of every record of a list) where `blockScalarPath` names one.
+  Both may be given. Paths now continue through lists.
+
 ## 3.5.0
 
 - **Added: `TomDevMode`**, the development mode. Framework code that refuses

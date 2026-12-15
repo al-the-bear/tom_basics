@@ -16,7 +16,7 @@
 ///    (`true`, `yes`, `on`, …) and does not read as a number.
 /// 4. Every other string is double-quoted, `\\`, `\"`, `\n`, `\t`, `\r` by
 ///    name and every non-printable code point as `\uXXXX` — except for the
-///    one designated block-scalar key, written as a literal block.
+///    designated block-scalar keys, written as literal blocks.
 ///
 /// For files people also edit by hand, `yaml_lines.dart` writes single keys in
 /// the style the workspace's tools use; the two are different styles on
@@ -30,14 +30,36 @@ library;
 /// instead of the double-quoted form of rule 4 ([tomEmitLiteralBlock]). A
 /// format uses it for the one field that holds source code or prose people
 /// read in the file; every other caller passes none.
-String tomEmitYamlDocument(Object? value, {List<String>? blockScalarPath}) {
+///
+/// [blockScalar] designates a **family** of keys instead, for a format with
+/// more than one (a text field of every record of a list, say): it is asked
+/// for every string value of a mapping, with the path to it from the top —
+/// mapping keys as strings, list positions as ints — and the value, and a
+/// `true` writes that value as a literal block. Both may be given; either
+/// designates.
+String tomEmitYamlDocument(
+  Object? value, {
+  List<String>? blockScalarPath,
+  TomBlockScalarRule? blockScalar,
+}) {
   final buffer = StringBuffer();
-  _emit(buffer, value, 0,
-      atLineStart: true,
-      path: blockScalarPath == null ? null : const [],
-      blockScalarPath: blockScalarPath);
+  final tracked = blockScalarPath != null || blockScalar != null;
+  _emit(
+    buffer,
+    value,
+    0,
+    atLineStart: true,
+    path: tracked ? const [] : null,
+    blockScalarPath: blockScalarPath,
+    blockScalar: blockScalar,
+  );
   return buffer.toString();
 }
+
+/// Whether the string [value] at [path] (mapping keys as strings, list
+/// positions as ints) is written as a literal block scalar
+/// ([tomEmitYamlDocument]).
+typedef TomBlockScalarRule = bool Function(List<Object> path, String value);
 
 /// The canonical literal-block emission of [value] under a key written at
 /// [keyIndent] spaces: the text that follows `key:` — header and content lines
@@ -172,7 +194,8 @@ String _quote(String s) {
       default:
         if (_needsUnicodeEscape(unit)) {
           out.write(
-              '\\u${unit.toRadixString(16).toUpperCase().padLeft(4, '0')}');
+            '\\u${unit.toRadixString(16).toUpperCase().padLeft(4, '0')}',
+          );
         } else {
           out.writeCharCode(unit);
         }
@@ -190,7 +213,7 @@ bool _needsUnicodeEscape(int unit) =>
     unit == 0xFEFF ||
     (unit >= 0xD800 && unit <= 0xDFFF);
 
-bool _isPath(List<String>? path, List<String>? target) {
+bool _isPath(List<Object>? path, List<String>? target) {
   if (path == null || target == null || path.length != target.length) {
     return false;
   }
@@ -207,8 +230,9 @@ void _emit(
   Object? value,
   int indent, {
   required bool atLineStart,
-  List<String>? path,
+  List<Object>? path,
   List<String>? blockScalarPath,
+  TomBlockScalarRule? blockScalar,
 }) {
   final pad = '  ' * indent;
   if (value is Map) {
@@ -223,20 +247,36 @@ void _emit(
       final k = _key(entry.key.toString());
       final v = entry.value;
       final childPath = path == null ? null : [...path, entry.key.toString()];
-      final block = v is String && _isPath(childPath, blockScalarPath)
+      final block =
+          v is String &&
+              (_isPath(childPath, blockScalarPath) ||
+                  (blockScalar != null && blockScalar(childPath!, v)))
           ? tomEmitLiteralBlock(v, indent * 2)
           : null;
       if (block != null) {
         out.write('$prefix$k: $block');
       } else if (v is Map && v.isNotEmpty) {
         out.writeln('$prefix$k:');
-        _emit(out, v, indent + 1,
-            atLineStart: true,
-            path: childPath,
-            blockScalarPath: blockScalarPath);
+        _emit(
+          out,
+          v,
+          indent + 1,
+          atLineStart: true,
+          path: childPath,
+          blockScalarPath: blockScalarPath,
+          blockScalar: blockScalar,
+        );
       } else if (v is List && v.isNotEmpty) {
         out.writeln('$prefix$k:');
-        _emit(out, v, indent + 1, atLineStart: true);
+        _emit(
+          out,
+          v,
+          indent + 1,
+          atLineStart: true,
+          path: childPath,
+          blockScalarPath: blockScalarPath,
+          blockScalar: blockScalar,
+        );
       } else if (v is Map) {
         out.writeln('$prefix$k: {}');
       } else if (v is List) {
@@ -250,13 +290,30 @@ void _emit(
       out.writeln(atLineStart ? '$pad[]' : '[]');
       return;
     }
-    for (final item in value) {
+    for (final (index, item) in value.indexed) {
+      final itemPath = path == null ? null : [...path, index];
       if (item is Map && item.isNotEmpty) {
         out.write('$pad- ');
-        _emit(out, item, indent + 1, atLineStart: false);
+        _emit(
+          out,
+          item,
+          indent + 1,
+          atLineStart: false,
+          path: itemPath,
+          blockScalarPath: blockScalarPath,
+          blockScalar: blockScalar,
+        );
       } else if (item is List && item.isNotEmpty) {
         out.writeln('$pad-');
-        _emit(out, item, indent + 1, atLineStart: true);
+        _emit(
+          out,
+          item,
+          indent + 1,
+          atLineStart: true,
+          path: itemPath,
+          blockScalarPath: blockScalarPath,
+          blockScalar: blockScalar,
+        );
       } else if (item is Map) {
         out.writeln('$pad- {}');
       } else if (item is List) {

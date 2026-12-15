@@ -142,6 +142,54 @@ void main() {
       );
     });
 
+    test('UTIL-Y1b: a block-scalar rule designates a family of keys, through '
+        'lists, beside the single path', () {
+      final document = {
+        'description': 'one line',
+        'notes': 'two\nlines\n',
+        'children': [
+          {'id': 'x', 'description': 'first\nsecond'},
+          {
+            'id': 'y',
+            'body': {'source': 'a\n'},
+          },
+        ],
+      };
+      final asked = <String>[];
+      final out = tomEmitYamlDocument(
+        document,
+        blockScalarPath: const ['children'],
+        blockScalar: (path, value) {
+          asked.add(path.join('/'));
+          return (path.last == 'description' || path.last == 'notes') &&
+              value.contains('\n');
+        },
+      );
+      expect(
+        out,
+        'description: one line\n'
+        'notes: |\n'
+        '  two\n'
+        '  lines\n'
+        'children:\n'
+        '  - id: x\n'
+        '    description: |-\n'
+        '      first\n'
+        '      second\n'
+        '  - id: y\n'
+        '    body:\n'
+        '      source: "a\\n"\n',
+      );
+      expect(
+        asked,
+        containsAll([
+          'description',
+          'children/0/description',
+          'children/1/body/source',
+        ]),
+      );
+    });
+
     test('UTIL-Y2: a canonical fragment sorts every key', () {
       expect(
         tomEmitCanonicalFragment({
@@ -165,7 +213,10 @@ void main() {
     test('UTIL-Y3b: a boolean and a number are written plain, so they read '
         'back as a boolean and a number; the strings "true" and "2" stay '
         'quoted', () {
-      expect(tomYamlEntry('user_action', true, 4, '\n'), '    user_action: true\n');
+      expect(
+        tomYamlEntry('user_action', true, 4, '\n'),
+        '    user_action: true\n',
+      );
       expect(tomYamlEntry('repeat_count', 2, 0, '\n'), 'repeat_count: 2\n');
       expect(tomYamlEntry('flag', 'true', 0, '\n'), 'flag: "true"\n');
       expect(tomYamlEntry('n', '2', 0, '\n'), 'n: "2"\n');
