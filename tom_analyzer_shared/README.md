@@ -132,6 +132,8 @@ runs on desktop, server, and CLI hosts.
 | `SummaryCacheManager` | class | Reads/writes `.sum` files; cache paths, stats, cleanup |
 | `CacheStats` | class | Cache directory size and file count |
 | `ToolCacheLocator` | class | Resolves the workspace-local tool-cache root (env → workspace-root `.tom` → `<start>/.tom`) |
+| `PhaseTimings` | class | Opt-in phase timings of a generator run (`--timings`): nested phases with self and inclusive time, counted lookups, the table report |
+| `timedPhase` / `timedPhaseSync` / `timedCount` | functions | The hooks: measure or count when timings are on, call straight through when off |
 
 ---
 

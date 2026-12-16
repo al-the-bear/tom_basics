@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0
+
+- **Phase timings for the code generators.** `PhaseTimings` is the opt-in
+  `--timings` collector tom_reflection_generator and tom_d4rt_generator each
+  carried a copy of: phases nested through zone values with self and inclusive
+  time (a re-entered phase counted once), counted lookups (calls and distinct
+  keys), the phase table report (`report(title:, order:)`) and the table
+  helpers a generator's own tables use. The hooks `timedPhase`,
+  `timedPhaseSync` and `timedCount` call straight through when no collector is
+  active.
+
 ## 0.15.1
 
 - **A grouped package bundle is the same on every host.** `GroupedPackageBundleBuilder`

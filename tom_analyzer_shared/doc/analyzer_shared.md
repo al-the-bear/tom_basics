@@ -25,6 +25,7 @@ layout, fingerprints, a grouped bundle build and summary stamps.
 - [Summary stamps](#summary-stamps)
 - [Locating the SDK and Flutter's embedder](#locating-the-sdk-and-flutters-embedder)
 - [Cleaning up: `analyzer_cache_gc`](#cleaning-up-analyzer_cache_gc)
+- [Phase timings of a generator run](#phase-timings-of-a-generator-run)
 - [Errors and limits](#errors-and-limits)
 
 ## Concepts
@@ -373,6 +374,43 @@ summary refreshes. The same operations are available in code through
 `collect(cutoff:, keep:, dryRun:)`, `sweepBundles(cutoff:, dryRun:)`, the
 static `selectForCollection` and `currentPartitionKey()`), returning
 `AnalyzerCachePartition` and `SweptCacheFile` values.
+
+## Phase timings of a generator run
+
+A code generator's opt-in `--timings` breakdown (tom_reflection_generator,
+tom_d4rt_generator) is built on `PhaseTimings`. A run activates a collector
+with `run`; inside it the hooks `timedPhase` / `timedPhaseSync` measure named
+phases and `timedCount` counts a named lookup against a key. Outside a run the
+hooks call straight through, so a run without timings costs nothing and
+produces the same output.
+
+```dart
+final timings = PhaseTimings();
+await timings.run(() async {
+  await timedPhase('library resolution', () => resolveAll(files));
+  timedPhaseSync('output write', () => writeOutput(code));
+});
+stdout.write(
+  timings.report(
+    title: 'mytool timings (--timings)',
+    order: ['library resolution', 'output write'],
+  ),
+);
+```
+
+Phases nest. Each records its calls, its **self** time (elapsed minus the
+phases nested directly in it) and its **inclusive** time (elapsed, counted once
+when a phase re-enters itself), so the self times add up to the run's total;
+the time no phase holds is the report's `unattributed` row. The nesting is held
+in zone values, so phases of interleaved futures keep their own parents.
+`recordNestedPhase` adds a phase that already ended (a boundary only visible
+from a callback).
+
+`report(title:, order:)` writes the title line with the total and the phase
+table: the phases of `order` that ran, then the others. A generator extends
+`PhaseTimings` with its own statistics and appends its own tables, using
+`formatTable`, `formatSeconds` and `formatPercent` for the same layout;
+`counts` holds each lookup's calls and distinct keys.
 
 ## Errors and limits
 
