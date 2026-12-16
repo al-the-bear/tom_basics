@@ -1,3 +1,12 @@
+## 3.7.0
+
+- **Added: `TomClock`**, where Tom code asks what time it is.
+  `TomClock.current` (in UTC, `TomClock.system` until replaced, replaceable
+  while the program runs) is read for every "what time is it";
+  `TomClock.system` is the operating system's clock, for real time passing.
+  `tomNow()` and `tomSystemNow()` are the function forms, for a
+  `DateTime Function()` parameter.
+
 ## 3.6.0
 
 - **Added: a block-scalar rule** for `tomEmitYamlDocument`: `blockScalar`, a

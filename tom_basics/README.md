@@ -62,7 +62,7 @@ Add the dependency with its hosted version constraint:
 
 ```yaml
 dependencies:
-  tom_basics: ^3.5.0
+  tom_basics: ^3.7.0
 ```
 
 or from the command line:
@@ -157,6 +157,13 @@ native or Flutter requirement.
 | Platform constants | `platformWeb` `platformMacos` `platformWindows` `platformLinux` `platformAndroid` `platformIos` `platformFuchsia` | Predefined targets. |
 | Env constants | `defaultTomEnvironment` `noTomEnvironment` | Defaults / sentinels. |
 | Development mode | `TomDevMode` | `TOM_DEV_MODE=TRUE` (or `TomDevMode.enabled = true`) turns refusals made for safety into warnings. |
+
+### Time
+
+| Capability | Type / member | Notes |
+| ---------- | ------------- | ----- |
+| The clock | `TomClock.current`, `tomNow()` | Where Tom code asks what time it is, in UTC; replaceable while the program runs. |
+| Real time | `TomClock.system`, `tomSystemNow()` | The operating system's clock, for timeouts, waits and file ages. |
 
 ---
 
@@ -660,6 +667,35 @@ print(TomRuntime.printReport());
 // TomRuntime: Platform TomPlatform: linux Root Environment ... Current Environment ...
 ```
 
+#### The clock
+
+Tom code asks `TomClock.current` what time it is — a token's issue, a lockout
+window, a cache lifetime — and never calls `DateTime.now()` itself. By default
+that is `TomClock.system`, the operating system's clock in UTC. A test
+installation puts a clock it can set and advance in its place
+(tom_core_kernel's `TomControllableClock`), at any time while the program runs:
+
+```dart
+import 'package:tom_basics/tom_basics.dart';
+
+class FixedClock extends TomClock {
+  FixedClock(this.at);
+  final DateTime at;
+  @override
+  DateTime now() => at;
+}
+
+void main() {
+  TomClock.current = FixedClock(DateTime.utc(2030));
+  print(tomNow()); // 2030-01-01 00:00:00.000Z
+  TomClock.reset(); // the system clock again
+}
+```
+
+Real time passing — a timeout, a wait for a lock, the age of a file — is read
+from `TomClock.system` (`tomSystemNow()`), so moving the clock does not make a
+lock look abandoned. `TomClock.current` is per isolate.
+
 #### Development mode
 
 Some framework code refuses what is only safe on a developer's machine, such
@@ -744,6 +780,7 @@ not re-exported.
 | `TomPlatform` | A named target platform with an initializer hook. |
 | `TomRuntime` | Registry of current environment/platform and hierarchy resolution. |
 | `TomDevMode` | Development mode: `TOM_DEV_MODE` or a flag in code turns safety refusals into warnings. |
+| `TomClock` | The current time: `current` (the clock Tom code reads, replaceable) and `system` (the operating system's). |
 
 ---
 

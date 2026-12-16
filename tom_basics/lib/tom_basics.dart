@@ -33,3 +33,4 @@ export 'src/logging/logging.dart';
 export 'src/runtime/platform_neutral.dart';
 export 'src/runtime/dev_mode.dart';
 export 'src/runtime/platform_environment_runtime.dart';
+export 'src/time/clock.dart';
