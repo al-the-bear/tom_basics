@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.11.0
+
+- **Signers**: `TomSigner` (`algorithm`, `publicKey`, `sign`), the private
+  side of a `TomSignatureAlgorithm`, and `TomEd25519Signer`, built in. Package
+  `tom_core_pqc` adds the ML-DSA-65 and composite signers.
+- **Merkle trees (RFC 9162)**: `TomMerkleTree` — append, root hashes,
+  inclusion and consistency proofs for every size reached — with the static
+  verifiers `verifyInclusion` and `verifyConsistency`, tested against the
+  Certificate Transparency reference vectors.
+- **Signed tree heads**: `TomTreeHead` and `TomSignedTreeHead` (label
+  `tom-tree-head-v1`, signed by any payload signer or a `TomSigner`, verified
+  through `TomSignatures`).
+- **Split-view detection**: `TomTreeHeadBook` keeps the heads a client
+  verified per log, proves each new one consistent and raises
+  `TomSplitViewException` (`badSignature`, `forkedRoot`, `inconsistent`).
+
 ## 1.10.0
 
 - **Signatures by algorithm name**: `TomSignatures`, a registry of

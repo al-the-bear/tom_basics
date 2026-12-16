@@ -87,4 +87,30 @@ Future<void> main() async {
 
   // --- Raw randomness ----------------------------------------------------------
   print('secure bytes       : ${TomSecureBytes.generate(16).length}'); // 16
+
+  // --- A Merkle log and a signed tree head ---------------------------------------
+  final log = TomMerkleTree();
+  for (final entry in ['login alice', 'grant bob', 'logout alice']) {
+    log.append(utf8.encode(entry));
+  }
+  final logKey = TomEd25519Signer.generate();
+  final head = await TomSignedTreeHead.signWith(
+    TomTreeHead.of(log, logId: 'audit', timestamp: DateTime.now()),
+    logKey,
+    keyId: 'log-key-1',
+  );
+  final book = TomTreeHeadBook();
+  final check = await book.take(
+    head,
+    verifySignature: (s) =>
+        s.verifyWith(TomSignatures.ed25519, logKey.publicKey),
+    consistencyProof: (first, second) async =>
+        log.consistencyProof(first, second),
+  );
+  print(
+    'tree head          : ${check.name} at size ${head.head.treeSize}',
+  ); // first at size 3
+  print(
+    'entry 1 in the log : ${book.includes('audit', leafHash: log.leafHashAt(1), index: 1, proof: log.inclusionProof(1))}',
+  ); // true
 }

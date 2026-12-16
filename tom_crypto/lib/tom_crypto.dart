@@ -30,12 +30,14 @@ library;
 
 export 'src/jws_signer.dart';
 export 'src/jwt_token.dart';
+export 'src/merkle_tree.dart';
 export 'src/password_hashing.dart';
 export 'src/protected_value.dart';
 export 'src/rsa_encryption.dart';
 export 'src/rsa_tools.dart';
 export 'src/secure_bytes.dart';
 export 'src/signatures.dart';
+export 'src/tree_head.dart';
 
 // The types below belong to this package's dependencies but appear in *this*
 // package's public API, so a consumer that cannot name them cannot use the API

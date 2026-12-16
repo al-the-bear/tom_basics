@@ -33,6 +33,54 @@ abstract class TomSignatureAlgorithm {
   );
 }
 
+/// A private key that signs: what makes the signatures a
+/// [TomSignatureAlgorithm] of the same [algorithm] verifies under [publicKey].
+///
+/// Ed25519 is built in ([TomEd25519Signer]); package `tom_core_pqc` adds the
+/// ML-DSA-65 and composite signers. Signing is asynchronous because the
+/// composite's Ed25519 half is.
+abstract class TomSigner {
+  /// The algorithm's registered name, e.g. `ed25519`.
+  String get algorithm;
+
+  /// The public key the signatures verify under.
+  Uint8List get publicKey;
+
+  /// The signature of [message].
+  Future<Uint8List> sign(Uint8List message);
+}
+
+/// An Ed25519 [TomSigner] over a 32-byte [seed].
+class TomEd25519Signer implements TomSigner {
+  /// A signer over [seed]; throws [ArgumentError] for a seed of another
+  /// length.
+  TomEd25519Signer(Uint8List seed)
+    : _seed = Uint8List.fromList(seed),
+      publicKey = seed.length == TomEd25519Signature.seedLength
+          ? TomEd25519Signature.publicKeyOf(seed)
+          : throw ArgumentError.value(
+              seed.length,
+              'seed',
+              'an Ed25519 seed has ${TomEd25519Signature.seedLength} bytes',
+            );
+
+  /// A signer over a fresh random seed.
+  factory TomEd25519Signer.generate() =>
+      TomEd25519Signer(TomEd25519Signature.generateSeed());
+
+  final Uint8List _seed;
+
+  @override
+  final Uint8List publicKey;
+
+  @override
+  String get algorithm => TomSignatures.ed25519;
+
+  @override
+  Future<Uint8List> sign(Uint8List message) async =>
+      TomEd25519Signature.sign(_seed, message);
+}
+
 /// The registry of [TomSignatureAlgorithm]s, by name.
 abstract final class TomSignatures {
   /// Ed25519 (RFC 8032): 32-byte public keys, 64-byte signatures. Built in.

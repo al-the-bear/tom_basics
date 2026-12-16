@@ -12,6 +12,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [RSA Encryption](#rsa-encryption)
   - [RSA Key Management](#rsa-key-management)
   - [Signatures by Algorithm Name](#signatures-by-algorithm-name)
+  - [Merkle Trees and Signed Tree Heads](#merkle-trees-and-signed-tree-heads)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -320,6 +321,80 @@ invalid signature, never an error, and an unregistered name verifies nothing.
 `TomSignatures.register` adds or replaces an algorithm, `lookup` and `names`
 read the registry, `reset` leaves the built-in ones (test support).
 
+A `TomSigner` is the private side: `algorithm`, `publicKey` and
+`Future<Uint8List> sign(message)`, producing what the registry verifies under
+the same name. `TomEd25519Signer` (over a 32-byte seed, or `generate()`) is
+built in; package `tom_core_pqc` adds `TomMlDsa65Signer` and
+`TomMlDsa65Ed25519Signer`.
+
+---
+
+### Merkle Trees and Signed Tree Heads
+
+`TomMerkleTree` is the append-only Merkle tree of RFC 9162 (Certificate
+Transparency 2.0, section 2.1): a leaf hashes as SHA-256(0x00 || data), an
+inner node as SHA-256(0x01 || left || right), the empty tree as SHA-256 of
+nothing.
+
+| Member | Does |
+| ------ | ---- |
+| `append(data)` / `appendLeafHash(hash)` | Adds a leaf; answers its index |
+| `size`, `leafHashAt(index)` | The leaves held |
+| `rootHash([treeSize])` | The root of the first `treeSize` leaves (default all) |
+| `inclusionProof(index, [treeSize])` | The audit path of a leaf (RFC 9162 2.1.3.1) |
+| `consistencyProof(first, [second])` | The proof that the tree of `first` leaves is a prefix of the tree of `second` (2.1.4.1) |
+| `verifyInclusion(...)` / `verifyConsistency(...)` (static) | The client's checks (2.1.3.2, 2.1.4.2): they need only the proof and the roots |
+| `leafHash`, `nodeHash`, `emptyRootHash`, `rootOf`, `equalHashes` (static) | The hashing rules; `equalHashes` compares in constant time |
+
+Roots and proofs are answered for every size the tree has reached, so a head
+signed at size 5 stays provable after the tree grew; complete subtrees are
+hashed once and kept.
+
+A `TomTreeHead` is a log's claim about itself — `logId`, `treeSize`,
+`rootHash`, `timestamp` — and a `TomSignedTreeHead` that claim signed under a
+`keyId`. The signature covers `signedPayload`, canonical JSON of the head and
+the key id under the label `tom-tree-head-v1`. `TomSignedTreeHead.sign` takes
+any function answering a base64 signature of a payload (an audit anchor signer
+is one); `signWith` takes a `TomSigner`; `verifyWith(algorithm, publicKey)`
+checks one through `TomSignatures`.
+
+`TomTreeHeadBook` is what a client keeps of the heads it verified, per log —
+split-view detection. `take(sth, verifySignature:, consistencyProof:)` checks
+the signature, proves the head consistent with the largest one held (asking the
+log for the proof) and keeps the larger: `first`, `extended`, `unchanged` or
+`older` (`TomTreeHeadCheck`). A head that contradicts what was verified throws
+`TomSplitViewException` and is kept in `splitViews`: `badSignature`,
+`forkedRoot` (another root at a size already verified) or `inconsistent` (the
+log was rewritten, or shows this client another history).
+`includes(logId, leafHash:, index:, proof:)` checks a leaf against the largest
+verified head. The book is plain JSON (`toJson`, `fromJson`).
+
+```dart
+final tree = TomMerkleTree();
+for (final record in records) {
+  tree.append(utf8.encode(record));
+}
+final signer = TomEd25519Signer.generate();
+final sth = await TomSignedTreeHead.signWith(
+  TomTreeHead.of(tree, logId: 'audit', timestamp: DateTime.now()),
+  signer,
+  keyId: 'log-key-1',
+);
+
+final book = TomTreeHeadBook();
+await book.take(
+  sth,
+  verifySignature: (s) => s.verifyWith(TomSignatures.ed25519, signer.publicKey),
+  consistencyProof: (first, second) async => tree.consistencyProof(first, second),
+);
+book.includes(
+  'audit',
+  leafHash: tree.leafHashAt(3),
+  index: 3,
+  proof: tree.inclusionProof(3),
+); // true
+```
+
 ---
 
 ## Usage Examples
@@ -526,7 +601,9 @@ crypto/
 ├── password_hashing.dart  # Argon2 password hashing
 ├── rsa_encryption.dart    # RSA encrypt/decrypt/sign/verify
 ├── rsa_tools.dart         # RSA key generation and PEM handling
-└── signatures.dart        # signature algorithms by name, Ed25519
+├── signatures.dart        # signature algorithms by name, signers, Ed25519
+├── merkle_tree.dart       # RFC 9162 Merkle tree, proofs and their verification
+└── tree_head.dart         # signed tree heads, the split-view book
 ```
 
 ---

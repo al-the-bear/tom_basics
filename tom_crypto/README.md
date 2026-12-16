@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.10.0](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.11.0](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -46,7 +46,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.10.0
+  tom_crypto: ^1.11.0
 ```
 
 or from the command line:
@@ -134,6 +134,16 @@ of your own (a TOTP shared secret, an API key) rather than reaching for
 | Verify a signature by algorithm name | `TomSignatures.verify(name, publicKey, message, signature)` | `false` for an unknown algorithm or malformed input |
 | Ed25519, built in | `TomEd25519Signature` (`generateSeed`, `publicKeyOf`, `sign`, `verify`) | Pure Dart, every platform |
 | Add an algorithm | `TomSignatures.register(algorithm)` | Package `tom_core_pqc` registers ML-DSA-65 and composite ML-DSA-65 + Ed25519 |
+| Sign | `TomSigner` (`algorithm`, `publicKey`, `sign`), `TomEd25519Signer` | `tom_core_pqc` adds `TomMlDsa65Signer`, `TomMlDsa65Ed25519Signer` |
+
+### Merkle logs — `TomMerkleTree`, `TomSignedTreeHead`, `TomTreeHeadBook`
+
+| Capability | API | Notes |
+| ---------- | --- | ----- |
+| An append-only Merkle tree (RFC 9162) | `TomMerkleTree` (`append`, `rootHash`, `inclusionProof`, `consistencyProof`) | Proofs for every size reached |
+| Check a proof without the log | `TomMerkleTree.verifyInclusion`, `verifyConsistency` | RFC 9162 2.1.3.2 and 2.1.4.2 |
+| Sign a tree head | `TomTreeHead`, `TomSignedTreeHead.sign` / `signWith`, `verifyWith` | Label `tom-tree-head-v1` |
+| Detect a split view | `TomTreeHeadBook.take`, `includes` | Raises `TomSplitViewException`: bad signature, forked root, inconsistent |
 
 What a device signs a challenge or a request with, verified against its public
 key — the raw signatures of a server's device-key sign-in, not JWTs.
@@ -449,6 +459,29 @@ await TomSignatures.verify(TomSignatures.ed25519, publicKey, message, signature)
 await TomSignatures.verify(TomSignatures.mlDsa65, publicKey, message, signature); // false: not registered
 ```
 
+### Merkle trees and signed tree heads
+
+`TomMerkleTree` is RFC 9162's tree: a client that holds a signed root checks an
+inclusion proof (a record is in the log) and a consistency proof (the log only
+grew) without the log. `TomTreeHeadBook` remembers the heads a client verified
+and raises `TomSplitViewException` when a log contradicts them.
+
+```dart
+final tree = TomMerkleTree()..append(utf8.encode('first'))..append(utf8.encode('second'));
+final sth = await TomSignedTreeHead.signWith(
+  TomTreeHead.of(tree, logId: 'audit', timestamp: DateTime.now()),
+  TomEd25519Signer.generate(),
+  keyId: 'log-key-1',
+);
+TomMerkleTree.verifyInclusion(
+  leafHash: tree.leafHashAt(1),
+  index: 1,
+  treeSize: sth.head.treeSize,
+  proof: tree.inclusionProof(1),
+  rootHash: sth.head.rootHash,
+); // true
+```
+
 ### Working with PEM keys
 
 Parse keys from PEM (PKCS#1 or PKCS#8 — the format is auto-detected) and encode
@@ -583,7 +616,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.10.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.11.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the
