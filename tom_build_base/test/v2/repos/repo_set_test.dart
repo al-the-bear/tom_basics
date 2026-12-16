@@ -519,7 +519,7 @@ void main() {
   test('BLDBAS-RSET-13: an unknown key at any level, and a newer version, are '
       'notes, not errors: the file is read [2026-11-25]', () {
     final m = ReposManifest.parse(
-      'version: 2\n'
+      'version: 3\n'
       'future: {anything: 1}\n'
       'root: {url: https://example.com/r.git, branch: main, owner: me}\n'
       'repos:\n'
@@ -536,7 +536,7 @@ void main() {
     expect(m.unmanaged, ['u']);
     expect(m.notes, [
       '(top): unknown key `future` (ignored)',
-      'version: 2 is newer than this reader (1): read as version 1',
+      'version: 3 is newer than this reader (2): read as version 2',
       'root: unknown key `owner` (ignored)',
       'repos/0: unknown key `team` (ignored)',
       'repos/0: unknown key `labels` (ignored)',

@@ -89,7 +89,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 74 | [Command Option Precedence](#74-command-option-precedence) | 6 | 6✅ | `v2/core/command_option_precedence_test.dart` | [→](#74-command-option-precedence) |
 | 75 | [Needs Attention Store](#75-needs-attention-store) | 9 | 9✅ | `attention/attention_store_test.dart` | [→](#75-needs-attention-store) |
 | 76 | [tom_attention Command](#76-tom_attention-command) | 9 | 9✅ | `attention/attention_tool_test.dart` | [→](#76-tom_attention-command) |
-| — | **Total** | **1295** | **1295✅** | | |
+| 77 | [Workspaces in repos.yaml](#77-workspaces-in-reposyaml) | 9 | 9✅ | `v2/repos/repos_workspaces_test.dart` | [→](#77-workspaces-in-reposyaml) |
+| — | **Total** | **1304** | **1304✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1559,6 +1560,24 @@ independent clones).
 | BLDBAS-ATTCMD-7 | Usage errors | ✅ | Exit 2 for a missing `--title`, another command's option, a bad timeout, a missing id; a malformed action exit 1, nothing written. |
 | BLDBAS-ATTCMD-8 | The binary | ✅ | Compiled and run as a process with `TOM_ATTENTION_DIR`: stdout, exit codes, `--version`. |
 | BLDBAS-ATTCMD-9 | The version | ✅ | `tom_attention --version` is the pubspec's version. |
+
+---
+
+## 77. Workspaces in repos.yaml
+
+**Test file:** `test/v2/repos/repos_workspaces_test.dart` (repos.yaml version 2; each test builds its tree in a temporary folder, never the live workspace)
+
+| ID | Feature | Status | Description |
+| ---- | --------- | -------- | ------------- |
+| BLDBAS-RWS-1 | The composed view | ✅ | `ReposManifest.read` adds the file of every cloned workspace, nested ones included, its paths prefixed; each entry names its workspace. |
+| BLDBAS-RWS-2 | An absent workspace | ✅ | Its own entry, `present` false; nothing below its folder, whichever file lists it. |
+| BLDBAS-RWS-3 | Links and unmanaged | ✅ | Prefixed with their workspace's path. |
+| BLDBAS-RWS-4 | Version 1 | ✅ | A version 1 root file is read as before. |
+| BLDBAS-RWS-5 | Two files | ✅ | An entry listed in the root's file and a workspace's is refused. |
+| BLDBAS-RWS-6 | A workspace's file | ✅ | With `root:`, or of version 1, refused, naming the file. |
+| BLDBAS-RWS-7 | No hosts | ✅ | A workspace entry with `hosts:` is refused (presence decides). |
+| BLDBAS-RWS-8 | One file alone | ✅ | A root file with `workspace:` refused; a workspace file parses with `workspaceFile: true`. |
+| BLDBAS-RWS-9 | RepoSet | ✅ | Workspaces are members of the git set; an absent one is no missing clone, nor anything below it. |
 
 ---
 

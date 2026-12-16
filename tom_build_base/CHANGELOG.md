@@ -1,3 +1,21 @@
+## 2.67.0
+
+### Added — workspaces in repos.yaml (version 2)
+
+- `RepoKind.workspace`: a workspace folder with its own `repos.yaml`
+  (`workspace:` instead of `root:`, version 2, paths relative to its folder;
+  nested workspaces allowed). A workspace entry has no `hosts:` (presence
+  decides); a version 1 root file is read as before (al_the_bear wsrepos2).
+- `ReposManifest.read(file, {root})` composes the view: the root's file and
+  the file of every workspace cloned here, each entry with its `workspace`.
+  A workspace that is not cloned is only its own entry (`present` false,
+  `presentEntries` leaves it out), nothing below it is in the view; an entry
+  listed in two files is a problem. `ReposManifest.parse(text,
+  workspaceFile:)` checks one file.
+- `RepoSet` (git mode, the `:ws-*` and `:skill-*` commands) and
+  `upstreamPaths` read the composed view; an absent workspace is no missing
+  clone (BLDBAS-RWS-1..9).
+
 ## 2.66.0
 
 ### Changed — a tool's own `doctor`

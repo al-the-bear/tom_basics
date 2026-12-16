@@ -2,12 +2,23 @@
 /// and what git mode's combined repository set ([RepoSet]) is built from.
 ///
 /// The file lists every repository of the tree: `path`, `url`, `kind`
-/// (`code`, `fork`, `ai`, `binaries`, `upstream`), the `branch` it follows or,
+/// (`code`, `fork`, `ai`, `binaries`, `upstream`, `workspace`), the `branch`
+/// it follows or,
 /// for an upstream, its `pin`, and the `hosts` that clone it (absent: every
 /// host; `[]`: on demand only); `links:` the symlinks, `unmanaged:` the clones
 /// a tool makes and owns. Its JSON schema is
 /// `.tom/json-schema/repos/repos.schema.json`; [ReposManifest.parse] checks the
 /// same rules itself, so the tools run on a tree without `.tom`.
+///
+/// A `kind: workspace` entry is a workspace folder with its own `repos.yaml`
+/// (version 2): `workspace:` (its description) instead of `root:`, and its
+/// `repos`, `links` and `unmanaged` with paths relative to its folder; it
+/// may list workspaces in turn. [ReposManifest.read] composes one view: the
+/// root's file and the file of every workspace cloned on this machine, each
+/// path prefixed with its workspace's. Presence decides: a workspace that is
+/// not cloned contributes only its own entry ([RepoEntry.present] false), and
+/// nothing below its folder is in the view. An entry listed in two files is
+/// a problem. A workspace has no `hosts`.
 ///
 /// A key the reader does not know (one a newer format adds, or one you add
 /// for yourself) is no error: it is left alone and named in
@@ -64,7 +75,7 @@ class ReposManifestException implements Exception {
 
 /// What an entry is: one of ours, a fork, the AI state, the binaries layer,
 /// or a third-party project pinned to a SHA.
-enum RepoKind { code, fork, ai, binaries, upstream }
+enum RepoKind { code, fork, ai, binaries, upstream, workspace }
 
 /// One repository of the tree.
 class RepoEntry {
@@ -76,6 +87,8 @@ class RepoEntry {
     this.pin,
     this.hosts,
     this.description,
+    this.workspace = '',
+    this.present = true,
   });
 
   /// Relative to the root, with `/`.
@@ -98,6 +111,27 @@ class RepoEntry {
   /// What the repository holds and what it is for, one line; null when the
   /// entry has none (`tom_repos --check` reports that).
   final String? description;
+
+  /// The workspace whose `repos.yaml` lists the entry (its path relative to
+  /// the root), '' for the root's own file.
+  final String workspace;
+
+  /// Whether the entry is in the view on this machine: false only for a
+  /// workspace that is not cloned here (nothing below it is in the view).
+  final bool present;
+
+  /// The same entry under another path and file, present or not.
+  RepoEntry _composed(String prefix, {required bool present}) => RepoEntry(
+    path: prefix.isEmpty ? path : '$prefix/$path',
+    url: url,
+    kind: kind,
+    branch: branch,
+    pin: pin,
+    hosts: hosts,
+    description: description,
+    workspace: prefix,
+    present: present,
+  );
 
   /// Whether the entry is cloned only when asked for (`hosts: []`).
   bool get onDemand => hosts != null && hosts!.isEmpty;
@@ -122,6 +156,7 @@ class ReposManifest {
     required this.links,
     required this.unmanaged,
     this.rootDescription,
+    this.workspaceDescription,
     this.notes = const [],
   });
 
@@ -130,6 +165,19 @@ class ReposManifest {
 
   /// The root's `description`, null when it has none.
   final String? rootDescription;
+
+  /// A workspace's own file: its `workspace:` description; null in the
+  /// root's file.
+  final String? workspaceDescription;
+
+  /// Whether this is a workspace's own file (`workspace:`, no `root:`).
+  bool get isWorkspaceFile => workspaceDescription != null;
+
+  /// The entries in the view on this machine: all but an absent workspace.
+  List<RepoEntry> get presentEntries => [
+    for (final e in entries)
+      if (e.present) e,
+  ];
   final List<RepoEntry> entries;
   final List<RepoLink> links;
 
@@ -142,7 +190,7 @@ class ReposManifest {
   final List<String> notes;
 
   /// The format version this reader knows.
-  static const int knownVersion = 1;
+  static const int knownVersion = 2;
 
   static final _path = RegExp(r'^(?!/)(?!.*\\)(?!(.*/)?\.\.(/|$))(?!.*/$).+$');
   static final _url = RegExp(r'^(git@[^:]+:.+|https://.+)$');
@@ -160,10 +208,103 @@ class ReposManifest {
     'description',
   };
 
+  /// Reads the manifest [file] (a root's `repos.yaml`) and composes the view
+  /// with the files of the workspaces cloned under its folder (see the
+  /// library comment). Throws [ReposManifestException] naming every problem
+  /// of every file read (each `<file>: <problem>` but the root file's), and
+  /// [FileSystemException] when [file] cannot be read. The workspaces are
+  /// looked for under [root] (default: the folder holding [file]).
+  static ReposManifest read(String file, {String? root}) {
+    final base = p.normalize(p.absolute(root ?? p.dirname(p.absolute(file))));
+    final top = ReposManifest.parse(File(file).readAsStringSync());
+    final problems = <String>[];
+    final notes = [...top.notes];
+    final entries = <RepoEntry>[];
+    final links = <RepoLink>[];
+    final unmanaged = <String>[];
+    final listedIn = <String, String>{};
+    bool claim(String path, String where) {
+      final before = listedIn[path];
+      if (before != null && before != where) {
+        problems.add('$path: listed in two files ($before and $where)');
+        return false;
+      }
+      listedIn[path] = where;
+      return true;
+    }
+
+    void add(ReposManifest m, String prefix, String where) {
+      String full(String rel) => prefix.isEmpty ? rel : '$prefix/$rel';
+      for (final e in m.entries) {
+        if (!claim(full(e.path), where)) continue;
+        final folder = p.joinAll([base, ...full(e.path).split('/')]);
+        final present =
+            e.kind != RepoKind.workspace ||
+            FileSystemEntity.typeSync(p.join(folder, '.git')) !=
+                FileSystemEntityType.notFound;
+        final entry = e._composed(prefix, present: present);
+        entries.add(entry);
+        if (e.kind != RepoKind.workspace || !present) continue;
+        final nested = File(p.join(folder, kReposManifestFile));
+        if (!nested.existsSync()) continue;
+        final nestedWhere = '${entry.path}/$kReposManifestFile';
+        final ReposManifest sub;
+        try {
+          sub = ReposManifest.parse(
+            nested.readAsStringSync(),
+            workspaceFile: true,
+          );
+        } on ReposManifestException catch (x) {
+          problems.addAll(x.problems.map((q) => '$nestedWhere: $q'));
+          continue;
+        }
+        notes.addAll(sub.notes.map((n) => '$nestedWhere: $n'));
+        add(sub, entry.path, nestedWhere);
+      }
+      for (final l in m.links) {
+        if (claim(full(l.path), where)) {
+          links.add(RepoLink(full(l.path), l.target));
+        }
+      }
+      for (final u in m.unmanaged) {
+        if (claim(full(u), where)) unmanaged.add(full(u));
+      }
+    }
+
+    add(top, '', kReposManifestFile);
+    if (problems.isNotEmpty) throw ReposManifestException(problems);
+    // Nothing below an absent workspace is in the view, whichever file names it.
+    final absent = [
+      for (final e in entries)
+        if (!e.present) e.path,
+    ];
+    bool below(String path) => absent.any((a) => path.startsWith('$a/'));
+    return ReposManifest(
+      rootUrl: top.rootUrl,
+      rootBranch: top.rootBranch,
+      entries: [
+        for (final e in entries)
+          if (!below(e.path)) e,
+      ],
+      links: [
+        for (final l in links)
+          if (!below(l.path)) l,
+      ],
+      unmanaged: [
+        for (final u in unmanaged)
+          if (!below(u)) u,
+      ],
+      rootDescription: top.rootDescription,
+      notes: notes,
+    );
+  }
+
   /// Parses [text], checking the rules of `repos.schema.json` and that no
   /// path is listed twice; throws [ReposManifestException] naming every
   /// problem. Unknown keys and a newer version are [notes], not problems.
-  factory ReposManifest.parse(String text) {
+  /// [workspaceFile]: the text is a workspace's own file (`workspace:`
+  /// instead of `root:`, version 2). Only the one file: [read] composes.
+  factory ReposManifest.parse(String text, {bool workspaceFile = false}) {
     final problems = <String>[];
     final notes = <String>[];
     void unknownKeys(YamlMap map, Set<String> known, String where) {
@@ -186,6 +327,7 @@ class ReposManifest {
     unknownKeys(doc, const {
       'version',
       'root',
+      'workspace',
       'repos',
       'links',
       'unmanaged',
@@ -193,6 +335,8 @@ class ReposManifest {
     final version = doc['version'];
     if (version is! int || version < 1) {
       problems.add('version: must be a whole number from 1');
+    } else if (workspaceFile && version < 2) {
+      problems.add('version: a workspace\'s file is version 2');
     } else if (version > knownVersion) {
       notes.add(
         'version: $version is newer than this reader ($knownVersion): '
@@ -203,8 +347,25 @@ class ReposManifest {
     var rootUrl = '';
     var rootBranch = '';
     String? rootDescription;
+    String? workspaceDescription;
     final root = doc['root'];
-    if (root is! YamlMap) {
+    final workspace = doc['workspace'];
+    if (workspaceFile) {
+      if (root != null) {
+        problems.add('root: a workspace\'s file has `workspace:` instead');
+      }
+      if (workspace is! YamlMap || !workspace.containsKey('description')) {
+        problems.add('workspace: missing (its description)');
+      } else {
+        unknownKeys(workspace, const {'description'}, 'workspace');
+        workspaceDescription = _description(workspace, 'workspace', problems);
+      }
+    } else if (workspace != null) {
+      problems.add('workspace: the root\'s file has `root:` instead');
+    }
+    if (workspaceFile) {
+      // no root record
+    } else if (root is! YamlMap) {
       problems.add('root: missing (url and branch)');
     } else {
       rootUrl = _string(root, 'url', 'root', problems, _url) ?? '';
@@ -273,6 +434,7 @@ class ReposManifest {
       links: links,
       unmanaged: unmanaged,
       rootDescription: rootDescription,
+      workspaceDescription: workspaceDescription,
       notes: notes,
     );
   }
@@ -330,7 +492,12 @@ class ReposManifest {
     }
     List<String>? hosts;
     final rawHosts = raw['hosts'];
-    if (rawHosts is YamlList) {
+    if (kind == RepoKind.workspace && rawHosts != null) {
+      problems.add(
+        '$where: a workspace has no hosts (presence decides: it is '
+        'covered where it is cloned)',
+      );
+    } else if (rawHosts is YamlList) {
       hosts = [for (final h in rawHosts) '$h'];
     } else if (rawHosts != null) {
       problems.add('$where: hosts must be a list');

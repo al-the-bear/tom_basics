@@ -150,7 +150,7 @@ class RepoSet {
       root = found;
       file = p.join(root, kReposManifestFile);
     }
-    final manifest = ReposManifest.parse(File(file).readAsStringSync());
+    final manifest = ReposManifest.read(file);
     if (!_covers(root, manifest, from)) return null;
     return load(root: root, manifestPath: file, host: host);
   }
@@ -165,7 +165,7 @@ class RepoSet {
   }) {
     final rootPath = p.normalize(p.absolute(root));
     final file = manifestPath ?? p.join(rootPath, kReposManifestFile);
-    final manifest = ReposManifest.parse(File(file).readAsStringSync());
+    final manifest = ReposManifest.read(file);
     final hostId = host ?? reposHostId(rootPath);
     final quests = _QuestRepos.read(rootPath);
 
@@ -239,7 +239,12 @@ class RepoSet {
     _walk(rootPath, '', unmanaged, add);
 
     for (final entry in manifest.entries) {
-      if (seen.contains(entry.path) || !entry.isForHost(hostId)) continue;
+      // An absent workspace is no missing clone: presence decides.
+      if (seen.contains(entry.path) ||
+          !entry.isForHost(hostId) ||
+          !entry.present) {
+        continue;
+      }
       seen.add(entry.path);
       members.add(
         RepoSetMember(
@@ -406,9 +411,7 @@ Set<String> upstreamPaths(String start) {
   final root = findReposRoot(start);
   if (root == null) return const {};
   try {
-    final manifest = ReposManifest.parse(
-      File(p.join(root, kReposManifestFile)).readAsStringSync(),
-    );
+    final manifest = ReposManifest.read(p.join(root, kReposManifestFile));
     return {
       for (final e in manifest.entries)
         if (e.kind == RepoKind.upstream)
