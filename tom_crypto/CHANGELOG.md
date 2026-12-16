@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.0
+
+- **Signatures by algorithm name**: `TomSignatures`, a registry of
+  `TomSignatureAlgorithm`s verifying a raw signature over a message with a raw
+  public key (`verify`, `register`, `lookup`, `names`), and
+  `TomEd25519Signature`, Ed25519 in pure Dart (`generateSeed`, `publicKeyOf`,
+  `sign`), built in — what a server's device-key sign-in verifies. Package
+  `tom_core_pqc` registers ML-DSA-65 and the composite ML-DSA-65 + Ed25519.
+
 ## 1.9.0
 
 - **Tokens are minted at `TomClock.current`'s time** (tom_basics 3.7.0):

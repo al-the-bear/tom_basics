@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.9.0](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.10.0](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -46,7 +46,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.9.0
+  tom_crypto: ^1.10.0
 ```
 
 or from the command line:
@@ -126,6 +126,17 @@ This is the package's single source of raw randomness — the Fortuna seed and
 the password salt both draw from it. Use it directly when you need secret bytes
 of your own (a TOTP shared secret, an API key) rather than reaching for
 `Random.secure()` at the call site.
+
+### Device signatures — `TomSignatures`
+
+| Capability | API | Notes |
+| ---------- | --- | ----- |
+| Verify a signature by algorithm name | `TomSignatures.verify(name, publicKey, message, signature)` | `false` for an unknown algorithm or malformed input |
+| Ed25519, built in | `TomEd25519Signature` (`generateSeed`, `publicKeyOf`, `sign`, `verify`) | Pure Dart, every platform |
+| Add an algorithm | `TomSignatures.register(algorithm)` | Package `tom_core_pqc` registers ML-DSA-65 and composite ML-DSA-65 + Ed25519 |
+
+What a device signs a challenge or a request with, verified against its public
+key — the raw signatures of a server's device-key sign-in, not JWTs.
 
 ### Secrets in memory — `TomProtectedValue`
 
@@ -420,6 +431,24 @@ final tampered = rsaVerify(publicKey, otherData, signature); // false
 For a string convenience that returns a base64 signature, use
 `RsaKeyHelper.sign(plainText, privateKey)`.
 
+### Device signatures by algorithm name
+
+`TomSignatures` verifies a raw signature by the name of its algorithm, the way
+a server checks what a device signed with its own key. Ed25519 is built in and
+computed in pure Dart; an algorithm that needs native code registers itself
+(package `tom_core_pqc`'s `TomPqcSignatures.install()` adds `ml-dsa-65` and
+`ml-dsa-65-ed25519`), so its build hook stays out of programs that never use it.
+
+```dart
+final seed = TomEd25519Signature.generateSeed();
+final publicKey = TomEd25519Signature.publicKeyOf(seed);
+final message = Uint8List.fromList(utf8.encode('challenge'));
+final signature = TomEd25519Signature.sign(seed, message);
+
+await TomSignatures.verify(TomSignatures.ed25519, publicKey, message, signature); // true
+await TomSignatures.verify(TomSignatures.mlDsa65, publicKey, message, signature); // false: not registered
+```
+
 ### Working with PEM keys
 
 Parse keys from PEM (PKCS#1 or PKCS#8 — the format is auto-detected) and encode
@@ -554,7 +583,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.9.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.10.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the

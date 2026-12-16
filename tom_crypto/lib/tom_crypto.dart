@@ -35,6 +35,7 @@ export 'src/protected_value.dart';
 export 'src/rsa_encryption.dart';
 export 'src/rsa_tools.dart';
 export 'src/secure_bytes.dart';
+export 'src/signatures.dart';
 
 // The types below belong to this package's dependencies but appear in *this*
 // package's public API, so a consumer that cannot name them cannot use the API

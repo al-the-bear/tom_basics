@@ -11,6 +11,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [Password Hashing](#password-hashing)
   - [RSA Encryption](#rsa-encryption)
   - [RSA Key Management](#rsa-key-management)
+  - [Signatures by Algorithm Name](#signatures-by-algorithm-name)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -303,6 +304,24 @@ final pemPrivate = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey);
 
 ---
 
+### Signatures by Algorithm Name
+
+`TomSignatures` is a registry of `TomSignatureAlgorithm`s by name, each
+verifying a raw signature over a message with a raw public key
+(`Future<bool> verify(publicKey, message, signature)`). Malformed input is an
+invalid signature, never an error, and an unregistered name verifies nothing.
+
+| Name | Constant | Provided by |
+| ---- | -------- | ----------- |
+| `ed25519` | `TomSignatures.ed25519` | built in: `TomEd25519Signature`, pure Dart (RFC 8032), also `generateSeed`, `publicKeyOf`, `sign` |
+| `ml-dsa-65` | `TomSignatures.mlDsa65` | package `tom_core_pqc` |
+| `ml-dsa-65-ed25519` | `TomSignatures.mlDsa65Ed25519` | package `tom_core_pqc`; both halves must verify |
+
+`TomSignatures.register` adds or replaces an algorithm, `lookup` and `names`
+read the registry, `reset` leaves the built-in ones (test support).
+
+---
+
 ## Usage Examples
 
 ### Complete Authentication Flow
@@ -506,7 +525,8 @@ crypto/
 ├── jwt_token.dart         # JWT token handling
 ├── password_hashing.dart  # Argon2 password hashing
 ├── rsa_encryption.dart    # RSA encrypt/decrypt/sign/verify
-└── rsa_tools.dart         # RSA key generation and PEM handling
+├── rsa_tools.dart         # RSA key generation and PEM handling
+└── signatures.dart        # signature algorithms by name, Ed25519
 ```
 
 ---
