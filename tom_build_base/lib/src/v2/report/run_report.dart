@@ -337,10 +337,14 @@ class RepoNames {
 
   static String _last(String path) => path.isEmpty ? '.' : path.split('/').last;
 
-  /// The name of [path]: its last segment when unique, else the path.
+  /// The name of [path]: its last segment when unique, else the path. A
+  /// path the run did not know when it started (a repository a merged
+  /// repos.yaml added) is named by its path.
   String nameOf(String path) {
     final last = _last(path);
-    return _bySegment[last]!.length == 1 ? last : (path.isEmpty ? '.' : path);
+    final same = _bySegment[last];
+    if (same == null || !same.contains(path)) return path.isEmpty ? '.' : path;
+    return same.length == 1 ? last : (path.isEmpty ? '.' : path);
   }
 
   /// The paths a list (`core,tom_ai/basics`) names. Throws

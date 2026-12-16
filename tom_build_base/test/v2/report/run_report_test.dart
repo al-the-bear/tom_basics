@@ -302,14 +302,19 @@ void main() {
   });
 
   test('BLDBAS-REP-5: repository names: the last segment when unique, else the '
-      'path; unknown and ambiguous names are usage errors naming the '
-      'candidates [2026-11-24]', () {
+      'path (also for a path the run did not know); unknown and ambiguous '
+      'names are usage errors naming the candidates [2026-11-24]', () {
     final names = RepoNames(_paths);
     expect(names.nameOf('tom_ai/basics'), 'basics');
     expect(names.nameOf('tom_ai/core'), 'tom_ai/core');
     expect(names.nameOf('apps/core'), 'apps/core');
     expect(names.nameOf(''), '.');
     expect(names.nameOf('_ai'), '_ai');
+    expect(
+      names.nameOf('ws/added_later'),
+      'ws/added_later',
+      reason: 'a path the run did not start with: named by its path',
+    );
     expect(names.resolve('basics,tom_dcli'), [
       'tom_ai/basics',
       'tom_ai/xternal/tom_dcli',

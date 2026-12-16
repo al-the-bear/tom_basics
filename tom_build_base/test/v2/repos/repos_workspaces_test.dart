@@ -10,7 +10,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// fleet skills' fixture `test_repos_workspaces.sh` (al_the_bear wsrepos1).
 /// Every tree is built in a temporary folder, never the live workspace.
 ///
-/// Test IDs: BLDBAS-RWS-1..9.
+/// Test IDs: BLDBAS-RWS-1..10.
 
 const _sha = '0123456789abcdef0123456789abcdef01234567';
 const _u = 'git@example.org:o';
@@ -244,4 +244,18 @@ repos:
       expect(byRel.containsKey('wb/up'), isFalse, reason: 'host2 only');
     },
   );
+
+  test('BLDBAS-RWS-10: the root is found from inside a workspace: its own '
+      'repos.yaml is passed over; a workspace without its root has none '
+      '[2026-12-16]', () {
+    expect(findReposRoot(p.join(root, 'wa', 'inner')), root);
+    expect(findReposRoot(p.join(root, 'wa')), root);
+    final set = RepoSet.discover(p.join(root, 'wa', 'inner'), host: 'host1');
+    expect(set, isNotNull);
+    expect(set!.root, root);
+    expect(upstreamPaths(p.join(root, 'wb')), {p.join(root, 'wb', 'up')});
+    final lone = Directory(p.join(tmp.path, 'lone'))..createSync();
+    File(p.join(lone.path, 'repos.yaml')).writeAsStringSync(_waFile);
+    expect(findReposRoot(lone.path), isNull);
+  });
 }

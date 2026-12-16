@@ -33,14 +33,31 @@ import 'package:yaml/yaml.dart';
 /// The manifest's file name at a Tom root.
 const String kReposManifestFile = 'repos.yaml';
 
-/// The folder holding `repos.yaml` at or above [start] (absolute), or null.
+/// The folder holding the root's `repos.yaml` at or above [start]
+/// (absolute), or null. A workspace's own `repos.yaml` (`workspace:`, no
+/// `root:`) is passed over: the root is the folder above it whose file lists
+/// the workspace. A workspace cloned without its root has none (null).
 String? findReposRoot(String start) {
   var dir = p.normalize(p.absolute(start));
   while (true) {
-    if (File(p.join(dir, kReposManifestFile)).existsSync()) return dir;
+    final file = File(p.join(dir, kReposManifestFile));
+    if (file.existsSync() && !_isWorkspaceFile(file)) return dir;
     final parent = p.dirname(dir);
     if (parent == dir) return null;
     dir = parent;
+  }
+}
+
+/// Whether [file] is a workspace's own repos.yaml. A file that does not read
+/// counts as a root's: its reader names the problem.
+bool _isWorkspaceFile(File file) {
+  try {
+    final doc = loadYaml(file.readAsStringSync());
+    return doc is YamlMap &&
+        doc.containsKey('workspace') &&
+        !doc.containsKey('root');
+  } on Exception {
+    return false;
   }
 }
 

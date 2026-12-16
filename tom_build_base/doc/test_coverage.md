@@ -89,8 +89,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 74 | [Command Option Precedence](#74-command-option-precedence) | 6 | 6✅ | `v2/core/command_option_precedence_test.dart` | [→](#74-command-option-precedence) |
 | 75 | [Needs Attention Store](#75-needs-attention-store) | 9 | 9✅ | `attention/attention_store_test.dart` | [→](#75-needs-attention-store) |
 | 76 | [tom_attention Command](#76-tom_attention-command) | 9 | 9✅ | `attention/attention_tool_test.dart` | [→](#76-tom_attention-command) |
-| 77 | [Workspaces in repos.yaml](#77-workspaces-in-reposyaml) | 9 | 9✅ | `v2/repos/repos_workspaces_test.dart` | [→](#77-workspaces-in-reposyaml) |
-| — | **Total** | **1304** | **1304✅** | | |
+| 77 | [Workspaces in repos.yaml](#77-workspaces-in-reposyaml) | 10 | 10✅ | `v2/repos/repos_workspaces_test.dart` | [→](#77-workspaces-in-reposyaml) |
+| — | **Total** | **1305** | **1305✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1578,6 +1578,7 @@ independent clones).
 | BLDBAS-RWS-7 | No hosts | ✅ | A workspace entry with `hosts:` is refused (presence decides). |
 | BLDBAS-RWS-8 | One file alone | ✅ | A root file with `workspace:` refused; a workspace file parses with `workspaceFile: true`. |
 | BLDBAS-RWS-9 | RepoSet | ✅ | Workspaces are members of the git set; an absent one is no missing clone, nor anything below it. |
+| BLDBAS-RWS-10 | The root from inside a workspace | ✅ | `findReposRoot`, `RepoSet.discover` and `upstreamPaths` pass over a workspace's own repos.yaml to the root's; a workspace cloned without its root has none. |
 
 ---
 

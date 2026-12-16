@@ -1,3 +1,22 @@
+## 2.67.1
+
+### Fixed — the root is found from inside a workspace
+
+- `findReposRoot` passes over a workspace's own `repos.yaml` (`workspace:`,
+  no `root:`) and finds the root's above it. Since the split of al_the_bear's
+  repos.yaml (wsrepos2) every git-mode run started inside tom_agent_container
+  took the workspace's file for the root's and refused it; `RepoSet.discover`,
+  `upstreamPaths` and wssetup read the root's again. A workspace cloned
+  without its root has none (BLDBAS-RWS-10; al_the_bear wsrepos3).
+- `tom_attention --version` reports this release (it still said 2.66.0).
+
+### Fixed — a repository a run did not start with
+
+- `RepoNames.nameOf` names a path the run was not given when it started (a
+  repository a merged repos.yaml added, which buildkit's `:skill-reconcile-code`
+  now walks in the same run) by its path, instead of failing
+  (BLDBAS-REP-5; al_the_bear wsrepos3).
+
 ## 2.67.0
 
 ### Added — workspaces in repos.yaml (version 2)
