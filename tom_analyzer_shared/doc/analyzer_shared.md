@@ -378,7 +378,9 @@ static `selectForCollection` and `currentPartitionKey()`), returning
 ## Phase timings of a generator run
 
 A code generator's opt-in `--timings` breakdown (tom_reflection_generator,
-tom_d4rt_generator) is built on `PhaseTimings`. A run activates a collector
+tom_d4rt_generator) is built on `PhaseTimings`, in the library
+`package:tom_analyzer_shared/phase_timings.dart` (not exported by the main
+library, so a tool's own hook names never clash with it). A run activates a collector
 with `run`; inside it the hooks `timedPhase` / `timedPhaseSync` measure named
 phases and `timedCount` counts a named lookup against a key. Outside a run the
 hooks call straight through, so a run without timings costs nothing and

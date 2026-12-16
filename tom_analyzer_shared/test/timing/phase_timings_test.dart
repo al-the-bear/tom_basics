@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:test/test.dart';
-import 'package:tom_analyzer_shared/tom_analyzer_shared.dart';
+import 'package:tom_analyzer_shared/phase_timings.dart';
 
 /// Busy-waits [micros] so a phase has a measurable self time.
 void _spin(int micros) {

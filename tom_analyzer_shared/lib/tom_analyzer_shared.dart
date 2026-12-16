@@ -54,4 +54,3 @@ export 'src/summary/summary_cache_manager.dart';
 export 'src/summary/summary_cache_stage.dart';
 export 'src/summary/summary_generator.dart';
 export 'src/summary/summary_stamp.dart';
-export 'src/timing/phase_timings.dart';

@@ -9,7 +9,9 @@
   keys), the phase table report (`report(title:, order:)`) and the table
   helpers a generator's own tables use. The hooks `timedPhase`,
   `timedPhaseSync` and `timedCount` call straight through when no collector is
-  active.
+  active. They are in the library `package:tom_analyzer_shared/phase_timings.dart`,
+  not exported by `tom_analyzer_shared.dart`, so a tool declaring hooks of the
+  same names still imports the main library.
 
 ## 0.15.1
 
