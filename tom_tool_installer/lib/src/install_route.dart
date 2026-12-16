@@ -75,8 +75,8 @@ enum TomInstallRouteKind {
   /// A package manager installs it.
   packageManager,
 
-  /// The host downloads TDF's archive, checks its hash, unpacks it and
-  /// installs its packages ([TomManagedDownload]).
+  /// The host downloads the publisher's archive (LibreOffice: TDF's), checks
+  /// its hash, unpacks it and installs its packages ([TomManagedDownload]).
   managedDownload,
 
   /// The user downloads and installs it by hand from the download page.
@@ -143,7 +143,8 @@ final class TomDownloadHashCheck {
   }
 }
 
-/// TDF's archive a [TomInstallRouteKind.managedDownload] route installs:
+/// The publisher's archive a [TomInstallRouteKind.managedDownload] route
+/// installs (LibreOffice: TDF's):
 /// the host downloads [url], checks it against [hash], unpacks it into a
 /// scratch folder, collects the files matching [packageGlob] (relative to
 /// the scratch folder) and runs the route's commands with `{packages}`
@@ -239,8 +240,9 @@ final class TomInstallRoute {
   /// The package manager it needs (none for a by-hand route).
   final TomPackageManager? packageManager;
 
-  /// The LibreOffice version it delivers (DPLD-3's table, 2026-11-19; the
-  /// PPA's checked on an Ubuntu 24.04 install, 2026-11-24).
+  /// The version of the tool it delivers (LibreOffice's routes: DPLD-3's
+  /// table, 2026-11-19; the PPA's checked on an Ubuntu 24.04 install,
+  /// 2026-11-24).
   final String? versionOffered;
 
   /// The archive a managed download installs.
@@ -305,8 +307,9 @@ final class TomToolPlatformSpec {
   /// Windows: program folders.
   final Map<String, List<String>> searchLocations;
 
-  /// The files a program folder (macOS: a bundle) must hold to count as a
-  /// LibreOffice: the leftover folder seen on Windows does not.
+  /// The files a program folder (macOS: a bundle) must hold to count as an
+  /// installation of the tool (LibreOffice: the leftover folder seen on
+  /// Windows does not).
   final List<String> programFiles;
 
   /// Where the program folder of the official build is, e.g.

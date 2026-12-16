@@ -100,10 +100,11 @@ String agentSdkNodeTooOldReason(String nodeExecutable, int major) =>
 
 /// Where a user is sent to read what Install does and why it is needed.
 ///
-/// A section of this package's README, so the explanation is versioned with
-/// the code that does what it describes.
+/// The "Installing the server" section of `tom_core_agentic`'s README (in
+/// the `tom_core_extensions` repository): the package whose server the
+/// install sets up explains what it does and why it is needed.
 const agentSdkInstallExplanationUrl =
-    'https://github.com/al-the-bear/tom_ai_core/blob/main/'
+    'https://github.com/al-the-bear/tom_core_extensions/blob/main/'
     'tom_core_agentic/README.md#installing-the-server';
 
 /// The lockfile the shipped source carries and `npm ci` installs from.
@@ -290,6 +291,8 @@ final class AgentSdkStagingReport {
   /// Bytes written.
   final int byteCount;
 
+  /// A report of [files] (totalling [byteCount] bytes) written to
+  /// [destination].
   const AgentSdkStagingReport({
     required this.destination,
     required this.files,
@@ -305,7 +308,10 @@ final class AgentSdkStagingReport {
 /// Thrown when the build cannot stage the server's source. A build failure,
 /// never a runtime one: at run time a missing server is the availability gate.
 final class AgentSdkStagingException implements Exception {
+  /// What could not be staged, and why.
   final String message;
+
+  /// A staging failure described by [message].
   const AgentSdkStagingException(this.message);
   @override
   String toString() => 'AgentSdkStagingException: $message';

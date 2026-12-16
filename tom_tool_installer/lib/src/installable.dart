@@ -16,6 +16,8 @@ import 'install_route.dart';
 /// terms of use.
 @immutable
 final class TomInstallTerms {
+  /// The terms [name], read at [url], with the [notice] the user is told
+  /// before an install.
   const TomInstallTerms({
     required this.name,
     required this.url,

@@ -21,6 +21,9 @@ the user confirmed it.
 The install help and the confirmation dialog are `tom_tool_installer_ui`'s
 (`tom_ai/modules`).
 
+API reference: [doc/api/api_summary_index.md](doc/api/api_summary_index.md),
+one summary per library.
+
 ## Usage
 
 ```dart
