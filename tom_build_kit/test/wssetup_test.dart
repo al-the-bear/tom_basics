@@ -428,7 +428,7 @@ required-environment:
       file.writeAsStringSync(
         file
             .readAsStringSync()
-            .replaceFirst('version: 1', 'version: 2\nfuture: {x: 1}')
+            .replaceFirst('version: 1', 'version: 3\nfuture: {x: 1}')
             .replaceFirst('- {path: other,', '- {team: core, path: other,'),
       );
       final dry = await run(tree, dryRun: true);
@@ -438,7 +438,7 @@ required-environment:
         dry.notes,
         containsAll([
           '(top): unknown key `future` (ignored)',
-          'version: 2 is newer than this reader (1): read as version 1',
+          'version: 3 is newer than this reader (2): read as version 2',
           contains('unknown key `team` (ignored)'),
         ]),
       );
@@ -453,4 +453,69 @@ required-environment:
       expect(clean.render(), isNot(contains('note ')));
     },
   );
+
+  test('BK-WSS-13: a workspace entry is cloned, then its own repos.yaml is '
+      'read and its entries cloned; a second run clones nothing '
+      '[2026-12-16]', () async {
+    bare('wsk', [
+      {
+        'repos.yaml':
+            'version: 2\n'
+            'workspace: {description: "a workspace"}\n'
+            'repos:\n'
+            '  - {path: libs/lib, url: git@fixture:lib.git, kind: code, '
+            'branch: dev}\n'
+            '  - {path: inner, url: git@fixture:inner.git, kind: workspace, '
+            'branch: main}\n',
+      },
+    ]);
+    bare('inner', [
+      {
+        'repos.yaml':
+            'version: 2\n'
+            'workspace: {description: "nested"}\n'
+            'repos:\n'
+            '  - {path: deep, url: git@fixture:other.git, kind: code, '
+            'branch: main}\n',
+      },
+    ]);
+    bare('root2', [
+      {
+        'repos.yaml':
+            'version: 2\n'
+            'root: {url: git@fixture:root2.git, branch: main}\n'
+            'repos:\n'
+            '  - {path: wsk, url: git@fixture:wsk.git, kind: workspace, '
+            'branch: main}\n',
+      },
+    ]);
+    final tree = p.join(base.path, 'tree2');
+    git(base.path, ['clone', '-q', 'git@fixture:root2.git', tree]);
+    final r = await run(tree);
+    expect(r.hasFailures, isFalse, reason: r.render());
+    expect(paths(r, 'cloned'), [
+      'wsk',
+      'wsk/inner',
+      'wsk/libs/lib',
+      'wsk/inner/deep',
+    ]);
+    expect(
+      '${git(p.join(tree, 'wsk/libs/lib'), ['symbolic-ref', '--short', 'HEAD']).stdout}'
+          .trim(),
+      'dev',
+    );
+    expect(File(p.join(tree, 'wsk/inner/deep/other.txt')).existsSync(), isTrue);
+    expect(
+      File(p.join(tree, 'wsk/.gitignore')).readAsStringSync(),
+      contains('/inner/\n/libs/lib/\n'),
+    );
+    final again = await run(tree);
+    expect(paths(again, 'cloned'), isEmpty);
+    expect(paths(again, 'exists'), [
+      'wsk',
+      'wsk/inner',
+      'wsk/inner/deep',
+      'wsk/libs/lib',
+    ]);
+  });
 }

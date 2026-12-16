@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.57.0
+
+### Added — workspaces in repos.yaml (version 2)
+
+- On tom_build_base 2.67.0, which reads repos.yaml version 2: a `kind:
+  workspace` entry is a folder with its own repos.yaml, and the view is
+  composed from the workspaces cloned here (al_the_bear wsrepos2).
+- `wssetup` clones a workspace entry like code, then reads its own repos.yaml
+  and clones its entries in a further pass (a nested workspace's in the next),
+  so a new machine still gets the whole tree; the workspace's ignore block is
+  written too (BK-WSS-13).
+- The `:skill-*` commands walk the composed view: `code` takes the
+  workspaces too (a code repository holding its own repos.yaml), and a
+  workspace not cloned here is never walked (BK-SKE-1).
 
 ### Changed — a consumer repository's tests count for test seams
 

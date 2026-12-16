@@ -43,13 +43,19 @@ class SkillEntry {
       FileSystemEntityType.notFound;
 }
 
-/// This host's entries of [set] (of [kinds], all when null), deepest first,
-/// then by path: the order of `repos.py entries` (the skills' `each_repo`).
+/// Whether [kind] is one of [kinds]: a workspace is a code repository that holds
+/// its own repos.yaml, so `code` takes it too.
+bool _kindIn(RepoKind kind, Set<String> kinds) =>
+    kinds.contains(kind.name) ||
+    (kind == RepoKind.workspace && kinds.contains(RepoKind.code.name));
+
+/// This host's entries of [set] (of [kinds], all when null; `code` takes the
+/// workspaces too), deepest first, then by path: the order of `repos.py
+/// entries` (the skills' `each_repo`). An absent workspace is left out.
 List<SkillEntry> skillEntries(RepoSet set, {Set<String>? kinds}) {
   final out = [
-    for (final e in set.manifest.entries)
-      if (e.isForHost(set.host) &&
-          (kinds == null || kinds.contains(e.kind.name)))
+    for (final e in set.manifest.presentEntries)
+      if (e.isForHost(set.host) && (kinds == null || _kindIn(e.kind, kinds)))
         SkillEntry(
           abs: p.join(set.root, p.joinAll(e.path.split('/'))),
           rel: e.path,

@@ -34,8 +34,9 @@ This document lists all testable features across buildkit tools and tracks test 
 | 19 | [Help Footer](#19-help-footer) | 1 | 1✅ | `help_footer_test.dart` | [→](#19-help-footer) |
 | 20 | [Pub Get — Stale Git Refs](#20-pub-get--stale-git-refs) | 3 | 3✅ | `pubget_git_ref_test.dart` | [→](#20-pub-get--stale-git-refs) |
 | 21 | [Status — Git Mode](#21-status--git-mode) | 1 | 1✅ | `status_git_mode_test.dart` | [→](#21-status--git-mode) |
-| 21 | [wssetup — Tree Setup](#21-wssetup--tree-setup) | 11 | 11✅ | `wssetup_test.dart` | [→](#21-wssetup--tree-setup) |
-| — | **Total** | **202** | **202✅** | | |
+| 21 | [wssetup — Tree Setup](#21-wssetup--tree-setup) | 13 | 13✅ | `wssetup_test.dart` | [→](#21-wssetup--tree-setup) |
+| 22 | [Skill Entries — Workspaces](#22-skill-entries--workspaces) | 1 | 1✅ | `skill_entries_workspace_test.dart` | [→](#22-skill-entries--workspaces) |
+| — | **Total** | **205** | **205✅** | | |
 
 ---
 
@@ -809,7 +810,16 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-WSS-9 | Block format | ✅ | `blockWritten` gives what `tom_repos --apply` writes (new, replaced, removed). |
 | BK-WSS-10 | Both entry points | ✅ | `wssetup` and `buildkit :wssetup` run the same; a failing `required-environment` does not stop it. |
 | BK-WSS-11 | `--manifest` | ✅ | Reaches wssetup in both tools, before or after the command, also where the git traversal options take it. |
-| BK-WSS-12 | Unknown keys | ✅ | A repos.yaml with an unknown top-level key, an unknown entry key and `version: 2` is set up; the report names each as a note; a clean file has none. |
+| BK-WSS-12 | Unknown keys | ✅ | A repos.yaml with an unknown top-level key, an unknown entry key and `version: 3` (newer than the reader's 2) is set up; the report names each as a note; a clean file has none. |
+| BK-WSS-13 | Workspaces | ✅ | A `kind: workspace` entry is cloned, then its own repos.yaml (version 2) is read and its entries cloned, a nested workspace's in a further pass; the workspace's ignore block is written; a second run clones nothing. |
+
+## 22. Skill Entries — Workspaces
+
+**Test file:** `test/skill_entries_workspace_test.dart` (a tree in the system temp folder; repos.yaml version 2)
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BK-SKE-1 | Workspaces in the skill walks | ✅ | `skillEntries` (the `:skill-*` commands): `code` takes the workspaces, their own repos.yaml's entries are in the walk, an absent workspace is never walked; the order is `repos.py entries`'. |
 
 ### :ws-push
 

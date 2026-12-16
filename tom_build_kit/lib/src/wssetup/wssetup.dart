@@ -7,6 +7,12 @@
 /// pushed or changed. Then it writes each parent's generated ignore block as
 /// `tom_repos --apply` does (`--check`: reports it instead).
 ///
+/// The view is composed (repos.yaml version 2, [ReposManifest.read]): a
+/// `kind: workspace` entry is cloned like a code entry, and then its own
+/// `repos.yaml` is read and its entries cloned in turn, so a new machine gets
+/// the whole tree. A workspace already cloned contributes its entries the
+/// same way.
+///
 /// It needs no AI setup: it reads `repos.yaml` and git, and no `.tom`, `_ai`
 /// or extension configuration. The AI state (`kind: ai`) and the `links:` are
 /// the fleet skill's (`tom_clone_new`); they are reported, not made.
@@ -186,7 +192,7 @@ Future<WssetupResult> runWssetup(WssetupRequest request) async {
   if (!manifestFile.existsSync()) {
     throw WssetupUsageException('wssetup: no manifest at $manifestPath');
   }
-  final manifest = ReposManifest.parse(manifestFile.readAsStringSync());
+  var manifest = ReposManifest.read(manifestPath, root: root);
   _gitEnv = request.gitEnvironment;
 
   final scope = _scope(request.folder, cwd, root, manifest);
@@ -195,86 +201,43 @@ Future<WssetupResult> runWssetup(WssetupRequest request) async {
   final items = <WssetupItem>[];
 
   final only = request.only.map(_norm).toSet();
+  var gitlinked = <String>{};
+  final done = <String>{};
+
+  // A pass over the entries not handled yet; a workspace cloned in it adds
+  // its own entries to the view, which the next pass takes.
+  for (var more = true; more;) {
+    more = false;
+    // Parents before children: a path sorts after every prefix of it.
+    final entries =
+        manifest.entries
+            .where((e) => _inScope(e.path, scope) && done.add(e.path))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    final unmanaged = manifest.unmanaged.toSet();
+    for (final entry in entries) {
+      if (reduced) gitlinked = await _gitlinks(root);
+      final item = await _setUp(
+        entry,
+        root,
+        host,
+        only,
+        unmanaged,
+        gitlinked,
+        reduced,
+        request,
+      );
+      if (item != null) items.add(item);
+      if (entry.kind == RepoKind.workspace && item?.status == 'cloned') {
+        more = true;
+      }
+    }
+    if (more) manifest = ReposManifest.read(manifestPath, root: root);
+  }
   for (final path in only) {
     if (!manifest.entries.any((e) => e.path == path)) {
       items.add(WssetupItem('failed', path, '--only: no entry with this path'));
     }
-  }
-
-  // Parents before children: a path sorts after every prefix of it.
-  final entries =
-      manifest.entries.where((e) => _inScope(e.path, scope)).toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
-  final unmanaged = manifest.unmanaged.toSet();
-  var gitlinked = <String>{};
-
-  for (final entry in entries) {
-    if (reduced) gitlinked = await _gitlinks(root);
-    final target = p.join(root, p.joinAll(entry.path.split('/')));
-    if (only.isNotEmpty && !only.contains(entry.path)) {
-      if (request.verbose) {
-        items.add(WssetupItem('skipped', entry.path, 'not in --only'));
-      }
-      continue;
-    }
-    if (entry.kind == RepoKind.ai) {
-      items.add(
-        WssetupItem(
-          'skipped',
-          entry.path,
-          'the AI state: cloned and linked by the fleet skill',
-        ),
-      );
-      continue;
-    }
-    if (only.isEmpty && !entry.isForHost(host)) {
-      items.add(
-        WssetupItem(
-          'skipped',
-          entry.path,
-          entry.onDemand
-              ? 'on demand (--only ${entry.path})'
-              : 'not for host $host',
-        ),
-      );
-      continue;
-    }
-    if (_isRepo(target)) {
-      items.add(await _compare(entry, target));
-      continue;
-    }
-    if (reduced && gitlinked.contains(entry.path)) {
-      items.add(
-        WssetupItem(
-          'skipped',
-          entry.path,
-          'a submodule (reduced mode): git submodule update --init',
-        ),
-      );
-      continue;
-    }
-    final dir = Directory(target);
-    if (dir.existsSync() && dir.listSync().isNotEmpty) {
-      items.add(
-        WssetupItem(
-          'failed',
-          entry.path,
-          'the folder exists and is no repository',
-        ),
-      );
-      continue;
-    }
-    if (_insideUnmanaged(entry.path, unmanaged)) {
-      items.add(
-        WssetupItem('skipped', entry.path, 'inside an unmanaged clone'),
-      );
-      continue;
-    }
-    if (request.dryRun) {
-      items.add(WssetupItem('would clone', entry.path, _describe(entry)));
-      continue;
-    }
-    items.add(await _clone(entry, target));
   }
 
   items.addAll(_blocks(manifest, root, scope, reduced, request));
@@ -286,6 +249,67 @@ Future<WssetupResult> runWssetup(WssetupRequest request) async {
     items,
     notes: manifest.notes,
   );
+}
+
+/// One entry: compared when it is there, else cloned (or why not); null when
+/// it is passed over without a word.
+Future<WssetupItem?> _setUp(
+  RepoEntry entry,
+  String root,
+  String host,
+  Set<String> only,
+  Set<String> unmanaged,
+  Set<String> gitlinked,
+  bool reduced,
+  WssetupRequest request,
+) async {
+  final target = p.join(root, p.joinAll(entry.path.split('/')));
+  if (only.isNotEmpty && !only.contains(entry.path)) {
+    return request.verbose
+        ? WssetupItem('skipped', entry.path, 'not in --only')
+        : null;
+  }
+  if (entry.kind == RepoKind.ai) {
+    return WssetupItem(
+      'skipped',
+      entry.path,
+      'the AI state: cloned and linked by the fleet skill',
+    );
+  }
+  if (only.isEmpty && !entry.isForHost(host)) {
+    return WssetupItem(
+      'skipped',
+      entry.path,
+      entry.onDemand
+          ? 'on demand (--only ${entry.path})'
+          : 'not for host $host',
+    );
+  }
+  if (_isRepo(target)) {
+    return await _compare(entry, target);
+  }
+  if (reduced && gitlinked.contains(entry.path)) {
+    return WssetupItem(
+      'skipped',
+      entry.path,
+      'a submodule (reduced mode): git submodule update --init',
+    );
+  }
+  final dir = Directory(target);
+  if (dir.existsSync() && dir.listSync().isNotEmpty) {
+    return WssetupItem(
+      'failed',
+      entry.path,
+      'the folder exists and is no repository',
+    );
+  }
+  if (_insideUnmanaged(entry.path, unmanaged)) {
+    return WssetupItem('skipped', entry.path, 'inside an unmanaged clone');
+  }
+  if (request.dryRun) {
+    return WssetupItem('would clone', entry.path, _describe(entry));
+  }
+  return _clone(entry, target);
 }
 
 // ---------------------------------------------------------------- the tree
