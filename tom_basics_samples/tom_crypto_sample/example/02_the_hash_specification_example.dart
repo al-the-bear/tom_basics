@@ -29,9 +29,9 @@ void main() {
   // The spec is the default Argon2 recipe.
   print('spec: $spec');
 
-  // Verifying with a tampered spec (2 iterations instead of 4) derives a
+  // Verifying with a tampered spec (3 iterations instead of 2) derives a
   // different key, so it fails — the spec is part of the credential.
-  const tamperedSpec = 'Argon2;2id,13,2,65536,4,128;utf8-nfkc';
+  const tamperedSpec = 'Argon2;2id,13,3,47104,1,32;utf8-nfkc';
   print('verify, correct spec: '
       '${TomPasswordHasher.verifyPassword(password, hash, spec)}');
   print('verify, tampered spec: '
@@ -47,7 +47,7 @@ void main() {
   // expected output:
   // hash parts: 2
   // salt hex length: 32
-  // spec: Argon2;2id,13,4,65536,4,128;utf8-nfkc
+  // spec: Argon2;2id,13,2,47104,1,32;utf8-nfkc
   // verify, correct spec: true
   // verify, tampered spec: false
   // toHexString([0,10,255]): 000aff

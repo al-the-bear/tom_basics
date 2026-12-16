@@ -28,6 +28,7 @@
 /// ```
 library;
 
+export 'src/jws_signer.dart';
 export 'src/jwt_token.dart';
 export 'src/password_hashing.dart';
 export 'src/protected_value.dart';

@@ -176,7 +176,7 @@ Passwords are stored in a dual-value format:
 
 ```text
 hash = "salt$hash"      // e.g., "a1b2c3$d4e5f6..."
-spec = "Argon2;2id,13,4,65536,4,128;utf8-nfkc"
+spec = "Argon2;2id,13,2,47104,1,32;utf8-nfkc"
 ```
 
 The specification allows future algorithm changes without breaking existing
@@ -193,7 +193,7 @@ Default parameters (adjustable via static fields):
 ```dart
 TomPasswordHasher.globalSettingDefaultSaltLength = 16;  // 128-bit salt
 TomPasswordHasher.globalSettingDefaultHashSpec =
-    "Argon2;2id,13,4,65536,4,128;utf8-nfkc";
+    "Argon2;2id,13,2,47104,1,32;utf8-nfkc";
 ```
 
 Specification format:
@@ -203,16 +203,30 @@ Specification format:
 | ----------- | --------- | ------------- |
 | variant | 2id | Argon2id (RFC 9106's recommendation for passwords) |
 | version | 13 | Version 1.3 |
-| iterations | 4 | Time cost |
-| memory | 65536 | 64 MB memory |
-| lanes | 4 | Parallelism |
-| keyLength | 128 | Output size in bytes |
+| iterations | 2 | Time cost |
+| memory | 47104 | 46 MiB memory |
+| lanes | 1 | Parallelism — a native engine computes one lane only |
+| keyLength | 32 | Output size in bytes |
 | encoding | utf8-nfkc | The password as the UTF-8 bytes of its Unicode NFKC form |
 
 A specification without the encoding segment was written by tom_crypto 1.6 or
 earlier, which hashed the low 8 bits of each UTF-16 code unit, so passwords
 differing only in characters above U+00FF collided. Such hashes still verify
 under that encoding, and `needsRehash` reports them for replacement.
+
+An option after the encoding, `pepper=<version>`, records the version of the
+pepper key the hash was made with (`TomPasswordPeppers`): the password bytes
+are replaced by HMAC-SHA256 under that key before Argon2. Rotating the key
+keeps old hashes verifying under their own version and rehashes them under the
+current one at the next sign-in.
+
+#### Native computation
+
+`TomPasswordHasher.globalSettingArgon2Engine` (`TomArgon2Engine`) and
+`TomJws.globalSettingSigner` (`TomJwsSigner`) are the seams a native
+implementation fills — package `tom_core_native_crypto` installs libsodium's
+Argon2id and BoringSSL's RS256/ES256 through them. Whatever an engine or signer
+declines is computed in Dart, with the same result.
 
 ---
 

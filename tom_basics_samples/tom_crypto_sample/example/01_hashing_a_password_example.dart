@@ -43,7 +43,7 @@ void main() {
 
   // expected output:
   // hash has salt$hash shape: true
-  // spec: Argon2;2id,13,4,65536,4,128;utf8-nfkc
+  // spec: Argon2;2id,13,2,47104,1,32;utf8-nfkc
   // verify correct: true
   // verify wrong:   false
   // two hashes differ: true

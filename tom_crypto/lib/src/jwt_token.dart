@@ -38,6 +38,7 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart' as jwt;
 import 'package:pointycastle/asymmetric/api.dart';
 import 'package:tom_basics/tom_basics.dart';
 
+import 'jws_signer.dart';
 import 'rsa_encryption.dart';
 import 'rsa_tools.dart';
 
@@ -538,9 +539,11 @@ class TomServerJwtToken {
     // already carries them derived from the one `_generateLoad` took. Passing
     // both would put the two claims a few microseconds apart again, which is
     // the drift `_generateLoad` exists to remove.
+    // Through TomJws.algorithm, so an installed native signer computes the
+    // signature; dart_jsonwebtoken still builds the header and the payload.
     final token = jwtToken.sign(
       signingConfiguration.key,
-      algorithm: signingConfiguration.algorithm,
+      algorithm: TomJws.algorithm(signingConfiguration.algorithm),
       noIssueAt: noIssueAt,
     );
     return token;

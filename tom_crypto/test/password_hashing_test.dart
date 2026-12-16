@@ -35,7 +35,7 @@ void main() {
     test('is Argon2id, version 1.3, UTF-8 of the NFKC form', () {
       expect(
         shippedDefault,
-        'Argon2;2id,13,4,65536,4,128;${TomPasswordHasher.encodingUtf8Nfkc}',
+        'Argon2;2id,13,2,47104,1,32;${TomPasswordHasher.encodingUtf8Nfkc}',
       );
       final params = TomPasswordHasher.makeArgon2Params(
         shippedDefault.split(';')[1],
@@ -43,6 +43,9 @@ void main() {
       );
       expect(params.type, Argon2Parameters.ARGON2_id);
       expect(params.version, Argon2Parameters.ARGON2_VERSION_13);
+      // One lane: a native engine (libsodium) computes one lane only.
+      expect(params.lanes, 1);
+      expect(params.memory, greaterThanOrEqualTo(19 * 1024));
     });
 
     test('hashes and verifies with the shipped default', () {

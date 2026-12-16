@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.8.0
+
+- **Seams for native Argon2 and native token signing.**
+  `TomPasswordHasher.globalSettingArgon2Engine` (`TomArgon2Engine`, given a
+  `TomArgon2Request`) and `TomJws.globalSettingSigner` (`TomJwsSigner`):
+  token minting signs through `TomJws.algorithm`, so dart_jsonwebtoken still
+  builds the token while an installed signer computes the signature, and
+  `TomJws.verifySignature` verifies a compact JWS through it. Whatever an engine
+  or signer declines (`null`) is computed in Dart, with the same bytes. Package
+  `tom_core_native_crypto` installs libsodium's Argon2id and BoringSSL's
+  RS256/ES256 through them; nothing native is in this package, so web builds
+  and `dart compile exe` are unaffected.
+- **Versioned peppers.** `TomPasswordPeppers.install(keys, current:)`: a new
+  hash is made from HMAC-SHA256 of the password under the current key and
+  records its version (`…;pepper=<version>`, read back by
+  `TomPasswordHasher.pepperVersionOf`); verification uses the version the hash
+  names, and `needsRehash` / `verifyAndRehash` rehash it under the current one.
+  `TomPasswordHasher.currentHashSpec` is the spec new hashes get.
+  `TomPasswordHashException` (`password.error.unknown_pepper_version`,
+  `.empty_pepper`, `.malformed_spec`).
+- **The default spec is `Argon2;2id,13,2,47104,1,32;utf8-nfkc`**: 46 MiB,
+  2 iterations, 1 lane, 32 bytes (was 64 MiB, 4 iterations, 4 lanes,
+  128 bytes). A native engine computes one lane only, and 46 MiB/t=2 lands
+  inside the 50–100 ms band a sign-in can spend natively. Stored hashes keep
+  verifying under their own spec and are rehashed at the next sign-in.
+
 ## 1.7.0
 
 - **Passwords are hashed as the UTF-8 bytes of their NFKC form.** Up to 1.6,

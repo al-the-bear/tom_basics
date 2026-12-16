@@ -50,6 +50,7 @@ import 'dart:typed_data';
 // =============================================================================
 
 import 'package:pointycastle/export.dart';
+import 'package:tom_basics/tom_basics.dart' show TomBaseException;
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 // =============================================================================
@@ -123,11 +124,20 @@ class TomPasswordVerification {
 /// The default configuration uses:
 /// - Argon2id variant (RFC 9106's recommendation for password hashing)
 /// - Version 1.3
-/// - 4 iterations
-/// - 64 MB memory
-/// - 4 parallel lanes
-/// - 128-byte output
-/// - UTF-8 of the NFKC-normalized password
+/// - 2 iterations
+/// - 46 MiB memory
+/// - 1 lane
+/// - 32-byte output
+/// - UTF-8 of the NFKC-normalized password, peppered when
+///   [TomPasswordPeppers] holds a current key
+///
+/// ## Native Argon2
+///
+/// [globalSettingArgon2Engine] computes Argon2 natively when a server installs
+/// one (package `tom_core_native_crypto`): about 65 ms per verification of the
+/// default instead of about 400 ms in Dart. Parameters the engine cannot
+/// compute — more than one lane, for libsodium — are computed in Dart, and the
+/// bytes are the same either way, so every stored hash keeps verifying.
 ///
 /// ## Example
 ///
@@ -173,15 +183,46 @@ class TomPasswordHasher {
   /// Default values:
   /// - Variant: 2id (Argon2id)
   /// - Version: 13 (v1.3)
-  /// - Iterations: 4
-  /// - Memory: 65536 KB (64 MB)
-  /// - Lanes: 4 (parallelism)
-  /// - Key Length: 128 bytes
+  /// - Iterations: 2
+  /// - Memory: 47104 KiB (46 MiB) — above OWASP's minimum of 19 MiB
+  /// - Lanes: 1 — a native engine ([globalSettingArgon2Engine], libsodium)
+  ///   computes one lane only, and the pure-Dart path computes lanes one after
+  ///   another, so more lanes buy no speed in either
+  /// - Key Length: 32 bytes
   /// - Encoding: [encodingUtf8Nfkc]
   ///
-  /// A hash made with any other specification is reported by [needsRehash].
+  /// With a native engine one verification takes about 65 ms on an Apple
+  /// Silicon core, inside the 50–100 ms band a sign-in can spend; in pure Dart
+  /// about six times that.
+  ///
+  /// New hashes are made with [currentHashSpec] — this, plus the current
+  /// pepper version when [TomPasswordPeppers] has one — and a hash made with
+  /// any other specification is reported by [needsRehash].
   static String globalSettingDefaultHashSpec =
-      'Argon2;2id,13,4,65536,4,128;$encodingUtf8Nfkc';
+      'Argon2;2id,13,2,47104,1,32;$encodingUtf8Nfkc';
+
+  /// The engine that computes Argon2 natively, or `null` for the pure-Dart
+  /// implementation alone.
+  ///
+  /// Installed by a server that can load a native library (package
+  /// `tom_core_native_crypto`, `TomNativeCrypto.install()`). An engine answers
+  /// `null` for parameters it cannot compute — libsodium computes one lane
+  /// only — and those are computed in Dart, so every stored hash keeps
+  /// verifying whatever is installed. The result is the same bytes either way.
+  static TomArgon2Engine? globalSettingArgon2Engine;
+
+  /// The specification a new hash is made with: [globalSettingDefaultHashSpec]
+  /// and, when [TomPasswordPeppers] has a current version, `;pepper=<version>`.
+  static String get currentHashSpec {
+    final pepper = TomPasswordPeppers.currentVersion;
+    return pepper == null
+        ? globalSettingDefaultHashSpec
+        : '$globalSettingDefaultHashSpec;$pepperOption=$pepper';
+  }
+
+  /// The name of the specification option that records the pepper version a
+  /// hash was made with: `;pepper=<version>` after the encoding.
+  static const String pepperOption = 'pepper';
 
   // ---------------------------------------------------------------------------
   // Password Verification
@@ -223,13 +264,14 @@ class TomPasswordHasher {
   }
 
   /// Verifies a password and, when it matches a hash made with anything but
-  /// [globalSettingDefaultHashSpec], hashes it again with the default.
+  /// [currentHashSpec], hashes it again with it.
   ///
   /// The caller stores [TomPasswordVerification.newHash] and
   /// [TomPasswordVerification.newHashSpec] when
   /// [TomPasswordVerification.needsRehash] is true — at sign-in, the one moment
-  /// the plaintext is at hand. That is how hashes made with older parameters or
-  /// with the old code-unit encoding are replaced without a password reset.
+  /// the plaintext is at hand. That is how hashes made with older parameters,
+  /// with the old code-unit encoding or under an earlier pepper version are
+  /// replaced without a password reset.
   static TomPasswordVerification verifyAndRehash(
     String password,
     String dbHash,
@@ -250,16 +292,17 @@ class TomPasswordHasher {
   }
 
   /// Whether a hash made with [dbHashSpec] should be replaced: true for every
-  /// specification other than [globalSettingDefaultHashSpec] — other Argon2
-  /// parameters, or the old code-unit encoding.
+  /// specification other than [currentHashSpec] — other Argon2 parameters,
+  /// the old code-unit encoding, or another pepper version (or none where one
+  /// is current).
   static bool needsRehash(String dbHashSpec) =>
-      dbHashSpec.trim() != globalSettingDefaultHashSpec;
+      dbHashSpec.trim() != currentHashSpec;
 
   // ---------------------------------------------------------------------------
   // Password Hashing
   // ---------------------------------------------------------------------------
 
-  /// Hashes a password using the default configuration.
+  /// Hashes a password with [currentHashSpec].
   ///
   /// [password] is the plaintext password to hash.
   ///
@@ -279,7 +322,7 @@ class TomPasswordHasher {
   /// ```
   static (String, String) hashPassword(String password) {
     final salt = generateSalt(globalSettingDefaultSaltLength);
-    final spec = globalSettingDefaultHashSpec;
+    final spec = currentHashSpec;
     final derived = _derive(password, spec, salt);
     return ('$salt\$${toHexString(derived)}', spec);
   }
@@ -295,9 +338,22 @@ class TomPasswordHasher {
   /// the low 8 bits of each UTF-16 code unit, which is how the hashes of
   /// tom_crypto 1.6 and earlier were made.
   ///
-  /// Throws [Exception] for an encoding this version does not know: a hash it
-  /// cannot reproduce must not be reported as a wrong password.
+  /// When the specification names a pepper version (`;pepper=<version>`),
+  /// the encoded bytes are replaced by HMAC-SHA256 under that version's key
+  /// from [TomPasswordPeppers]: a pepper is a secret the database does not
+  /// hold, so a stolen table of hashes cannot be guessed against without it.
+  ///
+  /// Throws [Exception] for an encoding this version does not know, and
+  /// [TomPasswordHashException] (`password.error.unknown_pepper_version`) for
+  /// a pepper version [TomPasswordPeppers] has no key for: a hash it cannot
+  /// reproduce must not be reported as a wrong password.
   static Uint8List passwordBytes(String password, String specification) {
+    final encoded = _encoded(password, specification);
+    final pepper = pepperVersionOf(specification);
+    return pepper == null ? encoded : TomPasswordPeppers.apply(pepper, encoded);
+  }
+
+  static Uint8List _encoded(String password, String specification) {
     final encoding = encodingOf(specification);
     switch (encoding) {
       case encodingUtf8Nfkc:
@@ -320,10 +376,50 @@ class TomPasswordHasher {
     return parts.length < 3 ? encodingLegacyCodeUnits : parts[2].trim();
   }
 
+  /// The pepper version [specification] records (`;pepper=<version>` after
+  /// the encoding), or `null` for a hash made without a pepper.
+  static int? pepperVersionOf(String specification) {
+    final parts = specification.trim().split(';');
+    for (final option in parts.skip(3)) {
+      final separator = option.indexOf('=');
+      if (separator < 0) continue;
+      if (option.substring(0, separator).trim() != pepperOption) continue;
+      final version = int.tryParse(option.substring(separator + 1).trim());
+      if (version == null) {
+        throw TomPasswordHashException(
+          'password.error.malformed_spec',
+          'The pepper option of hash spec $specification is not a number.',
+          parameters: {'spec': specification},
+        );
+      }
+      return version;
+    }
+    return null;
+  }
+
   static Uint8List _derive(String password, String specification, String salt) {
+    final params = makeArgon2Params(specification.trim().split(';')[1], salt);
+    final bytes = passwordBytes(password, specification);
+    final native = globalSettingArgon2Engine?.derive(
+      TomArgon2Request(
+        variant: switch (params.type) {
+          Argon2Parameters.ARGON2_d => TomArgon2Variant.argon2d,
+          Argon2Parameters.ARGON2_i => TomArgon2Variant.argon2i,
+          _ => TomArgon2Variant.argon2id,
+        },
+        version: params.version,
+        iterations: params.iterations,
+        memoryKiB: params.memory,
+        lanes: params.lanes,
+        keyLength: params.desiredKeyLength,
+        salt: params.salt,
+        password: bytes,
+      ),
+    );
+    if (native != null) return native;
     final derivator = buildKeyDerivator(specification, salt);
     final derived = Uint8List(derivator.keySize);
-    derivator.deriveKey(passwordBytes(password, specification), 0, derived, 0);
+    derivator.deriveKey(bytes, 0, derived, 0);
     return derived;
   }
 
@@ -492,4 +588,167 @@ class TomPasswordHasher {
     }
     return result;
   }
+}
+
+// =============================================================================
+// Native Argon2
+// =============================================================================
+
+/// The Argon2 variants a [TomArgon2Request] names.
+enum TomArgon2Variant {
+  /// Argon2d: data-dependent memory access.
+  argon2d,
+
+  /// Argon2i: data-independent memory access.
+  argon2i,
+
+  /// Argon2id: the hybrid RFC 9106 recommends for passwords.
+  argon2id,
+}
+
+/// One Argon2 computation, as [TomPasswordHasher] asks a [TomArgon2Engine]
+/// for it: every parameter a hash specification states, the salt, and the
+/// password bytes already encoded (and peppered).
+class TomArgon2Request {
+  /// The variant.
+  final TomArgon2Variant variant;
+
+  /// The Argon2 version: `0x13` (1.3) or `0x10` (1.0).
+  final int version;
+
+  /// The number of passes over memory (`t`).
+  final int iterations;
+
+  /// The memory, in KiB (`m`).
+  final int memoryKiB;
+
+  /// The number of lanes (`p`).
+  final int lanes;
+
+  /// The length of the derived key, in bytes.
+  final int keyLength;
+
+  /// The salt.
+  final Uint8List salt;
+
+  /// The password bytes.
+  final Uint8List password;
+
+  /// Describes one computation.
+  const TomArgon2Request({
+    required this.variant,
+    required this.version,
+    required this.iterations,
+    required this.memoryKiB,
+    required this.lanes,
+    required this.keyLength,
+    required this.salt,
+    required this.password,
+  });
+}
+
+/// Computes Argon2 natively for [TomPasswordHasher]
+/// ([TomPasswordHasher.globalSettingArgon2Engine]).
+abstract class TomArgon2Engine {
+  /// The derived key for [request], or `null` when this engine cannot compute
+  /// it (another lane count, version or salt length than it supports); the
+  /// hasher then computes it in Dart. The bytes must equal what the Argon2
+  /// reference implementation derives for the same parameters.
+  Uint8List? derive(TomArgon2Request request);
+}
+
+// =============================================================================
+// Peppers
+// =============================================================================
+
+/// The pepper keys [TomPasswordHasher] mixes into a password before hashing,
+/// by version.
+///
+/// A hash records the version it was made with (`;pepper=<version>`), so a
+/// key can be rotated: install the new key as current, keep the old ones, and
+/// every hash made under an old version still verifies — under its own key —
+/// and is rehashed under the current one at its next sign-in
+/// ([TomPasswordHasher.needsRehash]). A key may be removed once no stored hash
+/// names its version.
+///
+/// A server installs the keys from its configuration (tom_core_server's
+/// `passwordPeppers` and `passwordPepperVersion`); nothing is installed by
+/// default, and then no hash is peppered.
+abstract final class TomPasswordPeppers {
+  static Map<int, Uint8List> _keys = const {};
+  static int? _current;
+
+  /// The version new hashes are made with, or `null` when none is installed.
+  static int? get currentVersion => _current;
+
+  /// The installed versions.
+  static Iterable<int> get versions => _keys.keys;
+
+  /// Installs [keys] (version → key bytes) and the [current] version new
+  /// hashes are made with.
+  ///
+  /// Throws [TomPasswordHashException] (`password.error.unknown_pepper_version`)
+  /// when [current] has no key, and (`password.error.empty_pepper`) for an
+  /// empty key.
+  static void install(Map<int, List<int>> keys, {required int current}) {
+    for (final MapEntry(key: version, value: key) in keys.entries) {
+      if (key.isEmpty) {
+        throw TomPasswordHashException(
+          'password.error.empty_pepper',
+          'Pepper version $version has an empty key.',
+          parameters: {'version': '$version'},
+        );
+      }
+    }
+    if (!keys.containsKey(current)) {
+      throw TomPasswordHashException(
+        'password.error.unknown_pepper_version',
+        'The current pepper version $current has no key.',
+        parameters: {'version': '$current'},
+      );
+    }
+    _keys = {
+      for (final MapEntry(key: version, value: key) in keys.entries)
+        version: Uint8List.fromList(key),
+    };
+    _current = current;
+  }
+
+  /// Removes every key; new hashes are made without a pepper.
+  static void clear() {
+    _keys = const {};
+    _current = null;
+  }
+
+  /// HMAC-SHA256 of [password] under the key of [version].
+  ///
+  /// Throws [TomPasswordHashException] (`password.error.unknown_pepper_version`)
+  /// when no key of [version] is installed.
+  static Uint8List apply(int version, Uint8List password) {
+    final key = _keys[version];
+    if (key == null) {
+      throw TomPasswordHashException(
+        'password.error.unknown_pepper_version',
+        'A password hash was made with pepper version $version, and no key of '
+            'that version is installed.',
+        parameters: {'version': '$version'},
+      );
+    }
+    final mac = HMac(SHA256Digest(), 64)..init(KeyParameter(key));
+    return mac.process(password);
+  }
+}
+
+/// A password hash that cannot be computed: an unknown pepper version, an
+/// empty pepper key, a malformed specification.
+class TomPasswordHashException extends TomBaseException {
+  /// Creates the exception with a message [key] and [defaultUserMessage].
+  TomPasswordHashException(
+    super.key,
+    super.defaultUserMessage, {
+    super.parameters,
+    super.stack,
+    super.rootException,
+    super.uuid,
+  });
 }

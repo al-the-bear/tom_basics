@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.7.0](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.8.0](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -46,7 +46,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.7.0
+  tom_crypto: ^1.8.0
 ```
 
 or from the command line:
@@ -171,7 +171,7 @@ void main() {
 Output (the hash differs every run because the salt is random):
 
 ```text
-spec : Argon2;2id,13,4,65536,4,128;utf8-nfkc
+spec : Argon2;2id,13,2,47104,1,32;utf8-nfkc
 hash : 7f3c…$a91b…
 correct password valid? true
 wrong   password valid? false
@@ -219,8 +219,8 @@ final (hash, spec) = TomPasswordHasher.hashPassword('userPassword123');
 final ok = TomPasswordHasher.verifyPassword('userPassword123', hash, spec);
 ```
 
-The default spec is `Argon2;2id,13,4,65536,4,128;utf8-nfkc` — Argon2id,
-version 1.3, 4 iterations, 64 MB of memory, 4 lanes, 128-byte output, and the
+The default spec is `Argon2;2id,13,2,47104,1,32;utf8-nfkc` — Argon2id,
+version 1.3, 2 iterations, 46 MiB of memory, 1 lane, 32-byte output, and the
 password hashed as the UTF-8 bytes of its Unicode NFKC form: every character
 counts in full, and `é` typed as one code point or as `e` plus a combining
 accent is one password. Hashes are compared in constant time.
@@ -229,14 +229,45 @@ To raise the cost for new hashes (existing hashes keep verifying against their
 own stored spec):
 
 ```dart
-// 6 iterations, 128 MB memory — slower, stronger.
+// 3 iterations, 64 MiB memory — slower, stronger.
 TomPasswordHasher.globalSettingDefaultHashSpec =
-    'Argon2;2id,13,6,131072,4,128;utf8-nfkc';
+    'Argon2;2id,13,3,65536,1,32;utf8-nfkc';
 ```
+
+Keep the lanes at 1: a native engine (libsodium) computes one lane only, and
+the pure-Dart implementation computes lanes one after another, so more lanes
+buy no speed in either — a hash with more lanes is always computed in Dart.
+
+#### Native Argon2 and native token signing
+
+`TomPasswordHasher.globalSettingArgon2Engine` (a `TomArgon2Engine`) and
+`TomJws.globalSettingSigner` (a `TomJwsSigner`) let a server compute Argon2,
+RS256 and ES256 natively. Package `tom_core_native_crypto` installs both
+(`await TomNativeCrypto.install()`): libsodium for Argon2id, BoringSSL for the
+signatures. Measured on an Apple Silicon core: the default Argon2id costs
+about 65 ms natively instead of about 400 ms in Dart; an RS256 signature with a
+3072-bit key 1.5 ms instead of 4.7 ms; an ES256 signature 0.04 ms instead of
+4.3 ms. An engine or signer answers `null` for what it cannot compute, and
+that is computed in Dart; the bytes and the tokens are the same either way.
+Without one installed — on the web, or in any program that installs none —
+everything runs in Dart, as before.
+
+#### Peppers
+
+`TomPasswordPeppers.install({1: key1, 2: key2}, current: 2)` installs pepper
+keys by version. A new hash is made from HMAC-SHA256 of the password under the
+current key and records its version (`…;utf8-nfkc;pepper=2`); verification
+uses the version the hash names, and `verifyAndRehash` rehashes it under the
+current key at the next sign-in, so rotating the key invalidates no stored
+password. A hash naming a version with no installed key fails with
+`TomPasswordHashException` (`password.error.unknown_pepper_version`) rather
+than as a wrong password. tom_core_server installs the keys from its
+configuration (`passwordPeppers`, `passwordPepperVersion`).
 
 #### Replacing out-of-date hashes at sign-in
 
-`needsRehash(spec)` is true for every spec other than the current default.
+`needsRehash(spec)` is true for every spec other than `currentHashSpec` (the
+default, with the current pepper version when one is installed).
 `verifyAndRehash` verifies and, when the stored hash is out of date, hashes the
 password again with the default — at sign-in, the one moment the plaintext is
 at hand — so stronger parameters reach existing accounts without a reset:
@@ -523,7 +554,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.7.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.8.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the
