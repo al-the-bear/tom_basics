@@ -102,7 +102,7 @@ class SkillReconcileRun {
   int get exitCode => report.exitCode;
 
   Future<RunReport> run() async {
-    final entries = skillEntries(set, kinds: {'code', 'fork', 'upstream'});
+    final entries = skillEntries(set, kinds: _walkedKinds);
     final root = skillRoot(set);
     report = RunReport(
       tool: 'buildkit',
@@ -190,22 +190,61 @@ class SkillReconcileRun {
 
     // 4. The walk, deepest first; the root last.
     for (final e in entries) {
-      repositories++;
-      report.lookedAt.add(e.rel);
-      if (!e.cloned) {
-        if (!await _clone(e)) continue;
-        if (dryRun) continue;
-      }
-      if (e.kind == 'upstream') {
-        await _toPin(e);
-      } else {
-        await _branchRepo(e);
-      }
+      await _walk(e);
     }
     repositories++;
     report.lookedAt.add('');
     await _branchRepo(root);
+
+    // 5. What the merges added: a merged repos.yaml (the root's or a
+    // workspace's) can list entries the walk did not know when it started.
+    // They are walked now, until the view lists nothing new (al_the_bear
+    // wsrepos3). A workspace that is not cloned here stays out (presence
+    // decides).
+    if (!dryRun) {
+      final walked = {for (final e in entries) e.rel};
+      for (var round = 0; round < _maxRereads; round++) {
+        final fresh = [
+          for (final e in skillEntries(_reread(), kinds: _walkedKinds))
+            if (!walked.contains(e.rel)) e,
+        ];
+        if (fresh.isEmpty) break;
+        for (final e in fresh) {
+          walked.add(e.rel);
+          await _walk(e);
+        }
+      }
+    }
     return report;
+  }
+
+  /// The kinds the walk takes (`code` takes the workspaces too).
+  static const _walkedKinds = {'code', 'fork', 'upstream'};
+
+  /// How often the view is read again: one more round per level of nested
+  /// workspaces a merge can bring.
+  static const _maxRereads = 5;
+
+  /// The set again, as the files on disk say now.
+  RepoSet _reread() => RepoSet.load(
+    root: set.root,
+    manifestPath: set.manifestPath,
+    host: set.host,
+  );
+
+  /// One entry: cloned when missing, then put at its pin or reconciled.
+  Future<void> _walk(SkillEntry e) async {
+    repositories++;
+    report.lookedAt.add(e.rel);
+    if (!e.cloned) {
+      if (!await _clone(e)) return;
+      if (dryRun) return;
+    }
+    if (e.kind == 'upstream') {
+      await _toPin(e);
+    } else {
+      await _branchRepo(e);
+    }
   }
 
   Future<bool> _clone(SkillEntry e) async {

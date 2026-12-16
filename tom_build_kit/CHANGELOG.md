@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.58.0
+
+### Changed — the code reconcile walks what a merge added
+
+- On tom_build_base 2.67.1. `:skill-reconcile-code` reads the view again
+  after its walk: an entry a merged repos.yaml (the root's or a workspace's)
+  added is walked in the same run, round by round, until nothing new is listed;
+  a workspace not cloned here stays out (BK-SKE-2; al_the_bear wsrepos3).
+- Started inside a workspace (tom_agent_container), every command finds the
+  root's repos.yaml again, not the workspace's own (tom_build_base 2.67.1).
+
 ## 1.57.0
 
 ### Added — workspaces in repos.yaml (version 2)

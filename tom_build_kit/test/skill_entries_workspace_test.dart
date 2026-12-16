@@ -1,7 +1,8 @@
 // BK-SKE: the entries the `:skill-*` commands walk (skillEntries) on a
 // repos.yaml version 2 tree: a workspace is walked like code, an absent one
-// not at all. The tree is built in the system temp folder, never the live
-// workspace.
+// not at all; the code reconcile walks the entries a merged workspace list
+// added in the same run. The trees are built in the system temp folder,
+// never the live workspace.
 @TestOn('vm')
 library;
 
@@ -11,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_common.dart';
+import 'package:tom_build_kit/src/v2/skill/skill_reconcile_code.dart';
 
 void main() {
   late Directory tmp;
@@ -66,5 +68,114 @@ repos:
       ],
       ['bin'],
     );
+  });
+
+  test('BK-SKE-2: :skill-reconcile-code walks what a merged workspace list '
+      'added in the same run; an absent workspace is never cloned '
+      '[2026-12-16]', () async {
+    final base = p.join(tmp.path, 'fleet');
+    final remotes = p.join(base, 'remotes');
+    final config = File(p.join(base, 'gitconfig'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('''
+[user]
+\tname = fixture
+\temail = fixture@local
+[init]
+\tdefaultBranch = main
+[protocol "file"]
+\tallow = always
+[url "$remotes/"]
+\tinsteadOf = git@fixture:
+[merge "generated-newer-wins"]
+\tdriver = true
+[merge "pubspec-lock-last-changed"]
+\tdriver = true
+''');
+    final env = {'GIT_CONFIG_GLOBAL': config.path, 'GIT_CONFIG_NOSYSTEM': '1'};
+    void git(String dir, List<String> args) {
+      final r = Process.runSync(
+        'git',
+        args,
+        workingDirectory: dir,
+        environment: env,
+      );
+      expect(r.exitCode, 0, reason: 'git $args in $dir: ${r.stderr}');
+    }
+
+    // A bare remote with one commit of [files].
+    void remote(String name, Map<String, String> files) {
+      final work = p.join(base, 'work', name);
+      Directory(work).createSync(recursive: true);
+      git(work, ['init', '-q', '-b', 'main']);
+      files.forEach((f, t) => File(p.join(work, f)).writeAsStringSync(t));
+      git(work, ['add', '-A']);
+      git(work, ['commit', '-qm', 'init']);
+      git(base, ['clone', '-q', '--bare', work, p.join(remotes, '$name.git')]);
+    }
+
+    remote('root', {
+      'repos.yaml': '''
+version: 2
+root: {url: git@fixture:root.git, branch: main}
+repos:
+  - {path: ws, url: git@fixture:ws.git, kind: workspace, branch: main}
+  - {path: gone, url: git@fixture:gone.git, kind: workspace, branch: main}
+''',
+      '.gitignore': '/ws/\n/gone/\n',
+    });
+    remote('ws', {
+      'repos.yaml': '''
+version: 2
+workspace: {description: "a workspace"}
+repos:
+  - {path: a, url: git@fixture:a.git, kind: code, branch: main}
+''',
+    });
+    remote('a', {'a.txt': 'a\n'});
+    remote('b', {'b.txt': 'b\n'});
+    remote('gone', {'g.txt': 'g\n'});
+
+    final tree = p.join(base, 'tree');
+    git(base, ['clone', '-q', 'git@fixture:root.git', tree]);
+    git(tree, ['clone', '-q', 'git@fixture:ws.git', 'ws']);
+    git(p.join(tree, 'ws'), ['clone', '-q', 'git@fixture:a.git', 'a']);
+    File(p.join(tree, 'ws', '.gitignore')).writeAsStringSync('/a/\n/b/\n');
+    git(p.join(tree, 'ws'), ['add', '.gitignore']);
+    git(p.join(tree, 'ws'), ['commit', '-qm', 'ignore']);
+    git(p.join(tree, 'ws'), ['push', '-q', 'origin', 'main']);
+
+    // Elsewhere the workspace's list gains the entry b.
+    final other = p.join(base, 'other_ws');
+    git(base, ['clone', '-q', 'git@fixture:ws.git', other]);
+    final list = File(p.join(other, 'repos.yaml'));
+    list.writeAsStringSync(
+      '${list.readAsStringSync()}'
+      '  - {path: b, url: git@fixture:b.git, kind: code, branch: main}\n',
+    );
+    git(other, ['commit', '-qam', 'b']);
+    git(other, ['push', '-q', 'origin', 'main']);
+
+    final run = SkillReconcileRun(
+      set: RepoSet.load(root: tree, host: 'h1'),
+      hold: true,
+      gitEnvironment: env,
+    );
+    await run.run();
+    expect(run.failed, isEmpty, reason: '${run.failed}');
+    expect(
+      File(p.join(tree, 'ws', 'b', 'b.txt')).existsSync(),
+      isTrue,
+      reason:
+          'b, added by the merge of the workspace list, cloned in the '
+          'same run',
+    );
+    expect(run.report.lookedAt, containsAll(['ws/a', 'ws', '', 'ws/b']));
+    expect(
+      Directory(p.join(tree, 'gone')).existsSync(),
+      isFalse,
+      reason: 'an absent workspace is never cloned',
+    );
+    expect(run.report.lookedAt, isNot(contains('gone')));
   });
 }

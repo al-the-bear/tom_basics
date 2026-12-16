@@ -35,8 +35,8 @@ This document lists all testable features across buildkit tools and tracks test 
 | 20 | [Pub Get — Stale Git Refs](#20-pub-get--stale-git-refs) | 3 | 3✅ | `pubget_git_ref_test.dart` | [→](#20-pub-get--stale-git-refs) |
 | 21 | [Status — Git Mode](#21-status--git-mode) | 1 | 1✅ | `status_git_mode_test.dart` | [→](#21-status--git-mode) |
 | 21 | [wssetup — Tree Setup](#21-wssetup--tree-setup) | 13 | 13✅ | `wssetup_test.dart` | [→](#21-wssetup--tree-setup) |
-| 22 | [Skill Entries — Workspaces](#22-skill-entries--workspaces) | 1 | 1✅ | `skill_entries_workspace_test.dart` | [→](#22-skill-entries--workspaces) |
-| — | **Total** | **205** | **205✅** | | |
+| 22 | [Skill Entries — Workspaces](#22-skill-entries--workspaces) | 2 | 2✅ | `skill_entries_workspace_test.dart` | [→](#22-skill-entries--workspaces) |
+| — | **Total** | **206** | **206✅** | | |
 
 ---
 
@@ -820,6 +820,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | ID | Feature | Status | Description |
 | --- | --- | --- | --- |
 | BK-SKE-1 | Workspaces in the skill walks | ✅ | `skillEntries` (the `:skill-*` commands): `code` takes the workspaces, their own repos.yaml's entries are in the walk, an absent workspace is never walked; the order is `repos.py entries`'. |
+| BK-SKE-2 | Re-read after the merges | ✅ | `:skill-reconcile-code` walks an entry a merged workspace list added, in the same run; an absent workspace is never cloned. |
 
 ### :ws-push
 
