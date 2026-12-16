@@ -35,7 +35,7 @@ void main() {
     test('is Argon2id, version 1.3, UTF-8 of the NFKC form', () {
       expect(
         shippedDefault,
-        'Argon2;2id,13,2,47104,1,32;${TomPasswordHasher.encodingUtf8Nfkc}',
+        'Argon2;2id,13,2,65536,1,32;${TomPasswordHasher.encodingUtf8Nfkc}',
       );
       final params = TomPasswordHasher.makeArgon2Params(
         shippedDefault.split(';')[1],

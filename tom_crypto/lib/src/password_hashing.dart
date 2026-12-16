@@ -125,7 +125,7 @@ class TomPasswordVerification {
 /// - Argon2id variant (RFC 9106's recommendation for password hashing)
 /// - Version 1.3
 /// - 2 iterations
-/// - 46 MiB memory
+/// - 64 MiB memory
 /// - 1 lane
 /// - 32-byte output
 /// - UTF-8 of the NFKC-normalized password, peppered when
@@ -134,8 +134,8 @@ class TomPasswordVerification {
 /// ## Native Argon2
 ///
 /// [globalSettingArgon2Engine] computes Argon2 natively when a server installs
-/// one (package `tom_core_native_crypto`): about 65 ms per verification of the
-/// default instead of about 400 ms in Dart. Parameters the engine cannot
+/// one (package `tom_core_native_crypto`): about 60 ms per verification of the
+/// default instead of about 600 ms in Dart. Parameters the engine cannot
 /// compute — more than one lane, for libsodium — are computed in Dart, and the
 /// bytes are the same either way, so every stored hash keeps verifying.
 ///
@@ -184,22 +184,22 @@ class TomPasswordHasher {
   /// - Variant: 2id (Argon2id)
   /// - Version: 13 (v1.3)
   /// - Iterations: 2
-  /// - Memory: 47104 KiB (46 MiB) — above OWASP's minimum of 19 MiB
+  /// - Memory: 65536 KiB (64 MiB) — above OWASP's minimum of 19 MiB
   /// - Lanes: 1 — a native engine ([globalSettingArgon2Engine], libsodium)
   ///   computes one lane only, and the pure-Dart path computes lanes one after
   ///   another, so more lanes buy no speed in either
   /// - Key Length: 32 bytes
   /// - Encoding: [encodingUtf8Nfkc]
   ///
-  /// With a native engine one verification takes about 65 ms on an Apple
+  /// With a native engine one verification takes about 60 ms on an Apple
   /// Silicon core, inside the 50–100 ms band a sign-in can spend; in pure Dart
-  /// about six times that.
+  /// about ten times that.
   ///
   /// New hashes are made with [currentHashSpec] — this, plus the current
   /// pepper version when [TomPasswordPeppers] has one — and a hash made with
   /// any other specification is reported by [needsRehash].
   static String globalSettingDefaultHashSpec =
-      'Argon2;2id,13,2,47104,1,32;$encodingUtf8Nfkc';
+      'Argon2;2id,13,2,65536,1,32;$encodingUtf8Nfkc';
 
   /// The engine that computes Argon2 natively, or `null` for the pure-Dart
   /// implementation alone.

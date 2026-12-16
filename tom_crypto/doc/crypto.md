@@ -176,7 +176,7 @@ Passwords are stored in a dual-value format:
 
 ```text
 hash = "salt$hash"      // e.g., "a1b2c3$d4e5f6..."
-spec = "Argon2;2id,13,2,47104,1,32;utf8-nfkc"
+spec = "Argon2;2id,13,2,65536,1,32;utf8-nfkc"
 ```
 
 The specification allows future algorithm changes without breaking existing
@@ -193,7 +193,7 @@ Default parameters (adjustable via static fields):
 ```dart
 TomPasswordHasher.globalSettingDefaultSaltLength = 16;  // 128-bit salt
 TomPasswordHasher.globalSettingDefaultHashSpec =
-    "Argon2;2id,13,2,47104,1,32;utf8-nfkc";
+    "Argon2;2id,13,2,65536,1,32;utf8-nfkc";
 ```
 
 Specification format:
@@ -204,7 +204,7 @@ Specification format:
 | variant | 2id | Argon2id (RFC 9106's recommendation for passwords) |
 | version | 13 | Version 1.3 |
 | iterations | 2 | Time cost |
-| memory | 47104 | 46 MiB memory |
+| memory | 65536 | 64 MiB memory |
 | lanes | 1 | Parallelism — a native engine computes one lane only |
 | keyLength | 32 | Output size in bytes |
 | encoding | utf8-nfkc | The password as the UTF-8 bytes of its Unicode NFKC form |

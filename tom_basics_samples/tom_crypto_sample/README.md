@@ -125,7 +125,7 @@ print('verify wrong:   ${TomPasswordHasher.verifyPassword('wrong password', hash
 
 ```text
 hash has salt$hash shape: true
-spec: Argon2;2id,13,2,47104,1,32;utf8-nfkc
+spec: Argon2;2id,13,2,65536,1,32;utf8-nfkc
 verify correct: true
 verify wrong:   false
 two hashes differ: true
@@ -149,7 +149,7 @@ field recording *how* the hash was made.
 final parts = hash.split(r'$');
 print('salt hex length: ${parts[0].length}');   // 16 bytes -> 32 hex chars
 
-const tamperedSpec = 'Argon2;2id,13,3,47104,1,32;utf8-nfkc'; // 3 iterations, not 2
+const tamperedSpec = 'Argon2;2id,13,3,65536,1,32;utf8-nfkc'; // 3 iterations, not 2
 print('verify, correct spec:  ${TomPasswordHasher.verifyPassword(password, hash, spec)}');
 print('verify, tampered spec: ${TomPasswordHasher.verifyPassword(password, hash, tamperedSpec)}');
 ```
@@ -157,7 +157,7 @@ print('verify, tampered spec: ${TomPasswordHasher.verifyPassword(password, hash,
 ```text
 hash parts: 2
 salt hex length: 32
-spec: Argon2;2id,13,2,47104,1,32;utf8-nfkc
+spec: Argon2;2id,13,2,65536,1,32;utf8-nfkc
 verify, correct spec: true
 verify, tampered spec: false
 toHexString([0,10,255]): 000aff

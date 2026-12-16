@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.1
+
+- **The default spec is `Argon2;2id,13,2,65536,1,32;utf8-nfkc`**: 64 MiB,
+  2 iterations, 1 lane, 32 bytes. 1.8.0's 46 MiB measured 43 ms natively,
+  below the 50–100 ms band a sign-in may spend; 64 MiB measures about 60 ms.
+  Hashes made with 1.8.0's default keep verifying and are rehashed at the
+  next sign-in.
+
 ## 1.8.0
 
 - **Seams for native Argon2 and native token signing.**
@@ -22,8 +30,7 @@
   `.empty_pepper`, `.malformed_spec`).
 - **The default spec is `Argon2;2id,13,2,47104,1,32;utf8-nfkc`**: 46 MiB,
   2 iterations, 1 lane, 32 bytes (was 64 MiB, 4 iterations, 4 lanes,
-  128 bytes). A native engine computes one lane only, and 46 MiB/t=2 lands
-  inside the 50–100 ms band a sign-in can spend natively. Stored hashes keep
+  128 bytes). A native engine computes one lane only. Stored hashes keep
   verifying under their own spec and are rehashed at the next sign-in.
 
 ## 1.7.0
