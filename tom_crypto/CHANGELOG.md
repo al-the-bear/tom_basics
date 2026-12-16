@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0
+
+- **Tokens are minted at `TomClock.current`'s time** (tom_basics 3.7.0):
+  `TomServerJwtToken.getJWT` reads the moment of issue from the clock the
+  framework reads, so a test installation that sets or advances its clock
+  issues tokens whose `validFrom`, `validUntil`, `nbf` and `exp` follow it.
+  tom_basics ^3.7.0.
+
 ## 1.8.1
 
 - **The default spec is `Argon2;2id,13,2,65536,1,32;utf8-nfkc`**: 64 MiB,

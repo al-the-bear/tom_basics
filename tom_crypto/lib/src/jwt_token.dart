@@ -475,8 +475,9 @@ class TomServerJwtToken {
         jsonEncode(encryptedData),
       );
     }
-    // One clock read, not two. Both claims are offsets from the *same* moment
-    // of issue, and reading DateTime.now() twice makes them offsets from two
+    // One clock read, not two — of `TomClock.current`, so a test installation
+    // that moves its clock mints tokens at the time it set. Both claims are
+    // offsets from the *same* moment of issue, and reading the clock twice makes them offsets from two
     // moments a few microseconds apart -- so the window between them is never
     // quite `expiresIn - notBefore`, and `validFrom` for the default
     // `notBefore` of zero lands just after the instant it is supposed to name.
@@ -493,7 +494,7 @@ class TomServerJwtToken {
     //     off by the difference between them. `toUtc()` gives the string a `Z`
     //     and takes the question away.
     final issuedAt = DateTime.fromMillisecondsSinceEpoch(
-      (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000) * 1000,
+      (TomClock.current.now().millisecondsSinceEpoch ~/ 1000) * 1000,
       isUtc: true,
     );
     final validUntil = issuedAt.add(expiresIn);

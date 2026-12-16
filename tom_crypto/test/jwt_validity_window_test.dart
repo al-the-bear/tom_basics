@@ -10,6 +10,7 @@
 /// but it made the two claims impossible to reason about together.
 library;
 
+import 'package:tom_basics/tom_basics.dart' show TomClock;
 import 'package:tom_crypto/tom_crypto.dart';
 import 'package:test/test.dart';
 
@@ -50,6 +51,22 @@ void main() {
   // configuration, or the sample pair by name): an explicit opt-in.
   setUpAll(() => TomDevMode.enabled = true);
   tearDownAll(() => TomDevMode.enabled = null);
+
+  group('the moment of issue', () {
+    tearDown(TomClock.reset);
+
+    test('is TomClock.current, so a moved clock mints at its time', () {
+      final at = DateTime.utc(2031, 5, 6, 7, 8, 9);
+      TomClock.current = _AtClock(at);
+      final payload = _payload(expiresIn: const Duration(minutes: 15));
+      expect(DateTime.parse(payload['validFrom'] as String), at);
+      expect(
+        DateTime.parse(payload['validUntil'] as String),
+        at.add(const Duration(minutes: 15)),
+      );
+      expect(payload['exp'], at.millisecondsSinceEpoch ~/ 1000 + 15 * 60);
+    });
+  });
 
   group('a token validity window', () {
     test('is exactly as wide as expiresIn when notBefore is zero', () {
@@ -127,4 +144,11 @@ void main() {
       }
     });
   });
+}
+
+class _AtClock extends TomClock {
+  _AtClock(this.at);
+  final DateTime at;
+  @override
+  DateTime now() => at;
 }
