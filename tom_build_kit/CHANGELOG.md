@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.59.0
+
+### Added — `:mdformat`, the workspace's Markdown in one layout
+
+- `buildkit :mdformat [--check] [--exclude <glob>] [<path>...]` formats
+  Markdown in the layout the workspace's markdownlint configuration accepts:
+  compact tables, blank lines around headings, fences and tables, a language
+  on every fence, `-` list markers, no trailing spaces or blank runs. It keeps
+  fence contents, front matter, HTML comments (DocSpecs' docspec line and
+  heading ids), the text of every line and the review notation. A folder walk
+  leaves out build output, generated docs and renditions, and the forks,
+  upstream clones, binaries and AI state of repos.yaml. `--check` exits 1
+  when a file is not formatted (build_tom mdformat1, BK-MDFMT-1..14).
+
 ## 1.58.0
 
 ### Changed — the code reconcile walks what a merge added

@@ -50,6 +50,7 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Apisummary Command](#apisummary-command)
   - [Apireference Command](#apireference-command)
   - [Doccheck Command](#doccheck-command)
+  - [Mdformat Command](#mdformat-command)
   - [Tom-resources Command](#tom-resources-command)
     - [The resource check](#the-resource-check)
   - [Tom-resource-export and Tom-resource-import Commands](#tom-resource-export-and-tom-resource-import-commands)
@@ -165,7 +166,7 @@ Usage: buildkit [options] <pipeline|:command> [args...] [<pipeline|:command> [ar
 ### Options
 
 | Flag | Short | Description |
-| ------ | ------- | ------------- |
+| --- | --- | --- |
 | `--help` | `-h` | Show help |
 | `--version` | `-V` | Show version |
 | `--verbose` | `-v` | Verbose output |
@@ -345,7 +346,7 @@ $ buildkit :compiler --force
 The `--project` option supports multiple specification methods:
 
 | Method | Example |
-| -------- | --------- |
+| --- | --- |
 | Single project | `--project=my_app` |
 | Comma-separated | `--project='project1,project2,project3'` |
 | Glob patterns | `--project='tom_*_builder'` |
@@ -380,7 +381,7 @@ for several; with `--project`, both must hold). Groups come from the directory
 walk; nothing lists them:
 
 | Group | Named by | Example |
-| ------- | ---------- | --------- |
+| --- | --- | --- |
 | A git repository (or submodule checkout) | its folder name, or its path from the workspace root | `--group basics`, `--group tom_ai/basics` |
 | A directory holding `buildkit_group.yaml` | the file's `name:`, else the folder name | `--group reusable_ui` |
 
@@ -411,6 +412,7 @@ buildkit --scan . --recursive --build-order :versioner :compiler
 ```
 
 Default behavior in Project Mode:
+
 - Scans from current directory (`--scan .`)
 - Scans recursively (`--recursive`)
 - Processes projects in dependency order (`--build-order`)
@@ -420,7 +422,7 @@ Default behavior in Project Mode:
 **Workspace Mode** is triggered when using any traversal option:
 
 | Trigger | Description |
-| --------- | ------------- |
+| --- | --- |
 | `-R` (bare) | Run from detected workspace root |
 | `-R <path>` | Run in specified workspace (must have `buildkit_master.yaml`) |
 | `-s <path>` | Scan from specified directory (when path ≠ "`.`") |
@@ -428,6 +430,7 @@ Default behavior in Project Mode:
 | `-o` | Scan git repos outermost first |
 
 In Workspace Mode:
+
 - No automatic defaults are applied
 - You explicitly control scanning behavior
 - Sub-workspaces are skipped by default
@@ -558,7 +561,7 @@ buildkit:
 ### Pipeline Properties
 
 | Property | Type | Default | Description |
-| ---------- | ------ | --------- | ------------- |
+| --- | --- | --- | --- |
 | `executable` | bool | `true` | Whether the pipeline can be invoked from the command line. Non-executable pipelines can still be called as dependencies via `runBefore`/`runAfter`. |
 | `runBefore` | String or List | — | Pipeline(s) to run **before** this one |
 | `runAfter` | String or List | — | Pipeline(s) to run **after** this one |
@@ -581,7 +584,7 @@ core:
 ```
 
 | Field | Type | Description |
-| ------- | ------ | ------------- |
+| --- | --- | --- |
 | `commands` | List\<String\> | Commands to execute in this step: `buildkit :<command> ...`, `shell ...`, `shell-scan ...`, `stdin ...` or `print ...` |
 | `platforms` | List\<String\> | Platforms this step applies to (empty or omitted = all platforms) |
 
@@ -606,7 +609,7 @@ runBefore pipelines → precore → core → postcore → runAfter pipelines
 Built-in commands run the respective tools directly via their Dart implementation — no external process is spawned. The `dcli` and `git` commands are exceptions that spawn external processes.
 
 | Command | Description |
-| --------- | ------------- |
+| --- | --- |
 | `build` | Build each project with its language's tool (see [Build, Test, Clean](#build-test-clean)) |
 | `test` | Run each project's tests with its language's tool |
 | `clean` | Remove each project's build outputs with its language's tool |
@@ -621,6 +624,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `apisummary` | Compare each Dart package's public API with its hand-authored `doc/api/api_summary_*.md`: API the summary misses, and names it gives that do not exist (see [Apisummary Command](#apisummary-command)) |
 | `apireference` | Render each documented package's combined API reference PDF (index, module summaries, guides) with tom_md2pdf into `build/api_reference` (see [Apireference Command](#apireference-command)) |
 | `doccheck` | Report the documents each package lacks: README and its required sections, attribution, CHANGELOG, example, `doc/`, a guidelines index (see [Doccheck Command](#doccheck-command)) |
+| `mdformat` | Format Markdown in the workspace layout the workspace's markdownlint configuration accepts: compact tables, blank lines around blocks, fence languages, `-` list markers, no trailing spaces; `--check` lists the files that are not formatted (see [Mdformat Command](#mdformat-command)) |
 | `tom-resources` | Assemble an application's resource files from the packages its `tom-resources:` section mounts, each under its scope: the texts (one file per language, from `lib/resources/<package>_<language>.json`) and the authorization file (from `lib/resources/<package>_auth.json` and the application's `auth_policy.yaml`, checked), with Tom Core's structural resolver, then the resource check; `:build` runs it first (see [Tom-resources Command](#tom-resources-command)) |
 | `tom-resource-export` | Hand a package's texts to translation tools: one XLIFF 2.0 file per target language, every marker an inline code, every plural form the language needs a unit (see [Tom-resource-export and Tom-resource-import Commands](#tom-resource-export-and-tom-resource-import-commands)) |
 | `tom-resource-import` | Take translated XLIFF 2.0 files back into the package's language files; a unit with a code missing, added or moved out of its block, or a count lacking a plural form, refuses the file; the resource check runs on the result |
@@ -672,7 +676,7 @@ buildkit help :dcli
 with its language's own tool, chosen by the project's nature:
 
 | Nature | Detected by | `:build` | `:test` | `:clean` |
-| -------- | ------------- | ---------- | --------- | ---------- |
+| --- | --- | --- | --- | --- |
 | Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter test` | `flutter clean` |
 | Dart | `pubspec.yaml` | `dart analyze` | `dart test` | delete `build/` |
 | TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm test` (if there is a test script) | `npm run clean`, else delete `dist/` |
@@ -754,7 +758,7 @@ Only `-init-source <file>` and `-no-init-source` are allowed in the buildkit con
 #### Path Notations
 
 | Notation | Resolves To | Example |
-| ---------- | ------------- | --------- |
+| --- | --- | --- |
 | `~w/path` | Workspace root | `~w/tool/setup.dart` → `<root>/tool/setup.dart` |
 | `~s/path` | `_scripts/` folder | `~s/build_hook.dart` → `<root>/_scripts/build_hook.dart` |
 | `::name` | `_scripts/bin/` folder | `::poll_binaries` → `<root>/_scripts/bin/poll_binaries.dart` |
@@ -827,13 +831,13 @@ buildkit -i :x "echo ${folder.name}"       # Using alias
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `-c, --condition` | Boolean placeholder condition to filter folders |
 
 **Placeholders:**
 
 | Placeholder | Description |
-| ------------- | ------------- |
+| --- | --- |
 | `${root}` | Workspace root path |
 | `${folder}` | Current folder absolute path |
 | `${folder.name}` | Current folder name (last segment) |
@@ -892,7 +896,7 @@ its library. Relative and `package:` URIs of the package itself are followed; ot
 **Findings** (each with the importing file and line and the imported library):
 
 | Kind | Meaning |
-| ------ | --------- |
+| --- | --- |
 | `undeclared-dependency` | A library of context A imports context B, which A does not list in `dependsOn` |
 | `internal-import` | A library of context A imports a library of B that is not one of B's `public` entries |
 | `rotted-glob`, `rotted-public` | A `libraries:` / `tests:` glob or a `public:` entry matches nothing |
@@ -913,7 +917,7 @@ A rule that matches nothing is reported, not skipped, so a rule that has rotted 
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--json` | One JSON report per project, one per line: `project`, `verdict` (`clean` / `violations` / `not-measured`), `librariesChecked`, `importsChecked`, `violations`, `ruleErrors` |
 | `--tests` | Also check `test/`, whatever the rules' `tests:` says |
 
@@ -965,7 +969,7 @@ call and writes nothing.
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--output=<dir>` | Folder for the API docs, relative to each package (default `build/api_doc`; never inside `doc/`) |
 
 **In a pipeline:**
@@ -1041,7 +1045,7 @@ one-word heading (`### Codes`) is read as prose unless the package declares the 
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--strict` | Exit 1 when a summary misses public API or names API that does not exist |
 
 Run it by hand from the repository, or from a pipeline step (`buildkit :apisummary --strict`); it is never scheduled.
@@ -1064,7 +1068,7 @@ bk -s tom_ai/core -r :apireference     # every package under the folder
 **Inputs** (per package):
 
 | Input | Where | Required |
-| ------- | ------- | ---------- |
+| --- | --- | --- |
 | Summary index | `doc/api/api_summary_index.md` | yes |
 | Module summaries | `doc/api/api_summary_<module>.md`, at least one | yes |
 | Module guides | the file the index's Quick Navigation links beside the module's summary, else `doc/<module>.md` or `doc/<module>/<module>.md` | no |
@@ -1093,7 +1097,7 @@ has page numbers; tom_md2pdf makes no table of contents and no forced page break
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--output=<dir>` | Folder for the reference, relative to each package (default `build/api_reference`; never inside `doc/`) |
 | `--md2pdf=<path>` | The tom_md2pdf executable (default `md2pdf` of the binaries layer, on `PATH`) |
 | `--timeout=<seconds>` | How long md2pdf may take per package before it is stopped (default 600) |
@@ -1117,7 +1121,7 @@ bk -p tom_build_kit :doccheck --strict
 **The checks:**
 
 | Check | Holds when |
-| ------- | ------------ |
+| --- | --- |
 | `readme` | `README.md` exists |
 | `attribution` | a blockquote (`> ...`) sits between the README's title and its first `##` section |
 | `readme-sections` | every required section has a heading (level 2 to 4) containing its words, in any case, spaces and hyphens aside (`Quick-start`); the default list is the one both guidelines share: Features, Installation, Quick start, Documentation (`Further documentation` counts) |
@@ -1160,10 +1164,74 @@ not parse never passes silently.
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--strict` | Exit 1 when a package lacks a document or README section |
 
 Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck --strict`); it is never scheduled.
+
+### Mdformat Command
+
+The `mdformat` command writes Markdown in the one layout the workspace's markdownlint configuration
+(`.markdownlint-cli2.yaml` of each workspace) accepts. Run it on every document you write or change. It changes the
+layout only, never the text.
+
+**Syntax:**
+
+```bash
+bk :mdformat doc/user_guide.md README.md     # the files named
+bk :mdformat doc                              # the Markdown under a folder
+bk :mdformat --check .                        # list what is not formatted, exit 1
+bk :mdformat --exclude "doc/legacy/**" .
+```
+
+**What it formats:**
+
+| Element | Written as |
+| --- | --- |
+| Tables | The compact style: `\| a \| b \|`, `\| --- \|` (alignment colons kept), missing cells filled with empty ones, a blank line around the table |
+| Headings, fenced code blocks | A blank line around them |
+| Fences | A fence without a language gets `text` |
+| Lists | `-` as the bullet marker, one space after a marker, a blank line between a paragraph and the list under it |
+| Whitespace | No trailing spaces (two stay where they make a hard line break), no runs of blank lines, one newline at the end |
+
+**What it keeps as it is:**
+
+- the contents of fenced code blocks (embedded YAML, code), YAML front matter and HTML comments: DocSpecs'
+  `<!-- docspec: <id>/<version> -->` first line, heading ids `<!--[ID]-->`, markdownlint configuration comments;
+- the text of every line: no line is rewrapped, so a file name and its `§` stay together, and the inline review marks
+  (`{++ ++}`, `{-- --}`, `{~~ ~> ~~}`, `{== ==}{>> <<}`) are untouched;
+- the review notation's blocks: a question's options stay directly under its header, comment and question blocks keep
+  their quote lines;
+- what a renderer reads differently once changed: `2.` under a paragraph line stays text, a line continuing a list item
+  does not loosen the list, `<br>` stays in its cell.
+
+**Which files:** a file named on the command line is formatted wherever it is. A folder walk leaves out hidden
+folders, `build`, `node_modules`, `testlog`, `generated-doc`, `ztmp`, the nested repositories `repos.yaml` lists as
+forks, upstream clones, binaries or the AI state (`_ai`; inside it also `notes`, `history`, `memory`), and files
+matching `--exclude`. Generated renditions (`*.tomspecs.md`, `*.readable.md`) are never formatted, not even when
+named: their generators write their layout.
+
+**Output and exit codes:**
+
+```text
+  formatted doc/user_guide.md
+mdformat: 12 file(s), 1 formatted (18 ms)
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Formatted (with `--check`: every file is formatted) |
+| 1 | With `--check`: a file is not formatted; the files are listed |
+| 2 | A path that does not exist |
+
+**Options:**
+
+| Option | Description |
+| --- | --- |
+| `--check` | Write nothing; list the files that are not formatted and exit 1 when there is one |
+| `--exclude=<glob>` | Leave out the files matching the glob (relative to the current folder); repeatable |
+
+The formatter takes one pass over the lines: a 20 MB, 349,000-line document formats in about a second.
 
 ### Tom-resources Command
 
@@ -1253,7 +1321,7 @@ read from the package's own file (the reference language below the language's ow
 are the last stem, and for the authorization file the policy. Values that begin with `@` are carried out:
 
 | Value | In a package's resource file |
-| ----- | ---------------------------- |
+| --- | --- |
 | `"@ref:.sibling"`, `"@ref:..up"`, `"@ref:app.main.title"` | the value at that key of the assembled file: relative to the key that holds it, or absolute across mounts (by the scopes) |
 | `"@file:mails/welcome.tpl"` | the file's text, beside the package's resource file |
 | `"@tree:shared/address.yaml"` | the file's tree (JSON or YAML), beside the package's resource file |
@@ -1273,7 +1341,7 @@ After the assembly, and with `--check` too, every text of every language is chec
 nothing is written:
 
 | Finding | Level | When |
-| ------- | ----- | ---- |
+| --- | --- | --- |
 | `malformed_text` | error | a text that does not parse in the text language |
 | `unknown_function` | error | a function that neither Tom Core's registry (`TomTextFunctions`) nor `functions:` names |
 | `script_without_evaluator` | error | a `!{ … }` script while `script-evaluator` is not `true` |
@@ -1297,7 +1365,7 @@ segment of its `tomId` ends in the kind's suffix: `TomTextField(tomId: 'querySea
 requires its `hint` and reads no `label`.
 
 | Option | Description |
-| ------ | ----------- |
+| --- | --- |
 | `--check` | Write nothing; exit 1 when a committed file (texts or authorization) differs from a fresh assembly, or the resource check finds an error |
 
 Run it by hand, as part of `:build`, or as a pipeline step; it is never scheduled.
@@ -1334,7 +1402,7 @@ tom-resource-translation:
 ```
 
 | Option | Command | Description |
-| ------ | ------- | ----------- |
+| --- | --- | --- |
 | `--dir <dir>` | both | The exchange folder, relative to the folder `bk` is started in (also the export's first argument) |
 | `--languages de,fr` | export | The target languages, instead of the configuration's |
 | `--reference en` | export | The reference language, instead of the configuration's |
@@ -1355,15 +1423,16 @@ reference texts in file order:
 - **Markers as inline codes.** The markers themselves travel in `<originalData>` (`dataRef`), so the codes carry the
   exact marker back:
 
-  | Marker | Code |
-  | ------ | ---- |
-  | `${name}`, `${order.total\|number}`, `${f(${x})}`, `#{tenant}` | `<ph equiv="name" disp="${name}"/>`, `subType` `tom:parameter` or `tom:context` |
-  | `@{.other.key}`, `!{ … }` | `<ph/>`, `tom:import` or `tom:script` |
-  | `%{if …}…%{endif}`, `%{for …}…%{endfor}` | `<pc dispStart="%{if …}" dispEnd="%{endif}">…</pc>` around what the block holds (`tom:if`, `tom:for`) |
-  | `%{elseif …}`, `%{else}` | `<ph/>` inside the `<pc>` of their condition (`tom:elseif`, `tom:else`) |
+| Marker | Code |
+| --- | --- |
+| `${name}`, `${order.total\|number}`, `${f(${x})}`, `#{tenant}` | `<ph equiv="name" disp="${name}"/>`, `subType` `tom:parameter` or `tom:context` |
+| `@{.other.key}`, `!{ … }` | `<ph/>`, `tom:import` or `tom:script` |
+| `%{if …}…%{endif}`, `%{for …}…%{endfor}` | `<pc dispStart="%{if …}" dispEnd="%{endif}">…</pc>` around what the block holds (`tom:if`, `tom:for`) |
+| `%{elseif …}`, `%{else}` | `<ph/>` inside the `<pc>` of their condition (`tom:elseif`, `tom:else`) |
 
   Every code is `canCopy="no" canDelete="no"` and may be reordered. A doubled prefix (`$${name}`) is plain text there
   (`${name}`). A raw text (`@raw:`) is plain text without codes.
+
 - **Counts:** a count text (`{"one": …, "other": …}`) is one unit per plural form the target language needs
   (`TomPluralRules.formsOf`: Polish adds `few` and `many`), forms the reference lacks included. Their source is the
   reference's `other` text. A `zero` the reference words is exported too.
@@ -1432,7 +1501,7 @@ dart pub global run dhttpd --path build/doc_site     # then http://localhost:808
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--output=<dir>` | Folder for the site, relative to the workspace root (default `build/doc_site`; never inside `doc/`) |
 | `--api-doc=<dir>` | Each package's dartdoc output, relative to the package (default `build/api_doc`, where `apidoc` writes) |
 
@@ -1520,7 +1589,7 @@ bk :status [options]
 **Options:**
 
 | Option | Description |
-| -------- | ------------- |
+| --- | --- |
 | `--json` | Output in JSON format |
 | `-v`, `--verbose` | Show detailed file and commit information |
 | `--skip-binaries` | Skip binary version checks |
@@ -1610,7 +1679,7 @@ buildkit :macro run=:runner --command $$
 Runtime macros support argument placeholders:
 
 | Placeholder | Description |
-| ------------- | ------------- |
+| --- | --- |
 | `$1` - `$9` | Positional arguments |
 | `$$` | All remaining arguments |
 
@@ -1764,6 +1833,7 @@ buildkit :gitst       # Unambiguous prefix: matches gitstatus
 ```
 
 **Rules:**
+
 - Exact matches (name or alias) always take priority over prefix matches
 - If a prefix matches multiple commands, BuildKit reports the ambiguity and lists all matching commands
 - Aliases are also checked for prefix matching (e.g., `:ex` matches `:execute` via the `exec` alias)
@@ -1785,7 +1855,7 @@ buildkit help ws-conflict    # One message of a report, at length
 ```
 
 | Topic | Description |
-| ------- | ------------- |
+| --- | --- |
 | `defines` | Persistent key=value pairs set via `:define` — substituted in YAML values via `@{key}` placeholders |
 | `macros` | Runtime macros set via `:macro` — reusable command sequences with `$1`–`$9` argument substitution |
 | `pipelines` | Pipeline system — precore/core/postcore phases, command type prefixes (`shell:`, `shell-scan:`, `stdin:`, `tool:`), and option precedence |
@@ -2096,14 +2166,14 @@ BuildKit provides comprehensive git repository management through both a low-lev
 Git tools require explicit traversal order for correct operation with nested repositories:
 
 | Flag | Short | Order |
-| ------ | ------- | ------- |
+| --- | --- | --- |
 | `--inner-first-git` | `-i` | Deepest (innermost) repositories first |
 | `--outer-first-git` | `-o` | Shallowest (outermost) repositories first |
 
 **Choosing traversal mode:**
 
 | Operation | Mode | Reasoning |
-| ----------- | ------ | ----------- |
+| --- | --- | --- |
 | Commit/Push | Inner-first (`-i`) | Commit submodules first so parent records updated hashes |
 | Pull/Sync | Outer-first (`-o`) | Pull parent first to get correct submodule refs |
 | Checkout/Reset | Outer-first (`-o`) | Parent determines which submodule versions to use |
@@ -2130,7 +2200,7 @@ select `tom_basics_console`.
 These standalone tools provide purpose-built git operations:
 
 | Tool | Default Mode | Purpose |
-| ------ | ------------- | -------- |
+| --- | --- | --- |
 | `gitstatus` | Either | Show each repository against its expected branch |
 | `gitcommit` | Inner-first | Commit `--only <paths>` or `--all` |
 | `gitpush` | Inner-first | Push the checked-out branch (never forced) |
@@ -2244,7 +2314,7 @@ core:
 Shell commands support these variables:
 
 | Variable | Description | Example |
-| ---------- | ------------- | --------- |
+| --- | --- | --- |
 | `${project}` | Path to the current project directory | `/path/to/my_app` |
 | `${root}` | Path to the workspace root directory | `/path/to/workspace` |
 | `${current-platform-vs}` | VS Code platform format | `darwin-arm64` |
@@ -2263,7 +2333,7 @@ core:
 Shell commands are executed with these environment variables set:
 
 | Variable | Value |
-| ---------- | ------- |
+| --- | --- |
 | `BUILDKIT_PROJECT` | Current project path |
 | `BUILDKIT_ROOT` | Workspace root path |
 | `BUILDKIT_PLATFORM` | Current platform (VS Code format) |
@@ -2372,7 +2442,7 @@ core:
 ### Platform Aliases
 
 | Alias | Matches |
-| ------- | --------- |
+| --- | --- |
 | `macos`, `darwin` | All macOS platforms |
 | `linux` | All Linux platforms |
 | `windows`, `win32` | All Windows platforms |
@@ -2467,7 +2537,7 @@ BuildKit's pipeline execution is implemented by the shared base engine (`tom_bui
 **Pipeline option precedence** (command > invocation > pipeline-level):
 
 | Priority | Source | Description |
-| ---------- | -------- | ------------- |
+| --- | --- | --- |
 | 1 (highest) | **Step command-level options** | Options embedded inside a pipeline step's command entry; always win |
 | 2 | **Invocation options** | Options passed directly on the command line (e.g. `buildkit --verbose build`) |
 | 3 (lowest) | **Pipeline global-options** | Default options specified under `pipelines.<name>.global-options` |

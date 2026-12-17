@@ -305,6 +305,23 @@ const doccheckOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the mdformat command.
+const mdformatOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'check',
+    description:
+        'Write nothing; list the files that are not formatted and exit 1 '
+        'when there is one',
+  ),
+  OptionDefinition.multi(
+    name: 'exclude',
+    description:
+        'Leave out the files matching this glob (relative to the current '
+        'folder, e.g. `doc/legacy/**`); repeatable',
+    valueName: 'glob',
+  ),
+];
+
 /// Options for the tom-resources command.
 const tomResourcesOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1014,6 +1031,43 @@ const tomResourcesCommand = CommandDefinition(
     'buildkit :tom-resources',
     'buildkit :tom-resources --check',
     'buildkit -p tom_forge_app :tom-resources',
+  ],
+);
+
+const mdformatCommand = CommandDefinition(
+  name: 'mdformat',
+  description:
+      'Format Markdown in the workspace layout: compact tables, blank lines '
+      'around blocks, fence languages, `-` list markers, no trailing spaces',
+  details: '''
+`buildkit :mdformat [--check] [<path>...]` formats the Markdown files under
+the paths given (files or folders; default the current folder) so that the
+workspace's markdownlint configuration accepts their layout. Only the
+layout changes: no line is rewrapped, fence contents, front matter and HTML
+comments stay as they are (DocSpecs' docspec line and heading ids,
+markdownlint comments), and the review notation (inline marks, comment and
+question blocks) is kept.
+
+A folder walk leaves out hidden folders, build output (build, node_modules,
+testlog, generated-doc), ztmp, nested repositories that are forks, upstream
+clones, binaries or the AI state (repos.yaml), and generated renditions
+(`*.tomspecs.md`, `*.readable.md`, written by their generators). A file named
+on the command line is formatted wherever it is, unless it is generated.
+''',
+  exitCodes: {
+    0: 'formatted (with --check: every file is formatted)',
+    1: 'with --check: a file is not formatted',
+    2: 'a path that does not exist',
+  },
+  options: mdformatOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :mdformat doc/user_guide.md README.md',
+    'buildkit :mdformat tom_ai/ai_build/tom_core_codespecs/doc',
+    'buildkit :mdformat --check .',
   ],
 );
 
@@ -2338,6 +2392,7 @@ final buildkitTool = ToolDefinition(
     apisummaryCommand,
     apireferenceCommand,
     doccheckCommand,
+    mdformatCommand,
     tomResourcesCommand,
     tomResourceExportCommand,
     tomResourceImportCommand,

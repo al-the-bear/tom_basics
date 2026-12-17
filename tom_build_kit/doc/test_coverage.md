@@ -516,6 +516,27 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-DOCCHK-7 | Opted out | ✅ | A skipped package reported with its reason and no gaps; an excluded check named; `--strict` passes. |
 | BK-DOCCHK-8 | A configuration error | ✅ | Fails the package without `--strict`. |
 
+### Mdformat
+
+**Test file:** `test/mdformat_test.dart` (BK-MDFMT-1..9 call the formatter, 10..12 the file walk on temporary trees, 13 runs `bin/buildkit.dart`, 14 runs `npx markdownlint-cli2` with the workspace configuration when it is installed)
+
+| ID | Feature | Status | How to Test |
+| --- | --- | --- | --- |
+| BK-MDFMT-1 | Tables | ✅ | Compact style, alignment colons kept, missing cells filled, a blank line around the table. |
+| BK-MDFMT-2 | Table cells | ✅ | An escaped pipe in a code span and `<br>` stay in their cell; a table in a blockquote keeps its prefix. |
+| BK-MDFMT-3 | Blocks | ✅ | A blank line around headings and fences, `text` on a bare fence, runs of blank lines collapsed. |
+| BK-MDFMT-4 | Lists | ✅ | `-` markers with one space, a blank line before a list under a paragraph, a thematic break kept. |
+| BK-MDFMT-5 | Rendering kept | ✅ | `2.` under a paragraph line stays text; a continuation line does not loosen its list. |
+| BK-MDFMT-6 | Whitespace | ✅ | Trailing spaces dropped, a two-space hard break kept only where it breaks a line, one newline at the end. |
+| BK-MDFMT-7 | The workspace's forms | ✅ | A formatted file with the DocSpecs line, heading ids, a markdownlint comment, review marks, question and comment blocks, a long citation line and a YAML fence is left byte for byte. |
+| BK-MDFMT-8 | Raw blocks | ✅ | Front matter, multi-line HTML comments and fence contents copied as they are. |
+| BK-MDFMT-9 | Idempotent and linear | ✅ | A second run changes nothing; a 200,000-line file formats within the limit. |
+| BK-MDFMT-10 | The walk | ✅ | Hidden folders, `build`, `node_modules`, `ztmp`, `testlog`, `generated-doc` and renditions left out. |
+| BK-MDFMT-11 | `--check`, `--exclude`, generated files | ✅ | `--check` writes nothing; an excluded glob is left out; a rendition named explicitly is skipped with its reason; a missing path is an error. |
+| BK-MDFMT-12 | Repositories | ✅ | A fork `repos.yaml` lists is left out of a walk, a code repository entered; a fork's file named explicitly is formatted. |
+| BK-MDFMT-13 | The command | ✅ | `--check` lists and exits 1, a run formats and exits 0, a missing path exits 2. |
+| BK-MDFMT-14 | markdownlint | ✅ | `npx markdownlint-cli2` with the workspace's `.markdownlint-cli2.yaml` reports nothing on formatted files. |
+
 ### Tom-resources
 
 **Test file:** `test/tom_resources_test.dart` (BK-TOMRES-1..13 and 17..22 call the assembly on fixture packages written under `.dart_tool`; 14..16 and 23..24 run `bin/buildkit.dart` on them)

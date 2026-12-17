@@ -121,7 +121,7 @@ goto() {
 ## Features
 
 | Feature | Description |
-| ------- | ----------- |
+| --- | --- |
 | Pipeline execution | Define and run named build pipelines from `buildkit_master.yaml` (base-owned). |
 | Direct commands | Run build tools directly with `:command` syntax. |
 | Sequential execution | Mix pipelines and commands in a single invocation. |
@@ -165,7 +165,7 @@ Run summary: 20 ok · 0 skipped · 0 errors
 ## Example projects
 
 | Where | Demonstrates |
-| ----- | ------------ |
+| --- | --- |
 | [`bin/buildkit.dart`](bin/buildkit.dart) | The v2 entry point: `ToolRunner(tool: buildkitTool, executors: createBuildkitExecutors())`. |
 | [`bin/findproject.dart`](bin/findproject.dart) | A standalone project-resolver tool wrapped by a shell `goto()` function. |
 | [`bin/wssetup.dart`](bin/wssetup.dart) | A standalone single-command tool on tom_build_base: sets up the tree from `repos.yaml`. |
@@ -192,7 +192,7 @@ Options:
 ### Built-in commands
 
 | Command | Description |
-| ------- | ----------- |
+| --- | --- |
 | `:versioner` | Generate `version.versioner.dart` from `pubspec.yaml`. |
 | `:compiler` | Compile Dart to native executables. |
 | `:runner` | Run `build_runner` for builders that need it; reflection is generated with `:reflectiongenerator`, not build_runner. |
@@ -204,6 +204,7 @@ Options:
 | `:buildsorter` | Compute the dependency build order. |
 | `:execute` | Execute a shell command in each traversed folder. |
 | `:unreferenced` | Audit the exported symbols no `lib/` or `bin/` file names, per the project's `unreferenced:` section. |
+| `:mdformat` | Format Markdown in the layout the workspace's markdownlint configuration accepts (`--check`: list what is not formatted, exit 1). |
 
 ### Unreferenced-export audit
 
@@ -254,7 +255,7 @@ buildkit :pubupdate               # alias: :pu
 ```
 
 | Command | Aliases | Runs |
-| ------- | ------- | ---- |
+| --- | --- | --- |
 | `:pubget` | `:pg` | `dart pub get` / `flutter pub get` per project (recursive). |
 | `:pubgetall` | `:pga` | Deprecated alias for `:pubget`. |
 | `:pubupdate` | `:pu` | `dart pub upgrade` / `flutter pub upgrade` per project. |
@@ -299,7 +300,7 @@ command has a defined traversal order (inner-first or outer-first) so operations
 are safe across nested repositories:
 
 | Command | Description | Traversal |
-| ------- | ----------- | --------- |
+| --- | --- | --- |
 | `:gitstatus` | Each repository against its expected branch: changes, ahead / behind, detached, off branch, upstream off its pin (`--json`) | inner-first (default) |
 | `:gitcommit` | Commit `--only <paths>` or `--all` in each repository (nothing staged without them) | inner-first (fixed) |
 | `:gitpush` | Push the checked-out branch of each repository (never forced) | inner-first (fixed) |
@@ -345,7 +346,7 @@ the options that resolve it and the command line to repeat (`buildkit help ws`,
 `buildkit help ws-options`, `buildkit help <code>`).
 
 | Command | Description |
-| ------- | ----------- |
+| --- | --- |
 | `:ws-push [-m <msg>]` | Commit, merge and push everything this machine has, in every repository of the tree; never forced |
 | `:ws-update` | Bring every repository up to its remote: clone what is missing, merge what is incoming; nothing pushed |
 | `:ws-repo-cleanup` | Report the clones that are no entry of `repos.yaml`; `--apply` moves, `--delete` deletes the removable ones |
@@ -356,7 +357,7 @@ The per-host work of the fleet skills, under their rules, with `--json` for the
 skills to read (`buildkit help skill-json`):
 
 | Command | Description |
-| ------- | ----------- |
+| --- | --- |
 | `:skill-reconcile-code` | This host's code repositories merged with origin and pushed, as `tom_reconcile_code`; uncommitted work never committed (exit 3, `--dirty=hold`) |
 | `:skill-status` | Every repository against origin, as the fleet status probe (`--rows`: its rows) |
 | `:skill-dirty-scan` | The uncommitted work grouped as `tom_dirty_work` scans it (`--rows`, `--baseline`) |
@@ -443,7 +444,7 @@ declares **what** the commands are (`buildkitTool`) and **how** each one runs
 ### Key types (the v2 model)
 
 | Type | Origin | Responsibility |
-| ---- | ------ | -------------- |
+| --- | --- | --- |
 | `ToolRunner` | `tom_build_base` | Parses args, resolves traversal, dispatches to executors, aggregates the `ToolResult`. |
 | `ToolDefinition` | `tom_build_base` | The tool's full command catalogue; buildkit's instance is `buildkitTool`. |
 | `CommandDefinition` | `tom_build_base` | One command's metadata: `name`, `aliases`, `options`, `worksWithNatures`, traversal flags, `examples`. |
@@ -494,7 +495,7 @@ override. The sibling kits [`tom_test_kit`](../../devops/tom_test_kit/) and
 In-package guides under [`doc/`](doc/):
 
 | Document | What's there |
-| -------- | ------------ |
+| --- | --- |
 | [`doc/buildkit_user_guide.md`](doc/buildkit_user_guide.md) | The BuildKit orchestrator: pipelines, commands, scanning, security. |
 | [`doc/tools_user_guide.md`](doc/tools_user_guide.md) | Reference for the individual tools: versioner, cleanup, compiler, runner, dependencies, pubget, … |
 | [`doc/git_guide_mode.md`](doc/git_guide_mode.md) | The guided (`-g` / `--guide`) mode for git commands. |
@@ -505,7 +506,7 @@ In-package guides under [`doc/`](doc/):
 Related packages (don't duplicate — follow the link):
 
 | Package | Relationship |
-| ------- | ------------ |
+| --- | --- |
 | [`tom_build_base`](../../basics/tom_build_base/) | The CLI / build framework buildkit is built on (`ToolRunner`, traversal, pipelines). |
 | [`tom_test_kit`](../../devops/tom_test_kit/) | Sibling kit — test tracking, same framework. |
 | [`tom_issue_kit`](../../devops/tom_issue_kit/) | Sibling kit — issue tracking, same framework. |
