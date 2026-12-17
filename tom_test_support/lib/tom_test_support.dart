@@ -8,6 +8,7 @@ library;
 export 'browser_suite.dart';
 export 'cors_proxy.dart';
 export 'dart_cli.dart';
+export 'docker.dart';
 export 'gitea.dart';
 export 'github_live.dart';
 export 'licence_audit.dart';

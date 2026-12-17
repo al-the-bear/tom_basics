@@ -1,3 +1,19 @@
+# Changelog
+
+## 0.10.0
+
+- **The Docker check** (`docker.dart`): `tomDockerStatus` /
+  `tomDockerStatusSync` tell the two reasons a Docker suite cannot run apart —
+  `docker CLI not found (PATH=...; tried ...)`, naming the PATH searched and
+  the usual places tried (`/usr/local/bin/docker`, `/opt/homebrew/bin/docker`,
+  `~/.docker/bin/docker`), or `the docker daemon does not answer (docker
+  info: ...)` with its own error. A CLI found off PATH (a Dock-launched
+  editor's PATH lacks `/usr/local/bin`) is used, its folder put on PATH for
+  what it starts (`environmentFor`). `tool/docker_check.sh`
+  (`tom_docker_check`) is the same check for the test scripts.
+- `TomGiteaServer.docker()` answers that status and the server runs the CLI
+  it found; `available()` stays.
+
 ## 0.9.0
 
 - **The workspace clone follows `repos.yaml`.** With a `repos.yaml` in the
@@ -45,8 +61,6 @@
   mark nothing, below the root or alone (TSUP-ROOT-6, TSUP-ROOT-7, WC-13).
   `TomWorkspaceClone.findLiveRoot` follows, and the clone tests' workspace
   carries the new marker.
-
-# Changelog
 
 ## 0.6.2
 

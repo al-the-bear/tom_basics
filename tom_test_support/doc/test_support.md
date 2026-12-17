@@ -17,6 +17,7 @@ it is meant to be a **dev dependency** only.
 - [The Dart CLI](#the-dart-cli)
 - [Waiting: tomPumpUntil and tomSettleUntil](#waiting-tompumpuntil-and-tomsettleuntil)
 - [The Live-GitHub Contract](#the-live-github-contract)
+- [The Docker Check](#the-docker-check)
 - [A Disposable Gitea](#a-disposable-gitea)
 - [Browser Suites](#browser-suites)
 - [The CORS Proxy](#the-cors-proxy)
@@ -31,7 +32,7 @@ it is meant to be a **dev dependency** only.
 Each library is its own entry point; `tom_test_support.dart` exports them all.
 
 | Symbol | Kind | Library | Purpose |
-| ------ | ---- | ------- | ------- |
+| --- | --- | --- | --- |
 | `tomFindRepositoryRoot` | function | `roots.dart` | The nearest directory holding `tom_repository.yaml`; throws without one |
 | `tomFindWorkspaceRoot` | function | `roots.dart` | The nearest directory holding `buildkit_master.yaml`, or null |
 | `tomWorkspaceZtmp` | function | `roots.dart` | The workspace's `ztmp` folder, created on demand |
@@ -197,7 +198,7 @@ void main() {
 ```
 
 | Variable | Constant | Meaning |
-| -------- | -------- | ------- |
+| --- | --- | --- |
 | `GITHUB_TEST_TOKEN` | `tomGitHubTokenVar` | The credential of the live suites. |
 | `TOM_LIVE` | `tomLiveVar` | Run live suites now. |
 | `GITHUB_TEST_REPO` | `tomGitHubRepoVar` | The scratch repository; default `al-the-bear-automated/tom_github_api_test`. |
@@ -226,6 +227,40 @@ A flag counts as set when it is non-empty and not `0`.
   token lacking `repo` or `delete_repo`, so a suite never creates a repository
   it cannot delete.
 
+## The Docker Check
+
+A suite that needs Docker skips without it, and its skip reason says which of
+two things is wrong — they are fixed differently:
+
+| Reason | Means |
+| --- | --- |
+| `docker CLI not found (PATH=...; tried /usr/local/bin/docker, /opt/homebrew/bin/docker, ~/.docker/bin/docker)` | No `docker` on the PATH the test ran with, nor in the places Docker Desktop and Homebrew install it. |
+| `the docker daemon does not answer (docker info: ...)` | The CLI is there; Docker Desktop (or the daemon) is not running. |
+
+A CLI found off PATH is used: a program started from a desktop launcher (a
+Dock-launched VS Code on macOS) inherits a PATH without `/usr/local/bin`, and
+Docker Desktop is running all the same.
+
+```dart
+import 'package:tom_test_support/docker.dart';
+
+final docker = tomDockerStatusSync();
+
+void main() {
+  group('needs a container', () {
+    test('...', () async {
+      await Process.run(docker.executable!, ['run', ...],
+          environment: docker.environmentFor());
+    });
+  }, skip: docker.reason);
+}
+```
+
+`environmentFor()` puts the CLI's folder first on PATH when it was found off
+PATH, so what `docker` starts (credential helpers, `docker compose`) is found
+too. A script sources `tool/docker_check.sh` and calls `tom_docker_check ||
+exit 1`: the same search and messages, the folder put on PATH, `DOCKER` set.
+
 ## A Disposable Gitea
 
 `TomGiteaServer` runs Gitea (`gitea/gitea:1.22.6`) in Docker for a live git
@@ -233,7 +268,8 @@ suite: one admin user, an access token and an initialised repository, removed
 when the suite ends. Gate it on `TOM_LIVE` like the GitHub suites.
 
 ```dart
-if (!await TomGiteaServer.available()) return; // docker does not answer
+final docker = await TomGiteaServer.docker();
+if (!docker.available) return; // docker.reason says why: no CLI, or no daemon
 final gitea = await TomGiteaServer.start();
 try {
   print(gitea.repositoryUrl); // http://127.0.0.1:<port>/tom/scratch.git
@@ -380,7 +416,7 @@ expect(audit.problems, isEmpty, reason: audit.problems.join('\n'));
 ## Error Handling
 
 | Situation | What happens |
-| --------- | ------------ |
+| --- | --- |
 | No `tom_repository.yaml` above | `tomFindRepositoryRoot` throws `StateError`. |
 | No workspace above | `tomFindWorkspaceRoot` answers null; `tomWorkspaceZtmp` and `TomWorkspaceClone.acquire` throw `StateError`. |
 | No Dart CLI | `tomDartCli` answers null; `requireTomDartCli` throws `StateError` with `tomMissingDartReason`. |

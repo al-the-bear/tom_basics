@@ -15,14 +15,17 @@ import 'package:tom_test_support/gitea.dart';
 import 'support/live_scenario.dart';
 
 Future<void> main() async {
-  if (!tomLiveEnabled() || !await TomGiteaServer.available()) {
+  if (!tomLiveEnabled()) {
     test(
       'GIT-LIVE-GITEA',
       () {},
-      skip:
-          'set $tomLiveVar and have docker running to run the Gitea '
-          'live suite',
+      skip: 'set $tomLiveVar to run the Gitea live suite',
     );
+    return;
+  }
+  final docker = await TomGiteaServer.docker();
+  if (!docker.available) {
+    test('GIT-LIVE-GITEA', () {}, skip: docker.reason);
     return;
   }
   final server = await TomGiteaServer.start();

@@ -10,6 +10,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'docker.dart';
+
 /// One running Gitea container.
 class TomGiteaServer {
   TomGiteaServer._(this.container, this.base, this.user, this.token);
@@ -21,17 +23,20 @@ class TomGiteaServer {
   final String user;
   final String token;
 
-  /// Whether `docker` answers at all — the suite skips without it.
-  static Future<bool> available() async {
-    try {
-      final r = await Process.run('docker', ['info', '--format', '{{.ID}}']);
-      return r.exitCode == 0;
-    } on ProcessException {
-      return false;
-    }
-  }
+  /// Whether Docker can run the server, and why not
+  /// ([TomDockerStatus.reason], the suite's skip reason): the CLI is not
+  /// found, or its daemon does not answer.
+  static Future<TomDockerStatus> docker() async =>
+      _docker ??= await tomDockerStatus();
+
+  static TomDockerStatus? _docker;
+
+  /// Whether Docker answers — the suite skips without it; [docker] says why.
+  static Future<bool> available() async => (await docker()).available;
 
   static Future<TomGiteaServer> start() async {
+    final status = await docker();
+    if (!status.available) throw StateError(status.reason!);
     final name = 'tom-git-gitea-${DateTime.now().millisecondsSinceEpoch}';
     await _run('docker', [
       'run',
@@ -128,7 +133,7 @@ class TomGiteaServer {
       }
       return TomGiteaServer._(name, base, user, token);
     } catch (_) {
-      await Process.run('docker', ['rm', '-f', name]);
+      await _run('docker', ['rm', '-f', name], check: false);
       rethrow;
     }
   }
@@ -136,12 +141,22 @@ class TomGiteaServer {
   Uri get repositoryUrl => base.replace(path: '/$user/scratch.git');
 
   Future<void> stop() async {
-    await Process.run('docker', ['rm', '-f', container]);
+    await _run('docker', ['rm', '-f', container], check: false);
   }
 
-  static Future<String> _run(String exe, List<String> args) async {
-    final r = await Process.run(exe, args);
-    if (r.exitCode != 0) {
+  /// Runs [exe]; `docker` is the CLI [docker] found, on or off PATH.
+  static Future<String> _run(
+    String exe,
+    List<String> args, {
+    bool check = true,
+  }) async {
+    final status = exe == 'docker' ? await docker() : null;
+    final r = await Process.run(
+      status?.executable ?? exe,
+      args,
+      environment: status?.environmentFor(),
+    );
+    if (check && r.exitCode != 0) {
       throw StateError('$exe ${args.take(3).join(' ')} failed: ${r.stderr}');
     }
     return r.stdout as String;

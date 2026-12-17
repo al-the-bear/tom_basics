@@ -17,6 +17,10 @@
 # wrote it). The Windows image is amd64 and slow under emulation on an arm64
 # host.
 set -e
+# The Docker check: the CLI not found, or its daemon not answering, said as such
+# (and a docker off PATH, e.g. under a Dock-launched editor, found and used).
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../../tom_test_support/tool/docker_check.sh"
+tom_docker_check || exit 1
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PKG="$(cd "$HERE/../.." && pwd)"
 ROOT="$(cd "$PKG/../../.." && pwd)"
