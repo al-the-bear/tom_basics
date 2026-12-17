@@ -152,7 +152,7 @@ of your own (a TOTP shared secret, an API key) rather than reaching for
 What a device signs a challenge or a request with, verified against its public
 key — the raw signatures of a server's device-key sign-in, not JWTs.
 
-### Authenticated encryption — `TomAead`, `TomHkdf`, `tomConstantTimeEquals`
+### Authenticated encryption — `TomAead`, `TomHkdf`, `tomConstantTimeBytesEquals`
 
 | Capability | API | Notes |
 | ---------- | --- | ----- |
@@ -160,7 +160,7 @@ key — the raw signatures of a server's device-key sign-in, not JWTs.
 | One byte string | `sealCombined`, `openCombined` | nonce ‖ ciphertext ‖ tag |
 | A refused message | `TomAeadException` | `crypto.aead.authentication_failed`, `crypto.aead.malformed`; nothing is decrypted |
 | Derive keys | `TomHkdf.sha256`, `TomHkdf.sha512` (`extract`, `expand`, `derive`) | RFC 5869 |
-| Compare secrets | `tomConstantTimeEquals(a, b)` | Time independent of where they differ |
+| Compare secrets | `tomConstantTimeBytesEquals(a, b)` | Time independent of where they differ |
 | Poly1305 | `TomPoly1305` (`compute`, `aeadTag`, `add`, `finish`) | RFC 8439 2.5; about 20 times faster than package:cryptography's on 16 MiB |
 
 All synchronous and pure Dart: AES-GCM and the ChaCha20 key streams are

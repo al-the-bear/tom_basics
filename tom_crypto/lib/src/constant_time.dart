@@ -8,7 +8,7 @@ library;
 /// Two lists of different lengths are unequal at once: a length is not the
 /// secret a tag or a token is, and every caller compares values of a fixed,
 /// public length. Each element is compared by its low eight bits, as a byte.
-bool tomConstantTimeEquals(List<int> a, List<int> b) {
+bool tomConstantTimeBytesEquals(List<int> a, List<int> b) {
   if (a.length != b.length) return false;
   var difference = 0;
   for (var i = 0; i < a.length; i++) {

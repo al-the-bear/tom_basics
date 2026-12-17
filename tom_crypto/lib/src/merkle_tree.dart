@@ -182,7 +182,7 @@ class TomMerkleTree {
       fn >>= 1;
       sn >>= 1;
     }
-    return sn == 0 && tomConstantTimeEquals(r, rootHash);
+    return sn == 0 && tomConstantTimeBytesEquals(r, rootHash);
   }
 
   /// Whether [proof] shows that the tree of [first] leaves with root
@@ -197,7 +197,7 @@ class TomMerkleTree {
   }) {
     if (first < 0 || second < first) return false;
     if (first == second) {
-      return proof.isEmpty && tomConstantTimeEquals(firstRoot, secondRoot);
+      return proof.isEmpty && tomConstantTimeBytesEquals(firstRoot, secondRoot);
     }
     if (first == 0) return proof.isEmpty;
     if (proof.isEmpty) return false;
@@ -226,7 +226,7 @@ class TomMerkleTree {
       sn >>= 1;
     }
     return sn == 0 &&
-        tomConstantTimeEquals(fr, firstRoot) &&
-        tomConstantTimeEquals(sr, secondRoot);
+        tomConstantTimeBytesEquals(fr, firstRoot) &&
+        tomConstantTimeBytesEquals(sr, secondRoot);
   }
 }

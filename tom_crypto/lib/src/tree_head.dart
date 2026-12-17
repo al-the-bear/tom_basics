@@ -96,7 +96,7 @@ class TomTreeHead {
       other is TomTreeHead &&
       other.logId == logId &&
       other.treeSize == treeSize &&
-      tomConstantTimeEquals(other.rootHash, rootHash) &&
+      tomConstantTimeBytesEquals(other.rootHash, rootHash) &&
       other.timestamp == timestamp;
 
   @override
@@ -313,7 +313,7 @@ class TomTreeHeadBook {
     final a = known.head;
     final b = sth.head;
     if (a.treeSize == b.treeSize) {
-      if (!tomConstantTimeEquals(a.rootHash, b.rootHash)) {
+      if (!tomConstantTimeBytesEquals(a.rootHash, b.rootHash)) {
         _raise(TomSplitViewReason.forkedRoot, sth, known);
       }
       return TomTreeHeadCheck.unchanged;

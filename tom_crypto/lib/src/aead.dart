@@ -347,7 +347,7 @@ abstract final class _ChaChaPoly1305 extends TomAead {
     final macKey = _macKey(key, nonce);
     try {
       final expected = TomPoly1305.aeadTag(macKey, aad, ciphertext);
-      if (!tomConstantTimeEquals(expected, tag)) return null;
+      if (!tomConstantTimeBytesEquals(expected, tag)) return null;
     } finally {
       macKey.fillRange(0, macKey.length, 0);
     }

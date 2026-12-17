@@ -34,13 +34,17 @@ Matcher _refused(String key) =>
     throwsA(isA<TomAeadException>().having((e) => e.key, 'key', key));
 
 void main() {
-  group('tomConstantTimeEquals', () {
+  group('tomConstantTimeBytesEquals', () {
     test('CTE-01: equal, different and differently long', () {
-      expect(tomConstantTimeEquals([1, 2, 3], [1, 2, 3]), isTrue);
-      expect(tomConstantTimeEquals([], []), isTrue);
-      expect(tomConstantTimeEquals([1, 2, 3], [1, 2, 4]), isFalse);
-      expect(tomConstantTimeEquals([1, 2, 3], [1, 2]), isFalse);
-      expect(tomConstantTimeEquals([0x101], [0x01]), isTrue, reason: 'bytes');
+      expect(tomConstantTimeBytesEquals([1, 2, 3], [1, 2, 3]), isTrue);
+      expect(tomConstantTimeBytesEquals([], []), isTrue);
+      expect(tomConstantTimeBytesEquals([1, 2, 3], [1, 2, 4]), isFalse);
+      expect(tomConstantTimeBytesEquals([1, 2, 3], [1, 2]), isFalse);
+      expect(
+        tomConstantTimeBytesEquals([0x101], [0x01]),
+        isTrue,
+        reason: 'bytes',
+      );
     });
   });
 

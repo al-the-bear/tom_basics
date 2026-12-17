@@ -12,9 +12,10 @@
   times faster than package:cryptography's; the ChaCha AEADs' tags.
 - **HKDF**: `TomHkdf.sha256` and `TomHkdf.sha512` (`extract`, `expand`,
   `derive`), tested against RFC 5869.
-- **Constant-time comparison**: `tomConstantTimeEquals`.
+- **Constant-time comparison**: `tomConstantTimeBytesEquals` (bytes; tom_core_server's
+  `tomConstantTimeEquals` compares strings).
   `TomMerkleTree.equalHashes` is removed; the tree and the tree-head book use
-  `tomConstantTimeEquals`.
+  `tomConstantTimeBytesEquals`.
 - Depends on `cryptography` ^2.9.0.
 
 ## 1.11.0
