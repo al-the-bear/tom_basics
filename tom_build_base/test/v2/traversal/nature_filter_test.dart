@@ -245,7 +245,7 @@ void main() {
 
   group('worksWithNatures — requiredNatures empty, worksWithNatures set', () {
     test(
-      'NF-T3a-1: worksWithNatures {DartProjectFolder} invokes on any Dart project [2026-02-20]',
+      'NF-T3-A-1: worksWithNatures {DartProjectFolder} invokes on any Dart project [2026-02-20]',
       () async {
         final names = await traverseWithNatures(
           requiredNatures: {},
@@ -263,7 +263,7 @@ void main() {
     );
 
     test(
-      'NF-T3a-2: worksWithNatures {TypeScriptFolder, DartConsoleFolder} invokes on either [2026-02-20]',
+      'NF-T3-A-2: worksWithNatures {TypeScriptFolder, DartConsoleFolder} invokes on either [2026-02-20]',
       () async {
         final names = await traverseWithNatures(
           requiredNatures: {},
@@ -278,7 +278,7 @@ void main() {
     );
 
     test(
-      'NF-T3a-3: worksWithNatures {GitFolder} invokes only on git repos [2026-02-20]',
+      'NF-T3-A-3: worksWithNatures {GitFolder} invokes only on git repos [2026-02-20]',
       () async {
         final names = await traverseWithNatures(
           requiredNatures: {},
@@ -290,7 +290,7 @@ void main() {
     );
 
     test(
-      'NF-T3a-4: worksWithNatures {FsFolder} matches ALL folders [2026-02-20]',
+      'NF-T3-A-4: worksWithNatures {FsFolder} matches ALL folders [2026-02-20]',
       () async {
         final names = await traverseWithNatures(
           requiredNatures: {},
@@ -304,7 +304,7 @@ void main() {
     );
 
     test(
-      'NF-T3a-5: worksWithNatures {BuildkitFolder} matches only buildkit folders [2026-02-20]',
+      'NF-T3-A-5: worksWithNatures {BuildkitFolder} matches only buildkit folders [2026-02-20]',
       () async {
         final names = await traverseWithNatures(
           requiredNatures: {},
