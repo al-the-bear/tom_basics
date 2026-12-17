@@ -1,6 +1,7 @@
 // Tom Crypto in one program: hash and verify a password, generate an RSA key
 // pair, encrypt and sign with it, issue and read a JWT whose secret claims are
-// RSA-encrypted, and keep a secret in memory as a protected value.
+// RSA-encrypted, seal data with an AEAD under a key derived with HKDF, and
+// keep a secret in memory as a protected value.
 //
 // Everything runs offline; the keys are generated on the spot.
 //
@@ -84,6 +85,28 @@ Future<void> main() async {
   print('protected value    : $apiKey'); // TomProtectedValue(••••)
   print('revealed length    : ${apiKey.reveal().length}'); // 25
   apiKey.dispose();
+
+  // --- Authenticated encryption under a derived key ---------------------------
+  final contentKey = TomHkdf.sha256.derive(
+    TomSecureBytes.generate(32),
+    salt: TomSecureBytes.generate(16),
+    info: utf8.encode('example content key'),
+    length: 32,
+  );
+  final header = utf8.encode('record 42');
+  final sealed = TomAead.xChaCha20Poly1305.sealCombined(
+    contentKey,
+    utf8.encode('Secret message'),
+    aad: header,
+  );
+  print(
+    'AEAD round trip    : ${utf8.decode(TomAead.xChaCha20Poly1305.openCombined(contentKey, sealed, aad: header))}',
+  ); // Secret message
+  try {
+    TomAead.xChaCha20Poly1305.openCombined(contentKey, sealed);
+  } on TomAeadException catch (e) {
+    print('AEAD without aad   : ${e.key}'); // crypto.aead.authentication_failed
+  }
 
   // --- Raw randomness ----------------------------------------------------------
   print('secure bytes       : ${TomSecureBytes.generate(16).length}'); // 16

@@ -29,10 +29,14 @@ hand. It covers four jobs:
   block-chunked so payloads larger than one RSA block just work.
 - **Generate and (de)serialise RSA keys** to and from PEM (PKCS#1 and PKCS#8),
   with 2048-bit key generation backed by a Fortuna CSPRNG.
+- **Encrypt bulk data and derive keys** with the AEADs AES-256-GCM,
+  ChaCha20-Poly1305 and XChaCha20-Poly1305, HKDF, and a constant-time
+  comparison for tags and tokens.
 
 Everything is plain Dart (no Flutter dependency), runs on the server and in
 command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/pointycastle),
-[`asn1lib`](https://pub.dev/packages/asn1lib), and
+[`asn1lib`](https://pub.dev/packages/asn1lib),
+[`cryptography`](https://pub.dev/packages/cryptography) and
 [`dart_jsonwebtoken`](https://pub.dev/packages/dart_jsonwebtoken).
 
 > **Read the [Security notes](#security-notes) before shipping.** This package
@@ -147,6 +151,20 @@ of your own (a TOTP shared secret, an API key) rather than reaching for
 
 What a device signs a challenge or a request with, verified against its public
 key — the raw signatures of a server's device-key sign-in, not JWTs.
+
+### Authenticated encryption — `TomAead`, `TomHkdf`, `tomConstantTimeEquals`
+
+| Capability | API | Notes |
+| ---------- | --- | ----- |
+| Encrypt and authenticate | `TomAead.aes256Gcm`, `TomAead.chaCha20Poly1305`, `TomAead.xChaCha20Poly1305` (`seal`, `open`, `openBox`) | 32-byte key, 16-byte tag; nonce 12 bytes, 24 for XChaCha20; associated data; detached tags |
+| One byte string | `sealCombined`, `openCombined` | nonce ‖ ciphertext ‖ tag |
+| A refused message | `TomAeadException` | `crypto.aead.authentication_failed`, `crypto.aead.malformed`; nothing is decrypted |
+| Derive keys | `TomHkdf.sha256`, `TomHkdf.sha512` (`extract`, `expand`, `derive`) | RFC 5869 |
+| Compare secrets | `tomConstantTimeEquals(a, b)` | Time independent of where they differ |
+| Poly1305 | `TomPoly1305` (`compute`, `aeadTag`, `add`, `finish`) | RFC 8439 2.5; about 20 times faster than package:cryptography's on 16 MiB |
+
+All synchronous and pure Dart: AES-GCM and the ChaCha20 key streams are
+package:cryptography's, the ChaCha tags this package's `TomPoly1305`.
 
 ### Secrets in memory — `TomProtectedValue`
 
@@ -482,6 +500,30 @@ TomMerkleTree.verifyInclusion(
 ); // true
 ```
 
+### Authenticated encryption and key derivation
+
+`TomAead` seals bytes under a 32-byte key: the ciphertext and a tag that
+authenticates it together with associated data, which is not encrypted. Opening
+anything else — another key, a changed byte, other associated data — throws
+`TomAeadException` and decrypts nothing. XChaCha20-Poly1305's 24-byte nonce is
+safe to choose at random for any number of messages; with a 12-byte nonce, keep
+below about 2^32 messages per key.
+
+```dart
+final key = TomHkdf.sha256.derive(
+  masterSecret,
+  salt: salt,
+  info: utf8.encode('vault v1 content key'),
+  length: 32,
+);
+final aead = TomAead.xChaCha20Poly1305;
+final sealed = aead.sealCombined(key, utf8.encode('secret'), aad: header);
+final opened = aead.openCombined(key, sealed, aad: header); // 'secret'
+```
+
+`seal` answers a `TomAeadBox` (`nonce`, `ciphertext`, `tag`) for formats that
+keep the tag apart; `toBytes()` is the combined form.
+
 ### Working with PEM keys
 
 Parse keys from PEM (PKCS#1 or PKCS#8 — the format is auto-detected) and encode
@@ -567,9 +609,12 @@ are the caveats that matter most:
 - **Public claims are not secret.** Anything in `publicData` is base64 — readable
   by anyone holding the token. Only `encryptedData` is confidential, and only
   while the RSA private key stays private.
-- **Use RSA for small payloads.** Encrypt bulk data with a symmetric cipher and
+- **Use RSA for small payloads.** Encrypt bulk data with a `TomAead` and
   wrap only the symmetric key with RSA. Keys are generated at 2048 bits with
   public exponent 65537 — the industry-standard minimum.
+- **Never reuse a nonce under one key.** A repeated nonce breaks an AEAD's
+  confidentiality and lets its tags be forged. Let `seal` choose one, or use
+  XChaCha20-Poly1305 when nonces are random and messages many.
 - **Verify, then trust.** `rsaVerify` returns `false` (it does not throw) on a
   modified signature; always check the boolean before acting on signed data.
 

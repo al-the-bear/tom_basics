@@ -1,6 +1,6 @@
 name: tom_crypto
 description: Cryptographic utilities for secure authentication and data protection including JWT tokens, password hashing, and RSA encryption.
-version: 1.11.0
+version: 1.12.0
 repository: https://github.com/al-the-bear/tom_basics
 
 environment:
@@ -12,6 +12,9 @@ dependencies:
   dart_jsonwebtoken: ^3.4.1
   pointycastle: ^4.0.0
   asn1lib: ^1.5.8
+  # AES-GCM and the ChaCha20 / XChaCha20 key streams of the AEADs, in pure
+  # Dart with synchronous APIs.
+  cryptography: ^2.9.0
   # Unicode NFKC normalization of a password before it is hashed, so the
   # same password typed as composed or decomposed characters is one password.
   # Pure Dart, no dependencies, every platform.

@@ -13,6 +13,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [RSA Key Management](#rsa-key-management)
   - [Signatures by Algorithm Name](#signatures-by-algorithm-name)
   - [Merkle Trees and Signed Tree Heads](#merkle-trees-and-signed-tree-heads)
+  - [Authenticated Encryption and Key Derivation](#authenticated-encryption-and-key-derivation)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -29,6 +30,8 @@ The crypto module provides a complete set of cryptographic primitives for buildi
 | `password_hashing.dart` | Secure password storage | Argon2 algorithm, configurable parameters |
 | `rsa_encryption.dart` | Asymmetric encryption | OAEP padding, digital signatures |
 | `rsa_tools.dart` | RSA key management | Key generation, PEM parsing/encoding |
+| `aead.dart`, `poly1305.dart` | Symmetric authenticated encryption | AES-256-GCM, ChaCha20-Poly1305, XChaCha20-Poly1305, fast Poly1305 |
+| `hkdf.dart`, `constant_time.dart` | Key derivation, comparing secrets | HKDF-SHA-256/512, constant-time equality |
 
 ---
 
@@ -344,7 +347,7 @@ nothing.
 | `inclusionProof(index, [treeSize])` | The audit path of a leaf (RFC 9162 2.1.3.1) |
 | `consistencyProof(first, [second])` | The proof that the tree of `first` leaves is a prefix of the tree of `second` (2.1.4.1) |
 | `verifyInclusion(...)` / `verifyConsistency(...)` (static) | The client's checks (2.1.3.2, 2.1.4.2): they need only the proof and the roots |
-| `leafHash`, `nodeHash`, `emptyRootHash`, `rootOf`, `equalHashes` (static) | The hashing rules; `equalHashes` compares in constant time |
+| `leafHash`, `nodeHash`, `emptyRootHash`, `rootOf` (static) | The hashing rules; roots and proofs are compared with `tomConstantTimeEquals` |
 
 Roots and proofs are answered for every size the tree has reached, so a head
 signed at size 5 stays provable after the tree grew; complete subtrees are
@@ -393,6 +396,50 @@ book.includes(
   index: 3,
   proof: tree.inclusionProof(3),
 ); // true
+```
+
+### Authenticated Encryption and Key Derivation
+
+`TomAead` is an AEAD: `seal(key, plaintext, {nonce, aad})` answers a
+`TomAeadBox` — the `nonce`, the `ciphertext` (as long as the plaintext) and the
+detached `tag` — and `open(key, ciphertext, nonce:, tag:, aad:)` (or
+`openBox`) answers the plaintext only when the tag matches the key, nonce,
+ciphertext and associated data. `sealCombined` / `openCombined` use one byte
+string, nonce ‖ ciphertext ‖ tag. Every call is synchronous.
+
+| Algorithm | Constant | Nonce | Standard |
+| --------- | -------- | ----- | -------- |
+| AES-256-GCM | `TomAead.aes256Gcm` (`TomAes256Gcm`) | 12 bytes | NIST SP 800-38D |
+| ChaCha20-Poly1305 | `TomAead.chaCha20Poly1305` (`TomChaCha20Poly1305`) | 12 bytes | RFC 8439 2.8 |
+| XChaCha20-Poly1305 | `TomAead.xChaCha20Poly1305` (`TomXChaCha20Poly1305`) | 24 bytes | draft-irtf-cfrg-xchacha |
+
+Keys are 32 bytes and tags 16. A nonce is chosen by `newNonce()` (a secure
+random source) when `seal` is given none, and must never repeat under one key.
+A key or nonce of the wrong length is an `ArgumentError`; a refused box is a
+`TomAeadException`: `crypto.aead.authentication_failed` (a tag that does not
+match, a truncated tag) or `crypto.aead.malformed` (a combined box shorter
+than a nonce and a tag).
+
+AES-GCM and the ChaCha20 / XChaCha20 key streams are package:cryptography's
+pure Dart ciphers. The ChaCha tags are `TomPoly1305`'s: RFC 8439's Poly1305
+with five 26-bit limbs in 64-bit integers, byte for byte the package's output
+and about 20 times faster (16 MiB: 23 ms against 452 ms on an M-series Mac,
+JIT; a whole XChaCha20-Poly1305 seal 133 ms against 615 ms).
+`TomPoly1305.compute(key, parts)` and `TomPoly1305.aeadTag(key, aad,
+ciphertext)` are public for constructions of their own.
+
+`TomHkdf.sha256` and `TomHkdf.sha512` are RFC 5869's HKDF: `extract(ikm,
+{salt})` (an empty salt is zeros), `expand(prk, {info, length})` (at most
+255 hash lengths) and `derive`, both steps.
+
+`tomConstantTimeEquals(a, b)` compares two byte lists in time that depends on
+their length only — for tags, tokens and hashes; the Merkle tree compares its
+roots with it.
+
+```dart
+final key = TomHkdf.sha256.derive(secret, salt: salt, info: info, length: 32);
+final box = TomAead.aes256Gcm.seal(key, plaintext, aad: recordId);
+final again = TomAead.aes256Gcm.openBox(key, box, aad: recordId);
 ```
 
 ---
@@ -603,6 +650,10 @@ crypto/
 ├── rsa_tools.dart         # RSA key generation and PEM handling
 ├── signatures.dart        # signature algorithms by name, signers, Ed25519
 ├── merkle_tree.dart       # RFC 9162 Merkle tree, proofs and their verification
+├── aead.dart              # AES-256-GCM, ChaCha20-Poly1305, XChaCha20-Poly1305
+├── poly1305.dart          # the fast Poly1305 of the ChaCha AEADs
+├── hkdf.dart              # HKDF-SHA-256 and HKDF-SHA-512
+├── constant_time.dart     # constant-time comparison
 └── tree_head.dart         # signed tree heads, the split-view book
 ```
 
@@ -613,4 +664,4 @@ crypto/
 This module depends on:
 
 - **Little Things Module**: `TomException` for error handling
-- **External**: `pointycastle` package for cryptographic operations
+- **External**: `pointycastle` package for cryptographic operations; `cryptography` for AES-GCM and the ChaCha20 key streams

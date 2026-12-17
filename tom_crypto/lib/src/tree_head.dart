@@ -9,6 +9,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'constant_time.dart';
 import 'merkle_tree.dart';
 import 'signatures.dart';
 
@@ -95,7 +96,7 @@ class TomTreeHead {
       other is TomTreeHead &&
       other.logId == logId &&
       other.treeSize == treeSize &&
-      TomMerkleTree.equalHashes(other.rootHash, rootHash) &&
+      tomConstantTimeEquals(other.rootHash, rootHash) &&
       other.timestamp == timestamp;
 
   @override
@@ -312,7 +313,7 @@ class TomTreeHeadBook {
     final a = known.head;
     final b = sth.head;
     if (a.treeSize == b.treeSize) {
-      if (!TomMerkleTree.equalHashes(a.rootHash, b.rootHash)) {
+      if (!tomConstantTimeEquals(a.rootHash, b.rootHash)) {
         _raise(TomSplitViewReason.forkedRoot, sth, known);
       }
       return TomTreeHeadCheck.unchanged;

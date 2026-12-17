@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.12.0
+
+- **Authenticated encryption**: `TomAead` with `TomAes256Gcm`,
+  `TomChaCha20Poly1305` and `TomXChaCha20Poly1305` — synchronous seal and
+  open, associated data, detached tags (`TomAeadBox`) or the combined form
+  nonce ‖ ciphertext ‖ tag, refusals as `TomAeadException`
+  (`crypto.aead.authentication_failed`, `crypto.aead.malformed`); tested
+  against RFC 8439, the XChaCha draft and NIST's GCM test cases.
+- **Poly1305**: `TomPoly1305`, RFC 8439's MAC with 26-bit limbs, about 20
+  times faster than package:cryptography's; the ChaCha AEADs' tags.
+- **HKDF**: `TomHkdf.sha256` and `TomHkdf.sha512` (`extract`, `expand`,
+  `derive`), tested against RFC 5869.
+- **Constant-time comparison**: `tomConstantTimeEquals`.
+  `TomMerkleTree.equalHashes` is removed; the tree and the tree-head book use
+  `tomConstantTimeEquals`.
+- Depends on `cryptography` ^2.9.0.
+
 ## 1.11.0
 
 - **Signers**: `TomSigner` (`algorithm`, `publicKey`, `sign`), the private

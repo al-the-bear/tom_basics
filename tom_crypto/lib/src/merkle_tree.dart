@@ -15,6 +15,8 @@ import 'dart:typed_data';
 
 import 'package:pointycastle/digests/sha256.dart';
 
+import 'constant_time.dart';
+
 /// The length of every hash in the tree.
 const int tomMerkleHashLength = 32;
 
@@ -180,7 +182,7 @@ class TomMerkleTree {
       fn >>= 1;
       sn >>= 1;
     }
-    return sn == 0 && equalHashes(r, rootHash);
+    return sn == 0 && tomConstantTimeEquals(r, rootHash);
   }
 
   /// Whether [proof] shows that the tree of [first] leaves with root
@@ -195,7 +197,7 @@ class TomMerkleTree {
   }) {
     if (first < 0 || second < first) return false;
     if (first == second) {
-      return proof.isEmpty && equalHashes(firstRoot, secondRoot);
+      return proof.isEmpty && tomConstantTimeEquals(firstRoot, secondRoot);
     }
     if (first == 0) return proof.isEmpty;
     if (proof.isEmpty) return false;
@@ -223,17 +225,8 @@ class TomMerkleTree {
       fn >>= 1;
       sn >>= 1;
     }
-    return sn == 0 && equalHashes(fr, firstRoot) && equalHashes(sr, secondRoot);
-  }
-
-  /// Whether [a] and [b] are the same bytes, compared in constant time for
-  /// equal lengths.
-  static bool equalHashes(List<int> a, List<int> b) {
-    if (a.length != b.length) return false;
-    var d = 0;
-    for (var i = 0; i < a.length; i++) {
-      d |= a[i] ^ b[i];
-    }
-    return d == 0;
+    return sn == 0 &&
+        tomConstantTimeEquals(fr, firstRoot) &&
+        tomConstantTimeEquals(sr, secondRoot);
   }
 }
