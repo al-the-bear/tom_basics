@@ -3,8 +3,10 @@ description: Typed Dart client for the GitHub API — issues, labels, comments, 
 version: 1.7.0
 repository: https://github.com/al-the-bear/tom_basics
 # Throwaway RSA keys made for the GitHub App tests (openssl genrsa), never
-# registered with any App.
+# registered with any App; the App test also holds a malformed PEM it must
+# refuse.
 false_secrets:
+  - /test/auth/github_app_test.dart
   - /test/fixtures/github_app_key.pem
   - /test/fixtures/github_app_key_pkcs8.pem
   - /test/fixtures/github_app_other_key.pem
