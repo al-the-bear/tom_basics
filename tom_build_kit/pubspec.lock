@@ -237,10 +237,10 @@ packages:
     dependency: transitive
     description:
       name: dart_jsonwebtoken
-      sha256: ad84e60181696513d04d5f2078e0bbc20365b911f46f647797317414bdc88fbe
+      sha256: "10e8d97e1b15f386b41f42743d39eb4773bcf6a32086b9971a685932495af4c2"
       url: "https://pub.dev"
     source: hosted
-    version: "3.4.1"
+    version: "3.4.2"
   dart_style:
     dependency: transitive
     description:
@@ -749,10 +749,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_core_kernel
-      sha256: "3917fe72044dd7f8620a9eaa6b84bd7d7d2eba6a4e3f6761f0f85966e5019f39"
+      sha256: e924e0493a187a57991d14543d1d62b13410c4863b5376bf5d275142c49a32c0
       url: "https://pub.dev"
     source: hosted
-    version: "1.19.0"
+    version: "1.20.0"
   tom_core_kernel_base:
     dependency: transitive
     description:
@@ -765,10 +765,10 @@ packages:
     dependency: transitive
     description:
       name: tom_crypto
-      sha256: "287eb2cac81aa9f48b9e8ccf778cdefd451146ba00af716f2cdfb2b3cdf7dc46"
+      sha256: e19995a2877a6134bd1dd8d298359c9f6d1fbf8fe25eb06820f411d18f805cda
       url: "https://pub.dev"
     source: hosted
-    version: "1.12.0"
+    version: "1.13.0"
   tom_dcli:
     dependency: "direct main"
     description:
@@ -783,7 +783,7 @@ packages:
       path: "../tom_github_api"
       relative: true
     source: path
-    version: "1.6.1"
+    version: "1.7.0"
   tom_reflection:
     dependency: transitive
     description:
