@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+
+- **Key words:** `tomIdentityWords` (256 fixed words), `tomKeyWords` (a
+  key's SHA-256 fingerprint read as words) and `tomKeyNamedBy` (words or the
+  hex fingerprint checked against a key), moved here from `tom_secure_link`
+  so a server and its clients read identity keys without the post-quantum
+  package. `tom_secure_link` re-exports them.
+
 ## 1.12.0
 
 - **Authenticated encryption**: `TomAead` with `TomAes256Gcm`,

@@ -14,6 +14,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [Signatures by Algorithm Name](#signatures-by-algorithm-name)
   - [Merkle Trees and Signed Tree Heads](#merkle-trees-and-signed-tree-heads)
   - [Authenticated Encryption and Key Derivation](#authenticated-encryption-and-key-derivation)
+  - [Key Words](#key-words)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -25,7 +26,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
 The crypto module provides a complete set of cryptographic primitives for building secure applications:
 
 | Component | Purpose | Key Features |
-| ----------- | --------- | -------------- |
+| --- | --- | --- |
 | `jwt_token.dart` | Token-based authentication | HMAC/RSA signing, encrypted payloads |
 | `password_hashing.dart` | Secure password storage | Argon2 algorithm, configurable parameters |
 | `rsa_encryption.dart` | Asymmetric encryption | OAEP padding, digital signatures |
@@ -115,7 +116,7 @@ TomJwtConfiguration.sampleConfiguration;
 ```
 
 | Member | Description |
-| ------ | ----------- |
+| --- | --- |
 | `defaultSignConfiguration` | The installed configuration; before one is installed, the sample configuration in development mode or a development/test runtime, else it throws `jwt_token.error.not_configured` |
 | `installedSignConfiguration` | The installed configuration or null, without the fallback; assigning null removes it |
 | `sampleConfiguration` | The published sample keys (HS256) |
@@ -131,6 +132,7 @@ throws `jwt_token.error.sample_keys` outside development mode
 `TomRuntime` environment; inside them it logs one warning per operation.
 
 **Supported Algorithms:**
+
 - HMAC: HS256, HS384, HS512
 - RSA: RS256, RS384, RS512, PS256, PS384, PS512
 
@@ -205,7 +207,7 @@ Specification format:
 `Argon2;variant,version,iterations,memoryKB,lanes,keyLength;encoding`
 
 | Parameter | Default | Description |
-| ----------- | --------- | ------------- |
+| --- | --- | --- |
 | variant | 2id | Argon2id (RFC 9106's recommendation for passwords) |
 | version | 13 | Version 1.3 |
 | iterations | 2 | Time cost |
@@ -316,7 +318,7 @@ verifying a raw signature over a message with a raw public key
 invalid signature, never an error, and an unregistered name verifies nothing.
 
 | Name | Constant | Provided by |
-| ---- | -------- | ----------- |
+| --- | --- | --- |
 | `ed25519` | `TomSignatures.ed25519` | built in: `TomEd25519Signature`, pure Dart (RFC 8032), also `generateSeed`, `publicKeyOf`, `sign` |
 | `ml-dsa-65` | `TomSignatures.mlDsa65` | package `tom_core_pqc` |
 | `ml-dsa-65-ed25519` | `TomSignatures.mlDsa65Ed25519` | package `tom_core_pqc`; both halves must verify |
@@ -340,7 +342,7 @@ inner node as SHA-256(0x01 || left || right), the empty tree as SHA-256 of
 nothing.
 
 | Member | Does |
-| ------ | ---- |
+| --- | --- |
 | `append(data)` / `appendLeafHash(hash)` | Adds a leaf; answers its index |
 | `size`, `leafHashAt(index)` | The leaves held |
 | `rootHash([treeSize])` | The root of the first `treeSize` leaves (default all) |
@@ -408,7 +410,7 @@ ciphertext and associated data. `sealCombined` / `openCombined` use one byte
 string, nonce ‖ ciphertext ‖ tag. Every call is synchronous.
 
 | Algorithm | Constant | Nonce | Standard |
-| --------- | -------- | ----- | -------- |
+| --- | --- | --- | --- |
 | AES-256-GCM | `TomAead.aes256Gcm` (`TomAes256Gcm`) | 12 bytes | NIST SP 800-38D |
 | ChaCha20-Poly1305 | `TomAead.chaCha20Poly1305` (`TomChaCha20Poly1305`) | 12 bytes | RFC 8439 2.8 |
 | XChaCha20-Poly1305 | `TomAead.xChaCha20Poly1305` (`TomXChaCha20Poly1305`) | 24 bytes | draft-irtf-cfrg-xchacha |
@@ -441,6 +443,23 @@ final key = TomHkdf.sha256.derive(secret, salt: salt, info: info, length: 32);
 final box = TomAead.aes256Gcm.seal(key, plaintext, aad: recordId);
 final again = TomAead.aes256Gcm.openBox(key, box, aad: recordId);
 ```
+
+### Key Words
+
+People compare a public key by its fingerprint read as words:
+`tomKeyWords(publicKey)` takes the first eight bytes of the key's SHA-256 and
+says each as a word of `tomIdentityWords`, a fixed list of 256 short words.
+`tomKeyNamedBy(given, publicKey)` checks what someone typed or read out: the
+words in any case, separated by hyphens or spaces, or the whole fingerprint
+in hex.
+
+```dart
+final words = tomKeyWords(publicKey); // e.g. 'acorn-...-path'
+final same = tomKeyNamedBy('ACORN ... PATH', publicKey);
+```
+
+The list is part of every format that uses it, so a word never changes its
+place.
 
 ---
 
@@ -614,6 +633,7 @@ try {
 ```
 
 Common error keys:
+
 - `jwt_token.error.decryption_failed` - Failed to decrypt encrypted payload
 
 ### Password Hashing Errors
@@ -654,6 +674,7 @@ crypto/
 ├── poly1305.dart          # the fast Poly1305 of the ChaCha AEADs
 ├── hkdf.dart              # HKDF-SHA-256 and HKDF-SHA-512
 ├── constant_time.dart     # constant-time comparison
+├── key_words.dart         # a key's fingerprint as words
 └── tree_head.dart         # signed tree heads, the split-view book
 ```
 

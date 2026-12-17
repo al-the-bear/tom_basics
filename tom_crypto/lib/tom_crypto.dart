@@ -32,6 +32,7 @@ export 'src/aead.dart';
 export 'src/constant_time.dart';
 export 'src/hkdf.dart';
 export 'src/jws_signer.dart';
+export 'src/key_words.dart';
 export 'src/jwt_token.dart';
 export 'src/merkle_tree.dart';
 export 'src/password_hashing.dart';

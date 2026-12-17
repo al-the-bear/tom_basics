@@ -1,6 +1,6 @@
 # Tom Crypto
 
-Published on pub.dev as [`tom_crypto` 1.11.0](https://pub.dev/packages/tom_crypto).
+Published on pub.dev as [`tom_crypto` 1.13.0](https://pub.dev/packages/tom_crypto).
 
 > Part of the **Tom framework** by al-the-bear.
 > © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
@@ -78,7 +78,7 @@ import 'package:pointycastle/export.dart';
 ### Password hashing — `TomPasswordHasher`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Hash a password | `hashPassword(password)` → `(hash, spec)` | Random per-password salt; returns a record |
 | Verify a password | `verifyPassword(password, hash, spec)` | Re-derives with the stored spec/salt |
 | Generate a salt | `generateSalt(length)` | Hex string over `TomSecureBytes` |
@@ -88,7 +88,7 @@ import 'package:pointycastle/export.dart';
 ### JWT tokens — `TomServerJwtToken` / `TomClientJwtToken`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Issue a signed token | `TomServerJwtToken(public, …).getJWT(issuer)` | HMAC (default) or RSA signing |
 | Encrypt sensitive claims | `encryptedData:` constructor argument | RSA-OAEP encrypted `encrypted` claim |
 | Parse a token | `TomClientJwtToken(jwt)` | Decodes claims, auto-decrypts secrets |
@@ -102,7 +102,7 @@ import 'package:pointycastle/export.dart';
 ### RSA encryption & signatures — top-level functions
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Encrypt bytes | `rsaEncrypt(publicKey, bytes)` | OAEP padding, block-chunked |
 | Decrypt bytes | `rsaDecrypt(privateKey, cipher)` | OAEP padding, block-chunked |
 | Sign bytes | `rsaSign(privateKey, bytes)` | SHA-256 digest |
@@ -111,7 +111,7 @@ import 'package:pointycastle/export.dart';
 ### RSA key management — `RsaKeyHelper`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Seed a CSPRNG | `getSecureRandom()` | Fortuna, seeded from `TomSecureBytes` |
 | Generate a key pair | `computeRSAKeyPair(random)` | 2048-bit, exponent 65537 |
 | Parse a public key | `parsePublicKeyFromPem(pem)` | PKCS#1 and PKCS#8 auto-detected |
@@ -123,7 +123,7 @@ import 'package:pointycastle/export.dart';
 ### Raw randomness — `TomSecureBytes`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Draw secure bytes | `TomSecureBytes.generate(length)` | Uniform over the full `0..255` range |
 
 This is the package's single source of raw randomness — the Fortuna seed and
@@ -134,7 +134,7 @@ of your own (a TOTP shared secret, an API key) rather than reaching for
 ### Device signatures — `TomSignatures`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Verify a signature by algorithm name | `TomSignatures.verify(name, publicKey, message, signature)` | `false` for an unknown algorithm or malformed input |
 | Ed25519, built in | `TomEd25519Signature` (`generateSeed`, `publicKeyOf`, `sign`, `verify`) | Pure Dart, every platform |
 | Add an algorithm | `TomSignatures.register(algorithm)` | Package `tom_core_pqc` registers ML-DSA-65 and composite ML-DSA-65 + Ed25519 |
@@ -143,7 +143,7 @@ of your own (a TOTP shared secret, an API key) rather than reaching for
 ### Merkle logs — `TomMerkleTree`, `TomSignedTreeHead`, `TomTreeHeadBook`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | An append-only Merkle tree (RFC 9162) | `TomMerkleTree` (`append`, `rootHash`, `inclusionProof`, `consistencyProof`) | Proofs for every size reached |
 | Check a proof without the log | `TomMerkleTree.verifyInclusion`, `verifyConsistency` | RFC 9162 2.1.3.2 and 2.1.4.2 |
 | Sign a tree head | `TomTreeHead`, `TomSignedTreeHead.sign` / `signWith`, `verifyWith` | Label `tom-tree-head-v1` |
@@ -155,7 +155,7 @@ key — the raw signatures of a server's device-key sign-in, not JWTs.
 ### Authenticated encryption — `TomAead`, `TomHkdf`, `tomConstantTimeBytesEquals`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Encrypt and authenticate | `TomAead.aes256Gcm`, `TomAead.chaCha20Poly1305`, `TomAead.xChaCha20Poly1305` (`seal`, `open`, `openBox`) | 32-byte key, 16-byte tag; nonce 12 bytes, 24 for XChaCha20; associated data; detached tags |
 | One byte string | `sealCombined`, `openCombined` | nonce ‖ ciphertext ‖ tag |
 | A refused message | `TomAeadException` | `crypto.aead.authentication_failed`, `crypto.aead.malformed`; nothing is decrypted |
@@ -166,10 +166,20 @@ key — the raw signatures of a server's device-key sign-in, not JWTs.
 All synchronous and pure Dart: AES-GCM and the ChaCha20 key streams are
 package:cryptography's, the ChaCha tags this package's `TomPoly1305`.
 
+### Key words — `tomKeyWords`, `tomKeyNamedBy`, `tomIdentityWords`
+
+| Capability | API | Notes |
+| --- | --- | --- |
+| A key's fingerprint as words | `tomKeyWords(publicKey, count: 8)` | Words of `tomIdentityWords` (256 fixed words), one per byte of the key's SHA-256, joined by hyphens |
+| Check words someone read out | `tomKeyNamedBy(given, publicKey)` | The words in any case, hyphens or spaces, or the whole SHA-256 in hex |
+
+The list is part of every format that uses it (a server identity's words,
+the Tom Secrets Manager's pins): a word never changes its place.
+
 ### Secrets in memory — `TomProtectedValue`
 
 | Capability | API | Notes |
-| ---------- | --- | ----- |
+| --- | --- | --- |
 | Hold a secret | `TomProtectedValue.of(secret)`, `TomProtectedValue.fromBytes(bytes)` | XOR-ed with a per-instance salt from `TomSecureBytes`; `fromBytes` zeroes the buffer it is given |
 | Read it as text | `reveal()` | A `String`, which cannot be wiped afterwards |
 | Read its bytes | `withRevealed((bytes) => ...)`, `revealInto(buffer)` | `withRevealed` zeroes the bytes when the callback returns; `revealInto` writes into the caller's buffer |
@@ -225,7 +235,7 @@ verification needs nothing but the values you already stored.
 ## Example projects
 
 | Example | What it shows |
-| ------- | ------------- |
+| --- | --- |
 | [`example/tom_crypto_example.dart`](example/tom_crypto_example.dart) | One offline program over the whole surface: hash and verify a password, generate RSA keys, encrypt, sign and verify, issue and read a JWT with an encrypted claim, hold a secret as a protected value. Run it with `dart run example/tom_crypto_example.dart`. |
 | [`tom_crypto_sample`](../tom_basics_samples/tom_crypto_sample/) | The full article-grade walkthrough — password hashing, JWT issue/verify/encrypt, and RSA encryption/signing/keygen — as seven runnable, offline examples with inline expected output. |
 | [Quick start](#quick-start) | Hash and verify a password |
@@ -565,7 +575,7 @@ package:tom_crypto/tom_crypto.dart   (the barrel; protected_value.dart is a seco
 ```
 
 | Type / function | Role |
-| --------------- | ---- |
+| --- | --- |
 | `TomPasswordHasher` | Argon2 password hashing and verification |
 | `TomServerJwtToken` | Issues signed (and optionally encrypted) JWTs |
 | `TomClientJwtToken` | Decodes and decrypts JWTs, exposes claims |
@@ -661,7 +671,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.11.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.13.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the
