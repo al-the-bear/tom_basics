@@ -3,7 +3,7 @@ description: >-
   Secure links for Tom applications: SPAKE2 with ML-KEM, Noise KK/NK hybrid
   channels, pairing and invitation handshakes, key-slot envelopes and signed
   objects.
-version: 0.2.0
+version: 0.2.1
 repository: https://github.com/al-the-bear/tom_basics
 topics:
   - cryptography
@@ -23,7 +23,7 @@ dependencies:
   pointycastle: ^4.0.0
   # HKDF, the AEADs (ChaCha20-Poly1305, XChaCha20-Poly1305) and the
   # constant-time comparison.
-  tom_crypto: ^1.12.0
+  tom_crypto: ^1.13.0
   # ML-KEM-768, SHA-3 and the composite ML-DSA-65 + Ed25519 signature.
   tom_pqc: ^0.1.2
 

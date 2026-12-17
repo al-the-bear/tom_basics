@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- `tomIdentityWords`, `tomKeyWords` and `tomKeyNamedBy` are `tom_crypto`'s
+  (1.13.0) and re-exported from here: the same list and the same words.
+
 ## 0.2.0
 
 - **Key-slot envelopes** (`TomKeySlotEnvelope`, the magic a parameter): a

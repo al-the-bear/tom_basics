@@ -1,6 +1,6 @@
 # Tom Secure Link
 
-Published on pub.dev as [`tom_secure_link` 0.2.0](https://pub.dev/packages/tom_secure_link).
+Published on pub.dev as [`tom_secure_link` 0.2.1](https://pub.dev/packages/tom_secure_link).
 
 > Tom Secure Link is part of the **Tom framework** by al-the-bear.
 > Distributed under the terms in this package's license — see
@@ -151,6 +151,9 @@ aloud (8 words, 64 bits, by default).
   words over a channel the attacker does not control.
 - **Note:** the lists are part of every protocol that uses them. Changing
   a list changes which codes are valid.
+- `tomIdentityWords`, `tomKeyWords` and `tomKeyNamedBy` are `tom_crypto`'s,
+  re-exported here, so a program that only reads key words needs no
+  post-quantum code.
 
 ### Pairing — `TomPairingCode`, `tomPairingReceive`, `tomPairingGive`
 
