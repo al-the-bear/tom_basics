@@ -78,7 +78,7 @@ component tables so the inventory makes sense:
 - **Doc / workspace tooling** — utilities that operate on the workspace itself:
   Markdown merge, package scanning, key generation.
 
-```
+```text
                                         ┌─────────────────────────────┐
                                         │        Core utilities       │
                                         │  tom_basics                 │
@@ -111,7 +111,7 @@ the consuming CLI tools, not from here), so their **Binary** column is `—`.
 ### Core utilities
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_basics`](tom_basics/) | Basic utilities including exception handling with UUID tracking. | — |
 | [`tom_basics_console`](tom_basics_console/) | Console / standalone platform utilities — platform detection, console output, HTTP client. | — |
 | [`tom_basics_network`](tom_basics_network/) | Network utilities — HTTP retry and server discovery. | — |
@@ -119,7 +119,7 @@ the consuming CLI tools, not from here), so their **Binary** column is `—`.
 ### Build framework
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_build_base`](tom_build_base/) | Unified CLI framework: workspace traversal, tool definition, pipeline execution, build configuration. | — |
 | [`tom_build_kit`](tom_build_kit/) | Build orchestration with pipelines — cleanup, versioning, compile, dependencies, publish and git workflows. | `buildkit`, `findproject` |
 | [`tom_analyzer_shared`](tom_analyzer_shared/) | Shared analyzer-summary caching reused by Tom code generators (reflection, d4rt bridges). | — |
@@ -127,34 +127,35 @@ the consuming CLI tools, not from here), so their **Binary** column is `—`.
 ### Crypto
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_crypto`](tom_crypto/) | Cryptographic utilities — JWT tokens, password hashing, RSA encryption. | — |
 | [`tom_pqc`](tom_pqc/) | Post-quantum cryptography — ML-KEM-768 (FIPS 203), ML-DSA-65 (FIPS 204), the X-Wing hybrid KEM (age's MLKEM768-X25519) and composite ML-DSA-65 + Ed25519 signatures (RFC 10073), through FFI to vendored mlkem-native and mldsa-native, compiled per platform by a build hook; secrets kept in native memory. BSD-3, on pub.dev. | — |
 | [`tom_secure_link`](tom_secure_link/) | Secure links between devices and servers — SPAKE2 (RFC 9382) with an ML-KEM-768 hybrid session, Noise KK and NK channels with the X25519 + ML-KEM-768 hybrid and rekey, approval codes, word lists, the handshake cores of device pairing, invitations and offline admission, key-slot envelopes (symmetric, hybrid and application slot kinds; slots added and removed without re-encrypting) and signed objects (Ed25519, ML-DSA-65 or composite); every label a parameter. BSD-3, on pub.dev. | — |
+| [`tom_local_service`](tom_local_service/) | A program as a local service of one user — process hardening (core dumps, debugger attach, memory access, private files), checks of the process at the other end of a local socket (Unix peer credentials, the Windows TCP owner's SID and image) and of the endpoint's files and ACLs, the per-user runtime directory with a single-instance lock and port files, the per-OS data directory; through FFI. BSD-3, on pub.dev. | — |
 
 ### Messaging
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_chattools`](tom_chattools/) | Unified chat API for Telegram, WhatsApp, Signal and other messaging platforms. | — |
 
 ### GitHub and git
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_github_api`](tom_github_api/) | Typed GitHub API client — issues, labels, comments, search, workflows, repositories, contents, the git data API and GraphQL, GitHub App tokens and a token's capability check; with an in-memory double in `testing.dart`. Backs `issuekit` and `tom_core_storage`'s GitHub backend. | — |
 | [`tom_git`](tom_git/) | Git in pure Dart — objects, packs, smart HTTP fetch and push, branch compaction with a lease — to clone, commit and push with no git binary; backs `tom_core_storage`'s git backend. BSD-3. | — |
 
 ### Test support
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_test_support`](tom_test_support/) | Test support for any Tom package's suite — repository and workspace roots found by landmark, the Dart CLI a test may spawn, a wait for a network-backed action, the live-GitHub credential contract, a disposable Gitea in Docker. A dev dependency only. | — |
 
 ### Shared contracts
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_query`](tom_query/) | Querying records by their properties — a condition evaluator over a property lookup, a deterministic sort, one index contract, and a reverse index of references across documents. | — |
 | [`tom_llm`](tom_llm/) | The one LLM provider contract — a request, a provider that runs it as a typed event stream, capabilities and availability — with its run trail: event model, sessions, the trail fold, the live-trail and summary-trail files, and Node runtime discovery for agent servers. | — |
 | [`tom_undo`](tom_undo/) | The undo/redo stack every undo history runs on — an entry is applied before it is moved, and composite steps put back what they applied when one part fails. No dependencies. | — |
@@ -163,7 +164,7 @@ the consuming CLI tools, not from here), so their **Binary** column is `—`.
 ### Doc / workspace tooling
 
 | Package | What it is | Binary |
-| ------- | ---------- | ------ |
+| --- | --- | --- |
 | [`tom_markdown_merge`](tom_markdown_merge/) | Non-destructive, headline-aware Markdown region merge (managed / override / preserved). | — |
 | [`tom_package_scanner`](tom_package_scanner/) | Scans workspace repos and derives each Dart package's publication status, license, version and links. | — |
 | [`tom_tools`](tom_tools/) | Key-generator CLI built on `tom_crypto`. | — |
@@ -211,7 +212,7 @@ Runnable, article-grade sample projects live in
 each. Ordered from first contact to advanced framework use:
 
 | # | Sample | Demonstrates |
-| - | ------ | ------------ |
+| --- | --- | --- |
 | 1 | [`tom_basics_sample`](tom_basics_samples/tom_basics_sample/) | Exception handling + UUID tracking, end to end. |
 | 2 | [`tom_basics_console_sample`](tom_basics_samples/tom_basics_console_sample/) | Platform detection, console output, HTTP client. |
 | 3 | [`tom_basics_network_sample`](tom_basics_samples/tom_basics_network_sample/) | HTTP retry with backoff + local server discovery. |
@@ -232,7 +233,7 @@ each. Ordered from first contact to advanced framework use:
 In-package guides beyond the package READMEs:
 
 | Topic | Document |
-| ----- | -------- |
+| --- | --- |
 | CLI framework — user guide | [`tom_build_base/doc/build_base_user_guide.md`](tom_build_base/doc/build_base_user_guide.md) |
 | buildkit — user guide | [`tom_build_kit/doc/buildkit_user_guide.md`](tom_build_kit/doc/buildkit_user_guide.md) |
 | buildkit — tools user guide | [`tom_build_kit/doc/tools_user_guide.md`](tom_build_kit/doc/tools_user_guide.md) |
@@ -250,7 +251,7 @@ In-package guides beyond the package READMEs:
 
 ## Repository layout
 
-```
+```text
 tom_ai/basics/
 ├── README.md                 # this map
 ├── LICENSE.md                # per-package licensing note
@@ -271,6 +272,8 @@ tom_ai/basics/
 ├── tom_pqc/                  # post-quantum crypto: ML-KEM, ML-DSA and hybrids over vendored C (FFI, build hook)
 ├── tom_secure_link/          # SPAKE2 + ML-KEM, Noise KK/NK hybrid, pairing, invitations, envelopes, signed objects
 │   └── doc/                  # the wire formats
+├── tom_local_service/        # local service: hardening, peer and file checks, runtime directory (FFI)
+│   └── doc/                  # service and client guide
 │
 ├── tom_chattools/            # unified chat API (Telegram/WhatsApp/Signal/…)
 │

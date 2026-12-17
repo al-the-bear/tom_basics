@@ -1,0 +1,25 @@
+name: tom_local_service
+description: >-
+  Local services for Tom programs: process hardening, local-IPC peer and file
+  checks, the service executable check, a per-user runtime directory with a
+  single-instance lock, Windows ACL checks and the per-OS data directory.
+version: 0.1.0
+repository: https://github.com/al-the-bear/tom_basics
+topics:
+  - security
+  - ipc
+  - desktop
+  - ffi
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  # The SHA-1 of a Windows service's virtual account SID.
+  crypto: ^3.0.6
+  # Native buffers of the C library, the Windows and macOS system calls.
+  ffi: ^2.1.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
