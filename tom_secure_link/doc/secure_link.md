@@ -126,6 +126,45 @@ of the encryption of 32 zero bytes at counter 2^64 − 1.
 - **Token:** base32 of the first 16 bytes of HMAC-SHA-256(token key,
   lps(token label) ‖ lps(host) ‖ lps(code in upper case) ‖ lps(decision)).
 
+## Key-slot envelopes
+
+Integers are big-endian; `lp(context)` is the context's UTF-8 length
+(4 bytes), then its UTF-8. A key id is the first 8 bytes of SHA-256 over the
+symmetric key or the X-Wing public key. A wrapped file key is 32 bytes,
+every tag 16, a nonce 12 (AES-256-GCM, cipher id 1) or 24
+(XChaCha20-Poly1305, cipher id 2).
+
+| Version | Header | Per slot | Slot's associated data | Content's associated data |
+| ------- | ------ | -------- | ---------------------- | ------------------------- |
+| 1 | magic (4), 1, cipher, slot count | key id, nonce, wrapped key, tag | the header before the slots, key id, `lp(context)` | the whole header (content nonce included), `lp(context)` |
+| 2 | magic, 2, cipher, slot count, recovery public key (1,216) | key id, KEM ciphertext (1,120), nonce, wrapped key, tag | as version 1 | as version 1 |
+| 3 | magic, 3, cipher, slot count | kind (1), flags (1), length (2) of the rest, key id, the kind's part, nonce, wrapped key, tag | magic, 3, cipher, kind, key id, `lp(context)` | magic, 3, cipher, content nonce, `lp(context)` |
+
+After the slots: the content nonce, the ciphertext and its tag. Slot kinds:
+1 symmetric (no part), 2 hybrid (the KEM ciphertext as its part); flag
+`0x01` marks a recovery holder. A version-2 slot's wrap key is the X-Wing
+shared secret; the recovery key is the first slot. Random bytes are drawn in
+this order: the file key, each slot's nonce (in version 2 after its
+encapsulation), the content nonce.
+
+## Signed objects
+
+Signed bytes: `lps(label)`, then `lps(text)` of each field in the type's
+order. A member's text is a string itself, a number or boolean its decimal
+text, a list or object its canonical JSON (members sorted, no whitespace),
+an absent member empty — or what the type's `memberText` writes. A signer's
+key id is the first 16 bytes, in lower-case hex, of
+`SHA-256(lps(keyIdLabel) || lp(Ed25519 public) || lp(ML-DSA-65 public))`, an
+absent half empty.
+
+Each item of `signatures` is `{alg, keyId, sig}`, `sig` in base64:
+
+| `alg` | Signature |
+| ----- | --------- |
+| `ed25519` | Ed25519 over the signed bytes |
+| `ml-dsa-65` | ML-DSA-65 over the signed bytes, context the label |
+| `ml-dsa-65-ed25519` | The composite of RFC 10073 over the signed bytes, application context the label; its key the ML-DSA-65 key then the Ed25519 key |
+
 ## Word lists
 
 `tomKeyWords`: one word of the list per byte of the key's SHA-256, its

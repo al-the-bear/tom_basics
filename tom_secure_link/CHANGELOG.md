@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+- **Key-slot envelopes** (`TomKeySlotEnvelope`, the magic a parameter): a
+  file encrypted once under a random file key wrapped in slots — symmetric
+  keys (`TomSymmetricSlotKey`), hybrid ML-KEM-768 + X25519 keys
+  (`TomHybridSlotPublicKey`, `TomHybridSlotKeyPair`) or an application's own
+  kind (`TomSlotRecipient`, `TomSlotOpener`) — a context bound in. Versions
+  1 and 2 are the Tom Secrets Manager's `.tsmx` formats, byte for byte;
+  version 3 holds slots of any kind with flags and adds and removes slots
+  without re-encrypting the body (`addSlots`, `removeSlots`). `inspect`
+  reads the header.
+- **Signed objects** (`TomSignedObjectType`, `TomObjectSigner`,
+  `TomObjectSignerPublicKey`, `TomSignaturePolicy`,
+  `tomSignedObjectAcceptedBy`, `tomSignedBy`, `tomVerifiedAlgorithms`): a
+  canonical length-prefixed encoding with type labels as parameters,
+  signatures with Ed25519, ML-DSA-65 or the composite ML-DSA-65 + Ed25519,
+  accepted against trusted keys by policy. tsm's signed-object vectors are
+  tests.
+
 ## 0.1.0
 
 - First release: SPAKE2 (RFC 9382) and the ML-KEM-768 hybrid session

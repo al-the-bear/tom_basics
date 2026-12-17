@@ -1,6 +1,6 @@
 # Tom Secure Link
 
-Published on pub.dev as [`tom_secure_link` 0.1.0](https://pub.dev/packages/tom_secure_link).
+Published on pub.dev as [`tom_secure_link` 0.2.0](https://pub.dev/packages/tom_secure_link).
 
 > Tom Secure Link is part of the **Tom framework** by al-the-bear.
 > Distributed under the terms in this package's license — see
@@ -18,6 +18,10 @@ Secure links between devices and servers, post-quantum by construction.
 - **Word lists** for reading keys and codes aloud.
 - **Handshake cores** of device pairing, invitations and offline admission,
   with the payload left to the application.
+- **Key-slot envelopes:** a file encrypted once, its key wrapped in slots for
+  symmetric keys or hybrid ML-KEM-768 + X25519 public keys.
+- **Signed objects:** a canonical encoding signed with Ed25519, ML-DSA-65 or
+  the composite of both, verified against the keys a receiver trusts.
 
 > **Status:** the API is unstable. Version numbers are publishing counters;
 > any release may break you.
@@ -40,7 +44,7 @@ tests.
 
 ```yaml
 dependencies:
-  tom_secure_link: ^0.1.0
+  tom_secure_link: ^0.2.0
 ```
 
 `tom_pqc` compiles its C code with a build hook, so a program using this
@@ -207,6 +211,68 @@ the link secret and the code. The MAC covers the file's signed bytes:
 - **The application** chooses the members, and seals the files to their
   recipients.
 
+### Key-slot envelopes — `TomKeySlotEnvelope`
+
+A file is encrypted once under a fresh random file key (AES-256-GCM or
+XChaCha20-Poly1305); the file key is wrapped in a slot for each holder. The
+four-byte magic is the application's, and a context (the file's path) is
+bound into every slot and the content.
+
+- **Slot kinds:**
+  - `TomSymmetricSlotKey`: a 32-byte key every holder shares;
+  - `TomHybridSlotPublicKey` / `TomHybridSlotKeyPair`: an X-Wing
+    (ML-KEM-768 + X25519) key pair per device, so a writer needs only the
+    public keys;
+  - an application's own kind, implementing `TomSlotRecipient` and
+    `TomSlotOpener`.
+- **Versions:**
+  - 1 holds symmetric slots;
+  - 2 holds hybrid slots and a recovery public key in the header, so every
+    rewrite keeps the recovery slot;
+  - 3 holds slots of any kind, each with a flag for a recovery holder.
+- **Changing slots:** in version 3, `addSlots` and `removeSlots` rewrite
+  only the header and leave the body byte for byte. In versions 1 and 2 the
+  content's tag covers the slots, so their slots change only by sealing
+  again.
+- **Protects against:**
+  - anyone without a slot;
+  - a changed byte anywhere (header, slots, body);
+  - a file or a slot moved to another context.
+- **Does not revoke by removing:** a removed holder may still hold the file
+  key from an earlier read. Revoking is sealing again under a new file key.
+- **Why a retagged body is not offered:** recomputing the content tag under
+  the same file key and nonce would hand out a second Poly1305 or GHASH tag
+  under one one-time key, which lets the tag key be solved for (the forbidden
+  attack). Version 3 leaves the slots out of the content's tag instead.
+
+### Signed objects — `TomSignedObjectType`, `TomObjectSigner`, `tomSignedObjectAcceptedBy`
+
+`TomSignedObjectType(label:, fields:)` encodes an object canonically:
+`lps(label)`, then each signed member length-prefixed, in order (a string
+itself, a number its text, a list or object its canonical JSON, an absent
+member empty, or the application's `memberText`). A signer key
+(`TomObjectSigner.fromSeeds`) has an Ed25519 seed, an ML-DSA-65 seed or both;
+its id is a SHA-256 over a key-id label and both public keys. It signs with
+any of:
+
+- Ed25519;
+- ML-DSA-65, with the label as its context;
+- the composite ML-DSA-65 + Ed25519 (RFC 10073).
+
+Each signature is a `{alg, keyId, sig}` item in the object's `signatures`.
+
+- **Accepted only by policy:** `tomSignedObjectAcceptedBy` accepts an object
+  when one trusted key's signatures satisfy the `TomSignaturePolicy`. By
+  default that is both Ed25519 and ML-DSA-65, or the composite, so a break of
+  either algorithm alone forges nothing.
+- **Protects against:**
+  - a changed signed member;
+  - a signature moved to another type (the label is signed, and is
+    ML-DSA-65's context);
+  - an untrusted key;
+  - a composite with either half wrong.
+- **The application** names its types, labels and fields.
+
 ## Quick start
 
 ### Pairing two devices
@@ -279,7 +345,14 @@ runs both over TCP on the loopback interface.
   - approval codes and tokens;
   - identity words;
   - invitation links, codes and a redemption from fixed inputs;
-  - offline admission.
+  - offline admission;
+  - its `.tsmx` files, opened and written again byte for byte;
+  - its signed objects (grants, revocations, approval records, key changes),
+    accepted and rejected.
+- **Envelopes:** every slot kind in each version, slots added and removed
+  with the body unchanged, a missing slot and tampering refused.
+- **Signed objects:** canonical encoding, the composite, either half wrong
+  refused, policies.
 - **Round trips over TCP sockets and WebSockets,** with wrong codes and keys
   refused.
 
