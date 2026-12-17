@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.7.0
+
+- **GitHub Apps** (`auth/github_app.dart`): `GitHubAppJwt.create` signs an
+  App's JWT with RS256 (issued a minute back, nine minutes long);
+  `gitHubJwtRs256` signs any header and payload as written — held to RFC 7515
+  Appendix A.2; `GitHubRsaPrivateKey` reads the App key as PKCS#1 or PKCS#8
+  PEM; `GitHubAppClient` finds an installation
+  (`installationIdForRepository`) and mints `GitHubInstallationToken`s
+  narrowed to repositories and permissions (`createInstallationToken`).
+- **Token check** (`auth/github_token_check.dart`): `GitHubTokenCheck`'s
+  `requireWrite` proves a token sees a repository and can write there (a
+  short-lived branch created and deleted), `reach` answers which of several
+  repositories it sees, whether it writes and what else it lists;
+  `GitHubTokenMetadata` carries the kind by prefix, the expiry, a classic
+  token's scopes and the permission a refused endpoint asked for.
+  `parseGitHubTokenExpiration` reads GitHub's expiry header.
+- `FakeGitHubServer` knows tokens (`FakeToken`: repositories, write, expiry,
+  scopes, revocation) and Apps (`FakeGitHubApp`, `FakeInstallation`) — opt
+  in: with no token registered it serves every request as before.
+- Depends on `pointycastle` (RS256).
+
 ## 1.6.1
 
 - `gitTreeShas` and `GitHubTree.withBlob`: git's tree ids computed as git

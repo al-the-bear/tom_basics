@@ -1,6 +1,6 @@
 # Tom GitHub API
 
-Published on pub.dev as [`tom_github_api` 1.4.0](https://pub.dev/packages/tom_github_api).
+Published on pub.dev as [`tom_github_api` 1.7.0](https://pub.dev/packages/tom_github_api).
 
 > Tom GitHub API is part of the **Tom framework** by al-the-bear.
 > Distributed under the terms in this package's license — see
@@ -94,6 +94,8 @@ only one).
 | **Comments** | `addComment`, `listComments` (single page), `listAllComments` (all pages), `listAllCommentsConditional` (`If-None-Match`; a `304` is unmodified and uncharged) |
 | **Search** | `searchIssues` (GitHub search syntax) |
 | **Credential** | `credential()` — the token's login, class (classic / fine-grained by the presence of `x-oauth-scopes`) and scopes, from one `GET /user` |
+| **GitHub Apps** | `GitHubAppClient`: `jwt()` (RS256, `GitHubAppJwt`), `installationIdForRepository`, `createInstallationToken` (narrowed to repositories and permissions) |
+| **Token check** | `GitHubTokenCheck`: `requireWrite` (sees the repository and can write it, proved by a short-lived branch), `reach` (which repositories it sees, whether it writes, what else it lists), `metadata` (kind, expiry, scopes, the permission a refused endpoint asked for) |
 | **Workflows** | `dispatchWorkflow` (trigger a GitHub Actions `workflow_dispatch`) |
 | **Webhooks** | `createWebhook`, `deleteWebhook` |
 | **Repositories** | `getRepository`, `getDefaultBranch`, `getRepositoryNodeId` |
@@ -207,6 +209,45 @@ final explicit = GitHubAuth.resolveTokenOrThrow(token: 'ghp_xxx');
 The token is sent as `Authorization: Bearer <token>` with
 `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28` on
 every request.
+
+**A GitHub App** authenticates as itself with a JWT signed by its private key
+(RS256; the PEM GitHub hands out, PKCS#1, or PKCS#8) and mints installation
+tokens with it — an hour long, narrowed to repositories and permissions:
+
+```dart
+final app = GitHubAppClient(appId: '123456', privateKeyPem: pem);
+final installation = await app.installationIdForRepository('acme', 'vault');
+final token = await app.createInstallationToken(
+  installation,
+  repositories: ['vault'],
+  permissions: {'contents': 'write'},
+);
+final client = GitHubApiClient(token: token.token); // until token.expiresAt
+```
+
+**Before relying on a token**, check it: `GitHubTokenCheck.requireWrite`
+proves it sees the repository and can write there — a branch
+`tom-token-check-<random>` created at the default branch's head and deleted
+again — and answers what GitHub reports about it; `reach` lists, for several
+repositories, which it sees and what else it lists:
+
+```dart
+final check = GitHubTokenCheck(token: candidate);
+try {
+  final metadata = await check.requireWrite('acme', 'vault');
+  print('${metadata.kind.name}, expires ${metadata.expiresAt}');
+} on GitHubTokenCheckException catch (e) {
+  print(e.problem); // refused, noAccess, readOnly or unreachable
+}
+```
+
+The metadata is what GitHub reports: the kind by prefix (`ghp_` classic,
+`github_pat_` fine-grained, `ghs_` installation, `gho_`, `ghu_`), the expiry
+(`github-authentication-token-expiration`; none for a token that does not
+expire), a classic token's scopes (`x-oauth-scopes`), and the permission a
+refused endpoint asked for (`x-accepted-github-permissions`, e.g.
+`contents=write`). GitHub reports no list of a fine-grained token's
+permissions; the write proof is the measurement.
 
 ### 2. Issues
 
@@ -430,6 +471,13 @@ looser fake and fail against GitHub:
   drops labels the target lacks; the list and search indexes lag the issue and
   each other (`indexLag`, `searchIndexExcludes`, `searchIncomplete`); labels
   longer than GitHub's 50 characters are refused.
+- **Tokens and Apps**, once registered: each `FakeToken` sees its
+  repositories (another answers `404`), writes only when it may (`403` with
+  `x-accepted-github-permissions`), expires, is revoked, and reports its
+  expiry and a classic token's scopes; `/user`, `/user/repos` and
+  `/installation/repositories` answer for it. A `FakeGitHubApp`'s RS256 JWT is
+  verified with its public key and mints tokens of a `FakeInstallation`,
+  refused for repositories or permissions the installation lacks.
 - **Failures**: `canned` queues responses for the next requests —
   `rateLimited`, `secondaryRateLimited`, `serverError`, `unauthorized` — and
   `contentCreationBlocked` refuses issue and comment writes while serving
@@ -442,7 +490,7 @@ double; import it from tests only.
 
 ## Architecture
 
-```
+```text
             GitHubApiClient            ← public façade: typed operations
                   │  delegates transport to
                   ▼
@@ -471,6 +519,8 @@ built from JSON via `fromJson` factories.
 | ---- | ---- |
 | `GitHubApiClient` | Public client — all issue / label / comment / search / workflow operations; `lastRateLimit`; `requestCounts` / `resetRequestCounts()`; `close()`. |
 | `GitHubAuth` | Static token resolver (`resolveToken`, `resolveTokenOrThrow`); throws `GitHubAuthError` when no token is found. |
+| `GitHubAppClient` · `GitHubAppJwt` · `GitHubInstallationToken` · `GitHubRsaPrivateKey` | A GitHub App: its RS256 JWT (`gitHubJwtRs256`, held to RFC 7515's example), its installation lookup, installation tokens narrowed to repositories and permissions; the App key from PEM. |
+| `GitHubTokenCheck` · `GitHubTokenReach` · `GitHubTokenMetadata` · `GitHubTokenKind` · `GitHubTokenCheckException` | What a token reaches and whether it writes (a short-lived branch), and what GitHub reports about it; `parseGitHubTokenExpiration`. |
 | `GitHubException` | Base API exception (`statusCode`, `message`, `documentationUrl`, `responseBody`); `fromResponse` factory picks the subtype. |
 | `GitHubNotFoundException` | 404. |
 | `GitHubAuthException` | 401 / 403 (bad or missing token, not rate limit). |
@@ -489,7 +539,7 @@ built from JSON via `fromJson` factories.
 
 ## Ecosystem
 
-```
+```text
         tom_issue_kit (issuekit)      tom_test_kit (testkit)
                  │                            │
                  └──────────────┬─────────────┘

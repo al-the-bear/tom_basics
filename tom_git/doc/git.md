@@ -15,6 +15,7 @@ git executable is involved at any point.
 - [Changing a Repository](#changing-a-repository)
 - [Refs](#refs)
 - [Fetching and Pushing](#fetching-and-pushing)
+- [Compacting a Branch](#compacting-a-branch)
 - [Repositories on Disk](#repositories-on-disk)
 - [Testing Against a Server in Memory](#testing-against-a-server-in-memory)
 - [Error Handling](#error-handling)
@@ -229,6 +230,36 @@ in `remoteMoved` whether the branch is somewhere other than `remoteTip`.
 `isRace` uses that measurement, so a lost race is recognised whatever words
 the server uses (`fetch first` on GitHub, `failed to update ref` on Gitea);
 only without a measurement does it fall back to known wordings.
+
+## Compacting a Branch
+
+Compaction rewrites a branch's history away: the branch becomes a single
+root commit holding the files as they are now, or — with `keepSince` — a
+root holding the files as they were at the cut-off, with every later commit
+of the first-parent line re-created on it (same tree, message, author and
+committer). The old commits are no longer on the branch.
+
+```dart
+final result = await repo.compactBranch(
+  'main',
+  rootAuthor: GitPerson.now('Compaction', 'compaction@example.invalid'),
+  rootMessage: (old) => 'history compacted\n\nCompacted-From: ${old.hex}\n',
+  keepSince: DateTime.now().subtract(const Duration(days: 90)), // or null
+);
+```
+
+| Call | Where | How the branch moves |
+| --- | --- | --- |
+| `GitRepository.compactBranch` | this repository (memory, or a bare repository on disk) | `refs.write` with `expected`: the ref moves only while it holds the head read |
+| `gitCompactRemoteBranch` | a remote over smart HTTP; commits read by a `GitCommitReader` (a clone, or the host's API) | a push with the head read as the old value — a forced update with a lease; only the new commits are sent |
+| `GitRepository.compactRemoteBranch` | a remote, this repository the clone: each attempt fetches the head it listed | as `gitCompactRemoteBranch` |
+
+The `GitCompactionResult` says the old and new head, the root and how many
+commits were kept; `compacted` is false when there was nothing to cut (the
+cut-off reaches back to the root, or the head is a root already), and then
+nothing moved. A save that lands between the read and the update refuses the
+update; the compaction reads the head again and starts over, up to
+`maxAttempts` times, then throws a `GitCompactionException` with `race` set.
 
 ## Repositories on Disk
 

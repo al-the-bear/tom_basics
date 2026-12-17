@@ -1,6 +1,7 @@
 /// Git in pure Dart.
 library;
 
+export 'src/compaction.dart';
 export 'src/delta.dart';
 export 'src/errors.dart';
 export 'src/object_id.dart';

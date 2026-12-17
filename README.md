@@ -142,8 +142,8 @@ the consuming CLI tools, not from here), so their **Binary** column is `—`.
 
 | Package | What it is | Binary |
 | ------- | ---------- | ------ |
-| [`tom_github_api`](tom_github_api/) | Typed GitHub API client — issues, labels, comments, search, workflows, repositories, contents, the git data API and GraphQL; with an in-memory double in `testing.dart`. Backs `issuekit` and `tom_core_storage`'s GitHub backend. | — |
-| [`tom_git`](tom_git/) | Git in pure Dart — objects, packs, smart HTTP fetch and push — to clone, commit and push with no git binary; backs `tom_core_storage`'s git backend. BSD-3. | — |
+| [`tom_github_api`](tom_github_api/) | Typed GitHub API client — issues, labels, comments, search, workflows, repositories, contents, the git data API and GraphQL, GitHub App tokens and a token's capability check; with an in-memory double in `testing.dart`. Backs `issuekit` and `tom_core_storage`'s GitHub backend. | — |
+| [`tom_git`](tom_git/) | Git in pure Dart — objects, packs, smart HTTP fetch and push, branch compaction with a lease — to clone, commit and push with no git binary; backs `tom_core_storage`'s git backend. BSD-3. | — |
 
 ### Test support
 

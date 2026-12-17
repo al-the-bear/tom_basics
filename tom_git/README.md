@@ -1,6 +1,6 @@
 # Tom Git
 
-Published on pub.dev as [`tom_git` 0.2.0](https://pub.dev/packages/tom_git).
+Published on pub.dev as [`tom_git` 0.3.0](https://pub.dev/packages/tom_git).
 
 > Tom Git is part of the **Tom framework** by al-the-bear.
 > Distributed under the terms in this package's license — see
@@ -32,7 +32,7 @@ tree and a commit.
 
 ```yaml
 dependencies:
-  tom_git: ^0.2.0
+  tom_git: ^0.3.0
 ```
 
 or
@@ -74,6 +74,14 @@ import 'package:tom_git/io.dart';      // repositories on disk (dart:io)
   against a fresh listing of the remote's refs (`GitPushResult.remoteMoved`),
   because servers word the refusal differently — GitHub says `fetch first`,
   Gitea `failed to update ref`.
+- **Branch compaction.** A branch rewritten to one root commit holding the
+  files as they are now — or keeping the commits since a cut-off on a new
+  root — and moved only while it still holds the head that was read:
+  `GitRepository.compactBranch` in place (a compare-and-swap on the ref),
+  `gitCompactRemoteBranch` and `GitRepository.compactRemoteBranch` over smart
+  HTTP, pushed with the head read as the old value (a forced update with a
+  lease, which GitHub's REST ref update cannot express). A branch that moves
+  in between is read again.
 - **Repositories in memory or on disk.** `GitRepository.memory()` for a build
   with no file system; `gitOpenDirectory` (`io.dart`) for a bare repository in
   git's own layout — loose objects, packs with their indexes, loose refs over
@@ -104,7 +112,7 @@ import 'package:tom_git/io.dart';      // repositories on disk (dart:io)
 
 | Import | Holds | Platforms |
 | --- | --- | --- |
-| `package:tom_git/tom_git.dart` | objects, packs, deltas, zlib, pkt-lines, the memory stores, `GitRepository`, `GitHttpRemote`, fetch and push | all, the web included (no `dart:io`) |
+| `package:tom_git/tom_git.dart` | objects, packs, deltas, zlib, pkt-lines, the memory stores, `GitRepository`, `GitHttpRemote`, fetch and push, branch compaction | all, the web included (no `dart:io`) |
 | `package:tom_git/io.dart` | `gitOpenDirectory`, `GitLocalRepository`, `GitDirectoryObjectStore`, `GitDirectoryRefStore` | desktop, server, mobile |
 | `package:tom_git/testing.dart` | `GitMemoryServer`: a smart HTTP server in memory, reached through an `http.Client` — for suites that must not touch a network | all |
 
@@ -160,7 +168,7 @@ The commit id is the one git computes for the same tree, author and message.
 | Location | What it shows |
 | --- | --- |
 | [`example/tom_git_example.dart`](example/tom_git_example.dart) | Fetches from a server in memory, commits a file and pushes it (`dart run example/tom_git_example.dart`). |
-| [`test/`](test/) | The offline suite: objects, packs against fixtures made by real git, the directory layout, both protocol versions, a dart2js compile. |
+| [`test/`](test/) | The offline suite: objects, packs against fixtures made by real git, the directory layout, both protocol versions, branch compaction (a bare repository on disk and a remote in memory), a dart2js compile. |
 
 ---
 
@@ -209,7 +217,7 @@ branch of its own that is removed at the end.
 
 ## Status
 
-Version **0.2.0**, published on pub.dev. The offline suite and both live
+Version **0.3.0**, published on pub.dev. The offline suite and both live
 suites pass with no git binary on PATH.
 
 ---

@@ -33,6 +33,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import '../auth/github_app.dart';
 import '../models/git_tree_hash.dart';
 
 /// A repository: its default branch, its refs, the object store they resolve
@@ -112,23 +113,25 @@ class FakeIssue {
     Set<String>? labels,
     List<FakeComment>? comments,
     this.closedAt,
-  })  : labels = labels ?? {},
-        comments = comments ?? [];
+  }) : labels = labels ?? {},
+       comments = comments ?? [];
 
   Map<String, dynamic> toJson() => {
-        'number': number,
-        'node_id': nodeId,
-        'title': title,
-        'body': body,
-        'state': state,
-        'labels': [for (final l in labels) {'name': l}],
-        'user': {'login': author, 'id': author.hashCode.abs()},
-        'created_at': createdAt.toIso8601String(),
-        'updated_at': updatedAt.toIso8601String(),
-        if (closedAt != null) 'closed_at': closedAt!.toIso8601String(),
-        'comments': comments.length,
-        'html_url': 'https://fake.github.test/issues/$number',
-      };
+    'number': number,
+    'node_id': nodeId,
+    'title': title,
+    'body': body,
+    'state': state,
+    'labels': [
+      for (final l in labels) {'name': l},
+    ],
+    'user': {'login': author, 'id': author.hashCode.abs()},
+    'created_at': createdAt.toIso8601String(),
+    'updated_at': updatedAt.toIso8601String(),
+    if (closedAt != null) 'closed_at': closedAt!.toIso8601String(),
+    'comments': comments.length,
+    'html_url': 'https://fake.github.test/issues/$number',
+  };
 }
 
 class FakeComment {
@@ -147,12 +150,12 @@ class FakeComment {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'body': body,
-        'user': {'login': author, 'id': author.hashCode.abs()},
-        'created_at': createdAt.toIso8601String(),
-        'updated_at': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'body': body,
+    'user': {'login': author, 'id': author.hashCode.abs()},
+    'created_at': createdAt.toIso8601String(),
+    'updated_at': updatedAt.toIso8601String(),
+  };
 }
 
 class FakeCommit {
@@ -322,6 +325,23 @@ class FakeGitHubServer {
 
   /// The writes [contentCreationBlocked] refused, as `METHOD path`.
   final List<String> refusedLog = [];
+
+  /// The tokens the fake knows. While empty (the default) every request is
+  /// served whatever its `Authorization`; once a token is registered,
+  /// every request must carry a known one ([FakeToken]).
+  final Map<String, FakeToken> tokens = {};
+
+  /// GitHub Apps by id, whose JWTs `POST /app/installations/{id}/access_tokens`
+  /// and `GET /repos/{o}/{r}/installation` accept.
+  final Map<String, FakeGitHubApp> apps = {};
+
+  /// Installations by id.
+  final Map<int, FakeInstallation> installations = {};
+
+  /// The clock App JWTs and installation tokens are judged by.
+  DateTime Function() tokenClock = DateTime.now;
+
+  int _nextInstallationToken = 1;
 
   http.Client get client => _FakeClient(this);
 
@@ -500,6 +520,180 @@ class FakeGitHubServer {
     requestLog.add('${request.method} $path');
     final segments = request.url.pathSegments;
 
+    final app = _appRoute(request, segments);
+    if (app != null) return app;
+    if (tokens.isEmpty) return _handle(request, segments, null);
+    final token = _tokenOf(request);
+    final now = tokenClock();
+    if (token == null ||
+        token.revoked ||
+        (token.expiresAt != null && !now.isBefore(token.expiresAt!))) {
+      return _json(401, {'message': 'Bad credentials'});
+    }
+    final response = _handle(request, segments, token);
+    return http.Response.bytes(
+      response.bodyBytes,
+      response.statusCode,
+      headers: {
+        ...response.headers,
+        if (token.expiresAt != null)
+          'github-authentication-token-expiration': _expiration(
+            token.expiresAt!,
+          ),
+        if (token.scopes != null) 'x-oauth-scopes': token.scopes!.join(', '),
+      },
+    );
+  }
+
+  FakeToken? _tokenOf(http.Request request) {
+    final header =
+        request.headers['authorization'] ??
+        request.headers['Authorization'] ??
+        '';
+    final parts = header.split(' ');
+    return parts.length == 2 ? tokens[parts[1]] : null;
+  }
+
+  static String _expiration(DateTime at) {
+    final t = at.toUtc();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)} '
+        '${two(t.hour)}:${two(t.minute)}:${two(t.second)} UTC';
+  }
+
+  /// The routes an App authenticates on with its JWT; `null` for any other.
+  http.Response? _appRoute(http.Request request, List<String> segments) {
+    final isTokens =
+        request.method == 'POST' &&
+        segments.length == 4 &&
+        segments[0] == 'app' &&
+        segments[1] == 'installations' &&
+        segments[3] == 'access_tokens';
+    final isLookup =
+        request.method == 'GET' &&
+        segments.length == 4 &&
+        segments[0] == 'repos' &&
+        segments[3] == 'installation';
+    if (!isTokens && !isLookup) return null;
+    final app = _verifyAppJwt(request);
+    if (app == null) {
+      return _json(401, {'message': 'A JSON web token could not be decoded'});
+    }
+    if (isLookup) {
+      final slug = '${segments[1]}/${segments[2]}';
+      for (final e in installations.entries) {
+        if (e.value.appId == app.appId && e.value.repositories.contains(slug)) {
+          return _json(200, {'id': e.key, 'app_id': app.appId});
+        }
+      }
+      return _json(404, {'message': 'Not Found'});
+    }
+    final id = int.tryParse(segments[2]);
+    final installation = id == null ? null : installations[id];
+    if (installation == null || installation.appId != app.appId) {
+      return _json(404, {'message': 'Not Found'});
+    }
+    final body = request.body.isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(request.body) as Map<String, dynamic>;
+    final owner = installation.repositories.first.split('/').first;
+    final asked = [
+      for (final name in (body['repositories'] as List? ?? const []))
+        '$owner/$name',
+    ];
+    if (asked.any((r) => !installation.repositories.contains(r))) {
+      return _json(422, {
+        'message':
+            'There is at least one repository that does not exist or '
+            'is not accessible to the parent installation.',
+      });
+    }
+    const levels = {'read': 1, 'write': 2, 'admin': 3};
+    final askedPermissions = {
+      for (final e in (body['permissions'] as Map? ?? const {}).entries)
+        '${e.key}': '${e.value}',
+    };
+    for (final e in askedPermissions.entries) {
+      final granted = installation.permissions[e.key];
+      if (granted == null || (levels[e.value] ?? 99) > (levels[granted] ?? 0)) {
+        return _json(422, {
+          'message':
+              'The permissions requested are not granted to this '
+              'installation.',
+        });
+      }
+    }
+    final permissions = askedPermissions.isEmpty
+        ? installation.permissions
+        : askedPermissions;
+    final repositories = asked.isEmpty ? installation.repositories : asked;
+    final expiresAt = tokenClock().toUtc().add(const Duration(hours: 1));
+    final token = 'ghs_fake${_nextInstallationToken++}';
+    tokens[token] = FakeToken(
+      login: 'app-${app.appId}[bot]',
+      repositories: repositories.toSet(),
+      canWrite:
+          permissions['contents'] == 'write' ||
+          permissions['contents'] == 'admin',
+      expiresAt: expiresAt,
+    );
+    return _json(201, {
+      'token': token,
+      'expires_at': expiresAt.toIso8601String(),
+      'permissions': permissions,
+      'repository_selection': asked.isEmpty ? 'all' : 'selected',
+      if (asked.isNotEmpty)
+        'repositories': [
+          for (final r in asked) {'full_name': r, 'name': r.split('/').last},
+        ],
+    });
+  }
+
+  /// The App an RS256 JWT in [request] proves, or `null`: signed by a
+  /// known App's key, issued by it, not expired, living at most ten minutes.
+  FakeGitHubApp? _verifyAppJwt(http.Request request) {
+    final header = request.headers['authorization'] ?? '';
+    if (!header.startsWith('Bearer ')) return null;
+    final parts = header.substring(7).split('.');
+    if (parts.length != 3) return null;
+    try {
+      final head = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[0]))),
+      );
+      final claims = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (head is! Map || head['alg'] != 'RS256' || claims is! Map) {
+        return null;
+      }
+      final app = apps['${claims['iss']}'];
+      if (app == null) return null;
+      final signature = base64Url.decode(base64Url.normalize(parts[2]));
+      if (!gitHubVerifyRs256(
+        app.modulus,
+        app.exponent,
+        ascii.encode('${parts[0]}.${parts[1]}'),
+        signature,
+      )) {
+        return null;
+      }
+      final now = tokenClock().toUtc().millisecondsSinceEpoch ~/ 1000;
+      final iat = claims['iat'] as int;
+      final exp = claims['exp'] as int;
+      if (exp <= now || iat > now + 60 || exp - iat > 600) return null;
+      return app;
+    } on Object {
+      return null;
+    }
+  }
+
+  http.Response _handle(
+    http.Request request,
+    List<String> segments,
+    FakeToken? token,
+  ) {
+    final path = request.url.path;
+
     if (contentCreationBlocked &&
         (request.method == 'POST' || request.method == 'PATCH') &&
         segments.length >= 4 &&
@@ -513,8 +707,30 @@ class FakeGitHubServer {
         ? const <String, dynamic>{}
         : jsonDecode(request.body) as Map<String, dynamic>;
 
+    // The token's own account and the repositories it sees.
+    if (token != null && segments.length == 1 && segments[0] == 'user') {
+      return _json(200, {'login': token.login});
+    }
+    if (token != null &&
+        segments.length == 2 &&
+        ((segments[0] == 'user' && segments[1] == 'repos') ||
+            (segments[0] == 'installation' && segments[1] == 'repositories'))) {
+      final visible = [
+        for (final slug in repos.keys)
+          if (token.repositories == null || token.repositories!.contains(slug))
+            {'full_name': slug, 'name': slug.split('/').last},
+      ];
+      return segments[0] == 'user'
+          ? _jsonList(200, visible)
+          : _json(200, {
+              'total_count': visible.length,
+              'repositories': visible,
+            });
+    }
+
     // The two endpoints that are not repository-scoped.
-    if (segments.length == 2 && segments[0] == 'search' &&
+    if (segments.length == 2 &&
+        segments[0] == 'search' &&
         segments[1] == 'issues') {
       return _searchIssues(
         request.url.queryParameters['q'] ?? '',
@@ -534,6 +750,18 @@ class FakeGitHubServer {
     final rest = segments.sublist(3);
     final r = repos[slug];
     if (r == null) return _json(404, {'message': 'Not Found'});
+    if (token != null) {
+      if (token.repositories != null && !token.repositories!.contains(slug)) {
+        return _json(404, {'message': 'Not Found'});
+      }
+      if (!token.canWrite && request.method != 'GET') {
+        return _json(
+          403,
+          {'message': 'Resource not accessible by personal access token'},
+          headers: {'x-accepted-github-permissions': 'contents=write'},
+        );
+      }
+    }
 
     if (rest.isEmpty) {
       // `full_name` is echoed from the slug that was *asked for*, which is the
@@ -615,8 +843,9 @@ class FakeGitHubServer {
     // GitHub's per-path compare-and-swap: replacing a file names the blob it
     // replaces. A stale sha is a conflict (409); a missing one while the file
     // exists, or one for a file that is not there, is refused (422).
-    final current =
-        parent == null ? null : trees[commits[parent]!.treeSha]![path];
+    final current = parent == null
+        ? null
+        : trees[commits[parent]!.treeSha]![path];
     final named = body['sha'] as String?;
     if (current != null && named == null) {
       return _json(422, {'message': '"sha" wasn\'t supplied.'});
@@ -629,7 +858,8 @@ class FakeGitHubServer {
     }
     // As GitHub: without an author the authenticated user writes the commit,
     // without a committer the author made it.
-    final author = (body['author'] as Map<String, dynamic>?) ??
+    final author =
+        (body['author'] as Map<String, dynamic>?) ??
         {
           'name': authenticatedUser,
           'email': '$authenticatedUser@users.noreply.github.com',
@@ -723,9 +953,7 @@ class FakeGitHubServer {
       return _json(422, {'message': 'Reference does not exist'});
     }
     if (!force && !_isAncestor(r.refs[ref], sha)) {
-      return _json(422, {
-        'message': 'Update is not a fast forward',
-      });
+      return _json(422, {'message': 'Update is not a fast forward'});
     }
     final previous = r.refs[ref];
     r.refs[ref] = sha;
@@ -743,7 +971,9 @@ class FakeGitHubServer {
       'sha': sha,
       'message': commit.message,
       'tree': {'sha': commit.treeSha},
-      'parents': [for (final p in commit.parents) {'sha': p}],
+      'parents': [
+        for (final p in commit.parents) {'sha': p},
+      ],
       if (commit.author != null) 'author': commit.author,
       if (commit.committer != null) 'committer': commit.committer,
     });
@@ -758,18 +988,22 @@ class FakeGitHubServer {
     };
     final author = (body['author'] as Map<String, dynamic>?) ?? user;
     final committer = (body['committer'] as Map<String, dynamic>?) ?? author;
-    final sha = _putCommit(FakeCommit(
-      body['tree'] as String,
-      [for (final p in body['parents'] as List<dynamic>) p as String],
-      body['message'] as String? ?? '',
-      author: author,
-      committer: committer,
-    ));
+    final sha = _putCommit(
+      FakeCommit(
+        body['tree'] as String,
+        [for (final p in body['parents'] as List<dynamic>) p as String],
+        body['message'] as String? ?? '',
+        author: author,
+        committer: committer,
+      ),
+    );
     return _json(201, {
       'sha': sha,
       'message': body['message'],
       'tree': {'sha': body['tree']},
-      'parents': [for (final p in body['parents'] as List<dynamic>) {'sha': p}],
+      'parents': [
+        for (final p in body['parents'] as List<dynamic>) {'sha': p},
+      ],
       'author': author,
       'committer': committer,
     });
@@ -777,18 +1011,12 @@ class FakeGitHubServer {
 
   http.Response _getTree(String sha) {
     if (!trees.containsKey(sha)) return _json(404, {'message': 'Not Found'});
-    return _json(200, {
-      'sha': sha,
-      'tree': _listing(sha),
-      'truncated': false,
-    });
+    return _json(200, {'sha': sha, 'tree': _listing(sha), 'truncated': false});
   }
 
   http.Response _createTree(Map<String, dynamic> body) {
     final baseSha = body['base_tree'] as String?;
-    final flat = baseSha == null
-        ? <String, String>{}
-        : {...?trees[baseSha]};
+    final flat = baseSha == null ? <String, String>{} : {...?trees[baseSha]};
     for (final raw in body['tree'] as List<dynamic>) {
       final entry = raw as Map<String, dynamic>;
       final path = entry['path'] as String;
@@ -848,8 +1076,12 @@ class FakeGitHubServer {
 
   /// Appends a comment directly — the fixture path for a comment written in
   /// the GitHub UI rather than by the code under test.
-  FakeComment seedComment(String slug, int number, String body,
-      {String? author}) {
+  FakeComment seedComment(
+    String slug,
+    int number,
+    String body, {
+    String? author,
+  }) {
     final at = _now;
     final comment = FakeComment(
       id: _nextCommentId++,
@@ -900,8 +1132,10 @@ class FakeGitHubServer {
       ('POST', 'labels') => _addLabels(r, issue, body),
       // `DELETE /issues/{n}/labels/{name}` — the label is in the path, not the
       // body, so this one needs `rest[2]` and cannot be keyed on `tail` alone.
-      ('DELETE', 'labels') =>
-        _removeLabel(issue, rest.length > 2 ? rest.sublist(2).join('/') : ''),
+      ('DELETE', 'labels') => _removeLabel(
+        issue,
+        rest.length > 2 ? rest.sublist(2).join('/') : '',
+      ),
       ('GET', 'comments') => _listComments(issue, request),
       ('POST', 'comments') => _addComment(issue, body['body'] as String),
       _ => _json(404, {'message': 'Not Found'}),
@@ -942,9 +1176,8 @@ class FakeGitHubServer {
             if (wanted.every(issue.labels.contains)) issue,
     ];
 
-    final perPage = pageSizeOverride ??
-        int.tryParse(params['per_page'] ?? '') ??
-        30;
+    final perPage =
+        pageSizeOverride ?? int.tryParse(params['per_page'] ?? '') ?? 30;
     final page = int.tryParse(params['page'] ?? '') ?? 1;
     final from = (page - 1) * perPage;
     final slice = from >= matched.length
@@ -953,13 +1186,14 @@ class FakeGitHubServer {
 
     final headers = <String, String>{};
     if (from + perPage < matched.length) {
-      final next = url.replace(queryParameters: {
-        ...url.queryParameters,
-        'page': '${page + 1}',
-      });
+      final next = url.replace(
+        queryParameters: {...url.queryParameters, 'page': '${page + 1}'},
+      );
       headers['link'] = '<$next>; rel="next"';
     }
-    return _jsonList(200, [for (final i in slice) i.toJson()], headers: headers);
+    return _jsonList(200, [
+      for (final i in slice) i.toJson(),
+    ], headers: headers);
   }
 
   /// GitHub caps a label name at **50 characters** and answers 422
@@ -977,7 +1211,12 @@ class FakeGitHubServer {
       return _json(422, {
         'message': 'Validation Failed',
         'errors': [
-          {'value': name, 'resource': 'Label', 'field': 'name', 'code': 'invalid'},
+          {
+            'value': name,
+            'resource': 'Label',
+            'field': 'name',
+            'code': 'invalid',
+          },
         ],
       });
     }
@@ -985,7 +1224,10 @@ class FakeGitHubServer {
   }
 
   http.Response _createIssue(
-      FakeGitHubRepo r, String slug, Map<String, dynamic> body) {
+    FakeGitHubRepo r,
+    String slug,
+    Map<String, dynamic> body,
+  ) {
     final labels = {
       for (final l in (body['labels'] as List<dynamic>? ?? const []))
         l as String,
@@ -1013,7 +1255,10 @@ class FakeGitHubServer {
   }
 
   http.Response _patchIssue(
-      FakeGitHubRepo r, FakeIssue issue, Map<String, dynamic> body) {
+    FakeGitHubRepo r,
+    FakeIssue issue,
+    Map<String, dynamic> body,
+  ) {
     final hook = beforeIssueUpdate;
     if (hook != null) {
       beforeIssueUpdate = null;
@@ -1026,7 +1271,9 @@ class FakeGitHubServer {
       issue.closedAt = issue.state == 'closed' ? _now : null;
     }
     if (body['labels'] != null) {
-      final labels = {for (final l in body['labels'] as List<dynamic>) l as String};
+      final labels = {
+        for (final l in body['labels'] as List<dynamic>) l as String,
+      };
       final rejected = _rejectOversizedLabels(labels);
       if (rejected != null) return rejected;
       r.labels.addAll(labels);
@@ -1039,7 +1286,10 @@ class FakeGitHubServer {
   }
 
   http.Response _addLabels(
-      FakeGitHubRepo r, FakeIssue issue, Map<String, dynamic> body) {
+    FakeGitHubRepo r,
+    FakeIssue issue,
+    Map<String, dynamic> body,
+  ) {
     final labels = {
       for (final l in body['labels'] as List<dynamic>) l as String,
     };
@@ -1048,7 +1298,9 @@ class FakeGitHubServer {
     r.labels.addAll(labels);
     issue.labels.addAll(labels);
     issue.updatedAt = _now;
-    return _jsonList(200, [for (final l in issue.labels) {'name': l}]);
+    return _jsonList(200, [
+      for (final l in issue.labels) {'name': l},
+    ]);
   }
 
   /// The thread, with an entity tag over its content: GitHub tags a list
@@ -1110,8 +1362,9 @@ class FakeGitHubServer {
   /// against the marker anyway and a fake that were stricter would hide the
   /// case where that verification matters.
   http.Response _searchIssues(String query, {int? perPage, int page = 1}) {
-    final terms =
-        query.replaceAll(RegExp(r'"[^"]*"'), ' ').split(RegExp(r'\s+'));
+    final terms = query
+        .replaceAll(RegExp(r'"[^"]*"'), ' ')
+        .split(RegExp(r'\s+'));
     if (!terms.contains('is:issue') && !terms.contains('is:pull-request')) {
       return _json(422, {
         'message': "Query must include 'is:issue' or 'is:pull-request'",
@@ -1157,8 +1410,8 @@ class FakeGitHubServer {
     if (!query.contains('transferIssue')) {
       return _json(200, {
         'errors': [
-          {'message': 'The fake GitHub server serves only transferIssue'}
-        ]
+          {'message': 'The fake GitHub server serves only transferIssue'},
+        ],
       });
     }
     final variables = body['variables'] as Map<String, dynamic>;
@@ -1176,14 +1429,14 @@ class FakeGitHubServer {
       }
     }
     final targetSlug = repos.keys.cast<String?>().firstWhere(
-          (s) => _repoNodeId(s!) == repositoryId,
-          orElse: () => null,
-        );
+      (s) => _repoNodeId(s!) == repositoryId,
+      orElse: () => null,
+    );
     if (issue == null || sourceSlug == null || targetSlug == null) {
       return _json(200, {
         'errors': [
-          {'message': 'Could not resolve issue $issueId or repo $repositoryId'}
-        ]
+          {'message': 'Could not resolve issue $issueId or repo $repositoryId'},
+        ],
       });
     }
 
@@ -1213,9 +1466,9 @@ class FakeGitHubServer {
     return _json(200, {
       'data': {
         'transferIssue': {
-          'issue': {'number': number}
-        }
-      }
+          'issue': {'number': number},
+        },
+      },
     });
   }
 
@@ -1223,23 +1476,95 @@ class FakeGitHubServer {
     int status,
     List<Map<String, dynamic>> body, {
     Map<String, String> headers = const {},
-  }) =>
-      http.Response(
-        jsonEncode(body),
-        status,
-        headers: {'content-type': 'application/json', ...headers},
-      );
+  }) => http.Response(
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json', ...headers},
+  );
 
   static http.Response _json(
     int status,
     Map<String, dynamic> body, {
     Map<String, String> headers = const {},
-  }) =>
-      http.Response(
-        jsonEncode(body),
-        status,
-        headers: {'content-type': 'application/json', ...headers},
-      );
+  }) => http.Response(
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json', ...headers},
+  );
+}
+
+// ── Tokens and GitHub Apps ────────────────────────────────────────────────
+
+/// A token the fake knows, with what it is granted. Registered in
+/// [FakeGitHubServer.tokens]; while that map is empty the fake checks no
+/// token at all.
+class FakeToken {
+  FakeToken({
+    this.login = 'token-owner',
+    this.repositories,
+    this.canWrite = true,
+    this.expiresAt,
+    this.scopes,
+    this.revoked = false,
+  });
+
+  /// The account `GET /user` answers.
+  String login;
+
+  /// The repositories (`owner/name`) it sees; `null` sees every one.
+  Set<String>? repositories;
+
+  /// Whether it may write (create, move and delete refs and objects).
+  bool canWrite;
+
+  /// Reported as `github-authentication-token-expiration`; past it the
+  /// token is refused with 401.
+  DateTime? expiresAt;
+
+  /// A classic token's scopes, reported as `x-oauth-scopes`; `null` for a
+  /// fine-grained one, which reports none.
+  List<String>? scopes;
+
+  /// A revoked token is refused with 401.
+  bool revoked;
+}
+
+/// A GitHub App the fake knows: its id and the public half of its key,
+/// which every App JWT must verify under.
+class FakeGitHubApp {
+  FakeGitHubApp({
+    required this.appId,
+    required this.modulus,
+    required this.exponent,
+  });
+
+  /// The App whose private key is [privateKeyPem].
+  factory FakeGitHubApp.fromPrivateKeyPem(String appId, String privateKeyPem) {
+    final key = GitHubRsaPrivateKey.fromPem(privateKeyPem);
+    return FakeGitHubApp(
+      appId: appId,
+      modulus: key.modulus,
+      exponent: key.publicExponent,
+    );
+  }
+
+  final String appId;
+  final BigInt modulus;
+  final BigInt exponent;
+}
+
+/// An installation of an App: the repositories (`owner/name`) and the
+/// permissions it was granted.
+class FakeInstallation {
+  FakeInstallation({
+    required this.appId,
+    required this.repositories,
+    this.permissions = const {'contents': 'write', 'metadata': 'read'},
+  });
+
+  final String appId;
+  final Set<String> repositories;
+  final Map<String, String> permissions;
 }
 
 // ── Canned failure responses ──────────────────────────────────────────────
@@ -1257,26 +1582,25 @@ class FakeGitHubServer {
 /// is why a 403 here is a wait while a 403 without it is an authorization
 /// failure.
 http.Response rateLimited(DateTime reset) => http.Response(
-      jsonEncode({
-        'message': 'API rate limit exceeded',
-        'documentation_url': 'https://docs.github.com/rest/rate-limit',
-      }),
-      403,
-      headers: {
-        'content-type': 'application/json',
-        'x-ratelimit-remaining': '0',
-        'x-ratelimit-reset':
-            '${reset.toUtc().millisecondsSinceEpoch ~/ 1000}',
-      },
-    );
+  jsonEncode({
+    'message': 'API rate limit exceeded',
+    'documentation_url': 'https://docs.github.com/rest/rate-limit',
+  }),
+  403,
+  headers: {
+    'content-type': 'application/json',
+    'x-ratelimit-remaining': '0',
+    'x-ratelimit-reset': '${reset.toUtc().millisecondsSinceEpoch ~/ 1000}',
+  },
+);
 
 /// A transient server-side failure — the one class of error that gets
 /// exponential backoff, because GitHub advertises no wait for it.
 http.Response serverError() => http.Response(
-      jsonEncode({'message': 'Server Error'}),
-      502,
-      headers: const {'content-type': 'application/json'},
-    );
+  jsonEncode({'message': 'Server Error'}),
+  502,
+  headers: const {'content-type': 'application/json'},
+);
 
 /// A **secondary** rate-limit refusal — GitHub saying "too fast", not "not
 /// allowed".
@@ -1295,32 +1619,31 @@ http.Response serverError() => http.Response(
 http.Response secondaryRateLimited({
   bool blocked = false,
   Duration? retryAfter,
-}) =>
-    http.Response(
-      jsonEncode({
-        'message': blocked
-            ? 'You have exceeded a secondary rate limit and have been '
-                'temporarily blocked from content creation. Please retry your '
-                'request again later.'
-            : 'You have exceeded a secondary rate limit. Please wait a few '
-                'minutes before trying again.',
-        'documentation_url':
-            'https://docs.github.com/rest/overview/rate-limits-for-the-rest-api',
-      }),
-      403,
-      headers: {
-        'content-type': 'application/json',
-        'x-ratelimit-remaining': '4321',
-        if (retryAfter != null) 'retry-after': '${retryAfter.inSeconds}',
-      },
-    );
+}) => http.Response(
+  jsonEncode({
+    'message': blocked
+        ? 'You have exceeded a secondary rate limit and have been '
+              'temporarily blocked from content creation. Please retry your '
+              'request again later.'
+        : 'You have exceeded a secondary rate limit. Please wait a few '
+              'minutes before trying again.',
+    'documentation_url':
+        'https://docs.github.com/rest/overview/rate-limits-for-the-rest-api',
+  }),
+  403,
+  headers: {
+    'content-type': 'application/json',
+    'x-ratelimit-remaining': '4321',
+    if (retryAfter != null) 'retry-after': '${retryAfter.inSeconds}',
+  },
+);
 
 /// A refused credential. Never retried: waiting cannot make a bad token good.
 http.Response unauthorized() => http.Response(
-      jsonEncode({'message': 'Bad credentials'}),
-      401,
-      headers: const {'content-type': 'application/json'},
-    );
+  jsonEncode({'message': 'Bad credentials'}),
+  401,
+  headers: const {'content-type': 'application/json'},
+);
 
 class _FakeClient extends http.BaseClient {
   final FakeGitHubServer server;

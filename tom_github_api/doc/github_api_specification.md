@@ -22,7 +22,7 @@ The library is **standalone** — it has no dependency on `tom_build_base`, `tom
 
 ## Architecture
 
-```
+```text
 tom_github_api/
 ├── lib/
 │   ├── tom_github_api.dart              # Public API barrel file
@@ -574,6 +574,81 @@ class GitHubAuth {
 - `resolveToken` returns `null` if no source has a token
 - `resolveTokenOrThrow` throws `GitHubAuthException` if no token found
 
+### GitHub Apps
+
+```dart
+/// An RSA private key from PEM: PKCS#1 (BEGIN RSA PRIVATE KEY) or PKCS#8.
+class GitHubRsaPrivateKey {
+  factory GitHubRsaPrivateKey.fromPem(String pem); // FormatException otherwise
+  Uint8List signRs256(List<int> message);
+  bool verifyRs256(List<int> message, List<int> signature);
+}
+
+/// RS256 over the header and payload texts as written (RFC 7515 §7.1).
+String gitHubJwtRs256(GitHubRsaPrivateKey key,
+    {required String header, required String payload});
+
+abstract final class GitHubAppJwt {
+  /// {"iat": now - 60, "exp": now + 540, "iss": appId}, header
+  /// {"alg":"RS256","typ":"JWT"}.
+  static String create(
+      {required String appId, required GitHubRsaPrivateKey key, required DateTime now});
+}
+
+class GitHubAppClient {
+  GitHubAppClient({required String appId, required String privateKeyPem,
+      http.Client? httpClient, String baseUrl = 'https://api.github.com',
+      DateTime Function()? clock});
+  String jwt();
+  Future<int> installationIdForRepository(String owner, String repo);
+  Future<GitHubInstallationToken> createInstallationToken(int installationId,
+      {List<String> repositories, List<int> repositoryIds,
+      Map<String, String> permissions});
+}
+```
+
+**Endpoints**: `GET /repos/{owner}/{repo}/installation`,
+`POST /app/installations/{id}/access_tokens` (body `repositories`,
+`repository_ids`, `permissions`), both with the App JWT as bearer.
+
+**Errors**: `GitHubAuthException` (401: the JWT is refused — another key or
+App, or a clock off by more than GitHub allows), `GitHubNotFoundException`
+(no such installation), `GitHubValidationException` (422: a repository or
+permission the installation was not granted).
+
+### GitHubTokenCheck
+
+```dart
+class GitHubTokenCheck {
+  GitHubTokenCheck({required String token,
+      String baseUrl = 'https://api.github.com',
+      String branchPrefix = 'tom-token-check-', http.Client? httpClient});
+  Future<GitHubTokenMetadata> requireWrite(String owner, String repo);
+  Future<GitHubTokenReach> reach(List<String> repositories,
+      {bool checkWrite = true, bool listOthers = true});
+  GitHubTokenMetadata get metadata;
+}
+```
+
+**The write proof**: `GET /repos/{slug}` (its default branch), `GET
+/repos/{slug}/git/ref/heads/{branch}`, `POST /repos/{slug}/git/refs` creating
+`refs/heads/<branchPrefix><12 hex>` at that head, `DELETE` of it at once.
+
+**`requireWrite` refusals** (`GitHubTokenCheckException.problem`): `refused`
+(401 anywhere), `noAccess` (the repository answers 403 or 404), `readOnly`
+(the branch cannot be created: 403 or 404), `unreachable` (no answer, or an
+unexpected status).
+
+**`reach`**: `reached` / `missing` per repository, `canWrite` proved in the
+first reached (`writeCheckedIn`), `beyond` — what `GET /user/repos` (an
+installation token: `GET /installation/repositories`) lists besides.
+
+**Metadata** (`GitHubTokenMetadata`): `kind` (`GitHubTokenKind.of`, by
+prefix), `expiresAt` (`github-authentication-token-expiration`, read by
+`parseGitHubTokenExpiration`: `2026-03-01 12:00:00 UTC` or an offset),
+`scopes` (`x-oauth-scopes`; `null` when absent), `acceptedPermissions`
+(`x-accepted-github-permissions` of a refused request).
+
 ---
 
 ## Error Handling
@@ -615,7 +690,7 @@ class GitHubRateLimitException extends GitHubException {
 ### Error Mapping
 
 | HTTP Status | Exception Type | Meaning |
-|-------------|---------------|---------|
+| --- | --- | --- |
 | 200-299 | (none) | Success |
 | 304 | (none) | Not Modified |
 | 401 | `GitHubAuthException` | Bad token |
@@ -749,7 +824,7 @@ void main() async {
 ## Dependencies
 
 | Package | Purpose |
-|---------|---------|
+| --- | --- |
 | `http` | HTTP client for API requests |
 | `test` (dev) | Unit testing |
 

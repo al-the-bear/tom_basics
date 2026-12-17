@@ -1,7 +1,13 @@
 name: tom_github_api
-description: Typed Dart client for the GitHub API — issues, labels, comments, search, workflows, repositories, repository contents, the low-level git data API, and a GraphQL entry point for the surfaces REST does not reach.
-version: 1.6.1
+description: Typed Dart client for the GitHub API — issues, labels, comments, search, workflows, repository contents, git data, GraphQL, GitHub App tokens and token checks.
+version: 1.7.0
 repository: https://github.com/al-the-bear/tom_basics
+# Throwaway RSA keys made for the GitHub App tests (openssl genrsa), never
+# registered with any App.
+false_secrets:
+  - /test/fixtures/github_app_key.pem
+  - /test/fixtures/github_app_key_pkcs8.pem
+  - /test/fixtures/github_app_other_key.pem
 
 environment:
   sdk: ^3.10.8
@@ -10,6 +16,8 @@ dependencies:
   # Content-addressed object shas of the in-memory GitHub (testing.dart).
   crypto: ^3.0.0
   http: ^1.3.0
+  # RS256 of a GitHub App's JWT (auth/github_app.dart).
+  pointycastle: ^4.0.0
 
 dev_dependencies:
   lints: ^6.0.0

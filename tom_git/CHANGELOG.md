@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+- **Branch compaction** (`compaction.dart`): `GitRepository.compactBranch`
+  rewrites a branch in place to one root commit holding the files as they
+  are now, or with `keepSince` keeps the commits since a cut-off on a new
+  root; the ref moves by compare-and-swap. `gitCompactRemoteBranch` (commits
+  read by a `GitCommitReader`) and `GitRepository.compactRemoteBranch` push
+  the rewrite over smart HTTP with the head read as the old value — a forced
+  update with a lease. A branch that moves in between is read again, up to
+  `maxAttempts` times (`GitCompactionException.race`); nothing to cut moves
+  nothing (`GitCompactionResult.compacted`).
+
 ## 0.2.0
 
 - A request that gets no answer in a **web page** says that the server is
