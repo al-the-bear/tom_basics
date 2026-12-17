@@ -130,6 +130,7 @@ the consuming CLI tools, not from here), so their **Binary** column is `—`.
 | ------- | ---------- | ------ |
 | [`tom_crypto`](tom_crypto/) | Cryptographic utilities — JWT tokens, password hashing, RSA encryption. | — |
 | [`tom_pqc`](tom_pqc/) | Post-quantum cryptography — ML-KEM-768 (FIPS 203), ML-DSA-65 (FIPS 204), the X-Wing hybrid KEM (age's MLKEM768-X25519) and composite ML-DSA-65 + Ed25519 signatures (RFC 10073), through FFI to vendored mlkem-native and mldsa-native, compiled per platform by a build hook; secrets kept in native memory. BSD-3, on pub.dev. | — |
+| [`tom_secure_link`](tom_secure_link/) | Secure links between devices and servers — SPAKE2 (RFC 9382) with an ML-KEM-768 hybrid session, Noise KK and NK channels with the X25519 + ML-KEM-768 hybrid and rekey, approval codes, word lists, and the handshake cores of device pairing, invitations and offline admission; every label a parameter. BSD-3, on pub.dev. | — |
 
 ### Messaging
 
@@ -268,6 +269,8 @@ tom_ai/basics/
 ├── tom_crypto/               # JWT, password hashing, RSA
 │   └── doc/                  # crypto reference
 ├── tom_pqc/                  # post-quantum crypto: ML-KEM, ML-DSA and hybrids over vendored C (FFI, build hook)
+├── tom_secure_link/          # SPAKE2 + ML-KEM, Noise KK/NK hybrid, approval codes, pairing and invitations
+│   └── doc/                  # the wire formats
 │
 ├── tom_chattools/            # unified chat API (Telegram/WhatsApp/Signal/…)
 │

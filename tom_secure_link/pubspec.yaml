@@ -1,0 +1,33 @@
+name: tom_secure_link
+description: >-
+  Secure links for Tom applications: SPAKE2 (RFC 9382) with an ML-KEM-768
+  hybrid session, Noise KK and NK channels with the X25519 + ML-KEM-768
+  hybrid, approval codes, word lists, and the handshake cores of device
+  pairing, invitations and offline admission.
+version: 0.1.0
+repository: https://github.com/al-the-bear/tom_basics
+topics:
+  - cryptography
+  - post-quantum
+  - noise-protocol
+  - pake
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  # SHA-256 and HMAC-SHA-256 (transcripts, Noise's HKDF, tokens, words).
+  crypto: ^3.0.6
+  # X25519 of the Noise handshakes.
+  cryptography: ^2.9.0
+  # P-256 of SPAKE2.
+  pointycastle: ^4.0.0
+  # HKDF, the AEADs (ChaCha20-Poly1305, XChaCha20-Poly1305) and the
+  # constant-time comparison.
+  tom_crypto: ^1.12.0
+  # ML-KEM-768, SHA-3 and the composite ML-DSA-65 + Ed25519 signature.
+  tom_pqc: ^0.1.2
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
