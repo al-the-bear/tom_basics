@@ -3,7 +3,7 @@ description: >-
   Local services for Tom programs: process hardening, local-IPC peer and file
   checks, the service executable check, a per-user runtime directory with a
   single-instance lock, Windows ACL checks and the per-OS data directory.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/al-the-bear/tom_basics
 topics:
   - security

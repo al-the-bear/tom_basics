@@ -30,6 +30,16 @@ void main() {
         r'C:\Users\demo\AppData\Local\DemoApp\run\client.port',
       );
       expect(runtime.separator, r'\');
+      expect(runtime.windowsAlso, isEmpty);
+      expect(
+        TomLocalRuntime.forApp(
+          'demo',
+          operatingSystem: 'windows',
+          environment: const {'LOCALAPPDATA': r'C:\Users\demo\AppData\Local'},
+          windowsAlso: const {'demo-s-1-5-21-1'},
+        ).windowsAlso,
+        {'demo-s-1-5-21-1'},
+      );
       expect(
         tomLocalRuntimeDirectory(
           name: 'demo',

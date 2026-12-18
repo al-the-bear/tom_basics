@@ -38,7 +38,9 @@ await runtime.writeInfo({'version': '1.0.0'});
 `$XDG_RUNTIME_DIR/<name>` on Linux, `%LOCALAPPDATA%\<name>\run` on Windows, or
 an override variable. `prepare` refuses a directory another user owns or others
 can enter. On Windows the directory's ACL grants the user and SYSTEM alone
-(`tomLocalRestrictWindowsDirectory`).
+(`tomLocalRestrictWindowsDirectory`), and the accounts `windowsAlso` names
+beside them (the account of a Windows service an installer made for the
+user).
 
 The lock is held for the life of the process; `release` gives it back, and a
 process that dies gives it back with it. `writeFile` and `writePort` write
@@ -82,4 +84,5 @@ replaced by a test's own.
 `~/Library/Application Support/Demo` on macOS, `%LOCALAPPDATA%\Demo` on
 Windows and `$XDG_DATA_HOME/demo` (or `~/.local/share/demo`) elsewhere;
 `tomLocalPrepareDataDirectory` creates it private, or makes an existing one
-the user's alone, and says what it did (`created`, `tightened`).
+the user's alone, and says what it did (`created`, `tightened`); on Windows
+`windowsAlso` names accounts it may grant as well.

@@ -56,8 +56,13 @@ bool tomLocalWindowsOnly(Set<String> grantees, Set<String> allowed) =>
 
 /// Cuts [path]'s inheritance and grants only this user and SYSTEM, both
 /// inherited by what is inside; then removes every other account granted
-/// explicitly. What is inside, holding inherited grants, follows.
-Future<void> tomLocalRestrictWindowsDirectory(String path) async {
+/// explicitly but [also] (as [tomLocalWindowsUserOnly] takes it, e.g. the
+/// account of a service an installer made for this user). What is inside,
+/// holding inherited grants, follows.
+Future<void> tomLocalRestrictWindowsDirectory(
+  String path, {
+  Set<String> also = const {},
+}) async {
   final user = Platform.environment['USERNAME'] ?? '';
   await _icacls([
     path,
@@ -68,7 +73,7 @@ Future<void> tomLocalRestrictWindowsDirectory(String path) async {
     'SYSTEM:(OI)(CI)F',
   ]);
   for (final other in await tomLocalWindowsGrantees(path)) {
-    if (!tomLocalWindowsUserOnly({other})) {
+    if (!tomLocalWindowsUserOnly({other}, also: also)) {
       await _icacls([path, '/remove:g', other]);
     }
   }

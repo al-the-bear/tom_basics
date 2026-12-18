@@ -90,12 +90,17 @@ final class TomLocalDataDirectoryState {
 /// replaced as for a new one. What a program keeps there — caches, logs,
 /// keys — is for no other user.
 ///
+/// [windowsAlso] are accounts the folder may grant beside this user and
+/// SYSTEM (as `tomLocalWindowsUserOnly` takes them), e.g. the account of a
+/// service an installer made for this user.
+///
 /// Throws [TomLocalDataDirectoryException] for a path that is not a
 /// folder, a folder another user owns (POSIX), or one that cannot be
 /// tightened.
 Future<TomLocalDataDirectoryState> tomLocalPrepareDataDirectory(
-  String path,
-) async {
+  String path, {
+  Set<String> windowsAlso = const {},
+}) async {
   final dir = Directory(path);
   final type = await FileSystemEntity.type(path);
   if (type != FileSystemEntityType.notFound &&
@@ -106,7 +111,7 @@ Future<TomLocalDataDirectoryState> tomLocalPrepareDataDirectory(
   if (created) await dir.create(recursive: true);
   try {
     return Platform.isWindows
-        ? await _prepareWindows(path, created)
+        ? await _prepareWindows(path, created, windowsAlso)
         : await _preparePosix(path, created);
   } on FileSystemException catch (e) {
     throw TomLocalDataDirectoryException(
@@ -152,16 +157,23 @@ Future<TomLocalDataDirectoryState> _preparePosix(
 Future<TomLocalDataDirectoryState> _prepareWindows(
   String path,
   bool created,
+  Set<String> also,
 ) async {
   if (created) {
-    await tomLocalRestrictWindowsDirectory(path);
+    await tomLocalRestrictWindowsDirectory(path, also: also);
     return const TomLocalDataDirectoryState(created: true, tightened: 0);
   }
-  if (tomLocalWindowsUserOnly(await tomLocalWindowsGrantees(path))) {
+  if (tomLocalWindowsUserOnly(
+    await tomLocalWindowsGrantees(path),
+    also: also,
+  )) {
     return const TomLocalDataDirectoryState(created: false, tightened: 0);
   }
-  await tomLocalRestrictWindowsDirectory(path);
-  if (!tomLocalWindowsUserOnly(await tomLocalWindowsGrantees(path))) {
+  await tomLocalRestrictWindowsDirectory(path, also: also);
+  if (!tomLocalWindowsUserOnly(
+    await tomLocalWindowsGrantees(path),
+    also: also,
+  )) {
     throw TomLocalDataDirectoryException(
       'the data directory $path still grants others access',
     );

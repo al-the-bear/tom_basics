@@ -122,6 +122,7 @@ final class TomLocalRuntime {
     required this.transport,
     String? separator,
     this.windowsGrantees,
+    this.windowsAlso = const {},
   }) : separator = separator ?? Platform.pathSeparator;
 
   /// The runtime directory of the application [name] for this process (or
@@ -134,6 +135,7 @@ final class TomLocalRuntime {
     String? overrideVariable,
     Map<String, String>? environment,
     String? operatingSystem,
+    Set<String> windowsAlso = const {},
   }) {
     final os = operatingSystem ?? Platform.operatingSystem;
     final directory = tomLocalRuntimeDirectory(
@@ -155,6 +157,7 @@ final class TomLocalRuntime {
           : TomLocalTransport.unix,
       // The paths of the OS asked for, not of the one this runs on.
       separator: os == 'windows' ? r'\' : '/',
+      windowsAlso: windowsAlso,
     );
   }
 
@@ -163,6 +166,13 @@ final class TomLocalRuntime {
   /// checked by SID; the installer made the directory. Null: the directory
   /// is this process's user's alone.
   final Set<String>? windowsGrantees;
+
+  /// Accounts a directory of this user's may grant on Windows beside the
+  /// user and SYSTEM (by name, as `tomLocalWindowsUserOnly` takes them),
+  /// e.g. the account of a service an installer made for this user: kept
+  /// when the directory is made the user's alone, accepted when it is
+  /// checked.
+  final Set<String> windowsAlso;
 
   /// The directory.
   final String directory;
@@ -196,7 +206,7 @@ final class TomLocalRuntime {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
       if (Platform.isWindows) {
-        await tomLocalRestrictWindowsDirectory(directory);
+        await tomLocalRestrictWindowsDirectory(directory, also: windowsAlso);
       } else {
         final result = Process.runSync('chmod', ['700', directory]);
         if (result.exitCode != 0) {
@@ -230,7 +240,7 @@ final class TomLocalRuntime {
     }
     if (Platform.isWindows) {
       for (final who in await tomLocalWindowsGrantees(directory)) {
-        if (!tomLocalWindowsUserOnly({who})) {
+        if (!tomLocalWindowsUserOnly({who}, also: windowsAlso)) {
           throw TomLocalRuntimeException(
             'the runtime directory grants $who access',
           );
