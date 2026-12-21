@@ -176,6 +176,21 @@ package:cryptography's, the ChaCha tags this package's `TomPoly1305`.
 The list is part of every format that uses it (a server identity's words,
 the Tom Secrets Manager's pins): a word never changes its place.
 
+### Key recovery shares, key wrap and key files — `TomShamir`, `TomAesKeyWrap`, `TomRsaAesKeyWrap`, `TomKeyFiles`
+
+| Capability | API | Notes |
+| --- | --- | --- |
+| Split a key among people | `TomShamir.split(key, shares: 5, threshold: 3)` | Shamir's secret sharing over GF(2^8), constant time; fewer than the threshold reveal nothing |
+| A share as text | `TomRecoveryShare.text`, `TomRecoveryShare.parse(text, checkCode:)` | `tomshare1-<k>-<n>-<x>-<set id>-<base32 value>` |
+| Catch a mistyped share | `TomRecoveryShare.checkCode`, `checks(given)` | Four identity words of the share text's SHA-256 |
+| Restore the key | `TomShamir.combine(shares, expectedDigest:)` | Any threshold shares of one split; the digest checks the result |
+| Wrap a key under a key | `TomAesKeyWrap.wrap` / `unwrap` (RFC 3394), `wrapWithPadding` / `unwrapWithPadding` (RFC 5649) | Integrity checked on unwrap |
+| Wrap a key for a key service | `TomRsaAesKeyWrap.wrap(publicKey, material, hash:)` | PKCS #11 `CKM_RSA_AES_KEY_WRAP`: RSA-OAEP of a fresh AES-256 key, then AES-KWP; what the key services import |
+| Open a key file | `TomKeyFiles.open(file, passphrase)`, `openPkcs8`, `openPkcs12` | Encrypted PKCS #8 (PBES2 / PBKDF2, PKCS #12 PBE) and PKCS #12; the passphrase is disposed after the call |
+
+The key, the shares and the opened file stay in memory as `TomProtectedValue`s
+and buffers that are zeroed after use; only wrapped forms leave.
+
 ### Secrets in memory — `TomProtectedValue`
 
 | Capability | API | Notes |
@@ -237,6 +252,7 @@ verification needs nothing but the values you already stored.
 | Example | What it shows |
 | --- | --- |
 | [`example/tom_crypto_example.dart`](example/tom_crypto_example.dart) | One offline program over the whole surface: hash and verify a password, generate RSA keys, encrypt, sign and verify, issue and read a JWT with an encrypted claim, hold a secret as a protected value. Run it with `dart run example/tom_crypto_example.dart`. |
+| [`example/key_recovery_example.dart`](example/key_recovery_example.dart) | A generated key wrapped for a key service's import, split into five recovery shares with check codes, and restored from three. Run it with `dart run example/key_recovery_example.dart`. |
 | [`tom_crypto_sample`](../tom_basics_samples/tom_crypto_sample/) | The full article-grade walkthrough — password hashing, JWT issue/verify/encrypt, and RSA encryption/signing/keygen — as seven runnable, offline examples with inline expected output. |
 | [Quick start](#quick-start) | Hash and verify a password |
 | [Password hashing](#password-hashing) | Storage format and cost tuning |
@@ -534,6 +550,41 @@ final opened = aead.openCombined(key, sealed, aad: header); // 'secret'
 `seal` answers a `TomAeadBox` (`nonce`, `ciphertext`, `tag`) for formats that
 keep the tag apart; `toBytes()` is the combined form.
 
+### Recovery shares and key import
+
+A key that people keep is split into shares, each typed back with its check
+code; a key that a key service keeps is wrapped for the service's import key.
+The key itself is a `TomProtectedValue` and is read only inside
+`withRevealed`.
+
+```dart
+final key = TomProtectedValue.fromBytes(TomSecureBytes.generate(32));
+final wrapped = key.withRevealed(
+  (bytes) => TomRsaAesKeyWrap.wrap(importPublicKey, bytes),
+);
+final shares = TomShamir.split(key); // five, any three restore it
+final fingerprint = key.digest;
+key.dispose();
+
+final restored = TomShamir.combine([
+  TomRecoveryShare.parse(text1, checkCode: words1),
+  TomRecoveryShare.parse(text3, checkCode: words3),
+  TomRecoveryShare.parse(text5, checkCode: words5),
+], expectedDigest: fingerprint);
+```
+
+A key that arrives as a passphrase-protected file is opened in memory; the
+passphrase is used once and disposed:
+
+```dart
+final privateKeyInfo = TomKeyFiles.open(
+  fileBytes,
+  TomProtectedValue.of(passphrase),
+); // the PKCS #8 PrivateKeyInfo, as a TomProtectedValue
+```
+
+`example/key_recovery_example.dart` runs the whole flow.
+
 ### Working with PEM keys
 
 Parse keys from PEM (PKCS#1 or PKCS#8 — the format is auto-detected) and encode
@@ -567,6 +618,12 @@ package:tom_crypto/tom_crypto.dart   (the barrel; protected_value.dart is a seco
 ├── rsa_tools.dart          RsaKeyHelper                → pointycastle + asn1lib
 │                           getRsaKeyPair (top-level)      (key gen, PEM I/O)
 │
+├── shamir.dart             TomShamir, TomRecoveryShare → key_words + secure_bytes
+├── key_wrap.dart           TomAesKeyWrap               → pointycastle (AES, RSA-OAEP)
+│                           TomRsaAesKeyWrap
+├── key_files.dart          TomKeyFiles                 → pointycastle (PBKDF2, PKCS #12 KDF,
+│                                                          AES, 3DES, RC2)
+│
 ├── protected_value.dart    TomProtectedValue           → secure_bytes + tom_basics
 │                                                          (tomSha256Hex)
 │
@@ -586,6 +643,9 @@ package:tom_crypto/tom_crypto.dart   (the barrel; protected_value.dart is a seco
 | `RsaKeyHelper` | Key generation and PEM parse/encode |
 | `TomSecureBytes` | The package's only draw of raw random bytes |
 | `TomProtectedValue` | A secret in memory, read only through `reveal()`, `withRevealed()` or `revealInto()` |
+| `TomShamir` / `TomRecoveryShare` | A key split into recovery shares with check codes, and restored |
+| `TomAesKeyWrap` / `TomRsaAesKeyWrap` | Key wrap (RFC 3394, RFC 5649, `CKM_RSA_AES_KEY_WRAP`) |
+| `TomKeyFiles` | Passphrase-protected PKCS #8 and PKCS #12 files opened in memory |
 
 The JWT layer and the protected value are the parts that reach into
 `tom_basics` (for `TomBaseException` and `tomLog`, and for `tomSha256Hex`); the password and RSA layers depend only on
@@ -625,6 +685,9 @@ are the caveats that matter most:
 - **Never reuse a nonce under one key.** A repeated nonce breaks an AEAD's
   confidentiality and lets its tags be forged. Let `seal` choose one, or use
   XChaCha20-Poly1305 when nonces are random and messages many.
+- **Keep shares apart.** Any threshold of a key's recovery shares restore it;
+  give each share to another person and keep the key's fingerprint
+  (`TomProtectedValue.digest`) to check a restore with `expectedDigest`.
 - **Verify, then trust.** `rsaVerify` returns `false` (it does not throw) on a
   modified signature; always check the boolean before acting on signed data.
 

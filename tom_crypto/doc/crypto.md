@@ -15,6 +15,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [Merkle Trees and Signed Tree Heads](#merkle-trees-and-signed-tree-heads)
   - [Authenticated Encryption and Key Derivation](#authenticated-encryption-and-key-derivation)
   - [Key Words](#key-words)
+  - [Recovery Shares, Key Wrap and Key Files](#recovery-shares-key-wrap-and-key-files)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -461,6 +462,65 @@ final same = tomKeyNamedBy('ACORN ... PATH', publicKey);
 The list is part of every format that uses it, so a word never changes its
 place.
 
+### Recovery Shares, Key Wrap and Key Files
+
+**Recovery shares.** `TomShamir.split(key)` splits a key held as a
+`TomProtectedValue` into five shares (`shares:`), any three of which
+(`threshold:`) restore it with `TomShamir.combine`; fewer reveal nothing about
+it. The arithmetic is Shamir's secret sharing over GF(2^8) with the AES
+polynomial, in constant time: no table indexed by a secret byte and no branch
+on one. A share is written as text,
+`tomshare1-<threshold>-<total>-<index>-<set id>-<value>` (the set id in hex,
+the value in base32), with a check code of four identity words: the first
+four bytes of the SHA-256 of that text, read as `tomKeyWords` reads a key.
+`TomRecoveryShare.parse(text, checkCode: words)` refuses a share whose words do
+not match (`crypto.shamir.check_code_mismatch`), so a mistyped share is found
+before it restores a wrong key; `combine(shares, expectedDigest: digest)`
+checks the result against the key's fingerprint (`crypto.shamir.wrong_secret`).
+
+| Key | Raised when |
+| --- | --- |
+| `crypto.shamir.invalid_parameters` | A threshold below 2 or above the shares, more than 255 shares, or no secret |
+| `crypto.shamir.malformed` | Text that is no share |
+| `crypto.shamir.check_code_mismatch` | The check code does not match the share |
+| `crypto.shamir.too_few_shares` | Fewer shares than the threshold |
+| `crypto.shamir.mixed_sets` | Shares of different splits |
+| `crypto.shamir.duplicate_share` | A share given twice |
+| `crypto.shamir.wrong_secret` | The shares restore another secret than the expected one |
+
+**Key wrap.** `TomAesKeyWrap` wraps a key under an AES key: RFC 3394
+(`wrap`, `unwrap`) and RFC 5649 with padding (`wrapWithPadding`,
+`unwrapWithPadding`); a changed or foreign wrap is refused with
+`crypto.key_wrap.integrity`. `TomRsaAesKeyWrap` is PKCS #11's
+`CKM_RSA_AES_KEY_WRAP`: a fresh AES-256 key wrapped with RSA-OAEP (SHA-256 or
+SHA-1) for the recipient's public key, then the key material wrapped with
+AES-KWP under it — the form AWS KMS (`RSA_AES_KEY_WRAP_SHA_256`), Google Cloud
+KMS (`RSA_OAEP_3072_SHA256_AES_256`), Vault Transit's import and Azure Key
+Vault's BYOK take a key in.
+
+```dart
+final wrapped = key.withRevealed(
+  (bytes) => TomRsaAesKeyWrap.wrap(importPublicKey, bytes),
+);
+```
+
+**Key files.** `TomKeyFiles.open(file, passphrase)` opens a
+passphrase-protected key in memory and answers its PKCS #8 `PrivateKeyInfo`
+as a `TomProtectedValue`: encrypted PKCS #8 in PEM or DER (PBES2 with PBKDF2
+over HMAC-SHA-1, -224, -256, -384 or -512 and AES-128/192/256-CBC or
+DES-EDE3-CBC; the PKCS #12 PBE schemes with 3DES or RC2) and PKCS #12 files
+(their MAC checked first; one private key). The passphrase is revealed once
+and disposed when the call returns, whether it opened the file or not; the
+decryption buffers are zeroed. scrypt is not supported.
+
+| Key | Raised when |
+| --- | --- |
+| `crypto.key_file.malformed` | No encrypted PKCS #8 key or PKCS #12 file, or an iteration count outside 1 to 10,000,000 |
+| `crypto.key_file.not_encrypted` | A plain PKCS #8 key |
+| `crypto.key_file.unsupported_algorithm` | An algorithm outside the supported set |
+| `crypto.key_file.wrong_passphrase` | The passphrase does not open the file |
+| `crypto.key_file.no_key` / `several_keys` | A PKCS #12 file without a private key, or with more than one |
+
 ---
 
 ## Usage Examples
@@ -675,6 +735,9 @@ crypto/
 ├── hkdf.dart              # HKDF-SHA-256 and HKDF-SHA-512
 ├── constant_time.dart     # constant-time comparison
 ├── key_words.dart         # a key's fingerprint as words
+├── shamir.dart            # recovery shares (Shamir over GF(2^8)) with check codes
+├── key_wrap.dart          # AES key wrap (RFC 3394 / 5649), RSA AES key wrap
+├── key_files.dart         # encrypted PKCS #8 and PKCS #12 files opened in memory
 └── tree_head.dart         # signed tree heads, the split-view book
 ```
 

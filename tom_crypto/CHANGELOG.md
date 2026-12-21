@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.14.0
+
+- **Recovery shares:** `TomShamir` (`split`, `combine`) — Shamir's secret
+  sharing over GF(2^8) in constant time — and `TomRecoveryShare`, a share as
+  text (`tomshare1-...`) with a check code of four identity words; refusals
+  as `TomShamirException` (`crypto.shamir.*`). Tested against vectors from an
+  independent implementation (`test/fixtures/shamir/make_vectors.py`).
+- **Key wrap:** `TomAesKeyWrap` (RFC 3394 and RFC 5649, tested against their
+  vectors) and `TomRsaAesKeyWrap` (`CKM_RSA_AES_KEY_WRAP`, the import form of
+  AWS KMS, Google Cloud KMS, Vault Transit and Azure Key Vault BYOK);
+  `TomKeyWrapException` (`crypto.key_wrap.*`).
+- **Key files:** `TomKeyFiles` opens encrypted PKCS #8 (PBES2 / PBKDF2 with
+  HMAC-SHA-1 to -512, AES-CBC or 3DES; PKCS #12 PBE) and PKCS #12 files in
+  memory, consuming the passphrase; `TomKeyFileException`
+  (`crypto.key_file.*`). Tested on files LibreSSL made.
+
 ## 1.13.0
 
 - **Key words:** `tomIdentityWords` (256 fixed words), `tomKeyWords` (a
