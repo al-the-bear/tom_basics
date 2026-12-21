@@ -64,7 +64,12 @@ class ToolPipelineExecutor {
     required this.output,
     this.verbose = false,
     this.onStep,
+    this.stepHandlers = const {},
   });
+
+  /// The tool's step handlers by prefix: a `<prefix> <body>` command runs in
+  /// this process through its handler (`ToolRunner.pipelineStepHandlers`).
+  final Map<String, PipelineStepHandler> stepHandlers;
 
   /// Told the time of every step a pipeline runs: the pipeline, the step's
   /// command line (its first line), how long it took, whether it passed.
@@ -266,6 +271,8 @@ class ToolPipelineExecutor {
         return _runStdin(command.body, workspaceDir, cliArgs.dryRun);
       case PipelineCommandPrefix.print:
         return _runPrint(command.body, workspaceDir);
+      case PipelineCommandPrefix.handler:
+        return _runHandler(command, workspaceDir, cliArgs);
       case PipelineCommandPrefix.tool:
         return _runToolCommand(
           command.body,
@@ -495,6 +502,31 @@ class ToolPipelineExecutor {
     return exitCode == 0;
   }
 
+  Future<bool> _runHandler(
+    PipelineCommandSpec command,
+    String workspaceDir,
+    CliArgs cliArgs,
+  ) async {
+    final handler = stepHandlers[command.handler];
+    if (handler == null) {
+      output.writeln('No step handler for "${command.handler}".');
+      return false;
+    }
+    if (cliArgs.dryRun || verbose) {
+      final prefix = cliArgs.dryRun ? '[DRY RUN] ' : '';
+      output.writeln('$prefix[PIPELINE:${command.handler}] ${command.body}');
+    }
+    if (cliArgs.dryRun) return true;
+    return handler(
+      PipelineStepRequest(
+        body: command.body,
+        workspaceDir: workspaceDir,
+        verbose: verbose,
+        output: output,
+      ),
+    );
+  }
+
   Future<bool> _runPrint(String body, String workspaceDir) async {
     final ctx = _workspacePlaceholderContext(workspaceDir);
     final message = ExecutePlaceholderResolver.resolveCommand(
@@ -677,3 +709,24 @@ String _firstLine(String command) {
   final lines = command.trim().split('\n');
   return lines.length == 1 ? lines.first : '${lines.first.trimRight()} …';
 }
+
+/// What a step handler gets: the command's text after its prefix, the
+/// workspace folder it runs in, and where to write.
+class PipelineStepRequest {
+  const PipelineStepRequest({
+    required this.body,
+    required this.workspaceDir,
+    required this.verbose,
+    required this.output,
+  });
+
+  final String body;
+  final String workspaceDir;
+  final bool verbose;
+  final StringSink output;
+}
+
+/// Runs one `<prefix> <body>` pipeline command in the tool's process;
+/// answers whether it passed.
+typedef PipelineStepHandler =
+    Future<bool> Function(PipelineStepRequest request);

@@ -414,11 +414,17 @@ class ToolRunner {
     workspaceRunner,
     this.wiredExecutorWrapper,
     this.recorder,
+    this.pipelineStepHandlers = const {},
   }) : output = _resolveOutput(output),
        errorOutput = errorOutput ?? _resolveOutput(output),
        _workspaceRunner = workspaceRunner ?? runSelf {
     _effectiveTool = tool;
   }
+
+  /// Step handlers of the tool's pipelines by prefix: a pipeline command
+  /// `<prefix> <body>` runs in this process through its handler (buildkit's
+  /// `d4rt <script>`); without one the prefix is an unknown command.
+  final Map<String, PipelineStepHandler> pipelineStepHandlers;
 
   /// Records every command and pipeline run in the one result format
   /// (`testlog/results/`, [RunRecorder]); null records nothing. Only
@@ -1378,7 +1384,10 @@ class ToolRunner {
 
     final ToolPipelineConfig? loaded;
     try {
-      loaded = ToolPipelineConfigLoader.load(tool: _effectiveTool);
+      loaded = ToolPipelineConfigLoader.load(
+        tool: _effectiveTool,
+        handlers: pipelineStepHandlers.keys.toSet(),
+      );
     } on FormatException catch (error) {
       // A malformed pipeline command (e.g. an unprefixed, unknown command such
       // as "rm -rf /") is a security rejection, not a crash: surface it on
@@ -1415,6 +1424,7 @@ class ToolRunner {
       verbose: verbose,
       onStep: (pipeline, step, took, ok) =>
           _timer?.add('pipeline $pipeline: $step', took, ok: ok),
+      stepHandlers: pipelineStepHandlers,
     );
 
     final ok = await executor.executeInvocation(
@@ -2059,7 +2069,10 @@ class ToolRunner {
     }
     ToolPipelineConfig? loaded;
     try {
-      loaded = ToolPipelineConfigLoader.load(tool: _effectiveTool);
+      loaded = ToolPipelineConfigLoader.load(
+        tool: _effectiveTool,
+        handlers: pipelineStepHandlers.keys.toSet(),
+      );
     } on FormatException {
       loaded = null;
     }

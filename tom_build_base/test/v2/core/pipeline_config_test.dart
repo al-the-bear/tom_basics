@@ -103,32 +103,35 @@ void main() {
       );
     });
 
-    test('BLDBAS-PLC-6: ineligible for singleCommand even with master file', () {
-      final tool = const ToolDefinition(
-        name: 'buildkit',
-        description: 'Build tool',
-        mode: ToolMode.singleCommand,
-      );
+    test(
+      'BLDBAS-PLC-6: ineligible for singleCommand even with master file',
+      () {
+        final tool = const ToolDefinition(
+          name: 'buildkit',
+          description: 'Build tool',
+          mode: ToolMode.singleCommand,
+        );
 
-      File(p.join(workspace.path, 'buildkit_master.yaml'))
-        ..createSync()
-        ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
+        File(p.join(workspace.path, 'buildkit_master.yaml'))
+          ..createSync()
+          ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
 
-      expect(
-        ToolPipelineConfigLoader.isEligible(
-          tool: tool,
-          fromDirectory: workspace.path,
-        ),
-        isFalse,
-      );
-      expect(
-        ToolPipelineConfigLoader.load(
-          tool: tool,
-          fromDirectory: workspace.path,
-        ),
-        isNull,
-      );
-    });
+        expect(
+          ToolPipelineConfigLoader.isEligible(
+            tool: tool,
+            fromDirectory: workspace.path,
+          ),
+          isFalse,
+        );
+        expect(
+          ToolPipelineConfigLoader.load(
+            tool: tool,
+            fromDirectory: workspace.path,
+          ),
+          isNull,
+        );
+      },
+    );
 
     test(
       'BLDBAS-PLC-7: loads required-environment pipelines and parses prefixes',
@@ -206,6 +209,40 @@ required-environment:
             allOf(contains('Unknown command'), contains('Only built-in')),
           ),
         ),
+      );
+    });
+
+    test('BLDBAS-PLC-12: a registered step handler\'s prefix is a command; '
+        'without the registration it stays unknown [2026-12-22]', () {
+      final tool = const ToolDefinition(
+        name: 'buildkit',
+        description: 'Build tool',
+        mode: ToolMode.multiCommand,
+      );
+      File(p.join(workspace.path, 'buildkit_master.yaml'))
+        ..createSync()
+        ..writeAsStringSync('''
+pipelines:
+  setup:
+    core:
+      - commands:
+          - d4rt tool/steps/prepare.dart --fast
+''');
+      final config = ToolPipelineConfigLoader.load(
+        tool: tool,
+        fromDirectory: workspace.path,
+        handlers: {'d4rt'},
+      )!;
+      final command = config.pipelines['setup']!.core.single.commands.single;
+      expect(command.prefix, PipelineCommandPrefix.handler);
+      expect(command.handler, 'd4rt');
+      expect(command.body, 'tool/steps/prepare.dart --fast');
+      expect(
+        () => ToolPipelineConfigLoader.load(
+          tool: tool,
+          fromDirectory: workspace.path,
+        ),
+        throwsA(isA<FormatException>()),
       );
     });
 

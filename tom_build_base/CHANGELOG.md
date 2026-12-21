@@ -1,3 +1,15 @@
+## 2.72.0
+
+### Added — pipeline step handlers
+
+- `ToolRunner.pipelineStepHandlers`: a tool registers handlers by prefix; a
+  pipeline command `<prefix> <body>` then runs in the tool's process through
+  its handler (`PipelineStepHandler`, `PipelineStepRequest`), previewed on a
+  dry run. `PipelineCommandPrefix.handler`, `PipelineCommandSpec.handler`;
+  `PipelineCommandPrefixParser.parse` and `ToolPipelineConfigLoader.load`
+  take the handler prefixes (BLDBAS-PLC-12, PLX-10, RUN-81). buildkit's
+  `d4rt <script>` step is the first.
+
 ## 2.71.0
 
 ### Added — a command's own run record

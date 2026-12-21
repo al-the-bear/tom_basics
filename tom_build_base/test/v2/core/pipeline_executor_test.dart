@@ -326,6 +326,82 @@ void main() {
       }
     });
 
+    test('BLDBAS-PLX-10: a handler command runs in-process through its '
+        'step handler; a dry run only previews it; a failing handler fails '
+        'the pipeline [2026-12-22]', () async {
+      final tempRoot = await Directory.systemTemp.createTemp('bb_plx_hdl_');
+      final master = File('${tempRoot.path}/testtool_master.yaml')
+        ..writeAsStringSync('pipelines: {}\n');
+      final tool = ToolDefinition(
+        name: 'testtool',
+        description: 'Test tool',
+        version: '1.0.0',
+        mode: ToolMode.multiCommand,
+      );
+      ToolPipelineConfig config(String body) => ToolPipelineConfig(
+        sourcePath: master.path,
+        pipelines: {
+          'p': PipelineDefinition(
+            core: [
+              PipelineStepConfig(
+                commands: [
+                  PipelineCommandSpec(
+                    raw: 'd4rt $body',
+                    prefix: PipelineCommandPrefix.handler,
+                    body: body,
+                    handler: 'd4rt',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        },
+      );
+      final seen = <PipelineStepRequest>[];
+      Future<bool> handler(PipelineStepRequest r) async {
+        seen.add(r);
+        r.output.writeln('ran ${r.body}');
+        return r.body != 'fail.dart';
+      }
+
+      final output = StringBuffer();
+      ToolPipelineExecutor executor() => ToolPipelineExecutor(
+        tool: tool,
+        output: output,
+        stepHandlers: {'d4rt': handler},
+      );
+      expect(
+        await executor().executeInvocation(
+          pipelineName: 'p',
+          config: config('step.dart'),
+          cliArgs: const CliArgs(),
+        ),
+        isTrue,
+      );
+      expect(seen.single.body, 'step.dart');
+      expect(seen.single.workspaceDir, tempRoot.path);
+      expect(output.toString(), contains('ran step.dart'));
+      expect(
+        await executor().executeInvocation(
+          pipelineName: 'p',
+          config: config('dry.dart'),
+          cliArgs: const CliArgs(dryRun: true),
+        ),
+        isTrue,
+      );
+      expect(seen, hasLength(1));
+      expect(output.toString(), contains('[DRY RUN] [PIPELINE:d4rt] dry.dart'));
+      expect(
+        await executor().executeInvocation(
+          pipelineName: 'p',
+          config: config('fail.dart'),
+          cliArgs: const CliArgs(),
+        ),
+        isFalse,
+      );
+      await tempRoot.delete(recursive: true);
+    });
+
     test('BLDBAS-PLX-5: print command outputs message once', () async {
       final tempRoot = await Directory.systemTemp.createTemp('bb_plx_print_');
       final workspace = Directory('${tempRoot.path}/ws')..createSync();

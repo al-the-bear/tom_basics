@@ -46,6 +46,7 @@ All three features — pipelines, runtime macros, and persistent defines — are
 2. A `<tool>_master.yaml` file must exist in the workspace root
 
 When either condition is not met:
+
 - Pipeline names are rejected with an error message
 - `:macro`, `:macros`, `:unmacro` commands are not available
 - `:define`, `:defines`, `:undefine` commands are not available
@@ -96,7 +97,7 @@ buildkit:
 **Pipeline properties:**
 
 | Property | Type | Default | Description |
-|----------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `executable` | bool | `true` | Whether the pipeline can be invoked from the command line |
 | `runBefore` | String/List | — | Pipeline(s) to run before this one |
 | `runAfter` | String/List | — | Pipeline(s) to run after this one |
@@ -111,7 +112,7 @@ Non-executable pipelines can still be called as dependencies via `runBefore`/`ru
 
 Execution order for a pipeline:
 
-```
+```text
 runBefore pipelines → precore → core → postcore → runAfter pipelines
 ```
 
@@ -132,7 +133,7 @@ core:
 ```
 
 | Field | Type | Description |
-|-------|------|-------------|
+| --- | --- | --- |
 | `commands` | List\<String> | Commands to execute in this step |
 | `platforms` | List\<String> | Platform filter (empty/omitted = all platforms) |
 
@@ -141,11 +142,13 @@ core:
 Each command string in a pipeline starts with a prefix that determines how it is executed:
 
 | Prefix | Description | Execution Context |
-|--------|-------------|-------------------|
+| --- | --- | --- |
 | `<tool>` | Delegate to the tool's own command | Per the tool's traversal rules |
 | `shell` | Execute a shell command once | Directory containing `<tool>_master.yaml` |
 | `shell-scan` | Execute in each traversed directory | Same traversal as `<tool> :execute` |
 | `stdin` | Pipe multi-line content to a command | Directory containing `<tool>_master.yaml` |
+| `print` | Print a line | — |
+| a step handler's prefix | Run in the tool's process by a handler the tool registers (`ToolRunner.pipelineStepHandlers`), e.g. buildkit's `d4rt <script>` | Directory containing `<tool>_master.yaml` |
 
 **Tool commands:**
 
@@ -190,7 +193,7 @@ All pipeline command types resolve `%{...}` placeholders before execution. Run `
 When options apply to pipeline commands, three sources are checked in priority order:
 
 | Priority | Source | Description |
-|----------|--------|-------------|
+| --- | --- | --- |
 | 1 (highest) | **Command-level options** | Options embedded inside the command string |
 | 2 | **Invocation options** | Options from the command line (e.g., `buildkit --verbose build`) |
 | 3 (lowest) | **Pipeline global-options** | Defaults in `pipelines.<name>.global-options` |
@@ -270,7 +273,7 @@ buildkit :cleanup @cv        # Mix with regular commands
 Macro values support positional argument substitution:
 
 | Placeholder | Description |
-|-------------|-------------|
+| --- | --- |
 | `$1` through `$9` | Positional arguments after `@name` |
 | `$$` | All remaining arguments (spread/rest) |
 
@@ -419,7 +422,7 @@ Project defines are merged on top of workspace defines once per project during c
 ## Configuration Authority
 
 | Feature | Configuration File | Owner |
-|---------|-------------------|-------|
+| --- | --- | --- |
 | Pipelines | `<tool>_master.yaml` (`pipelines:`) | `tom_build_base` |
 | Runtime macros | `<tool>_macros.yaml` | `tom_build_base` |
 | Persistent defines | `<tool>_master.yaml` (`defines:`) | `tom_build_base` |

@@ -72,15 +72,18 @@ class TrackingExecutor extends CommandExecutor {
 void main() {
   group('ItemResult', () {
     group('constructor', () {
-      test('BLDBAS-RUN-1: Creates result with required fields [2026-02-12]', () {
-        const result = ItemResult(path: '/test', name: 'test');
+      test(
+        'BLDBAS-RUN-1: Creates result with required fields [2026-02-12]',
+        () {
+          const result = ItemResult(path: '/test', name: 'test');
 
-        expect(result.path, equals('/test'));
-        expect(result.name, equals('test'));
-        expect(result.success, isTrue);
-        expect(result.message, isNull);
-        expect(result.error, isNull);
-      });
+          expect(result.path, equals('/test'));
+          expect(result.name, equals('test'));
+          expect(result.success, isTrue);
+          expect(result.message, isNull);
+          expect(result.error, isNull);
+        },
+      );
 
       test('BLDBAS-RUN-2: Creates result with all fields [2026-02-12]', () {
         const result = ItemResult(
@@ -214,16 +217,19 @@ void main() {
         expect(result.failedCount, equals(1));
       });
 
-      test('BLDBAS-RUN-12: Creates result from all failed items [2026-02-12]', () {
-        final result = ToolResult.fromItems([
-          const ItemResult.failure(path: '/a', name: 'a', error: 'err'),
-          const ItemResult.failure(path: '/b', name: 'b', error: 'err'),
-        ]);
+      test(
+        'BLDBAS-RUN-12: Creates result from all failed items [2026-02-12]',
+        () {
+          final result = ToolResult.fromItems([
+            const ItemResult.failure(path: '/a', name: 'a', error: 'err'),
+            const ItemResult.failure(path: '/b', name: 'b', error: 'err'),
+          ]);
 
-        expect(result.success, isFalse);
-        expect(result.processedCount, equals(2));
-        expect(result.failedCount, equals(2));
-      });
+          expect(result.success, isFalse);
+          expect(result.processedCount, equals(2));
+          expect(result.failedCount, equals(2));
+        },
+      );
 
       test('BLDBAS-RUN-13: Creates result from empty items [2026-02-12]', () {
         final result = ToolResult.fromItems([]);
@@ -237,13 +243,16 @@ void main() {
 
   group('ToolRunner', () {
     group('constructor', () {
-      test('BLDBAS-RUN-14: Creates runner with required fields [2026-02-12]', () {
-        final runner = ToolRunner(tool: testTool);
+      test(
+        'BLDBAS-RUN-14: Creates runner with required fields [2026-02-12]',
+        () {
+          final runner = ToolRunner(tool: testTool);
 
-        expect(runner.tool, equals(testTool));
-        expect(runner.executors, isEmpty);
-        expect(runner.verbose, isTrue);
-      });
+          expect(runner.tool, equals(testTool));
+          expect(runner.executors, isEmpty);
+          expect(runner.verbose, isTrue);
+        },
+      );
 
       test('BLDBAS-RUN-15: Creates runner with executors [2026-02-12]', () {
         final executor = TrackingExecutor();
@@ -670,54 +679,57 @@ void main() {
         }
       });
 
-      test('BLDBAS-RUN-66: per-command --project guard also fires in multi-command '
-          'traversal [2026-07-05]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_pcguard_');
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
-          File('${projectA.path}/pubspec.yaml').writeAsStringSync(
-            'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
-          );
+      test(
+        'BLDBAS-RUN-66: per-command --project guard also fires in multi-command '
+        'traversal [2026-07-05]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_pcguard_');
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
+            File('${projectA.path}/pubspec.yaml').writeAsStringSync(
+              'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+            );
 
-          final orderLog = <String>[];
-          final runner = ToolRunner(
-            tool: _twoTraversalCommandsTool,
-            output: output,
-            executors: {
-              'first': _OrderTrackingExecutor('first', orderLog),
-              'second': _OrderTrackingExecutor('second', orderLog),
-            },
-          );
+            final orderLog = <String>[];
+            final runner = ToolRunner(
+              tool: _twoTraversalCommandsTool,
+              output: output,
+              executors: {
+                'first': _OrderTrackingExecutor('first', orderLog),
+                'second': _OrderTrackingExecutor('second', orderLog),
+              },
+            );
 
-          Directory.current = tempRoot.path;
-          final result = await runner.run([
-            '-r',
-            '--root',
-            tempRoot.path,
-            '--scan',
-            '.',
-            ':first',
-            ':second',
-            '--project',
-            'sub/nonexistent',
-          ]);
+            Directory.current = tempRoot.path;
+            final result = await runner.run([
+              '-r',
+              '--root',
+              tempRoot.path,
+              '--scan',
+              '.',
+              ':first',
+              ':second',
+              '--project',
+              'sub/nonexistent',
+            ]);
 
-          expect(
-            result.success,
-            isFalse,
-            reason: 'the multi-command guard must reject the bad path too',
-          );
-          expect(output.toString().toLowerCase(), contains('not found'));
-          expect(orderLog, isEmpty);
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            expect(
+              result.success,
+              isFalse,
+              reason: 'the multi-command guard must reject the bad path too',
+            );
+            expect(output.toString().toLowerCase(), contains('not found'));
+            expect(orderLog, isEmpty);
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
       // ----------------------------------------------------------------
       // tccc4 — a --project selector that matches nothing is a user error.
@@ -736,162 +748,171 @@ void main() {
       // names it. `--allow-empty` is the deliberate opt-out.
       // ----------------------------------------------------------------
 
-      test('BLDBAS-RUN-69: a --project name matching no project fails and names '
-          'the selector [2026-08-04]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
-          File('${projectA.path}/pubspec.yaml').writeAsStringSync(
-            'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
-          );
+      test(
+        'BLDBAS-RUN-69: a --project name matching no project fails and names '
+        'the selector [2026-08-04]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
+            File('${projectA.path}/pubspec.yaml').writeAsStringSync(
+              'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+            );
 
-          final orderLog = <String>[];
-          final runner = ToolRunner(
-            tool: _twoTraversalCommandsTool,
-            output: output,
-            executors: {
-              'first': _OrderTrackingExecutor('first', orderLog),
-              'second': _OrderTrackingExecutor('second', orderLog),
-            },
-          );
+            final orderLog = <String>[];
+            final runner = ToolRunner(
+              tool: _twoTraversalCommandsTool,
+              output: output,
+              executors: {
+                'first': _OrderTrackingExecutor('first', orderLog),
+                'second': _OrderTrackingExecutor('second', orderLog),
+              },
+            );
 
-          Directory.current = tempRoot.path;
-          final result = await runner.run([
-            '-r',
-            '--root',
-            tempRoot.path,
-            '--scan',
-            '.',
-            '--project',
-            'typo_proj',
-            ':first',
-          ]);
+            Directory.current = tempRoot.path;
+            final result = await runner.run([
+              '-r',
+              '--root',
+              tempRoot.path,
+              '--scan',
+              '.',
+              '--project',
+              'typo_proj',
+              ':first',
+            ]);
 
-          expect(
-            result.success,
-            isFalse,
-            reason: 'a selector that matches nothing is a typo, not a no-op',
-          );
-          expect(
-            output.toString(),
-            contains('typo_proj'),
-            reason: 'the message must name the offending selector',
-          );
-          expect(
-            orderLog,
-            isEmpty,
-            reason: 'nothing should run when the selection is a mistake',
-          );
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            expect(
+              result.success,
+              isFalse,
+              reason: 'a selector that matches nothing is a typo, not a no-op',
+            );
+            expect(
+              output.toString(),
+              contains('typo_proj'),
+              reason: 'the message must name the offending selector',
+            );
+            expect(
+              orderLog,
+              isEmpty,
+              reason: 'nothing should run when the selection is a mistake',
+            );
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
-      test('BLDBAS-RUN-70: a --project glob matching no project fails, which the '
-          'existence guard cannot catch [2026-08-04]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
-          File('${projectA.path}/pubspec.yaml').writeAsStringSync(
-            'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
-          );
+      test(
+        'BLDBAS-RUN-70: a --project glob matching no project fails, which the '
+        'existence guard cannot catch [2026-08-04]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
+            File('${projectA.path}/pubspec.yaml').writeAsStringSync(
+              'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+            );
 
-          final orderLog = <String>[];
-          final runner = ToolRunner(
-            tool: _twoTraversalCommandsTool,
-            output: output,
-            executors: {
-              'first': _OrderTrackingExecutor('first', orderLog),
-              'second': _OrderTrackingExecutor('second', orderLog),
-            },
-          );
+            final orderLog = <String>[];
+            final runner = ToolRunner(
+              tool: _twoTraversalCommandsTool,
+              output: output,
+              executors: {
+                'first': _OrderTrackingExecutor('first', orderLog),
+                'second': _OrderTrackingExecutor('second', orderLog),
+              },
+            );
 
-          Directory.current = tempRoot.path;
-          final result = await runner.run([
-            '-r',
-            '--root',
-            tempRoot.path,
-            '--scan',
-            '.',
-            '--project',
-            './*',
-            ':first',
-          ]);
+            Directory.current = tempRoot.path;
+            final result = await runner.run([
+              '-r',
+              '--root',
+              tempRoot.path,
+              '--scan',
+              '.',
+              '--project',
+              './*',
+              ':first',
+            ]);
 
-          expect(
-            result.success,
-            isFalse,
-            reason:
-                "'./*' is the form the CLI guide documented; it selects "
-                'nothing and must say so',
-          );
-          expect(orderLog, isEmpty);
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            expect(
+              result.success,
+              isFalse,
+              reason:
+                  "'./*' is the form the CLI guide documented; it selects "
+                  'nothing and must say so',
+            );
+            expect(orderLog, isEmpty);
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
-      test('BLDBAS-RUN-71: one bad selector among good ones still fails, and only '
-          'the bad one is named [2026-08-04]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
-          File('${projectA.path}/pubspec.yaml').writeAsStringSync(
-            'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
-          );
+      test(
+        'BLDBAS-RUN-71: one bad selector among good ones still fails, and only '
+        'the bad one is named [2026-08-04]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
+            File('${projectA.path}/pubspec.yaml').writeAsStringSync(
+              'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+            );
 
-          final orderLog = <String>[];
-          final runner = ToolRunner(
-            tool: _twoTraversalCommandsTool,
-            output: output,
-            executors: {
-              'first': _OrderTrackingExecutor('first', orderLog),
-              'second': _OrderTrackingExecutor('second', orderLog),
-            },
-          );
+            final orderLog = <String>[];
+            final runner = ToolRunner(
+              tool: _twoTraversalCommandsTool,
+              output: output,
+              executors: {
+                'first': _OrderTrackingExecutor('first', orderLog),
+                'second': _OrderTrackingExecutor('second', orderLog),
+              },
+            );
 
-          Directory.current = tempRoot.path;
-          final result = await runner.run([
-            '-r',
-            '--root',
-            tempRoot.path,
-            '--scan',
-            '.',
-            '--project',
-            'a_proj',
-            '--project',
-            'typo_proj',
-            ':first',
-          ]);
+            Directory.current = tempRoot.path;
+            final result = await runner.run([
+              '-r',
+              '--root',
+              tempRoot.path,
+              '--scan',
+              '.',
+              '--project',
+              'a_proj',
+              '--project',
+              'typo_proj',
+              ':first',
+            ]);
 
-          // A typo hidden inside a list is *more* silent than a lone one: the
-          // run does real work, so nothing looks wrong.
-          expect(result.success, isFalse);
-          expect(output.toString(), contains('typo_proj'));
-          expect(
-            output.toString(),
-            isNot(contains('a_proj')),
-            reason: 'a selector that did match must not be blamed',
-          );
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            // A typo hidden inside a list is *more* silent than a lone one: the
+            // run does real work, so nothing looks wrong.
+            expect(result.success, isFalse);
+            expect(output.toString(), contains('typo_proj'));
+            expect(
+              output.toString(),
+              isNot(contains('a_proj')),
+              reason: 'a selector that did match must not be blamed',
+            );
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
       test('BLDBAS-RUN-72: --allow-empty restores the old permissive behaviour '
           '[2026-08-04]', () async {
@@ -949,53 +970,56 @@ void main() {
         }
       });
 
-      test('BLDBAS-RUN-73: a per-command --project matching no project fails too '
-          '[2026-08-04]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
-          File('${projectA.path}/pubspec.yaml').writeAsStringSync(
-            'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
-          );
+      test(
+        'BLDBAS-RUN-73: a per-command --project matching no project fails too '
+        '[2026-08-04]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_nomatch_');
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            final projectA = Directory('${tempRoot.path}/a_proj')..createSync();
+            File('${projectA.path}/pubspec.yaml').writeAsStringSync(
+              'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+            );
 
-          final orderLog = <String>[];
-          final runner = ToolRunner(
-            tool: _twoTraversalCommandsTool,
-            output: output,
-            executors: {
-              'first': _OrderTrackingExecutor('first', orderLog),
-              'second': _OrderTrackingExecutor('second', orderLog),
-            },
-          );
+            final orderLog = <String>[];
+            final runner = ToolRunner(
+              tool: _twoTraversalCommandsTool,
+              output: output,
+              executors: {
+                'first': _OrderTrackingExecutor('first', orderLog),
+                'second': _OrderTrackingExecutor('second', orderLog),
+              },
+            );
 
-          Directory.current = tempRoot.path;
-          final result = await runner.run([
-            '-r',
-            '--root',
-            tempRoot.path,
-            '--scan',
-            '.',
-            ':first',
-            '--project',
-            'typo_proj',
-          ]);
+            Directory.current = tempRoot.path;
+            final result = await runner.run([
+              '-r',
+              '--root',
+              tempRoot.path,
+              '--scan',
+              '.',
+              ':first',
+              '--project',
+              'typo_proj',
+            ]);
 
-          expect(
-            result.success,
-            isFalse,
-            reason: 'the same silence, one flag position away',
-          );
-          expect(output.toString(), contains('typo_proj'));
-          expect(orderLog, isEmpty);
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            expect(
+              result.success,
+              isFalse,
+              reason: 'the same silence, one flag position away',
+            );
+            expect(output.toString(), contains('typo_proj'));
+            expect(orderLog, isEmpty);
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
       test('BLDBAS-RUN-74: a selector that matches but is then excluded is not '
           'reported as unmatched [2026-08-04]', () async {
@@ -1221,18 +1245,58 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-58: pipeline rejects unprefixed unknown command on stdout '
-          '[2026-06-29]', () async {
-        // SEC_CMD01: a pipeline whose command is neither a built-in tool
-        // command nor a shell/stdin/print command (e.g. "rm -rf /") must be
-        // rejected with a clear message on stdout and a non-zero result —
-        // never escape as an unhandled exception to stderr.
-        final tempRoot = await Directory.systemTemp.createTemp(
-          'bb_pipe_unknown_',
-        );
+      test('BLDBAS-RUN-81: ToolRunner hands a pipeline\'s handler command '
+          'to its pipelineStepHandlers [2026-12-22]', () async {
+        final tempRoot = await Directory.systemTemp.createTemp('bb_pipe_hdl_');
         final workspace = _workspace(tempRoot);
-        final master = File('${workspace.path}/testtool_master.yaml');
-        master.writeAsStringSync('''
+        File('${workspace.path}/testtool_master.yaml').writeAsStringSync('''
+pipelines:
+  ci:
+    executable: true
+    core:
+      - commands:
+        - d4rt tool/steps/a.dart
+''');
+        final previousCwd = Directory.current.path;
+        final output = StringBuffer();
+        final bodies = <String>[];
+        try {
+          Directory.current = workspace.path;
+          final runner = ToolRunner(
+            tool: testTool,
+            output: output,
+            pipelineStepHandlers: {
+              'd4rt': (r) async {
+                bodies.add(r.body);
+                return true;
+              },
+            },
+          );
+          final result = await runner.run(['ci']);
+          expect(result.success, isTrue, reason: output.toString());
+          expect(bodies, ['tool/steps/a.dart']);
+        } finally {
+          Directory.current = previousCwd;
+          if (tempRoot.existsSync()) {
+            await tempRoot.delete(recursive: true);
+          }
+        }
+      });
+
+      test(
+        'BLDBAS-RUN-58: pipeline rejects unprefixed unknown command on stdout '
+        '[2026-06-29]',
+        () async {
+          // SEC_CMD01: a pipeline whose command is neither a built-in tool
+          // command nor a shell/stdin/print command (e.g. "rm -rf /") must be
+          // rejected with a clear message on stdout and a non-zero result —
+          // never escape as an unhandled exception to stderr.
+          final tempRoot = await Directory.systemTemp.createTemp(
+            'bb_pipe_unknown_',
+          );
+          final workspace = _workspace(tempRoot);
+          final master = File('${workspace.path}/testtool_master.yaml');
+          master.writeAsStringSync('''
 required-environment:
   pipelines:
     test-malicious:
@@ -1242,26 +1306,27 @@ required-environment:
           - "rm -rf /"
 ''');
 
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          Directory.current = workspace.path;
-          final runner = ToolRunner(tool: testTool, output: output);
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            Directory.current = workspace.path;
+            final runner = ToolRunner(tool: testTool, output: output);
 
-          final result = await runner.run(['test-malicious']);
+            final result = await runner.run(['test-malicious']);
 
-          expect(result.success, isFalse);
-          final out = output.toString();
-          expect(out, contains('Unknown command'));
-          expect(out, contains('Only built-in'));
-          expect(out, contains('rm -rf /'));
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            expect(result.success, isFalse);
+            final out = output.toString();
+            expect(out, contains('Unknown command'));
+            expect(out, contains('Only built-in'));
+            expect(out, contains('rm -rf /'));
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
       test('BLDBAS-RUN-81: macro/macros runtime built-ins work when eligible '
           '[2026-02-28]', () async {
@@ -1292,147 +1357,159 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-42-B: macros defined in one ToolRunner instance persist and '
-          'are visible in a fresh instance (simulating separate buildkit calls) '
-          '[2026-03-01]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp(
-          'bb_macro_persist_',
-        );
-        final workspace = _workspace(tempRoot);
-        File('${workspace.path}/testtool_master.yaml')
-          ..createSync()
-          ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
-
-        final previousCwd = Directory.current.path;
-        try {
-          Directory.current = workspace.path;
-
-          // First "invocation" — defines the macro
-          {
-            final output = StringBuffer();
-            final runner1 = ToolRunner(tool: testTool, output: output);
-            final add = await runner1.run([
-              ':macro',
-              'vc=:v',
-              r'$1',
-              ':comp',
-              r'$2',
-            ]);
-            expect(add.success, isTrue);
-            expect(
-              output.toString(),
-              contains(r'Added macro: vc: :v $1 :comp $2'),
-            );
-          }
-
-          // Second "invocation" — fresh ToolRunner, must see the macro
-          {
-            final output = StringBuffer();
-            final runner2 = ToolRunner(tool: testTool, output: output);
-            final list = await runner2.run([':macros']);
-            expect(list.success, isTrue);
-            expect(
-              output.toString(),
-              allOf(
-                isNot(contains('No macros defined')),
-                contains(r'vc=:v $1 :comp $2'),
-              ),
-            );
-          }
-
-          // Third "invocation" — unmacro, then fourth should see it gone
-          {
-            final output = StringBuffer();
-            final runner3 = ToolRunner(tool: testTool, output: output);
-            final remove = await runner3.run([':unmacro', 'vc']);
-            expect(remove.success, isTrue);
-          }
-
-          // Fourth "invocation" — should be empty again
-          {
-            final output = StringBuffer();
-            final runner4 = ToolRunner(tool: testTool, output: output);
-            final list = await runner4.run([':macros']);
-            expect(list.success, isTrue);
-            expect(output.toString(), contains('No macros defined'));
-          }
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
-          }
-        }
-      });
-
-      test('BLDBAS-RUN-82: define/undefine persist sorted defines in master yaml '
-          '[2026-02-28]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_define_');
-        final workspace = _workspace(tempRoot);
-        final master = File('${workspace.path}/testtool_master.yaml')
-          ..createSync()
-          ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
-
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          Directory.current = workspace.path;
-          final runner = ToolRunner(tool: testTool, output: output);
-
-          expect((await runner.run([':define', 'Z_LAST=2'])).success, isTrue);
-          expect((await runner.run([':define', 'A_FIRST=1'])).success, isTrue);
-
-          output.clear();
-          final list = await runner.run([':defines']);
-          expect(list.success, isTrue);
-          final lines = output
-              .toString()
-              .split('\n')
-              .where((l) => l.contains('='))
-              .toList();
-          expect(lines.first.trim(), 'A_FIRST=1');
-          expect(lines.last.trim(), 'Z_LAST=2');
-
-          output.clear();
-          final remove = await runner.run([':undefine', 'A_FIRST']);
-          expect(remove.success, isTrue);
-          expect(output.toString(), contains('Removed define: A_FIRST : 1'));
-
-          final yaml = master.readAsStringSync();
-          final doc = loadYaml(yaml) as YamlMap;
-          expect(doc['testtool']['defines'], {'Z_LAST': '2'});
-          expect(yaml, isNot(contains('A_FIRST')));
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
-          }
-        }
-      });
-
-      test('BLDBAS-RUN-83: built-in define commands show master yaml error when '
-          'file is missing [2026-02-28]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp('bb_gate_');
-        final workspace = _workspace(tempRoot);
-
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          Directory.current = workspace.path;
-          final runner = ToolRunner(tool: testTool, output: output);
-
-          final result = await runner.run([':define', 'A=1']);
-          expect(result.success, isFalse);
-          expect(
-            output.toString(),
-            contains('Cannot find testtool_master.yaml'),
+      test(
+        'BLDBAS-RUN-42-B: macros defined in one ToolRunner instance persist and '
+        'are visible in a fresh instance (simulating separate buildkit calls) '
+        '[2026-03-01]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp(
+            'bb_macro_persist_',
           );
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+          final workspace = _workspace(tempRoot);
+          File('${workspace.path}/testtool_master.yaml')
+            ..createSync()
+            ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
+
+          final previousCwd = Directory.current.path;
+          try {
+            Directory.current = workspace.path;
+
+            // First "invocation" — defines the macro
+            {
+              final output = StringBuffer();
+              final runner1 = ToolRunner(tool: testTool, output: output);
+              final add = await runner1.run([
+                ':macro',
+                'vc=:v',
+                r'$1',
+                ':comp',
+                r'$2',
+              ]);
+              expect(add.success, isTrue);
+              expect(
+                output.toString(),
+                contains(r'Added macro: vc: :v $1 :comp $2'),
+              );
+            }
+
+            // Second "invocation" — fresh ToolRunner, must see the macro
+            {
+              final output = StringBuffer();
+              final runner2 = ToolRunner(tool: testTool, output: output);
+              final list = await runner2.run([':macros']);
+              expect(list.success, isTrue);
+              expect(
+                output.toString(),
+                allOf(
+                  isNot(contains('No macros defined')),
+                  contains(r'vc=:v $1 :comp $2'),
+                ),
+              );
+            }
+
+            // Third "invocation" — unmacro, then fourth should see it gone
+            {
+              final output = StringBuffer();
+              final runner3 = ToolRunner(tool: testTool, output: output);
+              final remove = await runner3.run([':unmacro', 'vc']);
+              expect(remove.success, isTrue);
+            }
+
+            // Fourth "invocation" — should be empty again
+            {
+              final output = StringBuffer();
+              final runner4 = ToolRunner(tool: testTool, output: output);
+              final list = await runner4.run([':macros']);
+              expect(list.success, isTrue);
+              expect(output.toString(), contains('No macros defined'));
+            }
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
+
+      test(
+        'BLDBAS-RUN-82: define/undefine persist sorted defines in master yaml '
+        '[2026-02-28]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_define_');
+          final workspace = _workspace(tempRoot);
+          final master = File('${workspace.path}/testtool_master.yaml')
+            ..createSync()
+            ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
+
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            Directory.current = workspace.path;
+            final runner = ToolRunner(tool: testTool, output: output);
+
+            expect((await runner.run([':define', 'Z_LAST=2'])).success, isTrue);
+            expect(
+              (await runner.run([':define', 'A_FIRST=1'])).success,
+              isTrue,
+            );
+
+            output.clear();
+            final list = await runner.run([':defines']);
+            expect(list.success, isTrue);
+            final lines = output
+                .toString()
+                .split('\n')
+                .where((l) => l.contains('='))
+                .toList();
+            expect(lines.first.trim(), 'A_FIRST=1');
+            expect(lines.last.trim(), 'Z_LAST=2');
+
+            output.clear();
+            final remove = await runner.run([':undefine', 'A_FIRST']);
+            expect(remove.success, isTrue);
+            expect(output.toString(), contains('Removed define: A_FIRST : 1'));
+
+            final yaml = master.readAsStringSync();
+            final doc = loadYaml(yaml) as YamlMap;
+            expect(doc['testtool']['defines'], {'Z_LAST': '2'});
+            expect(yaml, isNot(contains('A_FIRST')));
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
+          }
+        },
+      );
+
+      test(
+        'BLDBAS-RUN-83: built-in define commands show master yaml error when '
+        'file is missing [2026-02-28]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp('bb_gate_');
+          final workspace = _workspace(tempRoot);
+
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            Directory.current = workspace.path;
+            final runner = ToolRunner(tool: testTool, output: output);
+
+            final result = await runner.run([':define', 'A=1']);
+            expect(result.success, isFalse);
+            expect(
+              output.toString(),
+              contains('Cannot find testtool_master.yaml'),
+            );
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
+          }
+        },
+      );
 
       test('BLDBAS-RUN-45: macros stored in master.yaml under macros: section '
           '[2026-03-01]', () async {
@@ -1540,52 +1617,57 @@ required-environment:
         }
       });
 
-      test('BLDBAS-RUN-47: :define without -m stores in default defines section '
-          '[2026-03-01]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp(
-          'bb_define_default_',
-        );
-        final workspace = _workspace(tempRoot);
-        final master = File('${workspace.path}/testtool_master.yaml')
-          ..createSync()
-          ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
-
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          Directory.current = workspace.path;
-          final runner = ToolRunner(tool: testTool, output: output);
-
-          // Add a default define (no mode)
-          expect(
-            (await runner.run([':define', 'OUTPUT=/build'])).success,
-            isTrue,
+      test(
+        'BLDBAS-RUN-47: :define without -m stores in default defines section '
+        '[2026-03-01]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp(
+            'bb_define_default_',
           );
+          final workspace = _workspace(tempRoot);
+          final master = File('${workspace.path}/testtool_master.yaml')
+            ..createSync()
+            ..writeAsStringSync('required-environment:\n  pipelines: {}\n');
 
-          // Verify it's stored under testtool: defines: section
-          final yaml = master.readAsStringSync();
-          expect(yaml, contains('testtool:'));
-          expect(yaml, contains('defines:'));
-          expect(yaml, contains('OUTPUT'));
-          // Should NOT have a mode prefix
-          expect(yaml, isNot(contains('-defines:')));
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            Directory.current = workspace.path;
+            final runner = ToolRunner(tool: testTool, output: output);
+
+            // Add a default define (no mode)
+            expect(
+              (await runner.run([':define', 'OUTPUT=/build'])).success,
+              isTrue,
+            );
+
+            // Verify it's stored under testtool: defines: section
+            final yaml = master.readAsStringSync();
+            expect(yaml, contains('testtool:'));
+            expect(yaml, contains('defines:'));
+            expect(yaml, contains('OUTPUT'));
+            // Should NOT have a mode prefix
+            expect(yaml, isNot(contains('-defines:')));
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
-      test('BLDBAS-RUN-48: :defines lists both default and mode-specific defines '
-          '[2026-03-01]', () async {
-        final tempRoot = await Directory.systemTemp.createTemp(
-          'bb_defines_list_',
-        );
-        final workspace = _workspace(tempRoot);
-        File('${workspace.path}/testtool_master.yaml')
-          ..createSync()
-          ..writeAsStringSync('''
+      test(
+        'BLDBAS-RUN-48: :defines lists both default and mode-specific defines '
+        '[2026-03-01]',
+        () async {
+          final tempRoot = await Directory.systemTemp.createTemp(
+            'bb_defines_list_',
+          );
+          final workspace = _workspace(tempRoot);
+          File('${workspace.path}/testtool_master.yaml')
+            ..createSync()
+            ..writeAsStringSync('''
 required-environment:
   pipelines: {}
 testtool:
@@ -1597,26 +1679,27 @@ testtool:
     VERBOSE: false
 ''');
 
-        final previousCwd = Directory.current.path;
-        final output = StringBuffer();
-        try {
-          Directory.current = workspace.path;
-          final runner = ToolRunner(tool: testTool, output: output);
+          final previousCwd = Directory.current.path;
+          final output = StringBuffer();
+          try {
+            Directory.current = workspace.path;
+            final runner = ToolRunner(tool: testTool, output: output);
 
-          expect((await runner.run([':defines'])).success, isTrue);
-          final out = output.toString();
-          expect(out, contains('BASE_PATH'));
-          expect(out, contains('DEV-defines:'));
-          expect(out, contains('DEBUG'));
-          expect(out, contains('CI-defines:'));
-          expect(out, contains('VERBOSE'));
-        } finally {
-          Directory.current = previousCwd;
-          if (tempRoot.existsSync()) {
-            await tempRoot.delete(recursive: true);
+            expect((await runner.run([':defines'])).success, isTrue);
+            final out = output.toString();
+            expect(out, contains('BASE_PATH'));
+            expect(out, contains('DEV-defines:'));
+            expect(out, contains('DEBUG'));
+            expect(out, contains('CI-defines:'));
+            expect(out, contains('VERBOSE'));
+          } finally {
+            Directory.current = previousCwd;
+            if (tempRoot.existsSync()) {
+              await tempRoot.delete(recursive: true);
+            }
           }
-        }
-      });
+        },
+      );
 
       test('BLDBAS-RUN-49: :undefine -m MODE removes mode-specific define '
           '[2026-03-01]', () async {
@@ -2003,105 +2086,109 @@ testtool:
     });
 
     group('normalizeArgs', () {
-      test('BLDBAS-RUN-67: converts single-dash -help/-version at any position, '
-          'leaves other args untouched [2026-07-05]', () {
-        // Canonical conversions.
-        expect(ToolRunner.normalizeArgs(['-help']), ['--help']);
-        expect(ToolRunner.normalizeArgs(['-version']), ['--version']);
+      test(
+        'BLDBAS-RUN-67: converts single-dash -help/-version at any position, '
+        'leaves other args untouched [2026-07-05]',
+        () {
+          // Canonical conversions.
+          expect(ToolRunner.normalizeArgs(['-help']), ['--help']);
+          expect(ToolRunner.normalizeArgs(['-version']), ['--version']);
 
-        // Converts at any position, not just the first token.
-        expect(ToolRunner.normalizeArgs([':test', '-help']), [
-          ':test',
-          '--help',
-        ]);
-        expect(ToolRunner.normalizeArgs(['create', '--foo', '-version']), [
-          'create',
-          '--foo',
-          '--version',
-        ]);
+          // Converts at any position, not just the first token.
+          expect(ToolRunner.normalizeArgs([':test', '-help']), [
+            ':test',
+            '--help',
+          ]);
+          expect(ToolRunner.normalizeArgs(['create', '--foo', '-version']), [
+            'create',
+            '--foo',
+            '--version',
+          ]);
 
-        // Non-legacy forms and bare positionals are passed through as-is.
-        expect(ToolRunner.normalizeArgs(['--help', 'help', 'version', '-v']), [
-          '--help',
-          'help',
-          'version',
-          '-v',
-        ]);
+          // Non-legacy forms and bare positionals are passed through as-is.
+          expect(
+            ToolRunner.normalizeArgs(['--help', 'help', 'version', '-v']),
+            ['--help', 'help', 'version', '-v'],
+          );
 
-        // Empty is returned unchanged (identity).
-        final empty = <String>[];
-        expect(identical(ToolRunner.normalizeArgs(empty), empty), isTrue);
+          // Empty is returned unchanged (identity).
+          final empty = <String>[];
+          expect(identical(ToolRunner.normalizeArgs(empty), empty), isTrue);
 
-        // Idempotent: applying twice yields the same result.
-        final once = ToolRunner.normalizeArgs([':test', '-help', '-version']);
-        expect(ToolRunner.normalizeArgs(once), once);
-      });
+          // Idempotent: applying twice yields the same result.
+          final once = ToolRunner.normalizeArgs([':test', '-help', '-version']);
+          expect(ToolRunner.normalizeArgs(once), once);
+        },
+      );
     });
 
     group('runToCompletion', () {
-      test('BLDBAS-RUN-68: prints the run summary and sets exitCode per the shared '
-          'entrypoint contract [2026-07-05]', () async {
-        final savedExit = exitCode;
-        try {
-          // Success, single-shot (empty summary): returns success, no summary
-          // block is printed, and the exit code is left untouched at 0.
-          exitCode = 0;
-          final okOut = StringBuffer();
-          final okResult = await ToolRunner(
-            tool: _singleExecuteTool,
-            output: okOut,
-          ).runToCompletion(['--version']);
-          expect(okResult.success, isTrue);
-          expect(okOut.toString(), contains('1.0.0'));
-          expect(okOut.toString(), isNot(contains('error(s) in')));
-          expect(
-            exitCode,
-            0,
-            reason: 'a successful run must not set a failure exit code',
-          );
-
-          // Failure via traversal (non-empty summary): returns failure, the
-          // summary is printed with a leading blank line, and exitCode = 1.
-          // Uses a command whose nature is a DartProjectFolder so the temp
-          // project is actually processed (and the executor is invoked).
-          exitCode = 0;
-          final tempRoot = await Directory.systemTemp.createTemp(
-            'bb_runtocomp_',
-          );
-          final previousCwd = Directory.current.path;
+      test(
+        'BLDBAS-RUN-68: prints the run summary and sets exitCode per the shared '
+        'entrypoint contract [2026-07-05]',
+        () async {
+          final savedExit = exitCode;
           try {
-            final proj = Directory('${tempRoot.path}/a_proj')..createSync();
-            File('${proj.path}/pubspec.yaml').writeAsStringSync(
-              'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
-            );
-
-            final failOut = StringBuffer();
-            final runner = ToolRunner(
+            // Success, single-shot (empty summary): returns success, no summary
+            // block is printed, and the exit code is left untouched at 0.
+            exitCode = 0;
+            final okOut = StringBuffer();
+            final okResult = await ToolRunner(
               tool: _singleExecuteTool,
-              output: failOut,
-              executors: {'execute': TrackingExecutor(shouldSucceed: false)},
+              output: okOut,
+            ).runToCompletion(['--version']);
+            expect(okResult.success, isTrue);
+            expect(okOut.toString(), contains('1.0.0'));
+            expect(okOut.toString(), isNot(contains('error(s) in')));
+            expect(
+              exitCode,
+              0,
+              reason: 'a successful run must not set a failure exit code',
             );
 
-            Directory.current = tempRoot.path;
-            final failResult = await runner.runToCompletion([
-              '--root',
-              tempRoot.path,
-              ':execute',
-            ]);
+            // Failure via traversal (non-empty summary): returns failure, the
+            // summary is printed with a leading blank line, and exitCode = 1.
+            // Uses a command whose nature is a DartProjectFolder so the temp
+            // project is actually processed (and the executor is invoked).
+            exitCode = 0;
+            final tempRoot = await Directory.systemTemp.createTemp(
+              'bb_runtocomp_',
+            );
+            final previousCwd = Directory.current.path;
+            try {
+              final proj = Directory('${tempRoot.path}/a_proj')..createSync();
+              File('${proj.path}/pubspec.yaml').writeAsStringSync(
+                'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+              );
 
-            expect(failResult.success, isFalse);
-            expect(failOut.toString(), contains('error(s) in'));
-            expect(exitCode, 1, reason: 'a failed run must set exitCode = 1');
-          } finally {
-            Directory.current = previousCwd;
-            if (tempRoot.existsSync()) {
-              await tempRoot.delete(recursive: true);
+              final failOut = StringBuffer();
+              final runner = ToolRunner(
+                tool: _singleExecuteTool,
+                output: failOut,
+                executors: {'execute': TrackingExecutor(shouldSucceed: false)},
+              );
+
+              Directory.current = tempRoot.path;
+              final failResult = await runner.runToCompletion([
+                '--root',
+                tempRoot.path,
+                ':execute',
+              ]);
+
+              expect(failResult.success, isFalse);
+              expect(failOut.toString(), contains('error(s) in'));
+              expect(exitCode, 1, reason: 'a failed run must set exitCode = 1');
+            } finally {
+              Directory.current = previousCwd;
+              if (tempRoot.existsSync()) {
+                await tempRoot.delete(recursive: true);
+              }
             }
+          } finally {
+            exitCode = savedExit;
           }
-        } finally {
-          exitCode = savedExit;
-        }
-      });
+        },
+      );
     });
   });
 

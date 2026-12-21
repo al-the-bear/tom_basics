@@ -5,17 +5,25 @@ import 'package:yaml/yaml.dart';
 import '../workspace_utils.dart';
 import 'tool_definition.dart';
 
-enum PipelineCommandPrefix { tool, shell, shellScan, stdin, print }
+/// How a pipeline command runs: as the tool's own command, a shell command,
+/// a shell command per project, a shell command with stdin, a printed line,
+/// or by a step handler the tool registers ([handler], e.g. buildkit's
+/// `d4rt` for a D4rt step script).
+enum PipelineCommandPrefix { tool, shell, shellScan, stdin, print, handler }
 
 class PipelineCommandSpec {
   final String raw;
   final PipelineCommandPrefix prefix;
   final String body;
 
+  /// With [PipelineCommandPrefix.handler]: the handler's prefix (`d4rt`).
+  final String? handler;
+
   const PipelineCommandSpec({
     required this.raw,
     required this.prefix,
     required this.body,
+    this.handler,
   });
 }
 
@@ -55,9 +63,13 @@ class ToolPipelineConfig {
 }
 
 class PipelineCommandPrefixParser {
+  /// [handlers] are the prefixes of the step handlers the tool registers
+  /// (`ToolRunner.pipelineStepHandlers`); a command starting with one is a
+  /// [PipelineCommandPrefix.handler] command.
   static PipelineCommandSpec? parse(
     String rawCommand, {
     required String toolPrefix,
+    Set<String> handlers = const {},
   }) {
     final trimmed = rawCommand.trim();
     if (trimmed.isEmpty) return null;
@@ -105,6 +117,14 @@ class PipelineCommandPrefixParser {
         body: body,
       );
     }
+    if (handlers.contains(prefixToken)) {
+      return PipelineCommandSpec(
+        raw: rawCommand,
+        prefix: PipelineCommandPrefix.handler,
+        body: body,
+        handler: prefixToken,
+      );
+    }
 
     return null;
   }
@@ -119,9 +139,12 @@ class ToolPipelineConfigLoader {
     return _findMasterFile(tool.name, fromDirectory) != null;
   }
 
+  /// [handlers]: the prefixes of the tool's step handlers
+  /// (`ToolRunner.pipelineStepHandlers`), accepted as commands.
   static ToolPipelineConfig? load({
     required ToolDefinition tool,
     String? fromDirectory,
+    Set<String> handlers = const {},
   }) {
     final dir = fromDirectory ?? Directory.current.path;
     if (!isEligible(tool: tool, fromDirectory: dir)) return null;
@@ -152,7 +175,11 @@ class ToolPipelineConfigLoader {
       final pipelineName = entry.key.toString();
       final value = entry.value;
       if (value is! YamlMap) continue;
-      pipelines[pipelineName] = _parsePipeline(value, tool.pipelineName);
+      pipelines[pipelineName] = _parsePipeline(
+        value,
+        tool.pipelineName,
+        handlers,
+      );
     }
 
     return ToolPipelineConfig(
@@ -181,21 +208,26 @@ class ToolPipelineConfigLoader {
     return null;
   }
 
-  static PipelineDefinition _parsePipeline(YamlMap yaml, String toolPrefix) {
+  static PipelineDefinition _parsePipeline(
+    YamlMap yaml,
+    String toolPrefix,
+    Set<String> handlers,
+  ) {
     return PipelineDefinition(
       executable: yaml['executable'] as bool? ?? true,
       runBefore: _parseStringList(yaml['runBefore']),
       runAfter: _parseStringList(yaml['runAfter']),
       globalOptions: _parseStringMap(yaml['global-options']),
-      precore: _parseSteps(yaml['precore'], toolPrefix),
-      core: _parseSteps(yaml['core'], toolPrefix),
-      postcore: _parseSteps(yaml['postcore'], toolPrefix),
+      precore: _parseSteps(yaml['precore'], toolPrefix, handlers),
+      core: _parseSteps(yaml['core'], toolPrefix, handlers),
+      postcore: _parseSteps(yaml['postcore'], toolPrefix, handlers),
     );
   }
 
   static List<PipelineStepConfig> _parseSteps(
     dynamic value,
     String toolPrefix,
+    Set<String> handlers,
   ) {
     if (value is! YamlList) return const [];
 
@@ -211,6 +243,7 @@ class ToolPipelineConfigLoader {
         final parsed = PipelineCommandPrefixParser.parse(
           text,
           toolPrefix: toolPrefix,
+          handlers: handlers,
         );
         if (parsed == null) {
           // The command does not start with any recognised prefix, so it is
@@ -223,6 +256,7 @@ class ToolPipelineConfigLoader {
           throw FormatException(
             'Unknown command "$text" in pipeline. Only built-in tool commands '
             '(prefixed with "$toolPrefix ") or shell, shell-scan, stdin, print '
+            '${handlers.isEmpty ? '' : '${handlers.join(', ')} '}'
             'commands are allowed.',
           );
         }
