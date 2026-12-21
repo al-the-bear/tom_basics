@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+### Fixed — the project scope's `buildkit_master.yaml`
+
+- `workspaceConfigs` reads the `buildkit_master.yaml` of the project scope
+  (the buildkit workspace the model was discovered in) also when no
+  `repos.yaml` lists its folder as a workspace: its `checks:` (settings,
+  exceptions) were left out (AIBBAS-CFG-7).
+
 ## 0.4.0
 
 ### Added — the check runner

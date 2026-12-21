@@ -363,8 +363,10 @@ class WorkspaceModel {
   final List<ConfigProblem> _configProblems = [];
 
   /// The `buildkit_master.yaml` files of the tree, typed: the root's (read
-  /// for the AI state and the root's own repository) and every present
-  /// workspace folder's. Read on first use.
+  /// for the AI state and the root's own repository), every present
+  /// workspace folder's, and the project scope's (the buildkit workspace the
+  /// model was discovered in, also when no `repos.yaml` lists it). Read on
+  /// first use.
   List<WorkspaceConfig> get workspaceConfigs =>
       _workspaceConfigs ??= _readWorkspaceConfigs();
 
@@ -380,6 +382,9 @@ class WorkspaceModel {
     for (final w in presentWorkspaceFolders) {
       add(w.master);
     }
+    add(
+      _masterFile(p.join(paths.join(projectScope), kMasterConfigFile), paths),
+    );
     return out;
   }
 

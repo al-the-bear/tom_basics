@@ -3,8 +3,10 @@
 /// `buildkit.yaml`, settings with their origin, repository scopes, raw
 /// sections, and the problems of the typed sections.
 ///
-/// Test IDs: AIBBAS-CFG-1..6.
+/// Test IDs: AIBBAS-CFG-1..7.
 library;
+
+import 'dart:io';
 
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
@@ -177,5 +179,25 @@ d4rtgen:
       schemaDefault(buildkitSchemaDocuments.last.root, ['recursive']),
       isTrue,
     );
+  });
+
+  test('AIBBAS-CFG-7: the project scope\'s buildkit_master.yaml is read '
+      'also when no repos.yaml lists its folder [2026-12-21]', () async {
+    final lone = Directory.systemTemp.createTempSync('aibb_cfg7_');
+    try {
+      final rootDir = lone.resolveSymbolicLinksSync();
+      File('$rootDir/.tom/tom_root.yaml')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('version: 1\n');
+      File('$rootDir/ws/buildkit_master.yaml')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('checks:\n  off:\n    x.y: "not here"\n');
+      final m = await WorkspaceModel.discover('$rootDir/ws');
+      expect(m.projectScope, 'ws');
+      expect(m.workspaceConfigOf('ws/a')!.file.path, 'ws/buildkit_master.yaml');
+      expect(m.ruleSettings('x.y', 'ws').off!.value, 'not here');
+    } finally {
+      lone.deleteSync(recursive: true);
+    }
   });
 }
