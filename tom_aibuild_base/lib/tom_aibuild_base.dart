@@ -1,0 +1,30 @@
+/// The workspace model of the Tom build tools: the root, the workspace
+/// folders, the repositories, the projects and the AI state of a Tom
+/// workspace, discovered in one pass on tom_build_base's readers
+/// ([WorkspaceModel.discover]).
+///
+/// This library holds the model, its configuration and the rule types; it
+/// imports neither D4rt, DCli nor the analyzer. The D4rt part is the library
+/// `package:tom_aibuild_base/d4rt.dart`.
+library;
+
+export 'src/ai/ai_state.dart' show AiState;
+export 'src/ai/document.dart'
+    show DocSpecHeader, MarkdownDocument, docSpecHeaderOf;
+export 'src/ai/fleet.dart' show FleetHost, FleetSetup;
+export 'src/ai/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
+export 'src/model/config_file.dart'
+    show
+        ConfigFile,
+        ConfigFileKind,
+        kMasterConfigFile,
+        kProjectConfigFile,
+        schemaRefOf;
+export 'src/model/discovery.dart' show kProjectFileNames, kTomRootFile;
+export 'src/model/discovery_problem.dart'
+    show DiscoveryProblem, DiscoveryProblemCode;
+export 'src/model/layout.dart'
+    show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;
+export 'src/model/paths.dart' show ModelPaths;
+export 'src/model/workspace_model.dart'
+    show WorkspaceModel, WorkspaceModelException;

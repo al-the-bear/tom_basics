@@ -1,0 +1,474 @@
+/// The workspace model: the workspace as typed objects, filled by one
+/// discovery, read by every tool through the same API (part Model).
+library;
+
+import 'dart:io';
+
+import 'package:glob/glob.dart';
+import 'package:path/path.dart' as p;
+import 'package:tom_build_base/tom_build_base_v2.dart';
+import 'package:yaml/yaml.dart';
+
+import '../ai/ai_state.dart';
+import '../ai/quest.dart';
+import 'config_file.dart';
+import 'discovery.dart';
+import 'discovery_problem.dart';
+import 'layout.dart';
+import 'paths.dart';
+
+/// A YAML file of the workspace that does not read.
+class WorkspaceModelException implements Exception {
+  WorkspaceModelException(this.path, this.message);
+
+  /// Relative to the root, with `/`.
+  final String path;
+  final String message;
+
+  @override
+  String toString() => '$path: $message';
+}
+
+/// The workspace as typed objects: the root, the workspace folders, the
+/// repositories, the projects of the project scope, and the AI state (read
+/// on first use).
+///
+/// Paths are relative to the root with `/` on every platform and compared as
+/// the platform compares them ([ModelPaths]); absolute paths are accepted
+/// wherever a path is taken.
+class WorkspaceModel {
+  WorkspaceModel._({
+    required this.root,
+    required this.paths,
+    required this.host,
+    required this.workspaceFolders,
+    required this.links,
+    required this.notes,
+    required List<DiscoveryProblem> layoutProblems,
+    required ({List<Repository> repositories, List<DiscoveryProblem> problems})
+    Function()
+    loadRepositories,
+  }) : _layoutProblems = layoutProblems,
+       _loadRepositories = loadRepositories,
+       ai = AiState(
+         paths: paths,
+         folder: root.aiFolder,
+         fleetPath: '${root.configFolder}/fleet.yaml',
+       );
+
+  /// Discovers the workspace holding [start] (absolute, or relative to the
+  /// current directory) in one pass.
+  ///
+  /// The projects are those of the project scope: [projectRoot] (default:
+  /// the `buildkit_master.yaml` workspace holding [start], else the root),
+  /// selected as [projectSelection] selects them (default: every project of
+  /// the scope, those the `navigation:` excludes keep from the build
+  /// commands included, in build order) — the
+  /// projects `buildkit :projects --all` lists there. [host] is the fleet id
+  /// whose `repos.yaml` entries count (default: this machine's).
+  /// [caseSensitive] overrides how paths are compared ([ModelPaths]). Lines
+  /// the project walk prints (skipped folders) go to [log].
+  static Future<WorkspaceModel> discover(
+    String start, {
+    String? projectRoot,
+    ProjectTraversalInfo? projectSelection,
+    String? host,
+    bool? caseSensitive,
+    void Function(String line)? log,
+  }) async {
+    final from = p.normalize(p.absolute(start));
+    final found = findModelRoot(from);
+    final paths = ModelPaths(found.path, caseSensitive: caseSensitive);
+    final hostId = host ?? reposHostId(found.path);
+    final tomRoot = TomRoot(
+      path: found.path,
+      standalone: found.standalone,
+      tomRootFile: found.tomRootFile,
+      reposManifestPath: found.manifestPath,
+      defaults: tomRootDefaults(found.tomRootFile),
+    );
+
+    final manifest = found.manifest;
+    final layoutProblems = <DiscoveryProblem>[
+      for (final error in found.manifestError ?? const <String>[])
+        DiscoveryProblem(DiscoveryProblemCode.manifestInvalid, '', error),
+      if (manifest != null) ...manifestProblems(manifest),
+    ];
+    final model = WorkspaceModel._(
+      root: tomRoot,
+      paths: paths,
+      host: hostId,
+      workspaceFolders: _workspaceFolders(manifest, found, paths),
+      links: [...?manifest?.links],
+      notes: [...?manifest?.notes],
+      layoutProblems: layoutProblems,
+      loadRepositories: () =>
+          _repositoriesOnDisk(found, manifest, hostId, paths),
+    );
+
+    final scope = p.normalize(
+      p.absolute(projectRoot ?? findWorkspaceRootOrNull(from) ?? found.path),
+    );
+    final selection =
+        projectSelection ??
+        ProjectTraversalInfo(scan: scope, executionRoot: scope);
+    final listed = await traverseProjects(selection, log: log);
+    model._setProjects(paths.relative(scope) ?? '', scope, listed);
+    return model;
+  }
+
+  /// The repositories of the tree as the clones on disk show them: the
+  /// `RepoSet` of the root (its walk of the tree), or the root alone when no
+  /// `repos.yaml` describes the tree.
+  static ({List<Repository> repositories, List<DiscoveryProblem> problems})
+  _repositoriesOnDisk(
+    ModelRoot found,
+    ReposManifest? manifest,
+    String host,
+    ModelPaths paths,
+  ) {
+    if (manifest != null) {
+      final set = RepoSet.load(
+        root: found.path,
+        manifestPath: found.manifestPath,
+        host: host,
+        manifest: manifest,
+      );
+      return repositoriesOf(set, paths);
+    }
+    final isClone =
+        FileSystemEntity.typeSync(p.join(found.path, '.git')) !=
+        FileSystemEntityType.notFound;
+    return (
+      repositories: [
+        if (isClone)
+          Repository(
+            path: '',
+            absolutePath: found.path,
+            repoClass: RepoClass.entry,
+            isRoot: true,
+          ),
+      ],
+      problems: const [],
+    );
+  }
+
+  /// The root of the tree.
+  final TomRoot root;
+
+  /// How the model writes and compares paths.
+  final ModelPaths paths;
+
+  /// The fleet id whose entries count (`hosts:` of `repos.yaml`).
+  final String host;
+
+  /// The folder whose projects [projects] holds, relative to the root.
+  String get projectScope => _projectScope;
+  String _projectScope = '';
+
+  /// Every workspace folder, present on this host or not.
+  final List<WorkspaceFolder> workspaceFolders;
+
+  /// The symlinks `repos.yaml` lists (paths relative to the root).
+  final List<RepoLink> links;
+
+  /// What the readers passed over without failing (unknown keys, a newer
+  /// format version).
+  final List<String> notes;
+
+  /// The quests, the fleet setup and the todo corpus (read on first use).
+  final AiState ai;
+
+  final List<DiscoveryProblem> _layoutProblems;
+  final ({List<Repository> repositories, List<DiscoveryProblem> problems})
+  Function()
+  _loadRepositories;
+
+  List<Project> _projects = const [];
+
+  /// The projects of the project scope, in the traversal's order (build
+  /// order by default), as `buildkit :projects` lists them.
+  List<Project> get projects => _projects;
+
+  ({List<Repository> repositories, List<DiscoveryProblem> problems})? _onDisk;
+
+  ({List<Repository> repositories, List<DiscoveryProblem> problems})
+  get _repos {
+    final loaded = _onDisk;
+    if (loaded != null) return loaded;
+    final repos = _onDisk = _loadRepositories();
+    for (final r in repos.repositories) {
+      _repoByPath[paths.key(r.path)] = r;
+    }
+    return repos;
+  }
+
+  /// Every repository: the root, every entry (missing ones included), every
+  /// clone on disk in its class; worktrees are kept with their main clone.
+  /// Sorted by path, parents before their children. Classing the clones
+  /// walks the tree: it is done on first use of [repositories],
+  /// [repositoryOf], [Project.repository] or [problems].
+  List<Repository> get repositories => _repos.repositories;
+
+  /// What discovery found wrong in the layout: the `repos.yaml` files, the
+  /// clones on disk (classed on first use, see [repositories]) and the
+  /// projects' ids. The AI state's own problems are [AiState.problems],
+  /// found when it is read.
+  List<DiscoveryProblem> get problems => [
+    ..._layoutProblems,
+    ..._repos.problems,
+    ..._projectProblems,
+  ];
+
+  List<DiscoveryProblem> _projectProblems = const [];
+
+  final Map<String, Repository> _repoByPath = {};
+  final Map<String, Project> _projectByPath = {};
+  final Map<String, Project> _projectById = {};
+  final Map<String, Object?> _yamlCache = {};
+
+  /// The present workspace folders.
+  List<WorkspaceFolder> get presentWorkspaceFolders => [
+    for (final w in workspaceFolders)
+      if (w.present) w,
+  ];
+
+  /// The project whose `project_id` (else name) is [id], or null.
+  Project? projectById(String id) => _projectById[paths.key(id)];
+
+  /// The project whose folder holds [path] (the deepest one), or null.
+  Project? projectAt(String path) =>
+      _deepest(path, (rel) => _projectByPath[paths.key(rel)]);
+
+  /// The repository whose folder holds [path] (the deepest one on disk), or
+  /// null outside every repository. A path through a symlink (an `_ai`
+  /// mount) belongs to the repository its target lies in.
+  Repository? repositoryOf(String path) {
+    _repos;
+    return _deepest(_resolved(path) ?? path, (rel) {
+      final r = _repoByPath[paths.key(rel)];
+      return r != null && r.onDisk ? r : null;
+    });
+  }
+
+  /// The workspace folder holding [path] (the deepest present one), or null.
+  WorkspaceFolder? workspaceFolderOf(String path) {
+    final rel = paths.relative(path);
+    if (rel == null) return null;
+    WorkspaceFolder? best;
+    for (final w in workspaceFolders) {
+      if (w.present &&
+          paths.isAtOrBelow(w.path, rel) &&
+          (best == null || w.path.length > best.path.length)) {
+        best = w;
+      }
+    }
+    return best;
+  }
+
+  /// The files under [scope] (root-relative, default the root) whose path
+  /// relative to [scope] matches [glob], root-relative and sorted. Hidden
+  /// folders, the always-skipped folders (`build`, `node_modules`, `ztmp`,
+  /// ...), folders holding `tom_skip.yaml`, unmanaged clones and folders
+  /// of absent workspaces are left out; a symlinked folder (an `_ai` mount)
+  /// is followed once, never a second time when it points into a folder
+  /// already walked.
+  List<String> files(String glob, {String scope = ''}) {
+    final start = paths.relative(scope) ?? scope;
+    final matcher = Glob(glob, context: p.posix);
+    final skip = <String>{
+      for (final r in repositories)
+        if (r.repoClass == RepoClass.unmanaged || !r.present) paths.key(r.path),
+    };
+    final out = <String>[];
+    final visited = <String>{};
+    void walk(String rel, String abs) {
+      String real;
+      try {
+        real = Directory(abs).resolveSymbolicLinksSync();
+      } on FileSystemException {
+        return;
+      }
+      if (!visited.add(real)) return;
+      if (rel != start && File(p.join(abs, 'tom_skip.yaml')).existsSync()) {
+        return;
+      }
+      final List<FileSystemEntity> entries;
+      try {
+        entries = Directory(abs).listSync(followLinks: false)
+          ..sort((a, b) => a.path.compareTo(b.path));
+      } on FileSystemException {
+        return;
+      }
+      for (final e in entries) {
+        final name = p.basename(e.path);
+        final childRel = rel.isEmpty ? name : '$rel/$name';
+        final isDir =
+            e is Directory ||
+            (e is Link && FileSystemEntity.isDirectorySync(e.path));
+        if (isDir) {
+          if (isSkippedFolderName(name) ||
+              RepoSet.skippedFolders.contains(name) ||
+              skip.contains(paths.key(childRel))) {
+            continue;
+          }
+          walk(childRel, e.path);
+        } else if (e is File || e is Link) {
+          final inScope = start.isEmpty
+              ? childRel
+              : childRel.substring(start.length + 1);
+          if (matcher.matches(inScope)) out.add(childRel);
+        }
+      }
+    }
+
+    walk(start, paths.join(start));
+    return out..sort();
+  }
+
+  /// The YAML file [path] (root-relative or absolute) as `package:yaml`
+  /// reads it, parsed once per model and cached; null when it does not
+  /// exist. Throws [WorkspaceModelException] when it does not read.
+  Object? yaml(String path) {
+    final abs = paths.absolute(path);
+    final key = paths.key(abs);
+    if (_yamlCache.containsKey(key)) return _yamlCache[key];
+    final file = File(abs);
+    if (!file.existsSync()) return _yamlCache[key] = null;
+    try {
+      return _yamlCache[key] = loadYaml(file.readAsStringSync());
+    } on YamlException catch (e) {
+      throw WorkspaceModelException(paths.relative(abs) ?? abs, e.message);
+    }
+  }
+
+  T? _deepest<T>(String path, T? Function(String rel) lookup) {
+    final rel = paths.relative(path);
+    if (rel == null) return null;
+    var current = rel;
+    while (true) {
+      final hit = lookup(current);
+      if (hit != null) return hit;
+      if (current.isEmpty) return null;
+      final slash = current.lastIndexOf('/');
+      current = slash < 0 ? '' : current.substring(0, slash);
+    }
+  }
+
+  String? _resolved(String path) {
+    final abs = paths.absolute(path);
+    try {
+      final type = FileSystemEntity.typeSync(abs);
+      if (type == FileSystemEntityType.notFound) return null;
+      final real = type == FileSystemEntityType.directory
+          ? Directory(abs).resolveSymbolicLinksSync()
+          : File(abs).resolveSymbolicLinksSync();
+      final rootReal = Directory(root.path).resolveSymbolicLinksSync();
+      final rel = ModelPaths(
+        rootReal,
+        caseSensitive: paths.caseSensitive,
+      ).relative(real);
+      return rel == null ? null : paths.join(rel);
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  void _setProjects(
+    String scope,
+    String scopeRoot,
+    List<({ListedProject listing, CommandContext context})> listed,
+  ) {
+    _projectScope = scope;
+    _projects = List.unmodifiable([
+      for (final l in listed) _project(l, scopeRoot),
+    ]);
+    for (final project in _projects) {
+      _projectByPath[paths.key(project.path)] = project;
+      _projectById.putIfAbsent(paths.key(project.id), () => project);
+    }
+    _projectProblems = [
+      for (final project in _projects)
+        if (project.idFromBuildkit)
+          if (projectIdError(project.id) case final reason?)
+            DiscoveryProblem(
+              DiscoveryProblemCode.invalidProjectId,
+              project.path,
+              '${project.id}: $reason',
+            ),
+    ];
+  }
+
+  Project _project(
+    ({ListedProject listing, CommandContext context}) l,
+    String scopeRoot,
+  ) {
+    final abs = l.listing.absolutePath;
+    final rel = paths.relative(abs) ?? l.listing.path;
+    final buildkit = l.context.tryGetNature<BuildkitFolder>();
+    final configRel = rel.isEmpty
+        ? kProjectConfigFile
+        : '$rel/$kProjectConfigFile';
+    return Project(
+      listing: l.listing,
+      path: rel,
+      manifestFiles: projectFilesIn(abs),
+      groups: projectGroupsOf(abs, scopeRoot),
+      config: buildkit == null
+          ? null
+          : ConfigFile(
+              kind: ConfigFileKind.project,
+              path: configRel,
+              absolutePath: p.join(abs, kProjectConfigFile),
+              raw: Map<String, Object?>.of(buildkit.config),
+            ),
+      workspaceFolder: workspaceFolderOf(abs)?.path,
+      repositoryOf: (path) => repositoryOf(path)?.path,
+    );
+  }
+
+  static List<WorkspaceFolder> _workspaceFolders(
+    ReposManifest? manifest,
+    ModelRoot found,
+    ModelPaths paths,
+  ) {
+    WorkspaceFolder folder(String rel, bool present, String? description) {
+      final abs = paths.join(rel);
+      final repos = p.join(abs, kReposManifestFile);
+      final master = p.join(abs, kMasterConfigFile);
+      return WorkspaceFolder(
+        path: rel,
+        absolutePath: abs,
+        present: present,
+        description: description,
+        reposManifestPath: present && File(repos).existsSync() ? repos : null,
+        master: present ? _masterFile(master, paths) : null,
+      );
+    }
+
+    return [
+      if (manifest != null && manifest.isWorkspaceFile)
+        folder('', true, manifest.workspaceDescription),
+      for (final e in manifest?.entries ?? const <RepoEntry>[])
+        if (e.kind == RepoKind.workspace)
+          folder(e.path, e.present, e.description),
+    ];
+  }
+
+  static ConfigFile? _masterFile(String abs, ModelPaths paths) {
+    final file = File(abs);
+    if (!file.existsSync()) return null;
+    Object? doc;
+    try {
+      doc = loadYaml(file.readAsStringSync());
+    } on YamlException {
+      doc = null;
+    }
+    return ConfigFile(
+      kind: ConfigFileKind.master,
+      path: paths.relative(abs)!,
+      absolutePath: abs,
+      raw: yamlMapOf(doc) ?? const {},
+    );
+  }
+}

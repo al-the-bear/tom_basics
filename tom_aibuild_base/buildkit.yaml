@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
+# buildkit configuration of tom_aibuild_base
+
+project_id: AIBBAS
+natures: [tom-framework]
+description: >-
+  The workspace model of the Tom build tools: root, workspace folders,
+  repositories, projects and AI state, discovered in one pass.
+license: BSD-3-Clause

@@ -1,0 +1,53 @@
+# Tom AIBuild Base
+
+The workspace model of the Tom build tools. It holds a Tom workspace as
+typed objects — the root, the workspace folders, the repositories, the
+projects and the AI state — filled by one discovery on the readers of
+[tom_build_base](https://pub.dev/packages/tom_build_base). buildkit and
+testkit read the workspace through it; a tool that needs only the
+command-line framework stays on tom_build_base and carries neither the model
+nor D4rt.
+
+## Installation
+
+```yaml
+dependencies:
+  tom_aibuild_base: ^0.1.0
+```
+
+## Usage
+
+```dart
+import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+
+Future<void> main() async {
+  final model = await WorkspaceModel.discover('.');
+  print('${model.projects.length} projects under ${model.root.path}');
+  final project = model.projectById('BLDBAS');
+  print('${project?.path} in ${project?.repository}');
+  for (final problem in model.problems) {
+    print(problem);
+  }
+}
+```
+
+`example/workspace_model_example.dart` prints what the model holds for a
+folder.
+
+## Features
+
+- **Discovery** — `WorkspaceModel.discover(start)` finds the root, composes
+  the repositories from every `repos.yaml` of the tree and lists the projects
+  of the project scope exactly as `buildkit :projects --all` does.
+- **Layout** — `TomRoot`, `WorkspaceFolder`, `Repository` (with its release
+  and run worktrees), `Project`, `ConfigFile`, `DiscoveryProblem`.
+- **Lookups** — `projectById`, `projectAt`, `repositoryOf`,
+  `workspaceFolderOf`, `files(glob, scope)`, `yaml(path)`.
+- **AI state**, read on first use — quests, the fleet setup, the todo corpus,
+  the Markdown documents with their DocSpecs header.
+- **Two libraries** — `tom_aibuild_base.dart` (the model; no D4rt, DCli or
+  analyzer import) and `d4rt.dart` (the D4rt part).
+
+## Documentation
+
+See [doc/workspace_model.md](doc/workspace_model.md).

@@ -1,0 +1,10 @@
+# Test configuration of tom_aibuild_base.
+#
+# One suite at a time: the workspace-clone suite holds the machine's one
+# workspace clone (tom_test_support TomWorkspaceClone) under an exclusive
+# lock, and the fixture suites are quick.
+concurrency: 1
+
+tags:
+  # Runs on the build tools' workspace clone (minutes on first use).
+  workspace-clone:
