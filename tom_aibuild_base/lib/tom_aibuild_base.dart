@@ -34,6 +34,16 @@ export 'src/check/verdict_cache.dart'
     show CachedVerdict, VerdictCache, verdictCacheFolder, verdictKey;
 export 'src/config/checks_config.dart'
     show CheckException, CheckSeverity, ChecksConfig, ConfigProblem;
+export 'src/config/config_edit.dart'
+    show
+        ConfigEditException,
+        ConfigEditOp,
+        ConfigEditResult,
+        configFileKindOf,
+        configSchemaOf,
+        editConfigFile,
+        parseConfigValue,
+        parsePointer;
 export 'src/config/config_editor.dart' show ConfigEditor;
 export 'src/config/schema_files.dart'
     show
@@ -43,6 +53,12 @@ export 'src/config/schema_files.dart'
         renderSchema,
         writeSchemaFiles;
 export 'src/config/schema_node.dart' show SchemaDocument, SchemaNode;
+export 'src/config/schema_validator.dart'
+    show SchemaViolation, plainJson, pointerSegment, validateSchema;
+export 'src/config/schemas/buildkit_master_schema.dart'
+    show buildkitMasterSchema;
+export 'src/config/schemas/buildkit_schema.dart' show buildkitSchema;
+export 'src/config/schemas/model_schema.dart' show buildkitModelSchema;
 export 'src/config/schemas/checks_schema.dart'
     show checksKey, ruleIdPattern, scopesKey;
 export 'src/config/typed_config.dart'
@@ -66,6 +82,7 @@ export 'src/model/config_file.dart'
 export 'src/model/discovery.dart' show kProjectFileNames, kTomRootFile;
 export 'src/model/discovery_problem.dart'
     show DiscoveryProblem, DiscoveryProblemCode;
+export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
 export 'src/model/layout.dart'
     show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;
 export 'src/model/paths.dart' show ModelPaths;

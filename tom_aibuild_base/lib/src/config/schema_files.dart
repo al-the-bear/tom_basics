@@ -9,10 +9,16 @@ import 'package:path/path.dart' as p;
 import 'schema_node.dart';
 import 'schemas/buildkit_master_schema.dart';
 import 'schemas/buildkit_schema.dart';
+import 'schemas/model_schema.dart';
 
-/// The schemas of the build files, written under
-/// `<config folder>/json-schema/buildkit/`.
-const buildkitSchemaDocuments = [buildkitMasterSchema, buildkitSchema];
+/// The schemas written under `<config folder>/json-schema/buildkit/`: the
+/// build files' (`buildkit_master.yaml`, `buildkit.yaml`, in this order) and
+/// the model's JSON (`buildkit :model --json`).
+final buildkitSchemaDocuments = [
+  buildkitMasterSchema,
+  buildkitSchema,
+  buildkitModelSchema,
+];
 
 /// The folder of the build files' schemas below a Tom root's configuration
 /// folder (`.tom`).
@@ -48,10 +54,10 @@ class SchemaFileResult {
 List<SchemaFileResult> writeSchemaFiles(
   String folder, {
   bool check = false,
-  List<SchemaDocument> documents = buildkitSchemaDocuments,
+  List<SchemaDocument>? documents,
 }) {
   final results = <SchemaFileResult>[];
-  for (final document in documents) {
+  for (final document in documents ?? buildkitSchemaDocuments) {
     final file = File(p.join(folder, document.fileName));
     final text = renderSchema(document);
     final current = file.existsSync() && file.readAsStringSync() == text;

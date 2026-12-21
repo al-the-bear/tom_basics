@@ -159,7 +159,7 @@ d4rtgen:
   test('AIBBAS-CFG-6: every key the model types is declared in the schema '
       'the JSON file is written from', () {
     final master = buildkitSchemaDocuments.first.root.properties!.keys;
-    final project = buildkitSchemaDocuments.last.root.properties!.keys;
+    final project = buildkitSchemaDocuments[1].root.properties!.keys;
     expect(master, containsAll(['navigation', checksKey, scopesKey]));
     expect(
       project,
@@ -176,7 +176,7 @@ d4rtgen:
     );
     expect(project, isNot(contains(scopesKey)));
     expect(
-      schemaDefault(buildkitSchemaDocuments.last.root, ['recursive']),
+      schemaDefault(buildkitSchemaDocuments[1].root, ['recursive']),
       isTrue,
     );
   });

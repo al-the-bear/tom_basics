@@ -51,6 +51,10 @@ folder.
   (model default, workspace, repository scope, project); the `checks:`
   section and repository `scopes:`; the JSON schemas written from the Dart
   declarations; `ConfigEditor` writes keeping comments and layout.
+- **Model as JSON and edits** — `modelToJson` (its schema
+  `buildkit_model.schema.json`), `editConfigFile` (set, add, remove by JSON
+  Pointer, refusing schema violations), `validateSchema`; buildkit's
+  `:model --json` and `:config-set`; see [doc/model_json.md](doc/model_json.md).
 - **Check runner** — `CheckRunner` runs the rules (`CheckRule`, the first
   `config.schemas-fresh`) over a selection in batches per project, with a
   verdict cache, exceptions and one record in the one result format; see

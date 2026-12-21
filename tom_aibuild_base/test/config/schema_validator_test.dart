@@ -1,0 +1,121 @@
+/// The schema validator: the draft-07 keywords SchemaNode declares, on
+/// small schemas and on the build files' own.
+///
+/// Test IDs: AIBBAS-VAL-1..4.
+library;
+
+import 'package:test/test.dart';
+import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:yaml/yaml.dart';
+
+const _doc = SchemaDocument(
+  fileName: 't.schema.json',
+  id: 't',
+  title: 't',
+  root: SchemaNode(
+    type: 'object',
+    required: ['id'],
+    additionalProperties: false,
+    properties: {
+      'id': SchemaNode(type: 'string', pattern: r'^[A-Z]+$'),
+      'n': SchemaNode(type: 'integer', minimum: 1, maximum: 3),
+      'tags': SchemaNode(
+        type: 'array',
+        items: SchemaNode(type: 'string'),
+        uniqueItems: true,
+      ),
+      'mode': SchemaNode(enumValues: ['a', 'b']),
+      'either': SchemaNode(
+        oneOf: [
+          SchemaNode(type: 'string'),
+          SchemaNode(type: 'array'),
+        ],
+      ),
+      'ref': SchemaNode(ref: '#/definitions/flag'),
+    },
+    patternProperties: {r'^x-': SchemaNode(type: 'boolean')},
+  ),
+  definitions: {'flag': SchemaNode(type: 'boolean')},
+);
+
+List<String> _check(Object? value) => [
+  for (final v in validateSchema(_doc, value)) '$v',
+];
+
+void main() {
+  test('AIBBAS-VAL-1: a fitting value has no violations', () {
+    expect(
+      _check({
+        'id': 'AB',
+        'n': 2,
+        'tags': ['a', 'b'],
+        'mode': 'a',
+        'either': [1],
+        'ref': true,
+        'x-on': false,
+      }),
+      isEmpty,
+    );
+  });
+
+  test('AIBBAS-VAL-2: each keyword reports its place as a JSON Pointer', () {
+    expect(
+      _check({
+        'id': 'ab',
+        'n': 5,
+        'tags': ['a', 'a'],
+        'mode': 'c',
+        'either': 3,
+        'ref': 'yes',
+        'x-on': 1,
+        'other': 1,
+      }),
+      [
+        '/id: "ab" does not match ^[A-Z]+\$',
+        '/n: 5 is above 3',
+        '/tags: item a is repeated',
+        '/mode: expected one of a, b',
+        '/either: fits none of the allowed forms (oneOf)',
+        '/ref: expected boolean',
+        '/x-on: expected boolean',
+        '/other: key "other" is not declared',
+      ],
+    );
+    expect(_check(<String, Object?>{}), ['/: missing "id"']);
+  });
+
+  test('AIBBAS-VAL-3: YAML as read is checked like JSON (plainJson)', () {
+    expect(_check(loadYaml('id: AB\ntags: [a]\n')), isEmpty);
+    expect(plainJson(loadYaml('{1: [a, {b: c}]}')), {
+      '1': [
+        'a',
+        {'b': 'c'},
+      ],
+    });
+  });
+
+  test('AIBBAS-VAL-4: the build files\' schemas hold their own rules', () {
+    expect(
+      validateSchema(buildkitSchema, {
+        'project_id': 'TOOLONGID',
+      }).single.pointer,
+      '/project_id',
+    );
+    expect(
+      validateSchema(buildkitMasterSchema, {
+        'checks': {
+          'off': {'docs.as-is': 'history'},
+        },
+      }),
+      isEmpty,
+    );
+    expect(
+      validateSchema(buildkitMasterSchema, {
+        'checks': {
+          'off': {'docs.as-is': ''},
+        },
+      }),
+      isNotEmpty,
+    );
+  });
+}

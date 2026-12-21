@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0
+
+### Added — the model as JSON and edits of the build files
+
+- `modelToJson`: the workspace model as one JSON document (the root,
+  workspace folders, repositories, projects with their effective navigation
+  and rule settings, every build file with its content, the rules, the
+  quests, the problems), and its schema `buildkitModelSchema`, written as
+  `buildkit_model.schema.json` with the build files' schemas
+  (`buildkitSchemaDocuments` now lists three documents and is `final`).
+- `editConfigFile`: one edit (`ConfigEditOp.set`, `add`, `remove`) of a
+  `buildkit_master.yaml` or `buildkit.yaml` at a JSON Pointer, comments and
+  layout kept; an edit that brings in a schema violation is refused unless
+  forced. `parsePointer`, `parseConfigValue`, `ConfigEditResult`.
+- `validateSchema`: a value against a `SchemaDocument` (the draft-07
+  keywords `SchemaNode` declares), each violation with its JSON Pointer;
+  `plainJson` for YAML as read.
+
 ## 0.4.1
 
 ### Fixed — the project scope's `buildkit_master.yaml`

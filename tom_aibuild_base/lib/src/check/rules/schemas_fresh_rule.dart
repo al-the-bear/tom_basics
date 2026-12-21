@@ -14,7 +14,8 @@ List<String> schemaFilePaths() => [
     '.tom/$buildkitSchemaFolder/${d.fileName}',
 ];
 
-/// The build files' JSON schemas under the Tom root's
+/// The JSON schemas of the build files and of the model's JSON under the
+/// Tom root's
 /// `.tom/json-schema/buildkit/` hold exactly what `buildkit :config-schemas`
 /// writes from the declarations of tom_aibuild_base.
 class SchemasFreshRule extends CheckRule {
@@ -24,10 +25,11 @@ class SchemasFreshRule extends CheckRule {
   String get id => 'config.schemas-fresh';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
-  String get title => 'The build files\' schemas are current';
+  String get title =>
+      'The build files\' and the model\'s JSON schemas are current';
 
   @override
   String get rationale =>

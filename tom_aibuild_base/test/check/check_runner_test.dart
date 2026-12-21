@@ -469,8 +469,7 @@ checks:
     final item0 = missing.record.items.single;
     expect(item0.scope.kind, ResultScopeKind.workspace);
     expect(item0.findings.map((x) => x.code), [
-      'config.schemas-fresh.missing',
-      'config.schemas-fresh.missing',
+      for (final _ in buildkitSchemaDocuments) 'config.schemas-fresh.missing',
     ]);
     writeSchemaFiles(f.abs('.tom/json-schema/buildkit'));
     final current = await check(rules: rules);

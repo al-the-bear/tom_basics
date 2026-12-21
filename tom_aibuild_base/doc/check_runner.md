@@ -24,8 +24,8 @@ A rule is a constant Dart object extending `CheckRule`:
 | `check(context)` | the findings on its scope |
 
 `builtinRules` lists the rules: today `config.schemas-fresh`, which holds the
-committed JSON schemas of the build files to what their Dart declarations
-render (`buildkit :config-schemas` fixes a finding).
+committed JSON schemas of the build files and of the model's JSON
+(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding).
 
 ## A run
 

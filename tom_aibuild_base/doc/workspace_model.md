@@ -179,7 +179,10 @@ committed files are current. Edit the declarations, never the JSON files.
 
 **Writing.** `ConfigEditor` changes a build file in place through
 `yaml_edit`: setting, removing and appending keep the file's comments, key
-order and layout.
+order and layout. `editConfigFile` makes one edit at a JSON Pointer and
+refuses one that breaks the file's schema; the model as JSON
+(`modelToJson`, with its own schema among `buildkitSchemaDocuments`) is
+described in [model_json.md](model_json.md).
 
 ## The two libraries
 

@@ -1,0 +1,99 @@
+/// The model as JSON (`buildkit :model --json`) on the fixture tree, held
+/// to its own schema.
+///
+/// Test IDs: AIBBAS-MJS-1..3.
+library;
+
+import 'dart:convert';
+
+import 'package:test/test.dart';
+import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+
+import 'fixture.dart';
+
+void main() {
+  late ModelFixture f;
+  late Map<String, Object?> json;
+
+  setUp(() async {
+    f = ModelFixture.create();
+    f.write('wa/buildkit_master.yaml', '''
+checks:
+  severity:
+    config.schemas-fresh: warning
+  exceptions:
+    - rule: config.schemas-fresh
+      path: docs/**
+      reason: "old documents"
+      until: 2030-01-01
+''');
+    final model = await WorkspaceModel.discover(f.abs('wa'), host: 'h1');
+    // Through JSON text, as the editor reads it.
+    json =
+        jsonDecode(
+              jsonEncode(
+                modelToJson(model, rules: builtinRules, toolVersion: '9.9.9'),
+              ),
+            )
+            as Map<String, Object?>;
+  });
+  tearDown(() => f.delete());
+
+  test('AIBBAS-MJS-1: the JSON fits buildkit_model.schema.json', () {
+    expect(validateSchema(buildkitModelSchema, json), isEmpty);
+    expect(json['formatVersion'], modelJsonFormatVersion);
+    expect(json['host'], 'h1');
+    expect(json['toolVersion'], '9.9.9');
+  });
+
+  test('AIBBAS-MJS-2: projects with their build file, the governing '
+      'workspace file and effective settings with their origin', () {
+    final one = (json['projects']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere((p) => p['id'] == 'ONE');
+    expect(one['config'], 'wa/pkg/one/buildkit.yaml');
+    expect(one['governedBy'], 'wa/buildkit_master.yaml');
+    final checks = (one['checks']! as List).single as Map<String, Object?>;
+    expect(checks['rule'], 'config.schemas-fresh');
+    expect(checks['severity'], {
+      'value': 'warning',
+      'origin': 'workspace',
+      'file': 'wa/buildkit_master.yaml',
+    });
+    final x = (checks['exceptions']! as List).single as Map;
+    expect(x['until'], '2030-01-01');
+    expect(x['origin'], 'workspace');
+    expect((one['navigation']! as Map)['scan'], {
+      'value': '.',
+      'origin': 'modelDefault',
+      'file': null,
+    });
+  });
+
+  test('AIBBAS-MJS-3: every build file with its content; the rules as '
+      'declared; repositories and quests', () {
+    final files = (json['configFiles']! as List).cast<Map<String, Object?>>();
+    final master = files.firstWhere(
+      (c) => c['path'] == 'wa/buildkit_master.yaml',
+    );
+    expect(master['kind'], 'master');
+    expect(((master['content']! as Map)['checks']! as Map)['severity'], {
+      'config.schemas-fresh': 'warning',
+    });
+    expect(
+      files.where((c) => c['kind'] == 'project').map((c) => c['path']),
+      contains('wa/pkg/one/buildkit.yaml'),
+    );
+    final rule = (json['rules']! as List).single as Map;
+    expect(rule['id'], 'config.schemas-fresh');
+    expect(rule['runClass'], 'workspace');
+    expect(
+      (json['repositories']! as List).map((r) => (r as Map)['path']),
+      contains('wa/pkg/one'),
+    );
+    expect(
+      (json['quests']! as List).map((q) => (q as Map)['id']),
+      contains('q1'),
+    );
+  });
+}

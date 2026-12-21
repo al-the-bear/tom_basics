@@ -1,4 +1,5 @@
-/// The build files' JSON schemas written from their Dart declarations.
+/// The JSON schemas (the build files', the model's) written from their
+/// Dart declarations.
 ///
 /// Test IDs: AIBBAS-SCH-1..4.
 library;
@@ -15,12 +16,13 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('aibb_sch_'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  test('AIBBAS-SCH-1: both schemas are written, then current; --check '
-      'writes nothing', () {
+  test('AIBBAS-SCH-1: the build files\' and the model\'s schemas are '
+      'written, then current; --check writes nothing [2026-12-21]', () {
     final first = writeSchemaFiles(tmp.path);
     expect(first.map((r) => p.basename(r.path)), [
       'buildkit_master.schema.json',
       'buildkit.schema.json',
+      'buildkit_model.schema.json',
     ]);
     expect(first.every((r) => r.written && !r.current), isTrue);
     final again = writeSchemaFiles(tmp.path);
