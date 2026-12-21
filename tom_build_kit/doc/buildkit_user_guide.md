@@ -1169,6 +1169,39 @@ not parse never passes silently.
 
 Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck --strict`); it is never scheduled.
 
+### Check Command
+
+The `check` command runs the rules of the workspace tooling (tom_aibuild_base, `doc/check_runner.md`) over the workspace
+folder: one item per rule and scope; the items of one project (or repository) run as one batch on its snapshot, the
+batches spread over worker isolates (`--jobs`); workspace rules run once. The first rule is `config.schemas-fresh`: the
+committed JSON schemas of the build files are what `:config-schemas` writes.
+
+**Syntax:**
+
+```bash
+bk :check                                  # every rule over the workspace folder
+bk -p tom_core_kernel :check --rule config  # one project, one group of rules
+bk :check --path tom_ai/core --no-cache    # the projects of a path, every item run again
+bk :check --changed                        # the same items, the report narrowed to the change
+bk :check --json                           # the run's record as JSON
+bk :check --timings                        # the parts, each batch and the slowest items
+```
+
+**What it keeps and reads:**
+
+- Every verdict is cached, failing ones with their findings, keyed by the rule and its version, the tool and SDK
+  versions, the settings and every declared input's content (`.dart_tool/buildkit/check-cache/` of the workspace
+  folder). A rule that reads the network or the clock is never cached.
+- Settings, severities, rules switched off and exceptions come from the `checks:` sections of `buildkit_master.yaml`
+  (with its repository `scopes:`) and `buildkit.yaml`; a value set at a level the rule does not allow is a
+  `checks.not-allowed` finding.
+- An excepted finding is reported as such and does not fail its item. An exception matching nothing is
+  `checks.stale-exception`; one past its `until` date or whose todo is completed is `checks.expired-exception`. An
+  exception in a `buildkit.yaml` covers only its project.
+- `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
+  the findings that are new against the last stored run.
+- The run's record (the one result format) is stored in `testlog/results/` like every buildkit run's; `:stats` reads it.
+
 ### Stats Command
 
 Every buildkit command and pipeline run writes a record in the build tools' one result format (tom_build_base

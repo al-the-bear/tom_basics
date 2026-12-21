@@ -1,0 +1,128 @@
+/// Native v2 executor for the `:check` command: the workspace tooling's
+/// rules over a selection of the workspace (tom_aibuild_base `CheckRunner`),
+/// one record in the one result format.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_base/tom_build_base_v2.dart';
+
+import '../../version.versioner.dart';
+
+/// The name of the command.
+const String checkCommandName = 'check';
+
+/// Runs the rules; prints the run report (or the record as JSON) and hands
+/// the record to the run recorder, which stores it.
+class CheckExecutor extends CommandExecutor {
+  CheckExecutor({this.out, this.rules = builtinRules, this.today});
+
+  /// Where the report goes (tests); default stdout.
+  final StringSink? out;
+
+  /// The rules (tests hand their own).
+  final List<CheckRule> rules;
+
+  /// The date exceptions' `until` is compared with (tests).
+  final DateTime? today;
+
+  @override
+  Future<ItemResult> execute(CommandContext context, CliArgs args) async =>
+      ItemResult.failure(
+        path: context.path,
+        name: context.name,
+        error: ':check selects its own scopes (-p, --repo, --path, --rule)',
+      );
+
+  @override
+  Future<ToolResult> executeWithoutTraversal(CliArgs args) async {
+    final sink = out ?? stdout;
+    final options = args.optionsFor(checkCommandName);
+    final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
+    final root = findWorkspaceRootOrNull(start) ?? start;
+    final model = await WorkspaceModel.discover(
+      root,
+      projectRoot: root,
+      log: stderr.writeln,
+    );
+    final jobsRaw = options['jobs'] ?? args.extraOptions['jobs'];
+    final jobs =
+        int.tryParse('${jobsRaw ?? ''}') ??
+        Platform.numberOfProcessors.clamp(1, 8);
+    final run = await CheckRunner(
+      model,
+      rules: rules,
+      options: CheckOptions(
+        selection: CheckSelection(
+          projects: args.projectPatterns,
+          repositories: _list(options['repo']),
+          paths: _list(options['path']),
+          rules: _list(options['rule']),
+          changed: options['changed'] == true,
+        ),
+        useCache: options['no-cache'] != true,
+        jobs: jobs,
+        toolVersion: BuildkitVersionInfo.versionShort,
+        today: today,
+      ),
+    ).run();
+    final record = run.record;
+    RunRecorder.contribute(record);
+    if (options['json'] == true) {
+      sink.writeln(const JsonEncoder.withIndent('  ').convert(record.toJson()));
+    } else {
+      sink.writeln(renderRunText(record, verbose: args.verbose));
+      if (options['timings'] == true) {
+        sink.writeln(_timings(run));
+      }
+    }
+    final failed = record.items
+        .where(
+          (i) =>
+              i.status == ResultStatus.fail || i.status == ResultStatus.error,
+        )
+        .length;
+    return failed == 0
+        ? const ToolResult.success()
+        : ToolResult.failure(
+            ':check: $failed item(s) failed',
+            exitCode: record.exitCode,
+          );
+  }
+
+  static List<String> _list(Object? v) => switch (v) {
+    final List<dynamic> l => [for (final e in l) '$e'],
+    final String s => [s],
+    _ => const [],
+  };
+
+  static String _timings(CheckRun run) {
+    final lines = <String>['', '=== Timings ==='];
+    for (final part in run.record.parts) {
+      lines.add('  ${part.name.padRight(48)} ${formatDuration(part.duration)}');
+    }
+    final timed = [
+      for (final i in run.record.items)
+        if (i.duration != null && !i.fromCache) i,
+    ]..sort((a, b) => b.duration!.compareTo(a.duration!));
+    if (timed.isNotEmpty) {
+      lines.add('  slowest items:');
+      for (final i in timed.take(10)) {
+        lines.add(
+          '    ${'${i.id} ${i.scope.path}'.padRight(46)} '
+          '${formatDuration(i.duration!)}',
+        );
+      }
+    }
+    final cached = run.record.items.where((i) => i.fromCache).length;
+    lines.add(
+      '  ${run.batches.length} batch(es) run, $cached item(s) from the cache '
+      '(${run.record.cacheHits ?? 0} hit(s), ${run.record.cacheMisses ?? 0} '
+      'miss(es))',
+    );
+    return lines.join('\n');
+  }
+}

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.63.0
+
+### Added — `buildkit :check`
+
+- `buildkit :check [-p] [--repo] [--path] [--rule] [--changed] [--no-cache]
+  [--json] [--timings] [--jobs]` runs the rules of tom_aibuild_base 0.4.1's
+  check runner over the workspace folder: items per rule and scope, batches
+  per project over worker isolates, the verdict cache, exceptions, the first
+  rule `config.schemas-fresh`; its record (rule items with their findings)
+  is the run's record in `testlog/results/` (BK-CHK-1..6).
+- On tom_build_base 2.71.0 and tom_aibuild_base 0.4.1.
+
 ## 1.62.0
 
 ### Added — run records and `:stats`

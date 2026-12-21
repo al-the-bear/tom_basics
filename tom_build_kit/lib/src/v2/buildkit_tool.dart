@@ -339,6 +339,50 @@ const configSchemasOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the check command.
+const checkOptions = <OptionDefinition>[
+  OptionDefinition.multi(
+    name: 'rule',
+    description: 'Only this rule, or a group (`links` selects `links.*`); '
+        'repeatable',
+    valueName: 'id',
+  ),
+  OptionDefinition.multi(
+    name: 'path',
+    description: 'Only the projects at, below or above this path; repeatable',
+    valueName: 'path',
+  ),
+  OptionDefinition.multi(
+    name: 'repo',
+    description: 'Only the projects of this repository (its path); '
+        'repeatable',
+    valueName: 'path',
+  ),
+  OptionDefinition.flag(
+    name: 'changed',
+    description: 'Run the full selection (served from the cache) and report '
+        'the findings in changed files and the new ones',
+  ),
+  OptionDefinition.flag(
+    name: 'no-cache',
+    description: 'Run every item; use no cached verdict',
+  ),
+  OptionDefinition.flag(
+    name: 'json',
+    description: 'Print the run\'s record as one JSON document',
+  ),
+  OptionDefinition.flag(
+    name: 'timings',
+    description: 'Print the parts, each batch and the slowest items',
+  ),
+  OptionDefinition.option(
+    name: 'jobs',
+    description: 'Worker isolates the batches run in (default: the CPU '
+        'count, at most 8; 1 runs them in this process)',
+    valueName: 'n',
+  ),
+];
+
 /// Options for the stats command.
 const statsOptions = <OptionDefinition>[
   OptionDefinition.option(
@@ -1143,6 +1187,45 @@ commit the schema files. A file already current is not written again.
   examples: [
     'buildkit :config-schemas',
     'buildkit :config-schemas --check',
+  ],
+);
+
+const checkCommand = CommandDefinition(
+  name: 'check',
+  description:
+      'Run the workspace\'s rules over a selection, with a verdict cache, '
+      'exceptions and one record',
+  details: '''
+`buildkit :check [-p <project>] [--repo <path>] [--path <path>] [--rule <id>]
+[--changed] [--no-cache] [--json] [--timings] [--jobs <n>]` runs the rules of
+the workspace tooling (tom_aibuild_base) over the workspace folder: one item
+per rule and scope, the items of a project (or repository) run as one batch on
+its snapshot, the batches spread over worker isolates, workspace rules once.
+
+Every verdict is cached, failing ones with their findings, keyed by the rule
+and its version, the tool and SDK versions, the settings and every declared
+input's content (`.dart_tool/buildkit/check-cache/`); `--no-cache` runs every
+item. Settings, severities, rules switched off and exceptions come from the
+`checks:` sections of `buildkit_master.yaml` (with its repository `scopes:`)
+and `buildkit.yaml`. An excepted finding is reported as such; an exception
+matching nothing is `checks.stale-exception`, one past its `until` or whose
+todo is completed `checks.expired-exception`.
+
+`--changed` runs the same items, served from the cache, and reports the
+findings in files changed against HEAD and the new ones elsewhere. The run's
+record (the one result format) is stored in `testlog/results/`.
+''',
+  exitCodes: {0: 'every item passed', 1: 'an item failed'},
+  options: checkOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :check',
+    'buildkit :check --rule config --timings',
+    'buildkit -p tom_core_kernel :check --no-cache',
+    'buildkit :check --changed --json',
   ],
 );
 
@@ -2501,6 +2584,7 @@ final buildkitTool = ToolDefinition(
     mdformatCommand,
     configSchemasCommand,
     statsCommand,
+    checkCommand,
     tomResourcesCommand,
     tomResourceExportCommand,
     tomResourceImportCommand,
