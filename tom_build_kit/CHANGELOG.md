@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.61.0
+
+### Added — `:config-schemas`, the build files' schemas from Dart
+
+- `buildkit :config-schemas [--check] [--out <folder>]` writes
+  `buildkit_master.schema.json` and `buildkit.schema.json` into the Tom
+  root's `.tom/json-schema/buildkit/` from the declarations of
+  tom_aibuild_base 0.3.0 (the configuration's types, with the new `checks:`
+  section and repository `scopes:`); `--check` exits 1 when a committed file
+  is not current (BK-CSC-1..3).
+- Depends on tom_aibuild_base 0.3.0 and tom_build_base 2.69.0 (the workspace
+  root is not looked for outside the workspace clone).
+
 ## 1.60.0
 
 ### Changed — `:projects --all` lists the workspace model's projects

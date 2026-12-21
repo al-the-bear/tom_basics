@@ -1169,6 +1169,21 @@ not parse never passes silently.
 
 Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck --strict`); it is never scheduled.
 
+### Config-schemas Command
+
+The `config-schemas` command writes the JSON schemas of the build files, `buildkit_master.schema.json` and
+`buildkit.schema.json`, into the Tom root's `.tom/json-schema/buildkit/` from their Dart declarations in
+tom_aibuild_base. The declarations are the source of the configuration's types: change one there, run the command and
+commit the two files. A file already current is not written again.
+
+**Syntax:**
+
+```bash
+bk :config-schemas                # write the schemas under the Tom root above the current folder
+bk :config-schemas --check        # write nothing; exit 1 when a schema file is not current
+bk :config-schemas --out <folder> # write into another folder
+```
+
 ### Mdformat Command
 
 The `mdformat` command writes Markdown in the one layout the workspace's markdownlint configuration

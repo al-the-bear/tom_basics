@@ -18,6 +18,7 @@ import 'executors/apireference_executor.dart';
 import 'executors/apisummary_executor.dart';
 import 'executors/boundaries_executor.dart';
 import 'executors/doccheck_executor.dart';
+import 'executors/config_schemas_executor.dart';
 import 'executors/mdformat_executor.dart';
 import 'executors/tom_resource_translation_executor.dart';
 import 'executors/tom_resources_executor.dart';
@@ -289,6 +290,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'apireference': ApireferenceExecutor(),
     'doccheck': DoccheckExecutor(),
     'mdformat': MdformatExecutor(),
+    configSchemasCommandName: ConfigSchemasExecutor(),
     'tom-resources': TomResourcesExecutor(),
     'tom-resource-export': TomResourceExportExecutor(),
     'tom-resource-import': TomResourceImportExecutor(),

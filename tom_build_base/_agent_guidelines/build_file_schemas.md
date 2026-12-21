@@ -1,16 +1,17 @@
 # Build file schemas
 
-The two files the build tools read have JSON schemas in the container's `.tom/json-schema/buildkit/`:
+The two files the build tools read have JSON schemas in the Tom root's `.tom/json-schema/buildkit/`:
 
 | File | Schema | What it holds |
-|------|--------|---------------|
-| `buildkit_master.yaml` (the workspace root marker) | `.tom/json-schema/buildkit/buildkit_master.schema.json` | `navigation`, `pipelines`, `macros`, `buildkit:` (defines, `<MODE>-defines`), `required-environment`, `nested_tools`, the workspace defaults of `versioner`, `build_runner` and `doccheck`, issuekit's `issuekit:` section, and testkit's runner templates (`testkit: runners:`) |
-| `buildkit.yaml` (a project's file) | `.tom/json-schema/buildkit/buildkit.schema.json` | the identity (`project_id`, `name`, `description`, `license`), `build` / `test` / `clean`, defines, `release`, `navigation`, and one section per tool or buildkit command: `versioner`, `compiler`, `cleanup`, `build_runner`, `unreferenced`, `boundaries`, `doccheck`, `testkit`, `d4rtgen`, `astgen`, `tom_reflection_generator`, `tom_reflector`, `tom_analyzer`, `dart-editor-bundler` |
+| --- | --- | --- |
+| `buildkit_master.yaml` (the workspace root marker) | `.tom/json-schema/buildkit/buildkit_master.schema.json` | `navigation`, `pipelines`, `macros`, `buildkit:` (defines, `<MODE>-defines`), `required-environment`, `nested_tools`, the workspace defaults of `versioner`, `build_runner` and `doccheck`, issuekit's `issuekit:` section, testkit's runner templates (`testkit: runners:`), the `checks:` section and repository `scopes:` |
+| `buildkit.yaml` (a project's file) | `.tom/json-schema/buildkit/buildkit.schema.json` | the identity (`project_id`, `name`, `description`, `license`), `build` / `test` / `clean`, defines, `release`, `navigation`, and one section per tool or buildkit command: `versioner`, `compiler`, `cleanup`, `build_runner`, `unreferenced`, `boundaries`, `doccheck`, `testkit`, `d4rtgen`, `astgen`, `tom_reflection_generator`, `tom_reflector`, `tom_analyzer`, `dart-editor-bundler`, and the `checks:` section |
 
 ## How they are kept
 
-- **Written by hand from the readers**, not from the files: every key in a schema has a reader in tom_build_base, tom_build_kit, tom_test_kit, tom_issue_kit, tom_package_scanner, a generator (d4rtgen, astgen, the reflection generator, the reflector / analyzer) or the dart editor bundler. A key nothing reads is not in the schema; the few kept as documentation say "Not read" in their description (`pipelines.<name>.description`, `required-environment.binaries[].name`).
-- **Change a reader, change its schema in the same commit**: a new key, a renamed one, a new tool section, a new enum value. Both schemas set `additionalProperties: false`, so an unknown key, a typo and a section in the wrong file (`pipelines:` in a project file) are errors.
+- **Written from Dart declarations**: the schemas' source is tom_aibuild_base (`lib/src/config/schemas/`: `buildkit_master_schema.dart`, `buildkit_schema.dart`, `checks_schema.dart`), the declarations its typed configuration reads with. Change a declaration there, then run `buildkit :config-schemas` from inside the root and commit the two JSON files; `buildkit :config-schemas --check` exits 1 when a committed file is not current. Never edit the JSON files.
+- **Every key has a reader** in tom_build_base, tom_build_kit, tom_aibuild_base, tom_test_kit, tom_issue_kit, tom_package_scanner, a generator (d4rtgen, astgen, the reflection generator, the reflector / analyzer) or the dart editor bundler. A key nothing reads is not in the schema; the few kept as documentation say "Not read" in their description (`pipelines.<name>.description`, `required-environment.binaries[].name`).
+- **Change a reader, change its declaration in the same work**: a new key, a renamed one, a new tool section, a new enum value; publish tom_aibuild_base and write the schemas. Both schemas set `additionalProperties: false`, so an unknown key, a typo and a section in the wrong file (`pipelines:` in a project file) are errors.
 - **Every tracked build file names its schema** on its first line, so editors with the YAML language server validate while you type:
 
   ```yaml
@@ -18,7 +19,7 @@ The two files the build tools read have JSON schemas in the container's `.tom/js
   ```
 
   The path is relative to the file. A new `buildkit.yaml` gets the line with the right number of `../`.
-- **The check** validates every tracked `buildkit_master.yaml` / `buildkit.yaml` against its schema and checks the first line; run it by hand from the container root after changing a schema, a reader or build files:
+- **The check** validates every tracked `buildkit_master.yaml` / `buildkit.yaml` against its schema and checks the first line; run it by hand from the container root after changing a declaration, a reader or build files:
 
   ```bash
   python3 _bin/check_buildkit_schemas.py

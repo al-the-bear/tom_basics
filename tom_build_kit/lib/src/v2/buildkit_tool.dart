@@ -322,6 +322,23 @@ const mdformatOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the config-schemas command.
+const configSchemasOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'check',
+    description:
+        'Write nothing; list the schema files that are not current and exit 1 '
+        'when there is one',
+  ),
+  OptionDefinition.option(
+    name: 'out',
+    description:
+        'Write into this folder instead of the Tom root\'s '
+        '.tom/json-schema/buildkit/',
+    valueName: 'folder',
+  ),
+];
+
 /// Options for the tom-resources command.
 const tomResourcesOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1068,6 +1085,35 @@ on the command line is formatted wherever it is, unless it is generated.
     'buildkit :mdformat doc/user_guide.md README.md',
     'buildkit :mdformat tom_ai/ai_build/tom_core_codespecs/doc',
     'buildkit :mdformat --check .',
+  ],
+);
+
+const configSchemasCommand = CommandDefinition(
+  name: 'config-schemas',
+  description:
+      'Write the JSON schemas of buildkit_master.yaml and buildkit.yaml from '
+      'their Dart declarations (tom_aibuild_base)',
+  details: '''
+`buildkit :config-schemas [--check] [--out <folder>]` writes
+`buildkit_master.schema.json` and `buildkit.schema.json` into the Tom root's
+`.tom/json-schema/buildkit/` (the configuration folder `.tom/tom_root.yaml`
+names) from the declarations in tom_aibuild_base. Dart is the source of the
+configuration's types: change a declaration there, then run this command and
+commit the schema files. A file already current is not written again.
+''',
+  exitCodes: {
+    0: 'written (with --check: every schema is current)',
+    1: 'with --check: a schema file is not current',
+    2: 'no Tom root above the current folder, and no --out',
+  },
+  options: configSchemasOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :config-schemas',
+    'buildkit :config-schemas --check',
   ],
 );
 
@@ -2393,6 +2439,7 @@ final buildkitTool = ToolDefinition(
     apireferenceCommand,
     doccheckCommand,
     mdformatCommand,
+    configSchemasCommand,
     tomResourcesCommand,
     tomResourceExportCommand,
     tomResourceImportCommand,
