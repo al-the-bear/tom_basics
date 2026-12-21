@@ -1,3 +1,14 @@
+## 2.69.0
+
+### Fixed — the workspace root is not looked for outside an unmanaged clone
+
+- `findWorkspaceRootOrNull` stops at a clone that a `repos.yaml` above lists
+  under `unmanaged:` (the build tools' workspace clone): a start inside it
+  without a `buildkit_master.yaml` of its own has no workspace. With a
+  `buildkit_master.yaml` at the al_the_bear root, a test in the clone that
+  removes the clone's own file found the root's instead, and `:define` /
+  `:macro` wrote into it (BLDBAS workspace_utils; build_tom 01a_wst5).
+
 ## 2.68.0
 
 ### Added — a lenient read of the repository view, for the workspace model

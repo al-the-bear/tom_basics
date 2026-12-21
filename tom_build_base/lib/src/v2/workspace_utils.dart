@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
 
 /// Filename for the workspace-level buildkit configuration.
 const kBuildkitMasterYaml = 'buildkit_master.yaml';
@@ -64,9 +65,16 @@ bool isSkippedFolderName(String name) =>
 /// workspace, so no other file below the root (a `.code-workspace` file, say)
 /// is mistaken for it. A caller that
 /// can work outside a workspace decides itself what to use instead.
+///
+/// The walk never leaves a clone that a `repos.yaml` above lists under
+/// `unmanaged:` (the build tools' workspace clone): such a clone is a tree of
+/// its own, so a start inside it that finds no `buildkit_master.yaml` of its
+/// own has no workspace, rather than the one of the tree around it.
 String? findWorkspaceRootOrNull(String startPath) {
-  var current = p.normalize(p.absolute(startPath));
+  final start = p.normalize(p.absolute(startPath));
+  var current = start;
   while (true) {
+    if (_isUnmanagedBelow(current, start)) return null;
     if (File(p.join(current, kBuildkitMasterYaml)).existsSync()) {
       return current;
     }
@@ -74,6 +82,31 @@ String? findWorkspaceRootOrNull(String startPath) {
     if (parent == current) return null;
     current = parent;
   }
+}
+
+/// Whether [start] lies in (or is) a clone that the `repos.yaml` of [dir]
+/// lists under `unmanaged:` (paths relative to [dir]). A file that does not
+/// read lists nothing.
+bool _isUnmanagedBelow(String dir, String start) {
+  if (dir == start || !p.isWithin(dir, start)) return false;
+  final file = File(p.join(dir, 'repos.yaml'));
+  if (!file.existsSync()) return false;
+  final Object? doc;
+  try {
+    doc = loadYaml(file.readAsStringSync());
+  } on Exception {
+    return false;
+  }
+  final unmanaged = doc is YamlMap ? doc['unmanaged'] : null;
+  if (unmanaged is! YamlList) return false;
+  final rel = p.split(p.relative(start, from: dir)).join('/');
+  for (final entry in unmanaged) {
+    final path = entry is YamlMap ? entry['path'] : null;
+    if (path is String && (rel == path || rel.startsWith('$path/'))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// The workspace root of [startPath] ([findWorkspaceRootOrNull]), or

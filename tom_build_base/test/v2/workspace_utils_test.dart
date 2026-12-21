@@ -90,6 +90,25 @@ void main() {
       expect(findWorkspaceRootOrNull(dir('ws/a')), isNull);
     });
 
+    test('the walk does not leave an unmanaged clone: inside one without a '
+        'buildkit_master.yaml of its own there is no root [2026-12-21]', () {
+      file('root/buildkit_master.yaml');
+      File(p.join(tmp.path, 'root', 'repos.yaml')).writeAsStringSync(
+        'unmanaged:\n  - {path: ws/clone, notes: "a tool\'s own clone"}\n',
+      );
+      expect(findWorkspaceRootOrNull(dir('root/ws/clone/pkg')), isNull);
+      expect(findWorkspaceRootOrNull(dir('root/ws/clone')), isNull);
+      expect(
+        findWorkspaceRootOrNull(dir('root/ws/other')),
+        p.join(tmp.path, 'root'),
+      );
+      file('root/ws/clone/buildkit_master.yaml');
+      expect(
+        findWorkspaceRootOrNull(dir('root/ws/clone/pkg')),
+        p.join(tmp.path, 'root', 'ws', 'clone'),
+      );
+    });
+
     test('the deprecated findWorkspaceRoot keeps its start-path fallback', () {
       final start = dir('lonely');
       // ignore: deprecated_member_use_from_same_package
