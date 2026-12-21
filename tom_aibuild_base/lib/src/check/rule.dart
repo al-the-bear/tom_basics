@@ -1,0 +1,227 @@
+/// The rule type of `buildkit :check` (workspace tooling, parts Rules and
+/// Runner): what a rule checks, what it applies to, what it reads, its
+/// parameters and severity, and how it is run.
+library;
+
+import 'package:tom_build_base/tom_build_base_v2.dart'
+    show Finding, FindingLocation, FindingSeverity;
+
+import '../config/checks_config.dart' show CheckSeverity;
+import '../config/typed_config.dart' show ConfigOrigin;
+import 'snapshot.dart';
+
+/// How a rule is run (DP-part-runner-6): a `file` or `project` rule reads one
+/// project and runs in that project's batch; a `repository` rule in its
+/// repository's batch; a `workspace` rule reads across projects or
+/// repositories and runs once over the whole selection.
+enum RuleRunClass { file, project, repository, workspace }
+
+/// What a rule applies to: repository kinds, project natures and the file
+/// kinds it looks at. An empty set means any.
+class RuleTarget {
+  const RuleTarget({
+    this.repositoryKinds = const {},
+    this.natures = const {},
+    this.fileGlobs = const [],
+  });
+
+  /// `code`, `fork`, `ai`, ... (a repository rule's).
+  final Set<String> repositoryKinds;
+
+  /// `dart_package`, `flutter`, ... (a project rule's; any of them).
+  final Set<String> natures;
+
+  /// The files it looks at, relative to its scope (`**.md`).
+  final List<String> fileGlobs;
+}
+
+/// What a rule reads: its cache key covers every file it declares.
+class RuleInputs {
+  const RuleInputs({
+    this.globs = const [],
+    this.rootFiles = const [],
+    this.tools = const [],
+    this.deterministic = true,
+  });
+
+  /// Files relative to the scope (`lib/**.dart`, `pubspec.yaml`).
+  final List<String> globs;
+
+  /// Files relative to the Tom root, read whatever the selection is (the
+  /// committed schemas under `.tom/`).
+  final List<String> rootFiles;
+
+  /// External tools it calls (`dart`, `npx`): their versions join the key.
+  final List<String> tools;
+
+  /// False for a rule that reads the network or the clock: it is never
+  /// cached.
+  final bool deterministic;
+}
+
+/// A parameter of a rule: its name, default, and the levels allowed to
+/// change it. A setting at another level is a `checks.not-allowed` finding.
+class RuleParameter {
+  const RuleParameter(
+    this.name, {
+    required this.defaultValue,
+    this.description = '',
+    this.levels = const {ConfigOrigin.workspace, ConfigOrigin.repository},
+  });
+
+  final String name;
+  final Object? defaultValue;
+  final String description;
+
+  /// The levels (workspace, repository, project) that may set it.
+  final Set<ConfigOrigin> levels;
+}
+
+/// One rule of `buildkit :check`.
+///
+/// A rule is a plain, constant object: the runner sends it to a worker
+/// isolate with its batch, so it holds no state and no open resources.
+abstract class CheckRule {
+  const CheckRule();
+
+  /// `<group>.<name>`, stable once released (`config.schemas-fresh`).
+  String get id;
+
+  /// Raised whenever what the rule checks changes; part of the cache key.
+  int get version;
+
+  String get title;
+
+  /// What it checks and why: the guideline it enforces (file and section).
+  String get rationale;
+
+  RuleRunClass get runClass;
+
+  RuleTarget get target => const RuleTarget();
+
+  RuleInputs get inputs;
+
+  List<RuleParameter> get parameters => const [];
+
+  /// The severity of its findings unless a level changes it.
+  CheckSeverity get severity => CheckSeverity.error;
+
+  /// The levels allowed to change [severity] or switch the rule off.
+  Set<ConfigOrigin> get severityLevels => const {
+    ConfigOrigin.workspace,
+    ConfigOrigin.repository,
+    ConfigOrigin.project,
+  };
+
+  /// Whether it runs where it applies without being switched on.
+  bool get defaultOn => true;
+
+  /// What the rule depends on besides its declared files and its version
+  /// (e.g. the declarations it compares files with); part of the cache key.
+  String get fingerprint => '';
+
+  /// Checks [context]'s scope; answers the findings (their severity and
+  /// rule id are set by the runner from the configuration).
+  Future<List<RuleFinding>> check(RuleContext context);
+}
+
+/// A finding as a rule reports it; the runner adds the rule id and the
+/// configured severity.
+class RuleFinding {
+  const RuleFinding(
+    this.code,
+    this.message, {
+    this.file,
+    this.line,
+    this.column,
+    this.evidence,
+    this.repeat,
+  });
+
+  final String code;
+  final String message;
+
+  /// Relative to the Tom root, with `/`.
+  final String? file;
+  final int? line;
+  final int? column;
+
+  /// The finding's subject (a name, the offending text): what an exception's
+  /// `match` compares with.
+  final String? evidence;
+
+  /// The command that repeats or fixes it.
+  final String? repeat;
+
+  Finding toFinding(String ruleId, FindingSeverity severity) => Finding(
+    ruleId: ruleId,
+    severity: severity,
+    code: code,
+    message: message,
+    location: file == null
+        ? null
+        : FindingLocation(file!, line: line, column: column),
+    evidence: evidence,
+    repeat: repeat,
+  );
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'message': message,
+    'file': ?file,
+    'line': ?line,
+    'column': ?column,
+    'evidence': ?evidence,
+    'repeat': ?repeat,
+  };
+
+  static RuleFinding fromJson(Map<String, Object?> json) => RuleFinding(
+    json['code'] as String? ?? '',
+    json['message'] as String? ?? '',
+    file: json['file'] as String?,
+    line: json['line'] as int?,
+    column: json['column'] as int?,
+    evidence: json['evidence'] as String?,
+    repeat: json['repeat'] as String?,
+  );
+}
+
+/// What a rule sees of its scope: the scope's files (from the snapshot), the
+/// Tom root's files it declared, its effective parameters.
+class RuleContext {
+  RuleContext({
+    required this.scope,
+    required this.parameters,
+    required this.snapshot,
+  });
+
+  /// The scope: its kind and path relative to the Tom root (`''` for the
+  /// workspace selection).
+  final RuleScope scope;
+  final Map<String, Object?> parameters;
+
+  /// The scope's files, read once and parsed once per batch.
+  final ScopeSnapshot snapshot;
+}
+
+/// The scope an item covers.
+class RuleScope {
+  const RuleScope(
+    this.runClass,
+    this.path, {
+    this.projectId,
+    this.natures = const [],
+  });
+
+  final RuleRunClass runClass;
+
+  /// Relative to the Tom root, with `/`.
+  final String path;
+
+  /// The project's id, for a project or file rule's scope.
+  final String? projectId;
+  final List<String> natures;
+
+  @override
+  String toString() => path.isEmpty ? 'workspace' : path;
+}

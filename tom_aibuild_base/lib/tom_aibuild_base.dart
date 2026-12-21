@@ -14,6 +14,24 @@ export 'src/ai/document.dart'
     show DocSpecHeader, MarkdownDocument, docSpecHeaderOf;
 export 'src/ai/fleet.dart' show FleetHost, FleetSetup;
 export 'src/ai/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
+export 'src/check/builtin_rules.dart' show builtinRules;
+export 'src/check/check_runner.dart'
+    show CheckOptions, CheckRun, CheckRunner, CheckSelection;
+export 'src/check/rule.dart'
+    show
+        CheckRule,
+        RuleContext,
+        RuleFinding,
+        RuleInputs,
+        RuleParameter,
+        RuleRunClass,
+        RuleScope,
+        RuleTarget;
+export 'src/check/rules/schemas_fresh_rule.dart'
+    show SchemasFreshRule, schemaFilePaths;
+export 'src/check/snapshot.dart' show HashCache, ScopeSnapshot, listScopeFiles;
+export 'src/check/verdict_cache.dart'
+    show CachedVerdict, VerdictCache, verdictCacheFolder, verdictKey;
 export 'src/config/checks_config.dart'
     show CheckException, CheckSeverity, ChecksConfig, ConfigProblem;
 export 'src/config/config_editor.dart' show ConfigEditor;

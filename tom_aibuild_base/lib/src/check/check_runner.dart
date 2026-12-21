@@ -1,0 +1,952 @@
+/// The runner of `buildkit :check` (workspace tooling, part Runner): the
+/// applicable rules over a selection of the workspace in one pass, one item
+/// per rule and scope, the items batched per project (or repository) and the
+/// batches spread over worker isolates, every verdict cached, exceptions
+/// applied, one record in the one result format.
+library;
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:glob/glob.dart';
+import 'package:path/path.dart' as p;
+import 'package:tom_build_base/tom_build_base_v2.dart';
+
+import '../ai/quest.dart';
+import '../config/checks_config.dart';
+import '../config/typed_config.dart';
+import '../model/layout.dart';
+import '../model/workspace_model.dart';
+import 'builtin_rules.dart';
+import 'rule.dart';
+import 'snapshot.dart';
+import 'verdict_cache.dart';
+
+/// What a run covers. Empty lists select everything.
+class CheckSelection {
+  const CheckSelection({
+    this.projects = const [],
+    this.repositories = const [],
+    this.paths = const [],
+    this.rules = const [],
+    this.changed = false,
+  });
+
+  /// Project globs, matched with a project's id, name or path.
+  final List<String> projects;
+
+  /// Repository paths (relative to the Tom root).
+  final List<String> repositories;
+
+  /// Paths relative to the Tom root (or absolute): the projects at or below
+  /// them, or holding them.
+  final List<String> paths;
+
+  /// Rule ids or groups (`links` selects `links.*`).
+  final List<String> rules;
+
+  /// `--changed`: the full selection runs (served from the cache), the
+  /// report keeps the findings in changed files and the new ones elsewhere.
+  final bool changed;
+
+  /// Whether anything but the rules narrows the scopes.
+  bool get narrowsScopes =>
+      projects.isNotEmpty || repositories.isNotEmpty || paths.isNotEmpty;
+
+  /// The selection as written in the record.
+  String describe() => [
+    for (final x in projects) '-p $x',
+    for (final x in repositories) '--repo $x',
+    for (final x in paths) '--path $x',
+    for (final x in rules) '--rule $x',
+    if (changed) '--changed',
+  ].join(' ');
+}
+
+/// How the runner runs.
+class CheckOptions {
+  const CheckOptions({
+    this.selection = const CheckSelection(),
+    this.useCache = true,
+    this.jobs = 1,
+    this.tool = 'buildkit',
+    this.toolVersion,
+    this.today,
+    this.cacheFolder,
+    this.hashCacheFile,
+  });
+
+  final CheckSelection selection;
+
+  /// False (`--no-cache`): every item runs.
+  final bool useCache;
+
+  /// Worker isolates; 1 runs the batches in this isolate.
+  final int jobs;
+  final String tool;
+  final String? toolVersion;
+
+  /// The date `until` dates are compared with (tests); default today.
+  final DateTime? today;
+
+  /// The verdict cache folder; default the workspace folder's
+  /// `.dart_tool/buildkit/check-cache`.
+  final String? cacheFolder;
+
+  /// The hash cache file; default the workspace folder's
+  /// `.dart_tool/buildkit/check-hashes.json`.
+  final String? hashCacheFile;
+}
+
+/// One item of a run: a rule on a scope.
+class _Item {
+  _Item(this.rule, this.scope, this.settings, this.base);
+
+  final CheckRule rule;
+  final RuleScope scope;
+  final RuleSettings settings;
+
+  /// The folder exceptions of each level are relative to, by file.
+  final Map<String, String> base;
+  late Map<String, Object?> parameters;
+  late CheckSeverity severity;
+  final List<RuleFinding> notAllowed = [];
+  String? key;
+  CachedVerdict? verdict;
+  bool fromCache = false;
+  Duration duration = Duration.zero;
+  bool off = false;
+  String? offReason;
+}
+
+/// A batch as sent to a worker: plain data and the rules.
+class _BatchJob {
+  _BatchJob(this.tomRoot, this.scopePath, this.files, this.items);
+
+  final String tomRoot;
+  final String scopePath;
+  final List<String> files;
+  final List<
+    ({CheckRule rule, RuleScope scope, Map<String, Object?> parameters})
+  >
+  items;
+}
+
+/// What a batch answers: per item its findings or error and duration, and
+/// the batch's own time.
+typedef _BatchResult = ({
+  List<({List<RuleFinding> findings, String? error, int micros})> items,
+  int micros,
+});
+
+Future<_BatchResult> _runBatch(_BatchJob job) async {
+  final watch = Stopwatch()..start();
+  final snapshot = ScopeSnapshot(
+    tomRoot: job.tomRoot,
+    scopePath: job.scopePath,
+    files: job.files,
+  );
+  final out = <({List<RuleFinding> findings, String? error, int micros})>[];
+  for (final item in job.items) {
+    final itemWatch = Stopwatch()..start();
+    try {
+      final findings = await item.rule.check(
+        RuleContext(
+          scope: item.scope,
+          parameters: item.parameters,
+          snapshot: snapshot,
+        ),
+      );
+      out.add((
+        findings: findings,
+        error: null,
+        micros: itemWatch.elapsedMicroseconds,
+      ));
+    } catch (e) {
+      out.add((
+        findings: const <RuleFinding>[],
+        error: '$e',
+        micros: itemWatch.elapsedMicroseconds,
+      ));
+    }
+  }
+  return (items: out, micros: watch.elapsedMicroseconds);
+}
+
+/// The outcome of a run: its record and how its batches were timed.
+class CheckRun {
+  CheckRun(this.record, this.batches);
+
+  final RunRecord record;
+
+  /// Per batch (its scope), how long it took and how many items it ran;
+  /// batches served from the cache are not listed.
+  final List<({String scope, Duration duration, int items})> batches;
+}
+
+/// Runs the rules over a workspace model.
+class CheckRunner {
+  CheckRunner(
+    this.model, {
+    this.rules = builtinRules,
+    this.options = const CheckOptions(),
+  });
+
+  final WorkspaceModel model;
+  final List<CheckRule> rules;
+  final CheckOptions options;
+
+  String get _workspaceFolder => model.paths.join(model.projectScope);
+
+  /// Runs the selection; answers its record (not stored: the caller stores
+  /// it with its run record writer).
+  Future<CheckRun> run({List<String> arguments = const []}) async {
+    final start = DateTime.now();
+    final timer = Stopwatch()..start();
+    final parts = <TimedPart>[];
+    void mark(String name) {
+      parts.add(TimedPart(name, timer.elapsed));
+      timer
+        ..reset()
+        ..start();
+    }
+
+    final hashes = HashCache(
+      model.root.path,
+      file:
+          options.hashCacheFile ??
+          p.join(
+            _workspaceFolder,
+            '.dart_tool',
+            'buildkit',
+            'check-hashes.json',
+          ),
+    )..load();
+    final cache = VerdictCache(
+      options.cacheFolder ?? p.join(_workspaceFolder, verdictCacheFolder),
+    );
+
+    final items = _items();
+    mark('selection');
+    final listings = <String, List<String>>{};
+    for (final item in items) {
+      if (item.off) continue;
+      item.key = _keyOf(item, hashes, listings);
+      if (options.useCache && item.rule.inputs.deterministic) {
+        final v = cache.read(item.key!);
+        if (v != null) {
+          item
+            ..verdict = v
+            ..fromCache = true;
+        }
+      }
+    }
+    hashes.save();
+    mark('cache keys');
+
+    final batches = await _runBatches(items, listings);
+    for (final item in items) {
+      if (!item.fromCache &&
+          item.verdict != null &&
+          item.rule.inputs.deterministic &&
+          item.key != null) {
+        cache.write(item.key!, item.verdict!);
+      }
+    }
+    cache.prune();
+    for (final b in batches) {
+      parts.add(TimedPart('batch ${b.scope}', b.duration));
+    }
+    mark('batches');
+
+    final resultItems = _results(items);
+    mark('exceptions');
+    final narrowed = options.selection.changed
+        ? _narrowToChanged(resultItems)
+        : resultItems;
+    final failed = narrowed.any(
+      (i) => i.status == ResultStatus.fail || i.status == ResultStatus.error,
+    );
+    final record = RunRecord(
+      id: newRunId(start, model.host),
+      tool: options.tool,
+      command: ':check',
+      arguments: arguments,
+      toolVersion: options.toolVersion,
+      dartSdk: Platform.version.split(' ').first,
+      host: model.host,
+      os: Platform.operatingSystem,
+      start: start,
+      end: DateTime.now(),
+      root: _workspaceFolder,
+      selection: options.selection.describe(),
+      cacheHits: cache.hits,
+      cacheMisses: cache.misses,
+      exitCode: failed ? 1 : 0,
+      parts: parts,
+      items: narrowed,
+    );
+    return CheckRun(record, batches);
+  }
+
+  // ---------------------------------------------------------------------
+  // Items
+
+  List<CheckRule> _selectedRules() {
+    final wanted = options.selection.rules;
+    return [
+      for (final r in rules)
+        if (wanted.isEmpty ||
+            wanted.any((w) => r.id == w || r.id.startsWith('$w.')))
+          r,
+    ];
+  }
+
+  bool _projectSelected(Project project) {
+    final s = options.selection;
+    if (s.projects.isNotEmpty &&
+        !s.projects.any((g) {
+          final glob = Glob(g, context: p.posix);
+          return glob.matches(project.id) ||
+              glob.matches(project.name) ||
+              glob.matches(project.path);
+        })) {
+      return false;
+    }
+    if (s.repositories.isNotEmpty &&
+        !s.repositories.any(
+          (r) =>
+              project.repository != null &&
+              model.paths.key(project.repository!) ==
+                  model.paths.key(model.paths.relative(r) ?? r),
+        )) {
+      return false;
+    }
+    if (s.paths.isNotEmpty &&
+        !s.paths.any((raw) {
+          final rel = model.paths.relative(raw) ?? raw;
+          return model.paths.isAtOrBelow(rel, project.path) ||
+              model.paths.isAtOrBelow(project.path, rel);
+        })) {
+      return false;
+    }
+    return true;
+  }
+
+  List<_Item> _items() {
+    final out = <_Item>[];
+    final projects = model.projects.where(_projectSelected).toList();
+    for (final rule in _selectedRules()) {
+      switch (rule.runClass) {
+        case RuleRunClass.file:
+        case RuleRunClass.project:
+          for (final project in projects) {
+            if (rule.target.natures.isNotEmpty &&
+                !project.natures.any(rule.target.natures.contains)) {
+              continue;
+            }
+            out.add(
+              _item(
+                rule,
+                RuleScope(
+                  rule.runClass,
+                  project.path,
+                  projectId: project.id,
+                  natures: project.natures,
+                ),
+              ),
+            );
+          }
+        case RuleRunClass.repository:
+          for (final repo in _selectedRepositories(projects)) {
+            if (rule.target.repositoryKinds.isNotEmpty &&
+                !rule.target.repositoryKinds.contains(repo.kind?.name)) {
+              continue;
+            }
+            out.add(_item(rule, RuleScope(rule.runClass, repo.path)));
+          }
+        case RuleRunClass.workspace:
+          out.add(_item(rule, RuleScope(rule.runClass, model.projectScope)));
+      }
+    }
+    return out;
+  }
+
+  Iterable<Repository> _selectedRepositories(List<Project> projects) {
+    final s = options.selection;
+    final scope = model.projectScope;
+    return model.repositories.where((r) {
+      if (!r.onDisk || !model.paths.isAtOrBelow(scope, r.path)) return false;
+      if (s.repositories.isNotEmpty) {
+        return s.repositories.any(
+          (x) =>
+              model.paths.key(model.paths.relative(x) ?? x) ==
+              model.paths.key(r.path),
+        );
+      }
+      if (s.narrowsScopes) {
+        return projects.any((x) => x.repository == r.path);
+      }
+      return true;
+    });
+  }
+
+  _Item _item(CheckRule rule, RuleScope scope) {
+    final abs = scope.path.isEmpty
+        ? model.root.path
+        : model.paths.join(scope.path);
+    final settings = model.ruleSettings(
+      rule.id,
+      abs,
+      defaults: {for (final x in rule.parameters) x.name: x.defaultValue},
+      defaultSeverity: rule.severity,
+    );
+    final base = <String, String>{};
+    for (final e in settings.exceptions) {
+      base.putIfAbsent(e.file, () => _baseOf(e.origin, e.file, scope));
+    }
+    final item = _Item(rule, scope, settings, base);
+    // Values set at a level the rule does not allow are findings, never
+    // applied: the rule's default stands.
+    final parameters = <String, Object?>{};
+    for (final declared in rule.parameters) {
+      final s = settings.parameters[declared.name];
+      if (s == null ||
+          s.origin == ConfigOrigin.modelDefault ||
+          declared.levels.contains(s.origin)) {
+        parameters[declared.name] = s?.value ?? declared.defaultValue;
+      } else {
+        parameters[declared.name] = declared.defaultValue;
+        item.notAllowed.add(
+          RuleFinding(
+            'checks.not-allowed',
+            '`${declared.name}` of ${rule.id} cannot be set at the '
+                '${s.origin.name} level',
+            file: s.file,
+          ),
+        );
+      }
+    }
+    item.parameters = parameters;
+    final severity = settings.severity;
+    if (severity != null &&
+        severity.origin != ConfigOrigin.modelDefault &&
+        !rule.severityLevels.contains(severity.origin)) {
+      item.notAllowed.add(
+        RuleFinding(
+          'checks.not-allowed',
+          'the severity of ${rule.id} cannot be set at the '
+              '${severity.origin.name} level',
+          file: severity.file,
+        ),
+      );
+      item.severity = rule.severity;
+    } else {
+      item.severity = severity?.value ?? rule.severity;
+    }
+    final off = settings.off;
+    if (off != null) {
+      if (off.origin == ConfigOrigin.modelDefault ||
+          rule.severityLevels.contains(off.origin)) {
+        item
+          ..off = true
+          ..offReason = off.value;
+      } else {
+        item.notAllowed.add(
+          RuleFinding(
+            'checks.not-allowed',
+            '${rule.id} cannot be switched off at the ${off.origin.name} '
+                'level',
+            file: off.file,
+          ),
+        );
+      }
+    } else if (!rule.defaultOn) {
+      item
+        ..off = true
+        ..offReason = 'opt-in: not switched on';
+    }
+    return item;
+  }
+
+  /// The folder an exception of [file] (at [origin]) is relative to.
+  String _baseOf(ConfigOrigin origin, String file, RuleScope scope) {
+    final folder = p.posix.dirname(file);
+    final dir = folder == '.' ? '' : folder;
+    if (origin == ConfigOrigin.repository) {
+      final config = model.workspaceConfigOf(model.paths.join(file));
+      final holding = config == null
+          ? const <RepositoryScope>[]
+          : model.scopesOf(config, model.paths.join(scope.path));
+      if (holding.isNotEmpty) {
+        final s = holding.last.scope;
+        return dir.isEmpty ? s : '$dir/$s';
+      }
+    }
+    return dir;
+  }
+
+  // ---------------------------------------------------------------------
+  // Keys
+
+  /// The files [item]'s rule declares on its scope, relative to the Tom
+  /// root.
+  List<String> _inputFiles(_Item item, Map<String, List<String>> listings) {
+    final declared = item.rule.inputs;
+    final files = <String>[...declared.rootFiles];
+    if (declared.globs.isNotEmpty) {
+      final listing = _listing(item.scope.path, listings);
+      final snap = ScopeSnapshot(
+        tomRoot: model.root.path,
+        scopePath: item.scope.path,
+        files: listing,
+      );
+      for (final g in declared.globs) {
+        files.addAll(snap.glob(g));
+      }
+    }
+    return (files.toSet().toList()..sort());
+  }
+
+  /// The scope's files, walked once per run.
+  List<String> _listing(String scope, Map<String, List<String>> listings) =>
+      listings.putIfAbsent(scope, () {
+        final dir = model.paths.join(scope);
+        // A nested project is a scope of its own.
+        final nested = {
+          for (final x in model.projects)
+            if (x.path != scope && model.paths.isAtOrBelow(scope, x.path))
+              p.normalize(x.absolutePath),
+        };
+        return listScopeFiles(model.root.path, dir, exclude: nested);
+      });
+
+  final Map<String, String> _toolVersions = {};
+
+  String _toolVersion(String tool) => _toolVersions.putIfAbsent(tool, () {
+    try {
+      final r = Process.runSync(tool, [
+        '--version',
+      ], runInShell: Platform.isWindows);
+      return '${r.stdout}${r.stderr}'.trim().split('\n').first;
+    } on Object {
+      return 'missing';
+    }
+  });
+
+  String _keyOf(
+    _Item item,
+    HashCache hashes,
+    Map<String, List<String>> listings,
+  ) {
+    final rule = item.rule;
+    return verdictKey({
+      'rule': rule.id,
+      'version': rule.version,
+      'fingerprint': rule.fingerprint,
+      'tool': options.toolVersion ?? '',
+      'sdk': Platform.version.split(' ').first,
+      'scope': item.scope.path,
+      'parameters': item.parameters,
+      'severity': item.severity.name,
+      'exceptions': [
+        for (final e in item.settings.exceptions)
+          {
+            'path': e.exception.path,
+            'match': e.exception.match,
+            'count': e.exception.count,
+            'file': e.file,
+          },
+      ],
+      'inputs': [
+        for (final f in _inputFiles(item, listings)) [f, hashes.hashOf(f)],
+      ],
+      'tools': {for (final t in rule.inputs.tools) t: _toolVersion(t)},
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Batches
+
+  Future<List<({String scope, Duration duration, int items})>> _runBatches(
+    List<_Item> items,
+    Map<String, List<String>> listings,
+  ) async {
+    final pending = items.where((i) => !i.off && i.verdict == null).toList();
+    final byScope = <String, List<_Item>>{};
+    for (final item in pending) {
+      byScope.putIfAbsent(item.scope.path, () => []).add(item);
+    }
+    final timings = <({String scope, Duration duration, int items})>[];
+    final queue = byScope.entries.toList();
+    final jobs = options.jobs < 1 ? 1 : options.jobs;
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        final entry = queue.removeAt(0);
+        final batchItems = entry.value;
+        final needsFiles = batchItems.any(
+          (i) => i.rule.inputs.globs.isNotEmpty,
+        );
+        final job = _BatchJob(
+          model.root.path,
+          entry.key,
+          needsFiles ? _listing(entry.key, listings) : const [],
+          [
+            for (final i in batchItems)
+              (rule: i.rule, scope: i.scope, parameters: i.parameters),
+          ],
+        );
+        final result = jobs == 1
+            ? await _runBatch(job)
+            : await Isolate.run(() => _runBatch(job));
+        for (var n = 0; n < batchItems.length; n++) {
+          final r = result.items[n];
+          batchItems[n]
+            ..verdict = CachedVerdict(r.findings, error: r.error)
+            ..duration = Duration(microseconds: r.micros);
+        }
+        timings.add((
+          scope: entry.key.isEmpty ? 'workspace' : entry.key,
+          duration: Duration(microseconds: result.micros),
+          items: batchItems.length,
+        ));
+      }
+    }
+
+    await Future.wait([for (var w = 0; w < jobs; w++) worker()]);
+    return timings;
+  }
+
+  // ---------------------------------------------------------------------
+  // Exceptions and results
+
+  List<ResultItem> _results(List<_Item> items) {
+    final today = _dateOnly(options.today ?? DateTime.now());
+    final used = <CheckException>{};
+    // Each ended exception is reported once, whichever items it named.
+    final expiredByException = <CheckException, Finding>{};
+    final out = <ResultItem>[];
+    for (final item in items) {
+      final scope = ResultScope(
+        item.scope.runClass == RuleRunClass.workspace
+            ? ResultScopeKind.workspace
+            : item.scope.runClass == RuleRunClass.repository
+            ? ResultScopeKind.repository
+            : ResultScopeKind.project,
+        item.scope.path,
+      );
+      final notAllowed = [
+        for (final f in item.notAllowed)
+          f.toFinding('checks.not-allowed', FindingSeverity.error),
+      ];
+      if (item.off) {
+        out.add(
+          ResultItem(
+            kind: ResultItemKind.rule,
+            id: item.rule.id,
+            scope: scope,
+            status: notAllowed.isEmpty ? ResultStatus.skip : ResultStatus.fail,
+            reason: 'off: ${item.offReason}',
+            findings: notAllowed,
+          ),
+        );
+        continue;
+      }
+      final verdict = item.verdict!;
+      final live = <({CheckException exception, String base})>[];
+      for (final e in item.settings.exceptions) {
+        final x = e.exception;
+        final reason = _expiry(x, today);
+        if (reason != null) {
+          expiredByException.putIfAbsent(
+            x,
+            () => RuleFinding(
+              'checks.expired-exception',
+              'the exception of ${x.rule}'
+                  '${x.path == null ? '' : ' for ${x.path}'} has ended '
+                  '($reason): fix the findings, then remove it',
+              file: e.file,
+              evidence: x.reason,
+            ).toFinding('checks.expired-exception', FindingSeverity.error),
+          );
+          used.add(x);
+        } else {
+          live.add((exception: x, base: item.base[e.file] ?? ''));
+        }
+      }
+      final severity = _severity(item.severity);
+      final findings = <Finding>[];
+      final coveredCounts = <CheckException, int>{};
+      for (final f in verdict.findings) {
+        final cover = _covering(f, live);
+        if (cover != null) {
+          coveredCounts[cover] = (coveredCounts[cover] ?? 0) + 1;
+        }
+        findings.add(
+          Finding(
+            ruleId: item.rule.id,
+            severity: severity,
+            code: f.code,
+            message: f.message,
+            location: f.file == null
+                ? null
+                : FindingLocation(f.file!, line: f.line, column: f.column),
+            evidence: f.evidence,
+            exception: cover == null
+                ? null
+                : CoveringException(reason: cover.reason),
+            repeat: f.repeat,
+          ),
+        );
+      }
+      // An exception with a count covers exactly that many findings, or none.
+      final countMismatch = <CheckException>{
+        for (final e in coveredCounts.entries)
+          if (e.key.count != null && e.key.count != e.value) e.key,
+      };
+      final adjusted = [
+        for (final f in findings)
+          if (f.exception != null &&
+              countMismatch.any(
+                (x) => x.reason == f.exception!.reason && x.rule == f.ruleId,
+              ))
+            Finding(
+              ruleId: f.ruleId,
+              severity: f.severity,
+              code: f.code,
+              message: f.message,
+              location: f.location,
+              evidence: f.evidence,
+              repeat: f.repeat,
+            )
+          else
+            f,
+      ];
+      for (final x in coveredCounts.keys) {
+        if (!countMismatch.contains(x)) used.add(x);
+      }
+      final countFindings = [
+        for (final x in countMismatch)
+          RuleFinding(
+            'checks.stale-exception',
+            'the exception of ${x.rule} for ${x.path} expects ${x.count} '
+                'finding(s), ${coveredCounts[x]} found',
+            evidence: x.reason,
+          ).toFinding('checks.stale-exception', FindingSeverity.error),
+      ];
+      final all = [...adjusted, ...notAllowed, ...countFindings];
+      final failing = all.any(
+        (f) => f.exception == null && f.severity == FindingSeverity.error,
+      );
+      out.add(
+        ResultItem(
+          kind: ResultItemKind.rule,
+          id: item.rule.id,
+          scope: scope,
+          status: verdict.error != null
+              ? ResultStatus.error
+              : (failing ? ResultStatus.fail : ResultStatus.pass),
+          reason: verdict.error,
+          duration: item.fromCache ? Duration.zero : item.duration,
+          fromCache: item.fromCache,
+          inputsHash: item.key,
+          findings: all,
+        ),
+      );
+    }
+    if (expiredByException.isNotEmpty) {
+      out.add(
+        ResultItem(
+          kind: ResultItemKind.rule,
+          id: 'checks.expired-exception',
+          scope: const ResultScope.workspace(),
+          status: ResultStatus.fail,
+          findings: expiredByException.values.toList(),
+        ),
+      );
+    }
+    out.addAll(_staleExceptions(items, used));
+    return out;
+  }
+
+  /// The exceptions that covered nothing, of the levels whose items all ran
+  /// in this run: a project's when its item ran; the workspace's and a
+  /// repository's only when the run's scopes were not narrowed.
+  List<ResultItem> _staleExceptions(
+    List<_Item> items,
+    Set<CheckException> used,
+  ) {
+    final seen = <CheckException>{};
+    final stale = <Finding>[];
+    for (final item in items) {
+      if (item.off || item.verdict?.error != null) continue;
+      for (final e in item.settings.exceptions) {
+        final x = e.exception;
+        if (used.contains(x) || !seen.add(x)) continue;
+        final evaluated =
+            e.origin == ConfigOrigin.project ||
+            item.scope.runClass == RuleRunClass.workspace ||
+            !options.selection.narrowsScopes;
+        if (!evaluated) continue;
+        stale.add(
+          RuleFinding(
+            'checks.stale-exception',
+            'the exception of ${x.rule}'
+                '${x.path == null ? '' : ' for ${x.path}'}'
+                '${x.match == null ? '' : ' matching ${x.match}'} matches '
+                'nothing: remove it',
+            file: e.file,
+            evidence: x.reason,
+          ).toFinding('checks.stale-exception', FindingSeverity.error),
+        );
+      }
+    }
+    if (stale.isEmpty) return const [];
+    return [
+      ResultItem(
+        kind: ResultItemKind.rule,
+        id: 'checks.stale-exception',
+        scope: const ResultScope.workspace(),
+        status: ResultStatus.fail,
+        findings: stale,
+      ),
+    ];
+  }
+
+  CheckException? _covering(
+    RuleFinding f,
+    List<({CheckException exception, String base})> live,
+  ) {
+    for (final l in live) {
+      final x = l.exception;
+      if (x.path != null) {
+        final file = f.file;
+        if (file == null) continue;
+        if (l.base.isNotEmpty && !model.paths.isAtOrBelow(l.base, file)) {
+          continue;
+        }
+        final rel = l.base.isEmpty ? file : file.substring(l.base.length + 1);
+        if (!Glob(x.path!, context: p.posix).matches(rel)) continue;
+      } else if (l.base.isNotEmpty &&
+          f.file != null &&
+          !model.paths.isAtOrBelow(l.base, f.file!)) {
+        // An exception of a buildkit.yaml covers only its project.
+        continue;
+      }
+      if (x.match != null &&
+          f.evidence != x.match &&
+          !f.message.contains(x.match!)) {
+        continue;
+      }
+      return x;
+    }
+    return null;
+  }
+
+  /// Why [x] has ended: its `until` date passed, or its todo is completed
+  /// or cancelled; null while it holds.
+  String? _expiry(CheckException x, DateTime today) {
+    final until = x.until;
+    if (until != null && _dateOnly(until).isBefore(today)) {
+      return 'until ${until.toIso8601String().substring(0, 10)}';
+    }
+    final todo = x.todo;
+    if (todo == null) return null;
+    final slash = todo.indexOf('/');
+    final quest = model.ai.quest(todo.substring(0, slash));
+    final id = todo.substring(slash + 1);
+    for (final file in quest?.todoFiles ?? const <QuestTodoFile>[]) {
+      for (final t in file.items) {
+        if (t.id == id) {
+          final status = '${t.status}'.split('.').last;
+          if (status == 'completed' || status == 'cancelled') {
+            return 'todo $todo is $status';
+          }
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static FindingSeverity _severity(CheckSeverity s) => switch (s) {
+    CheckSeverity.error => FindingSeverity.error,
+    CheckSeverity.warning => FindingSeverity.warning,
+    CheckSeverity.note => FindingSeverity.note,
+  };
+
+  // ---------------------------------------------------------------------
+  // --changed
+
+  /// The items with the findings `--changed` reports: those in changed files
+  /// (git: modified, staged or untracked against HEAD) and those that are
+  /// new against the last stored run of this workspace folder.
+  List<ResultItem> _narrowToChanged(List<ResultItem> items) {
+    final changed = changedFiles();
+    final previous = const ResultStore().last(_workspaceFolder);
+    final known = <String>{
+      for (final i in previous?.items ?? const <ResultItem>[])
+        for (final f in i.findings) _findingKey(f),
+    };
+    return [
+      for (final i in items)
+        () {
+          final kept = [
+            for (final f in i.findings)
+              if ((f.location != null && changed.contains(f.location!.file)) ||
+                  !known.contains(_findingKey(f)))
+                f,
+          ];
+          final failing = kept.any(
+            (f) => f.exception == null && f.severity == FindingSeverity.error,
+          );
+          return ResultItem(
+            kind: i.kind,
+            id: i.id,
+            scope: i.scope,
+            status:
+                i.status == ResultStatus.error || i.status == ResultStatus.skip
+                ? i.status
+                : (failing ? ResultStatus.fail : ResultStatus.pass),
+            subStatus: i.subStatus,
+            reason: i.reason,
+            duration: i.duration,
+            fromCache: i.fromCache,
+            inputsHash: i.inputsHash,
+            findings: kept,
+          );
+        }(),
+    ];
+  }
+
+  static String _findingKey(Finding f) =>
+      '${f.ruleId}|${f.code}|${f.location?.file}|${f.location?.line}|${f.message}';
+
+  /// The files changed against HEAD in every repository of the project
+  /// scope, relative to the Tom root.
+  Set<String> changedFiles() {
+    final out = <String>{};
+    for (final r in model.repositories) {
+      if (!r.onDisk || !model.paths.isAtOrBelow(model.projectScope, r.path)) {
+        continue;
+      }
+      final result = Process.runSync('git', [
+        'status',
+        '--porcelain',
+        '--untracked-files=all',
+      ], workingDirectory: r.absolutePath);
+      if (result.exitCode != 0) continue;
+      for (final line in '${result.stdout}'.split('\n')) {
+        if (line.length < 4) continue;
+        var path = line.substring(3);
+        final arrow = path.indexOf(' -> ');
+        if (arrow >= 0) path = path.substring(arrow + 4);
+        out.add(r.path.isEmpty ? path : '${r.path}/$path');
+      }
+    }
+    return out;
+  }
+}

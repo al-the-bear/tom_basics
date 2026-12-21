@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0
+
+### Added — the check runner
+
+- The rule type (`CheckRule`: id, version, run class, target, declared
+  inputs, parameters with their levels, severity, determinism, fingerprint)
+  and the first rule, `config.schemas-fresh` (`builtinRules`).
+- `CheckRunner`: items per rule and scope, cache keys over every declared
+  input (content hashes on demand, kept by size and modification time), the
+  verdict cache (every verdict, failing ones with their findings), batches
+  per project spread over worker isolates (`jobs`), exceptions (excepted
+  findings, `checks.stale-exception`, `checks.expired-exception`, a
+  `buildkit.yaml`'s only for its project), `checks.not-allowed`, the
+  selection (projects, repositories, paths, rules, `changed`), one record in
+  the one result format (AIBBAS-CRN-1..13). `doc/check_runner.md`.
+
 ## 0.3.0
 
 ### Added — slice 2: the typed configuration

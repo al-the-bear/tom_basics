@@ -15,7 +15,7 @@ nor D4rt.
 
 ```yaml
 dependencies:
-  tom_aibuild_base: ^0.3.0
+  tom_aibuild_base: ^0.4.0
 ```
 
 ## Quick start
@@ -51,6 +51,10 @@ folder.
   (model default, workspace, repository scope, project); the `checks:`
   section and repository `scopes:`; the JSON schemas written from the Dart
   declarations; `ConfigEditor` writes keeping comments and layout.
+- **Check runner** — `CheckRunner` runs the rules (`CheckRule`, the first
+  `config.schemas-fresh`) over a selection in batches per project, with a
+  verdict cache, exceptions and one record in the one result format; see
+  [doc/check_runner.md](doc/check_runner.md).
 - **AI state**, read on first use — quests, the fleet setup, the todo corpus,
   the Markdown documents with their DocSpecs header.
 - **Two libraries** — `tom_aibuild_base.dart` (the model; no D4rt, DCli or
