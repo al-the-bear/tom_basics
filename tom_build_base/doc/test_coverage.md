@@ -92,8 +92,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 77 | [Workspaces in repos.yaml](#77-workspaces-in-reposyaml) | 13 | 13✅ | `v2/repos/repos_workspaces_test.dart` | [→](#77-workspaces-in-reposyaml) |
 | 78 | [Result Format](#78-result-format) | 6 | 6✅ | `v2/results/result_format_test.dart` | [→](#78-result-format) |
 | 79 | [Result Store](#79-result-store) | 4 | 4✅ | `v2/results/result_store_test.dart` | [→](#79-result-store) |
-| 80 | [Run Recorder](#80-run-recorder) | 4 | 4✅ | `v2/results/run_recorder_test.dart` | [→](#80-run-recorder) |
-| — | **Total** | **1327** | **1327✅** | | |
+| 80 | [Run Recorder](#80-run-recorder) | 5 | 5✅ | `v2/results/run_recorder_test.dart` | [→](#80-run-recorder) |
+| — | **Total** | **1328** | **1328✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1628,6 +1628,7 @@ independent clones).
 | BLDBAS-REC-2 | A command without projects | ✅ | One process item. |
 | BLDBAS-REC-3 | A pipeline | ✅ | Its steps are parts of its record. |
 | BLDBAS-REC-4 | Not recorded | ✅ | Help, version and a runner without a recorder write nothing. |
+| BLDBAS-REC-5 | A command's own record | ✅ | `RunRecorder.contribute` replaces the generic record; the startup parts and arguments are added. |
 
 ---
 

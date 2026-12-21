@@ -474,12 +474,22 @@ class RunRecord {
   Duration get duration => end.difference(start);
 
   /// The record with only [items] (a project's part of a run).
-  RunRecord withItems(List<ResultItem> items) => RunRecord(
+  RunRecord withItems(List<ResultItem> items) => copyWith(items: items);
+
+  /// The record with the fields given replaced.
+  RunRecord copyWith({
+    List<String>? arguments,
+    String? toolVersion,
+    List<TimedPart>? parts,
+    double? loadStart,
+    double? loadEnd,
+    List<ResultItem>? items,
+  }) => RunRecord(
     id: id,
     tool: tool,
     command: command,
-    arguments: arguments,
-    toolVersion: toolVersion,
+    arguments: arguments ?? this.arguments,
+    toolVersion: toolVersion ?? this.toolVersion,
     dartSdk: dartSdk,
     host: host,
     os: os,
@@ -491,10 +501,10 @@ class RunRecord {
     cacheHits: cacheHits,
     cacheMisses: cacheMisses,
     exitCode: exitCode,
-    parts: parts,
-    loadStart: loadStart,
-    loadEnd: loadEnd,
-    items: items,
+    parts: parts ?? this.parts,
+    loadStart: loadStart ?? this.loadStart,
+    loadEnd: loadEnd ?? this.loadEnd,
+    items: items ?? this.items,
   );
 
   /// The count of items per status.

@@ -1,3 +1,13 @@
+## 2.71.0
+
+### Added — a command's own run record
+
+- `RunRecorder.contribute(record)`: a command that builds its own record
+  (buildkit's `:check`, rule items with their findings) hands it over, and
+  `ToolRunner.runToCompletion` writes it instead of the generic record, with
+  the run's startup parts, its arguments and the load added
+  (BLDBAS-REC-5). `RunRecord.copyWith`.
+
 ## 2.70.0
 
 ### Added — the one result format and run records

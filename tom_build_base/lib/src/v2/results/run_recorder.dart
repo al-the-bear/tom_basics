@@ -114,6 +114,21 @@ class RunRecorder {
   /// Told when a record cannot be written (the run's result stands).
   final void Function(Object error)? onError;
 
+  static RunRecord? _contributed;
+
+  /// A command that builds its own record (the check runner: rule items
+  /// with their findings) hands it here; [ToolRunner.runToCompletion] writes
+  /// it instead of the generic record, with the run's startup parts, its
+  /// arguments and the load added.
+  static void contribute(RunRecord record) => _contributed = record;
+
+  /// The record [contribute] was handed, taken (null when none).
+  static RunRecord? takeContributed() {
+    final r = _contributed;
+    _contributed = null;
+    return r;
+  }
+
   /// Whether recording is on for this process ([noRunRecordEnv] unset).
   static bool get enabled {
     final v = Platform.environment[noRunRecordEnv];

@@ -71,7 +71,11 @@ await runner.runToCompletion(args);
 version or listings): each project a command visits as an item of kind
 `build-step`, a command that visits none as one `process` item, the startup
 phases, each command's total and each pipeline step as parts.
-`TOM_NO_RUN_RECORD=1` turns recording off for a process.
+`TOM_NO_RUN_RECORD=1` turns recording off for a process. A command that
+builds its own record (buildkit's `:check`: rule items with their findings)
+hands it to `RunRecorder.contribute(record)`; the run then writes that record,
+with the startup parts, the arguments and the load added, instead of the
+generic one.
 
 ## Scripts that stay
 

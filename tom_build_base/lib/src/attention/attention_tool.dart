@@ -14,7 +14,7 @@ import '../v2/core/tool_runner.dart';
 import 'attention_store.dart';
 
 /// The version `tom_attention` reports: the tom_build_base release it is in.
-const String tomAttentionVersion = '2.70.0';
+const String tomAttentionVersion = '2.71.0';
 
 /// Exit code of `wait` / `post --wait` when the timeout passed unanswered.
 const int attentionExitTimedOut = 3;

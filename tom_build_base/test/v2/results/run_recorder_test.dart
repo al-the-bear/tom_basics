@@ -1,7 +1,7 @@
 /// The timing hook: a tool that hands ToolRunner a RunRecorder records every
 /// command and pipeline run in the one result format, with its parts.
 ///
-/// Test IDs: BLDBAS-REC-1..4.
+/// Test IDs: BLDBAS-REC-1..5.
 library;
 
 import 'dart:io';
@@ -25,6 +25,11 @@ const _tool = ToolDefinition(
       worksWithNatures: {DartProjectFolder},
     ),
     CommandDefinition(
+      name: 'own',
+      description: 'Builds its own record',
+      requiresTraversal: false,
+    ),
+    CommandDefinition(
       name: 'once',
       description: 'Runs once',
       requiresTraversal: false,
@@ -43,6 +48,38 @@ class _Build extends CommandExecutor {
           error: 'b broke',
         )
       : ItemResult.success(path: context.path, name: context.name);
+}
+
+/// Builds its own record and hands it to the recorder.
+class _Own extends CommandExecutor {
+  @override
+  Future<ItemResult> execute(CommandContext context, CliArgs args) async =>
+      ItemResult.success(path: context.path, name: context.name);
+
+  @override
+  Future<ToolResult> executeWithoutTraversal(CliArgs args) async {
+    RunRecorder.contribute(
+      RunRecord(
+        id: '20261221-120000-h-own0',
+        tool: 'rectool',
+        command: ':own',
+        start: DateTime.utc(2026, 12, 21, 12),
+        end: DateTime.utc(2026, 12, 21, 12, 0, 1),
+        root: Directory.current.path,
+        exitCode: 0,
+        parts: const [TimedPart('batch a', Duration(milliseconds: 5))],
+        items: const [
+          ResultItem(
+            kind: ResultItemKind.rule,
+            id: 'x.y',
+            scope: ResultScope.workspace(),
+            status: ResultStatus.pass,
+          ),
+        ],
+      ),
+    );
+    return const ToolResult.success();
+  }
 }
 
 /// Runs once, without the traversal.
@@ -85,7 +122,7 @@ void main() {
 
   Future<ToolResult> run(List<String> args, {bool record = true}) => ToolRunner(
     tool: _tool,
-    executors: {'build': _Build(), 'once': _Once()},
+    executors: {'build': _Build(), 'once': _Once(), 'own': _Own()},
     output: StringBuffer(),
     recorder: record
         ? RunRecorder(tool: 'rectool', toolVersion: '1.0.0', readLoad: false)
@@ -162,5 +199,20 @@ required-environment:
     await run([':build'], record: false);
     exitCode = 0;
     expect(Directory(p.join(ws.path, 'testlog')).existsSync(), isFalse);
+  });
+
+  test('BLDBAS-REC-5: a command\'s own record is written instead of the '
+      'generic one, with the startup parts and the arguments', () async {
+    await run([':own']);
+    final last = const ResultStore().last(ws.path)!;
+    expect(last.id, '20261221-120000-h-own0');
+    expect(last.items.single.kind, ResultItemKind.rule);
+    expect(last.arguments, [':own']);
+    expect(last.toolVersion, '1.0.0');
+    expect(
+      last.parts.map((x) => x.name),
+      containsAll(['startup: parse', 'batch a']),
+    );
+    expect(RunRecorder.takeContributed(), isNull);
   });
 }

@@ -653,6 +653,7 @@ class ToolRunner {
         ? RunTimer(readLoad: recorder!.readLoad)
         : null;
     _recordCommand = null;
+    RunRecorder.takeContributed();
     final result = await run(args);
     _writeRecord(args, result);
 
@@ -677,8 +678,25 @@ class ToolRunner {
   void _writeRecord(List<String> args, ToolResult result) {
     final timer = _timer;
     final command = _recordCommand;
+    final contributed = RunRecorder.takeContributed();
     _timer = null;
     if (timer == null || command == null) return;
+    if (contributed != null) {
+      // The command's own record: its items and parts, after the startup.
+      final files = recorder!.write(
+        contributed.copyWith(
+          arguments: args,
+          toolVersion: contributed.toolVersion ?? recorder!.toolVersion,
+          parts: [...timer.parts, ...contributed.parts],
+          loadStart: timer.loadStart,
+          loadEnd: timer.readLoadEnd(),
+        ),
+      );
+      if (verbose && _lastVerbose && files.isNotEmpty) {
+        output.writeln('[record] ${files.join(', ')}');
+      }
+      return;
+    }
     final byCommand = <String, Duration>{};
     for (final item in result.itemResults) {
       final d = item.duration;
