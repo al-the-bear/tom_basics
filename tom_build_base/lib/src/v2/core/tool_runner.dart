@@ -30,6 +30,7 @@ import '../traversal/command_context.dart';
 import '../traversal/traversal_info.dart';
 import '../traversal/build_base.dart';
 import '../traversal/filter_pipeline.dart';
+import '../results/run_recorder.dart';
 import '../workspace_utils.dart';
 
 /// Result of running a tool or command.
@@ -412,11 +413,29 @@ class ToolRunner {
     )?
     workspaceRunner,
     this.wiredExecutorWrapper,
+    this.recorder,
   }) : output = _resolveOutput(output),
        errorOutput = errorOutput ?? _resolveOutput(output),
        _workspaceRunner = workspaceRunner ?? runSelf {
     _effectiveTool = tool;
   }
+
+  /// Records every command and pipeline run in the one result format
+  /// (`testlog/results/`, [RunRecorder]); null records nothing. Only
+  /// [runToCompletion] records, and not with `TOM_NO_RUN_RECORD` set.
+  final RunRecorder? recorder;
+
+  /// The timer of the run [runToCompletion] records, null when it records
+  /// nothing.
+  RunTimer? _timer;
+
+  /// What the recorded run ran (a pipeline's name, the commands), set when
+  /// a pipeline or command starts; null for help, version and listings,
+  /// which are not recorded.
+  String? _recordCommand;
+
+  /// The folder the recorded run works from.
+  String? _recordRoot;
 
   /// Wraps each executor nested-tool wiring adds (a command another binary
   /// carries out, `:d4rtgen`), by its host command name: a tool puts its own
@@ -630,7 +649,12 @@ class ToolRunner {
   /// run leaves [exitCode] untouched (it does not reset it to `0`).
   Future<ToolResult> runToCompletion(List<String> args) async {
     final watch = Stopwatch()..start();
+    _timer = recorder != null && RunRecorder.enabled
+        ? RunTimer(readLoad: recorder!.readLoad)
+        : null;
+    _recordCommand = null;
     final result = await run(args);
+    _writeRecord(args, result);
 
     final summary = result.renderRunSummary(
       elapsed: watch.elapsed,
@@ -646,6 +670,42 @@ class ToolRunner {
 
     return result;
   }
+
+  /// Writes the record of the run [runToCompletion] timed: the startup
+  /// phases and pipeline steps as parts, each command's projects as items
+  /// with the command's total as a part.
+  void _writeRecord(List<String> args, ToolResult result) {
+    final timer = _timer;
+    final command = _recordCommand;
+    _timer = null;
+    if (timer == null || command == null) return;
+    final byCommand = <String, Duration>{};
+    for (final item in result.itemResults) {
+      final d = item.duration;
+      if (d == null) continue;
+      final name = item.commandName == null || item.commandName == 'default'
+          ? command
+          : ':${item.commandName}';
+      byCommand[name] = (byCommand[name] ?? Duration.zero) + d;
+    }
+    for (final e in byCommand.entries) {
+      timer.add(e.key, e.value);
+    }
+    final record = recorder!.recordOf(
+      timer: timer,
+      command: command,
+      args: args,
+      result: result,
+      executionRoot: _recordRoot ?? Directory.current.path,
+    );
+    final files = recorder!.write(record);
+    if (verbose && _lastVerbose && files.isNotEmpty) {
+      output.writeln('[record] ${files.join(', ')}');
+    }
+  }
+
+  /// Whether the last parsed arguments asked for `-v`.
+  bool _lastVerbose = false;
 
   /// Run the tool with command-line arguments.
   Future<ToolResult> run(List<String> args) async {
@@ -679,6 +739,9 @@ class ToolRunner {
     final parser = CliArgParser(toolDefinition: tool);
     final cliArgs = parser.parse(normalizedArgs);
     final parsedAt = checkpoint();
+    _timer?.mark('startup: parse');
+    _lastVerbose = cliArgs.verbose;
+    _recordRoot = cliArgs.root;
 
     if (cliArgs.verbose) {
       _printStartupTiming('Load macros + expand args', expandedAt, expandedAt);
@@ -758,6 +821,7 @@ class ToolRunner {
       final checks = _runRequiredEnvironmentChecks(
         withVersionTests: doctorRequested,
       );
+      _timer?.mark('startup: environment');
       if (cliArgs.verbose) {
         final phase = phaseSinceLast();
         final total = checkpoint();
@@ -799,6 +863,7 @@ class ToolRunner {
     // Lazy wiring: merge code + YAML defaults, query only needed tools.
     if (tool.hasWiring) {
       final wiringOk = await _lazyWireNestedTools(cliArgs);
+      _timer?.mark('startup: wiring');
       if (cliArgs.verbose) {
         final phase = phaseSinceLast();
         final total = checkpoint();
@@ -895,6 +960,7 @@ class ToolRunner {
 
       if (cliArgs.commands.isEmpty) {
         if (_effectiveTool.defaultCommand != null) {
+          _recordCommand = ':${_effectiveTool.defaultCommand!}';
           return _runCommand(_effectiveTool.defaultCommand!, cliArgs);
         }
         errorOutput.writeln('No command specified.\n');
@@ -905,10 +971,12 @@ class ToolRunner {
         );
       }
 
+      _recordCommand = cliArgs.commands.map((c) => ':$c').join(' ');
       return _runMultiCommandFolderByFolder(cliArgs);
     }
 
     // Single command mode - run default executor
+    _recordCommand = _effectiveTool.name;
     final executor = _listing(executors['default'], 'default');
     if (executor == null) {
       return const ToolResult.failure('No default executor configured');
@@ -1322,10 +1390,13 @@ class ToolRunner {
       return const ToolResult.success();
     }
 
+    _recordCommand = candidateName;
     final executor = ToolPipelineExecutor(
       tool: _effectiveTool,
       output: output,
       verbose: verbose,
+      onStep: (pipeline, step, took, ok) =>
+          _timer?.add('pipeline $pipeline: $step', took, ok: ok),
     );
 
     final ok = await executor.executeInvocation(

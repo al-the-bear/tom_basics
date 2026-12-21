@@ -63,7 +63,14 @@ class ToolPipelineExecutor {
     required this.tool,
     required this.output,
     this.verbose = false,
+    this.onStep,
   });
+
+  /// Told the time of every step a pipeline runs: the pipeline, the step's
+  /// command line (its first line), how long it took, whether it passed.
+  /// The run's record takes them as parts.
+  final void Function(String pipeline, String step, Duration took, bool ok)?
+  onStep;
 
   Future<bool> executeInvocation({
     required String pipelineName,
@@ -200,6 +207,14 @@ class ToolPipelineExecutor {
                 invocationOptions: invocationOptions,
               );
               timings.add((_firstLine(command.raw), watch.elapsed, ok));
+              if (!cliArgs.dryRun) {
+                onStep?.call(
+                  pipelineName,
+                  _firstLine(command.raw),
+                  watch.elapsed,
+                  ok,
+                );
+              }
               if (!ok) return false; // fail-fast
             }
           }

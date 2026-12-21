@@ -1,3 +1,25 @@
+## 2.70.0
+
+### Added — the one result format and run records
+
+- The result format of the build tools (`RunRecord`, `ResultItem`,
+  `Finding` and their parts): the run (command, scope, host, versions, start,
+  end, timed parts, the 1-minute load at start and end), its items (kind, id,
+  scope, status `pass` / `fail` / `skip` / `error` / `timed-out` with the
+  sub-statuses `expected-failure` and `cannot-run`, duration, cache, inputs'
+  hash, findings, test details, log path) and their findings; JSON both ways
+  (BLDBAS-RES-1..6).
+- `renderRunText`: the run report's text for people, one total line with
+  `quiet`.
+- `ResultStore`: records per project in `testlog/results/`, a run over
+  several projects also at the workspace folder; `last.json`; the last 20
+  runs per place (BLDBAS-RST-1..4).
+- The timing hook: `ToolRunner(recorder: RunRecorder(...))` records every
+  command and pipeline run of `runToCompletion`, with the startup phases,
+  each command and each pipeline step as timed parts
+  (`ToolPipelineExecutor.onStep`); `TOM_NO_RUN_RECORD=1` turns it off
+  (BLDBAS-REC-1..4). `doc/run_records.md` describes it all.
+
 ## 2.69.0
 
 ### Fixed — the workspace root is not looked for outside an unmanaged clone

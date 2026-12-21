@@ -12,7 +12,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 ## Overview
 
 | # | Feature Area | Tests | Status | Test File | Details |
-| --- | ------------- | ------- | -------- | ----------- | --------- |
+| --- | --- | --- | --- | --- | --- |
 | 1 | [Command Prefix Matching](#1-command-prefix-matching) | 24 | 24✅ | `v2/command_prefix_test.dart` | [→](#1-command-prefix-matching) |
 | 2 | [Execute Placeholder Resolver](#2-execute-placeholder-resolver) | 55 | 55✅ | `v2/execute_placeholder_test.dart` | [→](#2-execute-placeholder-resolver) |
 | 3 | [Macro Expansion](#3-macro-expansion) | 24 | 24✅ | `v2/macro_expansion_test.dart` | [→](#3-macro-expansion) |
@@ -44,7 +44,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 29 | [Run Summary](#29-run-summary) | 21 | 21✅ | `v2/core/run_summary_test.dart` | [→](#29-run-summary) |
 | 30 | [Mklink Executor](#30-mklink-executor) | 3 | 3✅ | `v2/core/mklink_executor_test.dart` | [→](#30-mklink-executor) |
 | 31 | [Repository Id Lookup](#31-repository-id-lookup) | 4 | 4✅ | `v2/traversal/repository_id_lookup_test.dart` | [→](#31-repository-id-lookup) |
-| 32 | [Workspace Utils](#32-workspace-utils) | 26 | 26✅ | `v2/workspace_utils_test.dart` | [→](#32-workspace-utils) |
+| 32 | [Workspace Utils](#32-workspace-utils) | 30 | 30✅ | `v2/workspace_utils_test.dart` | [→](#32-workspace-utils) |
 | 33 | [Command Option Position](#33-command-option-position) | 6 | 6✅ | `v2/core/command_option_position_test.dart` | [→](#33-command-option-position) |
 | 34 | [Dry-run Contract](#34-dry-run-contract) | 14 | 14✅ | `v2/core/dry_run_contract_test.dart` | [→](#34-dry-run-contract) |
 | 35 | [Tool Origin](#35-tool-origin) | 14 | 14✅ | `v2/core/tool_origin_test.dart` | [→](#35-tool-origin) |
@@ -60,7 +60,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 45 | [Repeated Multi Options](#45-repeated-multi-options) | 5 | 5✅ | `v2/core/multi_option_repeat_test.dart` | [→](#45-repeated-multi-options) |
 | 46 | [Project Groups](#46-project-groups) | 16 | 16✅ | `v2/traversal/project_groups_test.dart` | [→](#46-project-groups) |
 | 47 | [Language Natures](#47-language-natures) | 19 | 19✅ | `v2/traversal/language_natures_test.dart` | [→](#47-language-natures) |
-| 48 | [Project Listing](#48-project-listing) | 7 | 7✅ | `v2/traversal/project_listing_test.dart` | [→](#48-project-listing) |
+| 48 | [Project Listing](#48-project-listing) | 8 | 8✅ | `v2/traversal/project_listing_test.dart` | [→](#48-project-listing) |
 | 49 | [Broken Pipe](#49-broken-pipe) | 3 | 3✅ | `v2/core/broken_pipe_test.dart` | [→](#49-broken-pipe) |
 | 50 | [Option Suppression Refused](#50-option-suppression-refused) | 4 | 4✅ | `v2/core/option_suppression_test.dart` | [→](#50-option-suppression-refused) |
 | 51 | [--list Runs Nothing](#51---list-runs-nothing) | 9 | 9✅ | `v2/core/list_flag_test.dart` | [→](#51---list-runs-nothing) |
@@ -89,8 +89,11 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 74 | [Command Option Precedence](#74-command-option-precedence) | 6 | 6✅ | `v2/core/command_option_precedence_test.dart` | [→](#74-command-option-precedence) |
 | 75 | [Needs Attention Store](#75-needs-attention-store) | 9 | 9✅ | `attention/attention_store_test.dart` | [→](#75-needs-attention-store) |
 | 76 | [tom_attention Command](#76-tom_attention-command) | 9 | 9✅ | `attention/attention_tool_test.dart` | [→](#76-tom_attention-command) |
-| 77 | [Workspaces in repos.yaml](#77-workspaces-in-reposyaml) | 10 | 10✅ | `v2/repos/repos_workspaces_test.dart` | [→](#77-workspaces-in-reposyaml) |
-| — | **Total** | **1305** | **1305✅** | | |
+| 77 | [Workspaces in repos.yaml](#77-workspaces-in-reposyaml) | 13 | 13✅ | `v2/repos/repos_workspaces_test.dart` | [→](#77-workspaces-in-reposyaml) |
+| 78 | [Result Format](#78-result-format) | 6 | 6✅ | `v2/results/result_format_test.dart` | [→](#78-result-format) |
+| 79 | [Result Store](#79-result-store) | 4 | 4✅ | `v2/results/result_store_test.dart` | [→](#79-result-store) |
+| 80 | [Run Recorder](#80-run-recorder) | 4 | 4✅ | `v2/results/run_recorder_test.dart` | [→](#80-run-recorder) |
+| — | **Total** | **1327** | **1327✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -111,7 +114,7 @@ This document lists all testable features across `tom_build_base` and tracks tes
 Tests for `ToolDefinition.findCommand` prefix matching logic.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_CPM_01a–c | Exact name match (3 tests) | ✅ | `versioner`, `compiler`, `cleanup` match exactly. |
 | BB_CPM_02a–c | Exact alias match (3 tests) | ✅ | Single-char, multi-char, and `clean` alias match. |
 | BB_CPM_03a–d | Unambiguous name prefix (4 tests) | ✅ | `vers`, `version`, `dep`, `depen` resolve uniquely. |
@@ -131,7 +134,7 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 ### Path Placeholders (BLDBAS-EPH-01–04)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_EPH_01 | `%{root}` resolves to workspace root | ✅ | Absolute workspace root path. |
 | BB_EPH_02 | `%{folder}` resolves to absolute path | ✅ | Current folder absolute path. |
 | BB_EPH_03 | `%{folder.name}` resolves to basename | ✅ | Folder basename only. |
@@ -140,7 +143,7 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 ### Platform Placeholders (BLDBAS-EPH-05–07)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_EPH_05 | `%{current-os}` | ✅ | Operating system name. |
 | BB_EPH_06 | `%{current-arch}` | ✅ | Architecture name. |
 | BB_EPH_07 | `%{current-platform}` | ✅ | Combined os-arch platform. |
@@ -148,14 +151,14 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 ### Nature Existence (BLDBAS-EPH-08–11, 44–53)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_EPH_08–11 | `dart.exists`, `git.exists`, `flutter.exists`, `package.exists` | ✅ | Nature existence checks. |
 | BB_EPH_44–53 | `console.exists`, `typescript.exists`, `vscode-extension.exists`, `buildkit.exists` + negatives | ✅ | All nature types covered. |
 
 ### Attribute Placeholders (BLDBAS-EPH-12–24)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_EPH_12–16 | Dart: `dart.name`, `dart.version`, `dart.sdk`, `dart.hasBuildRunner`, `dart.hasTests` | ✅ | Dart project attributes. |
 | BB_EPH_17–20 | Git: `git.branch`, `git.commit`, `git.remote`, `git.isSubmodule` | ✅ | Git repository attributes. |
 | BB_EPH_21–22 | Flutter: `flutter.platforms`, `flutter.isPlugin` | ✅ | Flutter project attributes. |
@@ -164,13 +167,13 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 ### Convenience Aliases (BLDBAS-EPH-39–43)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_EPH_39–43 | `project-name`, `project-version` and variants | ✅ | Shorthand aliases for common properties. |
 
 ### Expression & Error Handling (BLDBAS-EPH-25–38, 54–55)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_EPH_25 | Unknown placeholder error | ✅ | Throws `UnresolvedPlaceholderException`. |
 | BB_EPH_26–29 | Ternary expressions | ✅ | `%{condition?then:else}` evaluation. |
 | BB_EPH_30–32 | Full command resolution | ✅ | Multiple placeholders in one command string. |
@@ -188,7 +191,7 @@ Comprehensive tests for `ExecutePlaceholderResolver` — 55 tests covering all p
 Tests for `MacroExpander` — positional placeholders ($1–$9), rest placeholder ($$), nested macros, and edge cases.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_MAC_01 | Simple macro without placeholders (2 tests) | ✅ | Macro expansion without args. |
 | BB_MAC_02 | Single placeholder `$1` (2 tests) | ✅ | First argument substitution. |
 | BB_MAC_03 | Multiple placeholders `$1 $2` (2 tests) | ✅ | Multi-argument substitution. |
@@ -212,7 +215,7 @@ Tests for `MacroExpander` — positional placeholders ($1–$9), rest placeholde
 Exhaustive tests for `CliArgs` — 96 tests covering option parsing, command extraction, bundled flags, and complex command lines.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_CLI_1–5 | `CliArgs` constructor and defaults | ✅ | Default values, empty args. |
 | BB_CLI_6–8 | `effectiveRecursive`, `isHelpOrVersion` | ✅ | Computed properties. |
 | BB_CLI_9–12 | `toProjectTraversalInfo`, `toGitTraversalInfo` | ✅ | Traversal conversion. |
@@ -236,7 +239,7 @@ Exhaustive tests for `CliArgs` — 96 tests covering option parsing, command ext
 **Test file:** `test/v2/core/command_definition_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_CMD_1–3 | GitTraversalOrder enum | ✅ | innerFirst, outerFirst, topRepo values. |
 | BB_CMD_4–5 | Creation with required/all fields | ✅ | Constructor variants. |
 | BB_CMD_6–8 | `allOptions` with/without traversal | ✅ | Option collection based on traversal. |
@@ -252,7 +255,7 @@ Exhaustive tests for `CliArgs` — 96 tests covering option parsing, command ext
 **Test file:** `test/v2/core/completion_generator_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_CMP_1–10 | Bash completion | ✅ | Function, commands, options, no-commands tools. |
 | BB_CMP_11–20 | Zsh completion | ✅ | Same coverage for zsh. |
 | BB_CMP_21–30 | Fish completion | ✅ | Same coverage for fish. |
@@ -268,7 +271,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 ### Modes
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_MOD_01 | `--modes` flag parsed correctly | ✅ | Single and comma-separated modes. |
 | BB_MOD_02 | Mode-specific defines activated | ✅ | DEV mode activates DEV defines. |
 | BB_MOD_03 | Multiple modes merge | ✅ | DEV,CI modes both applied. |
@@ -277,7 +280,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 ### Defines
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_DEF_01 | `:define key=value` adds persistent define | ✅ | Define command processing. |
 | BB_DEF_02 | `:defines` lists all defines | ✅ | List command output. |
 | BB_DEF_03 | `:undefine key` removes define | ✅ | Remove command processing. |
@@ -286,7 +289,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 ### Macros
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_MCR_01 | `:macro name=command` adds macro | ✅ | Macro definition. |
 | BB_MCR_02 | `:macros` lists all macros | ✅ | List command output. |
 | BB_MCR_03 | `:unmacro name` removes macro | ✅ | Remove command. |
@@ -296,7 +299,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 ### Execute Placeholders (in features context)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_PLH_02–04 | `folder.name`, `folder.relative`, `root` | ✅ | Path placeholders in execute context. |
 | BB_PLH_05–06 | Dart property and ternary expressions | ✅ | Nature-aware placeholders. |
 | BB_PLH_07–08 | `current-os`, `current-platform` | ✅ | Platform placeholders. |
@@ -304,7 +307,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 ### Pipelines
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_PIP_01 | Pipeline loads from master YAML | ✅ | Pipeline definition parsing. |
 | BB_PIP_02 | Pipeline phases (precore, core, postcore) | ✅ | Phase ordering. |
 | BB_PIP_03 | `shell:` command prefix | ✅ | Shell execution. |
@@ -323,7 +326,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/help_generator_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_HLP_1–10 | Tool help output | ✅ | Name, version, description, usage, options, commands, aliases, hidden, footer, hint. |
 | BB_HLP_11–20 | Command help output | ✅ | Name, description, aliases, options, traversal, per-command filters, examples, usage. |
 | BB_HLP_21–33 | Summary help | ✅ | Basic usage, multi-command list, truncation, flag/option formatting, defaults. |
@@ -343,7 +346,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/option_definition_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_OPT_1–7 | Flag options | ✅ | `.flag()` constructor, negatable, defaults. |
 | BB_OPT_8–14 | Value options | ✅ | `.option()` constructor, abbreviations, allowed values. |
 | BB_OPT_15–18 | Multi options | ✅ | `.multi()` constructor, multiple values. |
@@ -358,7 +361,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/tool_definition_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_TDF_1–8 | Construction and properties | ✅ | Name, description, version, mode, features. |
 | BB_TDF_9–15 | Command lookup | ✅ | `findCommand`, `findCommandsWithPrefix`. |
 | BB_TDF_16–22 | `isValidCommand`, hidden, default | ✅ | Command validation and defaults. |
@@ -374,7 +377,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/tool_definition_serializer_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_SER_1–5 | Round-trip fidelity | ✅ | Serialize → deserialize preserves all fields. |
 | BB_SER_6–10 | Minimal/full fields | ✅ | Handles sparse and complete definitions. |
 | BB_SER_11–15 | Commands and options | ✅ | Nested structures serialize correctly. |
@@ -388,7 +391,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/wiring_loader_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_WIR_1–5 | YAML loading | ✅ | Load wiring definitions from YAML files. |
 | BB_WIR_6–10 | Command wiring | ✅ | Wire commands from parent to nested tools. |
 | BB_WIR_11–14 | Option resolution | ✅ | Resolve options across wired tools. |
@@ -405,7 +408,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/pipeline_config_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_PPC_1–3 | Step definitions | ✅ | Pipeline step parsing from YAML. |
 | BB_PPC_4–6 | Option inheritance | ✅ | Steps inherit pipeline options. |
 | BB_PPC_7–9 | YAML pipeline configuration | ✅ | Full pipeline YAML loading. |
@@ -417,7 +420,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/pipeline_executor_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_PPE_1 | Step ordering | ✅ | Steps execute in declared order. |
 | BB_PPE_2 | Error handling | ✅ | Step failures propagate correctly. |
 | BB_PPE_3 | Dry-run behavior | ✅ | Preview without execution. |
@@ -431,7 +434,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/tool_runner_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_TRN_1–8 | Command dispatch | ✅ | Routing to correct command executors. |
 | BB_TRN_9–14 | Option parsing | ✅ | Global and per-command options. |
 | BB_TRN_15–20 | Help/version output | ✅ | `--help`, `--version`, `help <command>`. |
@@ -447,7 +450,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/tool_runner_nested_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_NTR_1–5 | Parent-child dispatch | ✅ | Parent routes to nested tool. |
 | BB_NTR_6–10 | Option inheritance | ✅ | Parent options forwarded to child. |
 | BB_NTR_11–15 | Nested help | ✅ | `help` for nested commands. |
@@ -462,7 +465,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/core/nested_tool_executor_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_NTE_1–4 | Nested command resolution | ✅ | Find and execute nested commands. |
 | BB_NTE_5–8 | Argument forwarding | ✅ | Args passed through to nested tool. |
 | BB_NTE_9–11 | Error propagation | ✅ | Nested errors bubble up correctly. |
@@ -476,7 +479,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/traversal/folder_scanner_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_FSC_1–4 | Recursive scanning | ✅ | Deep directory scanning. |
 | BB_FSC_5–8 | Non-recursive scanning | ✅ | Single-level scanning. |
 | BB_FSC_9–12 | Exclusion patterns | ✅ | Glob-based dir exclusion during scan. |
@@ -497,7 +500,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/traversal/nature_detector_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_NAT_1–6 | Dart package/console/server detection | ✅ | `pubspec.yaml` presence and content. |
 | BB_NAT_7–12 | Flutter app/plugin detection | ✅ | Flutter SDK dependency. |
 | BB_NAT_13–18 | Git repo/submodule detection | ✅ | `.git/` presence. |
@@ -514,7 +517,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/traversal/nature_filter_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_NTF_1–5 | Required nature filtering | ✅ | Filter folders by required natures. |
 | BB_NTF_6–10 | Glob pattern matching | ✅ | Glob-based folder selection. |
 | BB_NTF_11–15 | Include/exclude combinations | ✅ | Combined filter logic. |
@@ -527,7 +530,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/traversal/filter_pipeline_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-FLT-1–4, 30–34 | Project filter | ✅ | `--project` by folder pattern, `project_id` and name from `buildkit.yaml`, case-insensitive, mixed. |
 | BLDBAS-FLT-41–47 | Project filter by path | ✅ | Absolute paths (native, forward-slash, backslash) and paths through links. |
 | BLDBAS-FLT-5–8, 35–36 | Exclude filter | ✅ | Path patterns, names, globs, project ids and names. |
@@ -546,7 +549,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/traversal/build_order_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_BLD_1–4 | Topological sort | ✅ | Dependency-based ordering. |
 | BB_BLD_5–8 | Cycle detection | ✅ | Circular dependency handling. |
 | BB_BLD_9–12 | Independent package ordering | ✅ | Stable order for unrelated packages. |
@@ -558,7 +561,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 **Test file:** `test/v2/traversal/traversal_info_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_TVI_1–6 | Project traversal info construction | ✅ | Creation and defaults. |
 | BB_TVI_7–12 | Git traversal info construction | ✅ | Git-specific traversal data. |
 | BB_TVI_13–16 | Option merging | ✅ | CLI options merged into traversal info. |
@@ -573,7 +576,7 @@ Tests for the recently implemented features: modes, persistent defines, runtime 
 Full integration test using filesystem fixtures — end-to-end workspace scanning, detection, filtering, and ordering.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_INT_1–6 | Scanning with detection | ✅ | Scan + auto-detect natures. |
 | BB_INT_7–12 | Filtering with natures | ✅ | Filter scanned results by nature. |
 | BB_INT_13–17 | Build ordering | ✅ | Dependencies resolved + sorted. |
@@ -590,7 +593,7 @@ tests (TRV-GIT-1–4) run on both shapes of nested repositories, submodule check
 (`TraversalFixture(shape:)`); TRV-GIT-5 checks that `-i` and `-o` give the same order on both.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BB_CTV_1–10 | Complex workspace structures | ✅ | Multi-level, mixed project types. |
 | BB_CTV_11–20 | Nested git repos | ✅ | Submodules, overlapping repos. |
 | BB_CTV_21–30 | Mixed project types | ✅ | Dart + Flutter + TypeScript + VS Code. |
@@ -611,7 +614,7 @@ satisfiable — and surfaces much later as `Undefined name` at every use site,
 which reads as an upstream rename (scd8_aicx).
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-PCI-1 | Complete cache | ✅ | Every locked package present reports nothing. |
 | BLDBAS-PCI-2 | Missing directory | ✅ | Reported with package, version and expected path. |
 | BLDBAS-PCI-3 | Directory without `pubspec.yaml` | ✅ | Reported; repair deletes it first, since pub walks past a directory that exists. |
@@ -632,7 +635,7 @@ exists for is double decoding: bytes already decoded once and decoded again
 render as mojibake, and ENC07 pins that the reported shape does not come back.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | ENC01 | UTF-8 with non-ASCII | ✅ | Non-ASCII bytes decode to the expected characters. |
 | ENC02 | Pure ASCII | ✅ | Round-trips unchanged. |
 | ENC03 | Already a String | ✅ | Passed through rather than decoded a second time. |
@@ -654,7 +657,7 @@ the file half is optional and only the FIRST colon splits the two — a Windows
 path in the file half would otherwise be cut at its drive letter.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-OUT-1 | Canonical names | ✅ | Parsed case-insensitively. |
 | BLDBAS-OUT-2 | Aliases | ✅ | `text` / `markdown` resolve to their canonical formats. |
 | BLDBAS-OUT-3 | Null, empty, unknown | ✅ | Return null rather than a default. |
@@ -677,7 +680,7 @@ exit code, and it must not be silently indistinguishable from work that ran.
 `renderRunSummary` is what the operator reads at the end of a traversal.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | SUMM01 | `ItemResult.skipped` | ✅ | A skip is a non-failing success. |
 | SUMM02 | Plain success | ✅ | Not marked skipped. |
 | SUMM03 | Failure | ✅ | Not marked skipped. |
@@ -710,7 +713,7 @@ Creates a symbolic link from two positional arguments. Replacing an existing
 destination requires `--force`, so a link never silently overwrites something.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | — | Create a link | ✅ | Target and link are taken as positional arguments. |
 | — | `--force` | ✅ | An existing destination is replaced. |
 | — | Existing destination without `--force` | ✅ | Fails rather than overwriting. |
@@ -726,7 +729,7 @@ name so a repository without a declared name still resolves to something
 stable.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | — | Resolution from metadata | ✅ | Ids come from `tom_repository.yaml`. |
 | — | Case-insensitive lookup | ✅ | Id matching ignores case. |
 | — | Unknown values | ✅ | Remain unchanged rather than being blanked. |
@@ -744,9 +747,10 @@ check — an absolute path or a `..` that escapes the root is refused, so a tool
 cannot be pointed at the rest of the filesystem by argument.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | — | Root: nearest marker | ✅ | `findWorkspaceRootOrNull` returns the nearest directory with `buildkit_master.yaml`, from below or from the root itself. |
 | — | Root: nested workspace | ✅ | The inner workspace wins over the one around it. |
+| — | Root: not outside an unmanaged clone | ✅ | A start inside a clone a `repos.yaml` above lists under `unmanaged:` has no root unless the clone has its own `buildkit_master.yaml`. |
 | — | Root: retired markers | ✅ | `tom_workspace.yaml`, `tom.code-workspace`, `.tom_metadata/` below the root mark nothing. |
 | — | Root: none | ✅ | Without `buildkit_master.yaml` the answer is null, not the start path. |
 | — | Root: deprecated finder | ✅ | `findWorkspaceRoot` keeps its start-path fallback. |
@@ -785,7 +789,7 @@ is the trailing one, so the form everyone is told to use was the one being
 dropped. `CliArgs.optionsFor` merges both.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-OPTPOS-1 | Option before the command | ✅ | Found. |
 | BLDBAS-OPTPOS-2 | Option after the command | ✅ | Found — this is the case that was dropped. |
 | BLDBAS-OPTPOS-3 | Abbreviated option after the command | ✅ | Keeps its value. |
@@ -806,7 +810,7 @@ mode it does not have, and the flag is forwarded to a nested tool only when
 that tool supports it.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-DRYRUN-1 | `-n` and `--dry-run` refused | ✅ | A tool declaring `dryRun: false` refuses both spellings and writes nothing. |
 | BLDBAS-DRYRUN-2 | The refusal message | ✅ | Names the tool and says it has no dry-run mode. |
 | BLDBAS-DRYRUN-3 | Supporting tool | ✅ | The guard does not fire. |
@@ -833,7 +837,7 @@ JIT it is the SCRIPT, not the `dart` that ran it — reporting the interpreter
 would name the same path for every tool on the machine.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-ORIGIN-1 | AOT binary | ✅ | Reports the executable that is running. |
 | BLDBAS-ORIGIN-2 | JIT run | ✅ | Reports the script, not the `dart` that ran it. |
 | BLDBAS-ORIGIN-3 | The three source origins | ✅ | Distinguishable from one another. |
@@ -854,7 +858,7 @@ The two shared entry points that let a caller act on §26's check in an `if`:
 state of the real `~/.pub-cache`.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-PCPF-1 | Complete cache | ✅ | Returns null — nothing to stop for. |
 | BLDBAS-PCPF-2 | Missing package | ✅ | Names the package, its location and the repair, and does not name a package the cache can supply. |
 | BLDBAS-PCPF-3 | Unresolved project | ✅ | No lock means nothing can be missing from it, so this is not a finding. |
@@ -879,7 +883,7 @@ file really runs needs a live run, and is left to the instruction above:
 measure with `dart test --reporter json -j 1`.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-COVDOC-1 | Every test file has a row | ✅ | A new test file with no row fails here — the drift that actually happened. |
 | BLDBAS-COVDOC-2 | The total matches its rows | ✅ | Catches a row updated without the footer, or the reverse. |
 
@@ -895,7 +899,7 @@ under the package's `ztmp/`, and each rule with a case that must fail beside
 one that must pass.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | SEAMS-SRC-1 | Directives | ✅ | Read up to the first declaration; a commented-out or quoted directive is not one; a one-line block comment does not end the scan; a conditional alternative is one. |
 | SEAMS-SRC-2 | Comment stripping | ✅ | Strings (raw ones too) are kept whole and line breaks survive. |
 | SEAMS-SRC-3 | Interpolation | ✅ | A quote inside `${…}` does not end the string. |
@@ -918,7 +922,7 @@ one that must pass.
 **Test file:** `test/ci/ci_lock_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | CI-LOCK-1 | Take and release | ✅ | A free lock is taken at once; release is idempotent. |
 | CI-LOCK-2 | One holder | ✅ | A second holder waits, and the wait is reported. |
 | CI-LOCK-3 | A session's mkdir | ✅ | A lock taken with a plain `mkdir` is honoured. |
@@ -931,7 +935,7 @@ one that must pass.
 **Test file:** `test/ci/ci_process_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | CI-STEP-1 | Whole logs | ✅ | Every line of every command goes to the log, in order. |
 | CI-STEP-2 | First failure stops | ✅ | A failing command stops the step. |
 | CI-STEP-3 | Cannot start | ✅ | A missing executable is a red, not a crash. |
@@ -944,7 +948,7 @@ one that must pass.
 **Test file:** `test/ci/ci_run_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | CI-SUMMARY-1–4 | The summary line | ✅ | Green names the stages and logs; red names every red step and its log; nothing run is red; skips are counted apart. |
 | CI-STAGES-1–2 | Stage resolution | ✅ | `all` expands in order, repeats dropped, unknown names throw; `inAll` leaves a stage out of `all` only. |
 | CI-STAGES-3 | Test tags | ✅ | Counted only from an annotation in a test file. |
@@ -962,7 +966,7 @@ one that must pass.
 detector, `ci.dart` and the tools (testkit's choice of `flutter test`) share.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-FLP-1 | Flutter SDK dependency | ✅ | `dependencies: flutter: sdk: flutter` counts. |
 | BLDBAS-FLP-2 | Plain Dart package | ✅ | No Flutter dependency, or none at all. |
 | BLDBAS-FLP-3 | `flutter_test` alone | ✅ | A dev dependency on `flutter_test` does not count. |
@@ -982,7 +986,7 @@ detector, `ci.dart` and the tools (testkit's choice of `flutter test`) share.
 directive scanner it reads imports with.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-CB-1 | Directives | ✅ | Imports, exports, parts, `part of` and conditional imports, with their URIs and lines. |
 | BLDBAS-CB-2 | Comments and strings | ✅ | A directive inside a comment, a string or an interpolation does not count. |
 | BLDBAS-CB-3 | Clean package | ✅ | Public entries, shared code and a part file: clean, with library and import counts. |
@@ -1005,7 +1009,7 @@ directive scanner it reads imports with.
 **Test file:** `test/v2/core/item_exit_code_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-EXIT-1 | Default exit codes | ✅ | A success is 0, a failure without its own code 1. |
 | BLDBAS-EXIT-2 | Items' own codes | ✅ | Failed items' `exitCode`s add up; one without a code counts 1. |
 | BLDBAS-EXIT-3 | Cap | ✅ | Capped at 125, so a count of 256 never reads as success. |
@@ -1019,7 +1023,7 @@ directive scanner it reads imports with.
 **Test file:** `test/v2/core/multi_option_repeat_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-MULTI-1 | After the command | ✅ | `--module a --module b` keeps both, `=` form too. |
 | BLDBAS-MULTI-2 | Before the command | ✅ | The same for an option written before the command name. |
 | BLDBAS-MULTI-3 | Once | ✅ | A single occurrence stays a plain string. |
@@ -1037,7 +1041,7 @@ Groups are derived from the directory walk: git repositories and
 of nested repositories (submodule checkouts, independent clones).
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-GRP-1 | Repository group | ✅ | A git repository selects its projects by its folder name. |
 | BLDBAS-GRP-2 | Nested repository | ✅ | A submodule checkout (`.git` file) and an independent clone (`.git` folder) count; the root-relative path names the group too. |
 | BLDBAS-GRP-3 | `buildkit_group.yaml` | ✅ | Named by its `name:`, else its folder; a named group is not known by its folder. |
@@ -1057,7 +1061,7 @@ The natures of the SOM runtime languages other than Dart, and Scala (sbt); the
 fixtures copy the `tom_som_<lang>_runtime` layouts.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-LNG-1 | JavaScript | ✅ | `package.json` without `tsconfig.json`: name, version, scripts. |
 | BLDBAS-LNG-2 | TypeScript | ✅ | `tsconfig.json`: a language project, never also JavaScript. |
 | BLDBAS-LNG-3 | Python | ✅ | `pyproject.toml` `[project]`; `setup.py` / `setup.cfg`. |
@@ -1085,7 +1089,7 @@ fixtures copy the `tom_som_<lang>_runtime` layouts.
 The projects a traversal selects, as `buildkit :projects --json` prints them.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-PLS-1 | Listing | ✅ | Dart and language projects with identity from `buildkit.yaml` (else the project file), version, language, type and natures; skipped, nested and `zom_` projects are left out. |
 | BLDBAS-PLS-2 | `-r` | ✅ | Fixture projects inside a project are listed with recursion. |
 | BLDBAS-PLS-3 | Navigation defaults | ✅ | `listProjectsFor` applies `buildkit_master.yaml` `navigation:` (`exclude-projects`); `navigationDefaults: false` leaves them out. |
@@ -1093,6 +1097,7 @@ The projects a traversal selects, as `buildkit :projects --json` prints them.
 | BLDBAS-PLS-5 | JSON | ✅ | Absent fields are left out. |
 | BLDBAS-PLS-6 | Primary nature | ✅ | Flutter before Dart before the other languages. |
 | BLDBAS-PLS-7 | Nature names | ✅ | The short names of the natures. |
+| BLDBAS-PLS-8 | The visit callback | ✅ | `listProjects(visit:)` hands each listed project with its folder's context, its `buildkit.yaml` as read. |
 
 ## 49. Broken Pipe
 
@@ -1104,7 +1109,7 @@ die with an uncaught EPIPE and a stack trace. The fixtures in
 `test/fixtures/broken_pipe/` run as real processes.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-PIPE-1 | `stdout.writeln` into `head -1` | ✅ | One line, nothing on stderr, exit 0. |
 | BLDBAS-PIPE-2 | `isBrokenPipe` | ✅ | EPIPE (and the Windows codes) yes, other errors no. |
 | BLDBAS-PIPE-3 | A ToolRunner tool's `--help` into `head -1` | ✅ | Through ConsoleMarkdownSink: one line, nothing on stderr, exit 0. |
@@ -1120,7 +1125,7 @@ from one of them. `-X-` and `--name-` are refused instead of being read as an
 option with the value `-`.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-SUPP-1 | `:cmd -s-` | ✅ | One argument error naming `-s-`; `scan` stays unset (not `-`). |
 | BLDBAS-SUPP-2 | Every form, either side of a command | ✅ | `-v-`, `-n-`, `-r-`, `--scan-`, `--verbose-` before and after a command; two at once give two errors. |
 | BLDBAS-SUPP-3 | Values are untouched | ✅ | `-sdir-`, `--scan dir-`, `--scan=-`, a lone `-` and ordinary options give no error. |
@@ -1136,7 +1141,7 @@ option with the value `-`.
 command the projects it would run on, with a pipeline its steps.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-LIST-1 | `--list :cmd` | ✅ | Each project the command would visit is listed; its executor is never called. |
 | BLDBAS-LIST-2 | Several commands, `-l`, flag after the command | ✅ | No executor called. |
 | BLDBAS-LIST-3 | A command without traversal | ✅ | Named, not run. |
@@ -1157,7 +1162,7 @@ A single-command tool that visits no projects (a daemon, a server) runs once,
 and its own global options keep their short forms.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-STA-1 | Runs once | ✅ | `executeWithoutTraversal` once, no project visited; its failure is the run's. |
 | BLDBAS-STA-2 | Own short forms win | ✅ | `-p` is the tool's `--port`, `-f` its `--foreground`; no `--project`, no `--force`. |
 | BLDBAS-STA-3 | Value forms, hidden option, stray argument | ✅ | `--instance watcher` and `--instance=watcher`; a positional argument does not stop the run. |
@@ -1175,7 +1180,7 @@ and its own global options keep their short forms.
 it visited.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-AFT-1 | Called once | ✅ | After the traversal, with every visited project's result. |
 | BLDBAS-AFT-2 | Per command | ✅ | With two commands each gets only the results tagged with its own name. |
 | BLDBAS-AFT-3 | Its failure counts | ✅ | A returned failure fails the run; an exception becomes a failure item. |
@@ -1191,7 +1196,7 @@ it visited.
 `CommandDefinition.parallel` and `--jobs`.
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-JOBS-1 | At once, at most `--jobs` | ✅ | Four sleeping projects with `--jobs 2`: two at a time, in under 80 % of the time of `--jobs 1`, which runs them one after another (relative, so machine load slows both alike). |
 | BLDBAS-JOBS-2 | Output and results | ✅ | Each project's lines together; results in traversal order; a failure does not stop the others. |
 | BLDBAS-JOBS-3 | Not parallel | ✅ | A command without `parallel` ignores `--jobs`. |
@@ -1205,7 +1210,7 @@ it visited.
 **Test file:** `test/v2/traversal/windows_path_filter_test.dart` (the filters under the Windows path context, on any host)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-WINX-1–2 | `navigation: exclude` on Windows paths | ✅ | Each pattern form (`dir/**`, `a/b/**`, `**/x`) excludes its `C:\...` folder; all together keep only the other projects. |
 | BLDBAS-WINX-3–4 | Relative path patterns on Windows paths | ✅ | `--exclude-projects` (also with the drive letter in another case) and `--project` match the relative Windows path. |
 | BLDBAS-WINX-5 | `--recursion-exclude` | ✅ | A Windows path matches as the POSIX one does. |
@@ -1218,7 +1223,7 @@ it visited.
 **Test file:** `test/v2/core/repeated_option_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-RPO-1 | `-s a -s b` refused | ✅ | In every written form; the error names `--scan`, both values and the comma form `--scan a,b`. |
 | BLDBAS-RPO-2 | Other one-value options | ✅ | `--root`, `--config`, a tool option, a command option and `--jobs` given twice are refused, also with the same value. |
 | BLDBAS-RPO-3 | What may repeat | ✅ | `--project`, `--exclude`, flags, a declared multi option; one value per command. |
@@ -1234,7 +1239,7 @@ it visited.
 **Test file:** `test/v2/core/console_styling_test.dart` (BLDBAS-STYLE-1–4 run the fixture tool `test/fixtures/console_styling/styled_tool.dart` as a process, compiled once with `dart compile exe`)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-STYLE-1 | Piped output | ✅ | `--help` and an `Error:` line through a pipe carry no escape code; the markers are removed. |
 | BLDBAS-STYLE-2 | `NO_COLOR` | ✅ | No escape code, also with `FORCE_COLOR` set. |
 | BLDBAS-STYLE-3 | `FORCE_COLOR` | ✅ | Styles a pipe; `FORCE_COLOR=0` does not. |
@@ -1247,7 +1252,7 @@ it visited.
 **Test file:** `test/v2/core/help_command_test.dart` (BLDBAS-HELPCMD-8 and -9 run the fixture tools `test/fixtures/help_command/host_tool.dart` and `nested_tool.dart` as processes, compiled once with `dart compile exe`)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-HELPCMD-1 | `help <command>` | ✅ | Prints what `:<command> --help` prints. |
 | BLDBAS-HELPCMD-2 | Alias, prefix | ✅ | An alias and an unambiguous prefix name the command. |
 | BLDBAS-HELPCMD-3 | `help :<command>` | ✅ | The command's help, not the tool overview. |
@@ -1265,7 +1270,7 @@ it visited.
 **Test file:** `test/v2/core/required_environment_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-ENV-1 | Errors stop a run | ✅ | A missing variable at error level stops a regular run before any command; the output says how to fix it: the setup instructions and `<tool> <setup-pipeline>`. |
 | BLDBAS-ENV-2 | Not checked | ✅ | Help, version, `--nested` and the setup pipeline itself run despite the error. |
 | BLDBAS-ENV-3 | Warnings | ✅ | Warnings do not stop a run and show only with `--verbose`. |
@@ -1285,7 +1290,7 @@ it visited.
 **Test file:** `test/tool_section_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-TSEC-1 | `isDefinesKey` | ✅ | `defines` and `<MODE>-defines` are defines keys, nothing else. |
 | BLDBAS-TSEC-2 | `withoutDefines` | ✅ | Drops the section's defines keys, keeps the rest (nested maps as plain maps). |
 | BLDBAS-TSEC-3 | `TomBuildConfig.readToolSection` | ✅ | A tool's section of `buildkit.yaml` without its defines; a section of only defines is none; a section that is no map is handed on as it is. |
@@ -1298,7 +1303,7 @@ it visited.
 **Test file:** `test/v2/core/master_yaml_edit_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-MYE-1 | `:define` / `:undefine` | ✅ | Edit the defines in place; the file's comments and schema line stay. |
 | BLDBAS-MYE-2 | `:macro` / `:unmacro` | ✅ | Edit `macros:` in place; the comments stay. |
 | BLDBAS-MYE-3 | Round trip | ✅ | Adding and removing a define leaves the file byte for byte as it was. |
@@ -1310,7 +1315,7 @@ it visited.
 **Test file:** `test/v2/core/strict_command_options_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-SCO-1 | Positionals per command | ✅ | `:a x :b y` gives `:a` `[x]` and `:b` `[y]` in `PerCommandArgs.positionalArgs`; `CliArgs.positionalArgs` keeps all. |
 | BLDBAS-SCO-2 | Without strict options | ✅ | Per-command positionals do not depend on `strictCommandOptions`. |
 | BLDBAS-SCO-3 | A command's negatable flag | ✅ | `--no-x` after a command sets its flag `x` false, strict or not. |
@@ -1336,7 +1341,7 @@ Every test runs on both shapes of nested repositories (submodule checkouts,
 independent clones).
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-GSK-1 | Always-skipped folders | ✅ | No repository under a name of `kAlwaysSkipDirectories` (`ztmp`, `_ai`, `build`, ...) or a hidden folder is listed, at any depth, with or without `--no-skip`. |
 | BLDBAS-GSK-2 | Symlinked `_ai` | ✅ | A `_ai` symlink is not followed; its target is listed where it really lies. |
 | BLDBAS-GSK-3 | Skip markers | ✅ | `tom_skip.yaml` and `buildkit_skip.yaml` skip the folder and everything below it; a repository holding a marker is not listed. |
@@ -1351,7 +1356,7 @@ independent clones).
 **Test file:** `test/v2/traversal/module_filter_path_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-MOD-1 | By name | ✅ | `--modules <name>` selects an independent clone (a `.git` directory) by its folder name, case-insensitive. |
 | BLDBAS-MOD-2 | Whole segments | ✅ | `tom_basics` selects `tom_basics`, not `tom_basics_console`; `xternal/tom_dcli` matches that run of segments; `dcli` matches nothing; the same for `--skip-modules`. |
 | BLDBAS-MOD-3 | By repository ID | ✅ | An ID selects the folder holding its `tom_repository.yaml` (`WEBWK` selects `app_webwork`, named `webwork`); the configured name does too. |
@@ -1366,7 +1371,7 @@ independent clones).
 **Test file:** `test/v2/core/workspace_recursion_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-WSR-1 | Skipped without `-w` | ✅ | A nested workspace (its own `buildkit_master.yaml`) below the scan root is skipped with `Skipping subworkspace: <name>`; its projects are not run. |
 | BLDBAS-WSR-2 | Run with `-w` | ✅ | The tool runs in the nested workspace with the run's arguments, and that run in its own nested workspace: every project is run, each workspace once. |
 | BLDBAS-WSR-3 | Arguments handed on | ✅ | The nested run gets the run's options without the scan roots (`-s`, `--scan`). |
@@ -1384,7 +1389,7 @@ independent clones).
 **Test file:** `test/v2/core/wired_executor_wrapper_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-WEW-1 | The wrapper runs | ✅ | `ToolRunner(wiredExecutorWrapper:)` is put around a wired nested command; the executor it returns runs in each project and runs the nested tool. |
 | BLDBAS-WEW-2 | Without a wrapper | ✅ | The wired nested command runs as wired. |
 
@@ -1395,7 +1400,7 @@ independent clones).
 **Test file:** `test/v2/repos/repo_set_test.dart` (each test builds its tree of fake repositories in a temporary folder, never the live workspace)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-RSET-1 | Classes | ✅ | Every clone on disk and every entry for this host, each in its class (entry with kind, quest clone, unmanaged, tool-owned, unknown, missing) with its expected branch (the entry's, `root.branch`, the quest's descriptor `_ai/quest_repos/<id>.quest.yaml` or its own `quest.yaml`: `branch` of a repo quest, `quest/<id>` of a multi-quest one); `ztmp`, `node_modules` and the `_ai` link never looked at. |
 | BLDBAS-RSET-2 | Host filtering | ✅ | Only this host's entries are missing; an on-demand entry on disk is an entry. |
 | BLDBAS-RSET-3 | The git set | ✅ | The root, code, fork, ai and binaries entries and the quest clones; upstreams, unmanaged, tool-owned, unknown and missing ones left out; a build skip marker hides nothing. |
@@ -1418,7 +1423,7 @@ independent clones).
 **Test file:** `test/v2/report/run_report_test.dart`
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-REP-1 | A message block | ✅ | Label, repository, branch, the code at the right edge; the finding, the evidence (indented and labelled), the state, every option aligned with its explanation lines (a case's own explanation), `Repeat with:` the first option's command line. |
 | BLDBAS-REP-2 | The layout | ✅ | Header, summary line with the exit code, Needs you / Warnings / Notes / Done in that order, no Refused without a refusal; the footer; a refusal with a run option. |
 | BLDBAS-REP-3 | Done and `-v` | ✅ | The first 20 files per repository, the rest counted; `-v` lists every file and the repositories with nothing to do. |
@@ -1434,7 +1439,7 @@ independent clones).
 **Test file:** `test/v2/traversal/at_folder_skip_test.dart` (a main clone `code/` and its feature worktree `code@feature-x/` beside it, with a link from the worktree to a project of the main clone, in a temporary folder)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-ATF-1 | The shared predicate | ✅ | `isSkippedFolderName`: a name with `@` or a hidden name is skipped, others are not. |
 | BLDBAS-ATF-2 | Folder scanner | ✅ | No project under the `@` folder from the root, with and without `--no-skip`; the project the link there points to is found once. |
 | BLDBAS-ATF-3 | Started inside | ✅ | A scan started in the `@` folder finds its projects. |
@@ -1450,7 +1455,7 @@ independent clones).
 **Test file:** `test/v2/traversal/project_identity_test.dart` (the rules as functions; the listing and the selector on a workspace in a temporary folder with a `project_id`, list and scalar `natures:` and a project without `buildkit.yaml`)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-PID-1 | `projectIdError` | ✅ | 2 to 8 upper-case letters and digits, starting with a letter; empty, too short, too long, lower-case, underscore, a leading digit and a hyphen each named. |
 | BLDBAS-PID-2 | `projectNameError` | ✅ | Empty or blank, and a name another project has. |
 | BLDBAS-PID-3 | `customNatureError` | ✅ | The pattern `^[a-z][a-z0-9-]*$`; a detected nature's name (`detectedNatureNames`). |
@@ -1467,7 +1472,7 @@ independent clones).
 **Test file:** `test/v2/core/console_literal_test.dart` (the rendering as functions; the runner on a one-project workspace in a temporary folder, writing to a console-markdown sink and to a plain buffer)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-LIT-1 | The problem | ✅ | Unmarked `src/__tests__/a.ts` comes out changed. |
 | BLDBAS-LIT-2 | `markConsoleLiteral` | ✅ | A marked path, glob, `~` and `^` come out as written, plain and styled; the markup around them still renders. |
 | BLDBAS-LIT-3 | `consoleLiteral` | ✅ | Marks only where `print` is rendered; outside a zone the text as it is. |
@@ -1486,7 +1491,7 @@ independent clones).
 **Test file:** `test/v2/core/unknown_option_test.dart` (the parser on test definitions; the runner for the exit code)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-UNK-1 | Refused, with a suggestion | ✅ | `--barel` names `--barrel`; nothing close, no suggestion; `-z` shown as `-z`. |
 | BLDBAS-UNK-2 | Before anything runs | ✅ | The run stops with the tool's `usageErrorExitCode` (1 or 2), no command runs. |
 | BLDBAS-UNK-3 | Framework options | ✅ | `--scan`, `-p`, `--config`, `-n`, `--guide` refused by a tool without them; a declared `--config` is accepted into `configPath`. |
@@ -1505,7 +1510,7 @@ independent clones).
 **Test file:** `test/v2/core/nested_invocation_verbose_test.dart` (a host over fake nested tools, shell scripts answering `--dump-definitions`, on a one-project workspace in a temporary folder)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-NIV-1 | The invocation | ✅ | `-v` prints `[nested] <binary> --nested --verbose --force` before running a nested tool that declares `--force`; the nested tool receives exactly that; nothing without `-v`. |
 | BLDBAS-NIV-2 | An option left out | ✅ | `--force not forwarded: plaingen does not declare it` for a nested tool without `--force`. |
 | BLDBAS-NIV-3 | A runnable line | ✅ | Arguments with a space or quote are shell-quoted; a glob comes through the console-markdown rendering as written. |
@@ -1517,7 +1522,7 @@ independent clones).
 **Test file:** `test/v2/core/command_option_precedence_test.dart` (the parser on a definition whose commands declare framework-named options; the runner for a tool without a dry-run mode)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-COP-1 | A command's `--exclude` | ✅ | Reaches the command's options, not the exclude patterns. |
 | BLDBAS-COP-2 | A command's `--dry-run`, `--force`, `--list` | ✅ | The command's flags; `dryRun`, `force`, `listOnly` stay off. |
 | BLDBAS-COP-3 | A command without them | ✅ | They stay the framework's, as before. |
@@ -1532,7 +1537,7 @@ independent clones).
 **Test file:** `test/attention/attention_store_test.dart` (a store in a temporary folder)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-ATT-1 | The format's examples | ✅ | The item and answer of the extension's `needs_attention_store.md` read as written and write back unchanged. |
 | BLDBAS-ATT-2 | `post` | ✅ | A valid item: generated `att-<yymmdd>-<hhmmss>-<4>` id, UTC `created`, source host (short), script, cwd, pid, quest, run. |
 | BLDBAS-ATT-3 | Atomic writes | ✅ | Through `.<id>.json.<pid>.tmp`, none left behind; an existing id refused. |
@@ -1550,7 +1555,7 @@ independent clones).
 **Test file:** `test/attention/attention_tool_test.dart` (the tool through `ToolRunner` on a temporary store; the compiled binary as a process)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-ATTCMD-1 | `post` | ✅ | Writes the item and prints its id; an action spec's value may hold colons. |
 | BLDBAS-ATTCMD-2 | `post --wait` | ✅ | Blocks until answered, prints the action, closes the item. |
 | BLDBAS-ATTCMD-3 | `post --wait --timeout` | ✅ | Exit 3, the item closed; `--timeout` without `--wait` a usage error. |
@@ -1568,7 +1573,7 @@ independent clones).
 **Test file:** `test/v2/repos/repos_workspaces_test.dart` (repos.yaml version 2; each test builds its tree in a temporary folder, never the live workspace)
 
 | ID | Feature | Status | Description |
-| ---- | --------- | -------- | ------------- |
+| --- | --- | --- | --- |
 | BLDBAS-RWS-1 | The composed view | ✅ | `ReposManifest.read` adds the file of every cloned workspace, nested ones included, its paths prefixed; each entry names its workspace. |
 | BLDBAS-RWS-2 | An absent workspace | ✅ | Its own entry, `present` false; nothing below its folder, whichever file lists it. |
 | BLDBAS-RWS-3 | Links and unmanaged | ✅ | Prefixed with their workspace's path. |
@@ -1579,6 +1584,50 @@ independent clones).
 | BLDBAS-RWS-8 | One file alone | ✅ | A root file with `workspace:` refused; a workspace file parses with `workspaceFile: true`. |
 | BLDBAS-RWS-9 | RepoSet | ✅ | Workspaces are members of the git set; an absent one is no missing clone, nor anything below it. |
 | BLDBAS-RWS-10 | The root from inside a workspace | ✅ | `findReposRoot`, `RepoSet.discover` and `upstreamPaths` pass over a workspace's own repos.yaml to the root's; a workspace cloned without its root has none. |
+| BLDBAS-RWS-11 | Collecting the problems | ✅ | With `collectProblems`, an entry listed in two files is a problem in `ReposManifest.problems`; the first file keeps it, the view is composed. |
+| BLDBAS-RWS-12 | A workspace's file on top | ✅ | `ReposManifest.read` reads a workspace's own `repos.yaml` as a tree of its own. |
+| BLDBAS-RWS-13 | A manifest already read; covers | ✅ | `RepoSet.load(manifest:)` takes it; `RepoSet.covers` leaves out unmanaged clones and skipped folders. |
+
+---
+
+## 78. Result Format
+
+**Test file:** `test/v2/results/result_format_test.dart`
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-RES-1 | JSON both ways | ✅ | A run with every field (findings, exception, test details, parts, load) survives JSON. |
+| BLDBAS-RES-2 | Wire names | ✅ | Statuses, sub-statuses, kinds and scopes as the format names them. |
+| BLDBAS-RES-3 | Quiet | ✅ | `quiet` renders the total line alone. |
+| BLDBAS-RES-4 | The text | ✅ | Summary line, failures grouped by rule with their findings, passed groups in one line, the exit footer, the total line. |
+| BLDBAS-RES-5 | Verbose | ✅ | `-v` lists the items of the passed groups. |
+| BLDBAS-RES-6 | Run ids | ✅ | Sort by start, name the host. |
+
+---
+
+## 79. Result Store
+
+**Test file:** `test/v2/results/result_store_test.dart` (each test writes into a temporary folder)
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-RST-1 | Several projects | ✅ | Each project its part, the workspace folder the whole run; `last.json`. |
+| BLDBAS-RST-2 | One project | ✅ | Stored in that project only. |
+| BLDBAS-RST-3 | No project items | ✅ | Stored at the workspace folder. |
+| BLDBAS-RST-4 | Pruning | ✅ | The last 20 runs are kept. |
+
+---
+
+## 80. Run Recorder
+
+**Test file:** `test/v2/results/run_recorder_test.dart` (a temporary workspace with two projects)
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-REC-1 | A command over projects | ✅ | An item per project, the parts, the exit code; the whole run at the workspace folder. |
+| BLDBAS-REC-2 | A command without projects | ✅ | One process item. |
+| BLDBAS-REC-3 | A pipeline | ✅ | Its steps are parts of its record. |
+| BLDBAS-REC-4 | Not recorded | ✅ | Help, version and a runner without a recorder write nothing. |
 
 ---
 
@@ -1587,7 +1636,7 @@ independent clones).
 The current test suite is comprehensive. Areas where additional tests could be valuable:
 
 | Area | Current | Gap | Priority |
-| ------ | --------- | ----- | ---------- |
+| --- | --- | --- | --- |
 | `ToolRunner` help topic injection from master YAML | ✅ Tested | Could add more edge cases for auto-injection of masterYamlHelpTopics | Low |
 | `{TOOL}` placeholder in help topics | Partially tested via help generator | End-to-end test with actual tool name | Low |
 | Pipeline `stdin:` with `%{...}` placeholders | ✅ Tested in features | Integration test with real stdin pipe | Low |
