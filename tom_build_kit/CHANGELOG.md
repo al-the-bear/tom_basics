@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.62.0
+
+### Added — run records and `:stats`
+
+- Every buildkit command and pipeline run writes a record in tom_build_base
+  2.70.0's one result format into `testlog/results/` (per project, and at the
+  workspace folder for a run over several projects): items per project,
+  timed parts (startup, each command, each pipeline step), the load at start
+  and end. `createBuildkitRunner()` is the runner `bin/buildkit.dart` runs;
+  `wssetup` records too (BK-STA-5..6).
+- `buildkit :stats [--days] [--top] [--command] [--json] [--last]`: the
+  slowest and most frequent commands, the slowest parts, each command's
+  median per week; `--last` prints the latest run as the run report
+  (BK-STA-1..4).
+- An incremental step's inputs leave `testlog/` out (test results and run
+  records are output): a run's own record no longer makes the next run see
+  a change (BK-INC-6).
+- On tom_build_base 2.70.0.
+
 ## 1.61.0
 
 ### Added — `:config-schemas`, the build files' schemas from Dart

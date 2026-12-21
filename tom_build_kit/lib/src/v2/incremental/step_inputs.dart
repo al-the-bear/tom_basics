@@ -511,7 +511,9 @@ String _fileHash(File file) {
 /// The files of [dir], relative to it with `/`, sorted: what git lists
 /// (tracked, plus untracked files not ignored), else (outside a git work
 /// tree, or in a folder git ignores) every file outside `.dart_tool`,
-/// `build` and hidden folders.
+/// `build`, `testlog` and hidden folders. `testlog/` (test results and the
+/// run records every buildkit run writes) is output, never an input: a run's
+/// own record must not make the next run see a change.
 List<String> projectFiles(String dir) {
   final git = Process.runSync(
     'git',
@@ -524,7 +526,12 @@ List<String> projectFiles(String dir) {
   if (git.exitCode == 0) {
     files = (git.stdout as String)
         .split('\x00')
-        .where((f) => f.isNotEmpty && !f.startsWith('.dart_tool/'))
+        .where(
+          (f) =>
+              f.isNotEmpty &&
+              !f.startsWith('.dart_tool/') &&
+              !f.startsWith('$_testlog/'),
+        )
         .toSet()
         .toList();
   }
@@ -537,6 +544,9 @@ List<String> projectFiles(String dir) {
   }
   return files..sort();
 }
+
+/// The folder of test results and run records below a project.
+const _testlog = 'testlog';
 
 Iterable<File> _walk(Directory dir) sync* {
   final List<FileSystemEntity> entries;
@@ -551,7 +561,8 @@ Iterable<File> _walk(Directory dir) sync* {
       yield entity;
     } else if (entity is Directory &&
         !name.startsWith('.') &&
-        name != 'build') {
+        name != 'build' &&
+        name != _testlog) {
       yield* _walk(entity);
     }
   }

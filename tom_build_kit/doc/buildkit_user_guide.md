@@ -1169,6 +1169,28 @@ not parse never passes silently.
 
 Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck --strict`); it is never scheduled.
 
+### Stats Command
+
+Every buildkit command and pipeline run writes a record in the build tools' one result format (tom_build_base
+`doc/run_records.md`): the run (command, arguments, host, versions, start and end, the timed parts — startup phases,
+each command, each pipeline step — and the 1-minute load at start and end where it is cheap to read) and its items (one
+per project a command visited, with its status and duration). Records go into `testlog/results/` of the project, and of
+the workspace folder for a run over several projects; the last 20 runs of each place are kept. `TOM_NO_RUN_RECORD=1`
+turns recording off. Scripts that stay in Python or the shell write the same record with `_bin/tom_run_record.py`.
+
+The `stats` command summarises the records of the workspace folder and every project, each run once.
+
+**Syntax:**
+
+```bash
+bk :stats                              # the last 30 days: slowest and most frequent commands, slowest parts, trend
+bk :stats --days 7 --command compiler  # one command, one week
+bk :stats --json                       # the same as one JSON document
+bk :stats --last -v                    # the latest run here as the run report, every item listed
+```
+
+The trend is each command's median duration per week of the window, oldest first.
+
 ### Config-schemas Command
 
 The `config-schemas` command writes the JSON schemas of the build files, `buildkit_master.schema.json` and

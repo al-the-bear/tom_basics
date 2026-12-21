@@ -283,6 +283,9 @@ void main() {
         'folders [2026-11-14]', () {
       write('alpha/new.txt', 'x');
       write('alpha/.dart_tool/x.json', '{}');
+      // A run record is output, never an input (also where git does not
+      // ignore testlog/).
+      write('alpha/testlog/results/last.json', '{}');
       expect(projectFiles(path('alpha')), [
         'bin/main.dart',
         'buildkit.yaml',
@@ -292,7 +295,13 @@ void main() {
 
       final outside = Directory.systemTemp.createTempSync('inc_walk_');
       addTearDown(() => outside.deleteSync(recursive: true));
-      for (final rel in ['a.dart', 'lib/b.dart', 'build/c', '.hidden/d']) {
+      for (final rel in [
+        'a.dart',
+        'lib/b.dart',
+        'build/c',
+        '.hidden/d',
+        'testlog/results/r.json',
+      ]) {
         File(p.join(outside.path, rel))
           ..parent.createSync(recursive: true)
           ..writeAsStringSync('');

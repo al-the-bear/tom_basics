@@ -1,0 +1,34 @@
+/// The runner of the `buildkit` binary: its commands, the wired generators,
+/// and the run recorder that writes every command's and pipeline's record
+/// (tom_build_base's one result format, `testlog/results/`).
+library;
+
+import 'package:tom_build_base/tom_build_base_v2.dart';
+
+import '../version.versioner.dart';
+import 'buildkit_executors.dart';
+import 'buildkit_tool.dart';
+import 'incremental/generator_steps.dart';
+
+/// The recorder of buildkit's runs.
+RunRecorder buildkitRecorder() => RunRecorder(
+  tool: 'buildkit',
+  toolVersion: BuildkitVersionInfo.versionShort,
+);
+
+/// The runner `bin/buildkit.dart` runs: every command, the wired generators
+/// skipping a project whose inputs did not change, and every run recorded.
+/// [output] and [executors] replace the defaults (tests).
+ToolRunner createBuildkitRunner({
+  StringSink? output,
+  Map<String, CommandExecutor>? executors,
+  RunRecorder? recorder,
+}) => ToolRunner(
+  tool: buildkitTool,
+  executors: executors ?? createBuildkitExecutors(),
+  // The wired generators skip a project whose inputs did not change.
+  wiredExecutorWrapper: wrapWiredGenerator,
+  verbose: true,
+  output: output,
+  recorder: recorder ?? buildkitRecorder(),
+);

@@ -18,13 +18,8 @@ Future<void> _runCli(List<String> args) async {
   // below sees the same tokens the runner would.
   final normalizedArgs = ToolRunner.normalizeArgs(args);
 
-  final runner = ToolRunner(
-    tool: buildkitTool,
-    executors: createBuildkitExecutors(),
-    // The wired generators skip a project whose inputs did not change.
-    wiredExecutorWrapper: wrapWiredGenerator,
-    verbose: true,
-  );
+  // Every command and pipeline run is recorded (testlog/results/).
+  final runner = createBuildkitRunner();
 
   // Guided-mode dispatch: when `-g` / `--guide` targets a git command that has
   // an interactive flow, walk the user through the options, resolve them into

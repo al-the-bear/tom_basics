@@ -339,6 +339,35 @@ const configSchemasOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the stats command.
+const statsOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'days',
+    description: 'The window: the runs of the last <n> days (default 30)',
+    valueName: 'n',
+  ),
+  OptionDefinition.option(
+    name: 'top',
+    description: 'How many entries each list shows (default 10)',
+    valueName: 'n',
+  ),
+  OptionDefinition.option(
+    name: 'command',
+    description: 'Only the runs of this command (`compiler` or `:compiler`) '
+        'or pipeline',
+    valueName: 'name',
+  ),
+  OptionDefinition.flag(
+    name: 'json',
+    description: 'Print the summary as one JSON document',
+  ),
+  OptionDefinition.flag(
+    name: 'last',
+    description: 'Print the latest run of the current project (else the '
+        'workspace folder) as the run report',
+  ),
+];
+
 /// Options for the tom-resources command.
 const tomResourcesOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1114,6 +1143,37 @@ commit the schema files. A file already current is not written again.
   examples: [
     'buildkit :config-schemas',
     'buildkit :config-schemas --check',
+  ],
+);
+
+const statsCommand = CommandDefinition(
+  name: 'stats',
+  description:
+      'What the run records say: the slowest and most frequent commands and '
+      'parts, and their trend',
+  details: '''
+`buildkit :stats [--days <n>] [--top <n>] [--command <name>] [--json]`
+reads the run records of the workspace folder and of every project
+(`testlog/results/`, the one result format every buildkit command and
+pipeline writes, and the scripts' `_bin/tom_run_record.py`), each run once,
+and lists the slowest commands and parts (by median), the most frequent
+commands, and each command's median per week. `--last` prints the latest run
+of the current project (else of the workspace folder) as the run report:
+its failures, the passed groups (`-v` every item) and the total line.
+''',
+  exitCodes: {
+    0: 'printed',
+    2: 'with --last: no run recorded here',
+  },
+  options: statsOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :stats',
+    'buildkit :stats --days 7 --command compiler',
+    'buildkit :stats --last -v',
   ],
 );
 
@@ -2440,6 +2500,7 @@ final buildkitTool = ToolDefinition(
     doccheckCommand,
     mdformatCommand,
     configSchemasCommand,
+    statsCommand,
     tomResourcesCommand,
     tomResourceExportCommand,
     tomResourceImportCommand,
