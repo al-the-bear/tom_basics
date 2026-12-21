@@ -1,13 +1,15 @@
 /// `:projects`: the workspace's projects as buildkit's own commands see them,
 /// as a table or, with `--json`, as one JSON document on stdout.
 ///
-/// The listing is tom_build_base's `listProjectsFor`: the same traversal, the
-/// same `buildkit_master.yaml` navigation defaults and the same `-p`, `-r`,
-/// `--exclude-projects`, `--group` selection as any project command. The VS
-/// Code extension reads it (`tomAi_listProjects`, `tomAi_getWorkspaceInfo`)
-/// instead of a generated workspace manifest, with `--all`: every project of
-/// the tree, past the `navigation:` excludes that keep whole subtrees from the
-/// build commands.
+/// The listing is the traversal of every project command: the same
+/// `buildkit_master.yaml` navigation defaults and the same `-p`, `-r`,
+/// `--exclude-projects`, `--group` selection. The VS Code extension reads it
+/// (`tomAi_listProjects`, `tomAi_getWorkspaceInfo`) instead of a generated
+/// workspace manifest, with `--all`: every project of the tree, past the
+/// `navigation:` excludes that keep whole subtrees from the build commands.
+/// `--all` lists the projects of the workspace model (tom_aibuild_base
+/// `WorkspaceModel`), discovered with that selection; without it the listing
+/// is tom_build_base's `listProjectsFor`.
 ///
 /// `--check-ids` checks the listed projects' identity (tom_build_base's
 /// `projectIdError`, `projectNameError`, `customNatureError`) among the
@@ -20,6 +22,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
@@ -57,16 +60,16 @@ class ProjectsExecutor extends CommandExecutor {
     final checkIds = options['check-ids'] == true;
     final listNatures = options['natures'] == true;
 
-    // The scanner reports skipped folders with print(); on stdout those lines
-    // would break the JSON document, so every print of the walk goes to
-    // stderr.
-    final projects = await runZoned(
-      () =>
-          listProjectsFor(args, executionRoot: root, navigationDefaults: !all),
-      zoneSpecification: ZoneSpecification(
-        print: (self, parent, zone, line) => stderr.writeln(line),
-      ),
-    );
+    final projects = all
+        ? await _modelProjects(args, root)
+        : await runZoned(
+            () => listProjectsFor(args, executionRoot: root),
+            // The walk reports skipped folders with print(); on stdout those
+            // lines would break the JSON document, so they go to stderr.
+            zoneSpecification: ZoneSpecification(
+              print: (self, parent, zone, line) => stderr.writeln(line),
+            ),
+          );
 
     if (checkIds) return _checkIds(projects, root: root, all: all, json: json);
     if (listNatures) {
@@ -94,6 +97,19 @@ class ProjectsExecutor extends CommandExecutor {
       out.writeln('${projects.length} project(s)');
     }
     return ToolResult.success();
+  }
+
+  /// `--all`: the projects of the workspace model holding [root], its
+  /// project scope [root], selected by [args] without the navigation
+  /// defaults.
+  Future<List<ListedProject>> _modelProjects(CliArgs args, String root) async {
+    final model = await WorkspaceModel.discover(
+      root,
+      projectRoot: root,
+      projectSelection: args.toProjectTraversalInfo(executionRoot: root),
+      log: stderr.writeln,
+    );
+    return [for (final project in model.projects) project.listing];
   }
 
   /// `--check-ids`: the findings (see [identityFindings]); exit 1 when any.

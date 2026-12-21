@@ -1,4 +1,7 @@
-# Tom AIBuild Base
+# tom_aibuild_base
+
+> Part of the **Tom framework** by al-the-bear.
+> © 2024–2026 Peter Nicolai Alexis Kyaw — BSD-3-Clause, see [LICENSE](LICENSE).
 
 The workspace model of the Tom build tools. It holds a Tom workspace as
 typed objects — the root, the workspace folders, the repositories, the
@@ -15,7 +18,7 @@ dependencies:
   tom_aibuild_base: ^0.1.0
 ```
 
-## Usage
+## Quick start
 
 ```dart
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';

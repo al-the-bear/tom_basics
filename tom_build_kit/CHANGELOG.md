@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.60.0
+
+### Changed — `:projects --all` lists the workspace model's projects
+
+- `buildkit :projects --all` (with `--json`, `--check-ids` and `--natures`)
+  lists the projects of the workspace model of tom_aibuild_base 0.1.0
+  (`WorkspaceModel.discover`), discovered with the command's selection. The
+  output is the same as before, on the whole tree and with every selection
+  option (BK-PRJ-13); `:projects` without `--all` is unchanged.
+- Depends on tom_build_base 2.68.0 and tom_aibuild_base 0.1.0.
+
 ## 1.59.0
 
 ### Added — `:mdformat`, the workspace's Markdown in one layout

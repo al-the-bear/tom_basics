@@ -5,7 +5,7 @@
 /// entry of buildkit_master.yaml does not stop it (the extension runs it from
 /// a process without TOM_BINARY_PATH or dart on PATH).
 ///
-/// Test IDs: BK-PRJ-1..11.
+/// Test IDs: BK-PRJ-1..13.
 @Timeout(Duration(minutes: 2))
 library;
 
@@ -14,6 +14,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:tom_aibuild_base/tom_aibuild_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
@@ -326,5 +327,22 @@ required-environment:
         );
       },
     );
+  });
+
+  test('BK-PRJ-13: --all lists the projects of the workspace model, the same '
+      'entries in the same order as the traversal [2026-12-21]', () async {
+    File(
+      p.join(ws.path, 'buildkit_master.yaml'),
+    ).writeAsStringSync('navigation:\n  exclude: [rt/**]\n');
+    final (result, doc) = await buildkit([':projects', '--all', '--json']);
+    expect(result.success, isTrue, reason: doc);
+    final model = await WorkspaceModel.discover(ws.path);
+    final traversal = await listProjects(
+      ProjectTraversalInfo(scan: ws.path, executionRoot: ws.path),
+    );
+    final printed = [for (final e in jsonDecode(doc)['projects']) e];
+    expect(printed, [for (final x in model.projects) x.listing.toJson()]);
+    expect(printed, [for (final x in traversal) x.toJson()]);
+    expect([for (final e in printed) e['path']], contains('rt/py'));
   });
 }
