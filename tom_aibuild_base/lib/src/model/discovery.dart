@@ -216,7 +216,45 @@ repositoriesOf(RepoSet set, ModelPaths paths) {
     final owner = _ownerOf(w.relPath, repositories, paths);
     owner?.worktrees.add(Worktree(path: w.relPath, kind: WorktreeKind.run));
   }
+  repositories
+    ..addAll(_unmanagedNotWalked(set, repositories, paths))
+    ..sort((a, b) => a.path.compareTo(b.path));
   return (repositories: repositories, problems: _classProblems(members));
+}
+
+/// The unmanaged clones the walk of [set] does not reach (one in a hidden
+/// folder, such as the `.tom_binaries` clone a VSIX packaging makes): an
+/// `unmanaged:` path holding a clone is one, wherever it lies.
+List<Repository> _unmanagedNotWalked(
+  RepoSet set,
+  List<Repository> found,
+  ModelPaths paths,
+) {
+  final known = {for (final r in found) paths.key(r.path)};
+  return [
+    for (final rel in set.manifest.unmanaged)
+      if (!known.contains(paths.key(rel)) &&
+          FileSystemEntity.typeSync(p.join(paths.join(rel), '.git')) !=
+              FileSystemEntityType.notFound)
+        Repository(
+          path: rel,
+          absolutePath: paths.join(rel),
+          repoClass: RepoClass.unmanaged,
+          parent: _parentPath(rel, found),
+        ),
+  ];
+}
+
+String _parentPath(String rel, List<Repository> repos) {
+  var best = '';
+  for (final r in repos) {
+    if (r.path.isNotEmpty &&
+        rel.startsWith('${r.path}/') &&
+        r.path.length > best.length) {
+      best = r.path;
+    }
+  }
+  return best;
 }
 
 String _parentOf(String rel, List<RepoSetMember> members) {

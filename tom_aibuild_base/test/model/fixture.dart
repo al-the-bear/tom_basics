@@ -117,7 +117,10 @@ class ModelFixture {
     write('wa/hidden/tom_skip.yaml', '');
     write('wa/hidden/secret.md', '# not walked\n');
     write('wa/scratch/notes.md', '# unmanaged\n');
-    Link(abs('wa/_ai')).createSync('../_ai');
+    // A relative target in the platform's form: Windows keeps `/` in a
+    // symlink's target and does not resolve it (the hosts' `_ai` mounts are
+    // native symlinks with `\` targets).
+    Link(abs('wa/_ai')).createSync(p.join('..', '_ai'));
     _buildAi();
   }
 

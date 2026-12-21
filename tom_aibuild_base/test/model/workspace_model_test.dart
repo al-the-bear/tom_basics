@@ -3,7 +3,7 @@
 /// worktrees, projects, the lookups, the problems and the edge cases of part
 /// Model.
 ///
-/// Test IDs: AIBBAS-WSM-1..16.
+/// Test IDs: AIBBAS-WSM-1..17.
 library;
 
 import 'dart:io';
@@ -266,5 +266,25 @@ void main() {
     final m = await discover('wa');
     expect(codesOf(m, DiscoveryProblemCode.manifestInvalid), isNotEmpty);
     expect(m.projectById('ONE'), isNotNull);
+  });
+
+  test('AIBBAS-WSM-17: an unmanaged clone in a hidden folder is classed '
+      'unmanaged although the walk leaves hidden folders out; entries and '
+      'unmanaged paths of the view [2026-12-21]', () async {
+    f.write(
+      'wa/repos.yaml',
+      '$waReposFile  - {path: .tool/clone, notes: "a hidden tool clone"}\n',
+    );
+    f.gitInit('wa/.tool/clone');
+    final m = await discover('wa');
+    final r = m.repositories.singleWhere((x) => x.path == 'wa/.tool/clone');
+    expect(r.repoClass, RepoClass.unmanaged);
+    expect(r.parent, 'wa');
+    expect(m.unmanaged, containsAll(['wa/scratch', 'wa/.tool/clone']));
+    expect(
+      m.entries.map((e) => e.path),
+      containsAll(['tools', 'wa', 'wc', 'gone', 'other', 'wa/pkg/one']),
+    );
+    expect(m.entries.singleWhere((e) => e.path == 'wc').present, isFalse);
   });
 }

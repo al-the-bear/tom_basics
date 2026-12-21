@@ -42,6 +42,8 @@ class WorkspaceModel {
     required this.paths,
     required this.host,
     required this.workspaceFolders,
+    required this.entries,
+    required this.unmanaged,
     required this.links,
     required this.notes,
     required List<DiscoveryProblem> layoutProblems,
@@ -99,6 +101,8 @@ class WorkspaceModel {
       paths: paths,
       host: hostId,
       workspaceFolders: _workspaceFolders(manifest, found, paths),
+      entries: [...?manifest?.entries],
+      unmanaged: [...?manifest?.unmanaged],
       links: [...?manifest?.links],
       notes: [...?manifest?.notes],
       layoutProblems: layoutProblems,
@@ -171,6 +175,16 @@ class WorkspaceModel {
 
   /// The symlinks `repos.yaml` lists (paths relative to the root).
   final List<RepoLink> links;
+
+  /// Every entry of the composed `repos.yaml` view: every host's, a
+  /// workspace not cloned here included ([RepoEntry.present] false); nothing
+  /// below an absent workspace. [repositories] holds those of this host and
+  /// those on disk.
+  final List<RepoEntry> entries;
+
+  /// The paths `unmanaged:` lists (relative to the root): clones a tool makes
+  /// and owns.
+  final List<String> unmanaged;
 
   /// What the readers passed over without failing (unknown keys, a newer
   /// format version).

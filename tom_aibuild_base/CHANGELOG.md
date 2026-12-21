@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0
+
+### Added — the whole `repos.yaml` view
+
+- `WorkspaceModel.entries`: every entry of the composed view, every host's,
+  a workspace not cloned here included; `WorkspaceModel.unmanaged`: the
+  paths `unmanaged:` lists.
+
+### Fixed — an unmanaged clone in a hidden folder
+
+- An `unmanaged:` path holding a clone is classed `unmanaged` also where the
+  walk of the tree does not reach (a hidden folder, such as the
+  `.tom_binaries` clone a VSIX packaging makes) (AIBBAS-WSM-17).
+
+### Tests — proven against the Python readers
+
+- AIBBAS-PYR-1..2 compare the model with the fleet skills' `repos.py` and the
+  agent container's `_bin/workspace_repos.py` on a host's live tree: the
+  entries of the view, and the clones class by class. Tagged `live-tree`;
+  passed on mbp, bigbeast and legiondary01.
+- The fixture's `_ai` mount is a symlink with a platform-form target, so the
+  fixture suites pass on Windows too.
+
 ## 0.1.0
 
 ### Added — the workspace model, slice 1: layout and AI state

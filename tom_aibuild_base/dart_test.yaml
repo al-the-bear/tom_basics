@@ -8,3 +8,6 @@ concurrency: 1
 tags:
   # Runs on the build tools' workspace clone (minutes on first use).
   workspace-clone:
+  # Reads this host's live tree (the Python readers' comparison); writes
+  # nothing.
+  live-tree:

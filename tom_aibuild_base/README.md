@@ -15,7 +15,7 @@ nor D4rt.
 
 ```yaml
 dependencies:
-  tom_aibuild_base: ^0.1.0
+  tom_aibuild_base: ^0.2.0
 ```
 
 ## Quick start

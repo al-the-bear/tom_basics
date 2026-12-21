@@ -59,6 +59,18 @@ Every path is relative to the root with `/`, on every platform. Paths and ids
 are compared as the platform compares them: case-folded on Windows and macOS
 (`ModelPaths`, `caseSensitive` to override).
 
+The whole `repos.yaml` view is `model.entries` (every entry, every host's,
+an absent workspace included) with `model.unmanaged` (the `unmanaged:`
+paths) and `model.links`. An `unmanaged:` path holding a clone is classed
+`unmanaged` even in a folder the walk leaves out (a hidden one).
+
+The walk for unknown clones leaves out hidden folders, names holding `@` and
+the always-skipped folders (`ztmp`, `build`, `node_modules`, `coverage`,
+`__pycache__`, `.dart_tool`, ...), as tom_build_base's `RepoSet` does: a clone
+in such a folder is not reported. The fleet skills' `repos.py` looks there
+too; the suite's comparison with it (AIBBAS-PYR-2) counts such a clone as a
+known difference.
+
 ## Lookups
 
 | Call | Answers |
