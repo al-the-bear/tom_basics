@@ -11,6 +11,8 @@ import 'package:yaml/yaml.dart';
 
 import '../ai/ai_state.dart';
 import '../ai/quest.dart';
+import '../config/checks_config.dart';
+import '../config/typed_config.dart';
 import 'config_file.dart';
 import 'discovery.dart';
 import 'discovery_problem.dart';
@@ -354,6 +356,161 @@ class WorkspaceModel {
     } on YamlException catch (e) {
       throw WorkspaceModelException(paths.relative(abs) ?? abs, e.message);
     }
+  }
+
+  List<WorkspaceConfig>? _workspaceConfigs;
+  final Map<String, ProjectConfig> _projectConfigs = {};
+  final List<ConfigProblem> _configProblems = [];
+
+  /// The `buildkit_master.yaml` files of the tree, typed: the root's (read
+  /// for the AI state and the root's own repository) and every present
+  /// workspace folder's. Read on first use.
+  List<WorkspaceConfig> get workspaceConfigs =>
+      _workspaceConfigs ??= _readWorkspaceConfigs();
+
+  List<WorkspaceConfig> _readWorkspaceConfigs() {
+    final seen = <String>{};
+    final out = <WorkspaceConfig>[];
+    void add(ConfigFile? file) {
+      if (file == null || !seen.add(paths.key(file.path))) return;
+      out.add(WorkspaceConfig.read(file, problems: _configProblems));
+    }
+
+    add(_masterFile(p.join(root.path, kMasterConfigFile), paths));
+    for (final w in presentWorkspaceFolders) {
+      add(w.master);
+    }
+    return out;
+  }
+
+  /// The `buildkit_master.yaml` that governs [path]: the one of the deepest
+  /// folder holding both the file and [path] (a workspace folder's, else
+  /// the root's), or null.
+  WorkspaceConfig? workspaceConfigOf(String path) {
+    final rel = paths.relative(path);
+    if (rel == null) return null;
+    WorkspaceConfig? best;
+    var bestDepth = -1;
+    for (final c in workspaceConfigs) {
+      final folder = _folderOf(c.file.path);
+      final depth = folder.isEmpty ? 0 : folder.split('/').length;
+      if (paths.isAtOrBelow(folder, rel) && depth > bestDepth) {
+        best = c;
+        bestDepth = depth;
+      }
+    }
+    return best;
+  }
+
+  /// [project]'s `buildkit.yaml`, typed; null when it has none.
+  ProjectConfig? projectConfig(Project project) {
+    final file = project.config;
+    if (file == null) return null;
+    return _projectConfigs[file.path] ??= ProjectConfig.read(
+      file,
+      problems: _configProblems,
+    );
+  }
+
+  /// The navigation settings of [project], each with its origin.
+  NavigationSettings navigationOf(Project project) =>
+      NavigationSettings.resolve(
+        workspace: workspaceConfigOf(project.absolutePath),
+        project: projectConfig(project),
+      );
+
+  /// The repository scopes of [config] that hold [path], outermost first.
+  List<RepositoryScope> scopesOf(WorkspaceConfig config, String path) {
+    final rel = paths.relative(path);
+    if (rel == null) return const [];
+    final folder = _folderOf(config.file.path);
+    String full(RepositoryScope s) =>
+        folder.isEmpty ? s.scope : '$folder/${s.scope}';
+    final holding = [
+      for (final s in config.scopes)
+        if (paths.isAtOrBelow(full(s), rel)) s,
+    ]..sort((a, b) => a.scope.length.compareTo(b.scope.length));
+    return holding;
+  }
+
+  /// [rule]'s configuration at [path]: [defaults] and [defaultSeverity]
+  /// (the rule's declaration), then the governing `buildkit_master.yaml`,
+  /// its repository scopes holding [path], and the `buildkit.yaml` of the
+  /// project holding [path] — each value with its origin.
+  RuleSettings ruleSettings(
+    String rule,
+    String path, {
+    Map<String, Object?> defaults = const {},
+    CheckSeverity? defaultSeverity,
+  }) {
+    final levels =
+        <({ChecksConfig checks, ConfigOrigin origin, String file})>[];
+    final workspace = workspaceConfigOf(path);
+    if (workspace != null) {
+      levels.add((
+        checks: workspace.checks,
+        origin: ConfigOrigin.workspace,
+        file: workspace.file.path,
+      ));
+      for (final s in scopesOf(workspace, path)) {
+        levels.add((
+          checks: s.checks,
+          origin: ConfigOrigin.repository,
+          file: workspace.file.path,
+        ));
+      }
+    }
+    final project = projectAt(path);
+    final config = project == null ? null : projectConfig(project);
+    if (config != null) {
+      levels.add((
+        checks: config.checks,
+        origin: ConfigOrigin.project,
+        file: config.file.path,
+      ));
+    }
+    return RuleSettings.layer(
+      rule,
+      defaults: defaults,
+      defaultSeverity: defaultSeverity,
+      levels: levels,
+    );
+  }
+
+  /// What reading the build files' typed sections found wrong (an off
+  /// entry or exception without a reason, a scope naming no repository,
+  /// ...); reads every `buildkit_master.yaml` and the projects'
+  /// `buildkit.yaml`.
+  List<ConfigProblem> get configProblems {
+    final configs = workspaceConfigs;
+    for (final project in projects) {
+      projectConfig(project);
+    }
+    final scopeProblems = <ConfigProblem>[
+      for (final c in configs)
+        for (var i = 0; i < c.scopes.length; i++)
+          if (_scopeRepository(c, c.scopes[i]) == null)
+            ConfigProblem(
+              c.file.path,
+              'scopes[$i]',
+              '`${c.scopes[i].scope}` names no repository of the tree',
+            ),
+    ];
+    return [..._configProblems, ...scopeProblems];
+  }
+
+  Repository? _scopeRepository(WorkspaceConfig c, RepositoryScope s) {
+    final folder = _folderOf(c.file.path);
+    final rel = folder.isEmpty ? s.scope : '$folder/${s.scope}';
+    for (final r in repositories) {
+      if (paths.key(r.path) == paths.key(rel)) return r;
+    }
+    return null;
+  }
+
+  static String _folderOf(String rel) {
+    final slash = rel.lastIndexOf('/');
+    return slash < 0 ? '' : rel.substring(0, slash);
   }
 
   T? _deepest<T>(String path, T? Function(String rel) lookup) {

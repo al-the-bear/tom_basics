@@ -3,9 +3,8 @@
 `WorkspaceModel` holds a Tom workspace as typed objects, filled by one
 discovery. It covers the layout (the root, the workspace folders, the
 repositories, the projects) and the AI state (the quests, the fleet setup,
-the todo corpus, the documents). The typed configuration and the rule types
-are not part of it yet; a `buildkit_master.yaml` or `buildkit.yaml` is held
-raw (`ConfigFile.raw`), every key kept.
+the todo corpus, the documents), and the typed configuration of the build
+files with its `checks:` section. The rule types are not part of it yet.
 
 ## Discovery
 
@@ -112,6 +111,75 @@ problems.
 - `quest(id).documents`: the quest's Markdown documents, each with the
   DocSpecs header of its first line (`<!-- docspec: <id>/<version> -->`);
 - `fleet`: the fleet setup `.tom/fleet.yaml` (driver, hosts, private names).
+
+## The configuration
+
+The build files are read typed where the model knows a section and kept raw
+everywhere else, so no file loses anything:
+
+| Type | File | Typed | Raw |
+| --- | --- | --- | --- |
+| `WorkspaceConfig` | `buildkit_master.yaml` | `navigation`, `checks`, `scopes` | every other section (`rawSections`) |
+| `ProjectConfig` | `buildkit.yaml` | `project_id`, `name`, `natures`, `description`, `license`, `recursive`, `navigation`, `checks` | every other section (`rawSections`) |
+
+`model.workspaceConfigs` are the root's `buildkit_master.yaml` (read for the
+AI state and the root's own repository) and every present workspace
+folder's; `workspaceConfigOf(path)` is the one of the deepest folder holding
+`path`. `projectConfig(project)` is a project's `buildkit.yaml`.
+
+**Settings with their origin.** Every value comes as a `Setting` with its
+`ConfigOrigin`: `modelDefault` (the declaration's `default`), `workspace`,
+`repository` (a scope of `buildkit_master.yaml`) or `project`, lowest first,
+and the file it is written in. `navigationOf(project)` layers the navigation
+keys; `ruleSettings(rule, path, defaults: ...)` layers a rule's parameters,
+severity, `off` entry and exceptions over the levels that hold `path`.
+
+**`checks:`** — the same in both files:
+
+```yaml
+checks:
+  settings:                    # parameters per rule
+    links.dead: {reference: true}
+  severity:                    # error, warning or note
+    docs.as-is: warning
+  off:                         # a rule switched off, with its reason
+    docs.readme-status: "generated README"
+  exceptions:                  # findings exempted, each with a reason
+    - rule: links.dead
+      path: _restructuring/**  # optional: a glob of the paths
+      match: Name              # optional: the finding's subject
+      count: 7                 # optional: the exact number of findings
+      reason: "plans never written"
+      until: 2027-06-30        # optional: or todo: <quest>/<id>
+```
+
+An `off` entry or an exception without a reason, a key that is no rule id
+(`<group>.<name>`), a bad date or todo is a `ConfigProblem`
+(`model.configProblems`) and is left out; the rest of the file is read.
+
+**`scopes:`** — in `buildkit_master.yaml` only: settings of one repository,
+named by its path relative to the file's folder, applied between the
+workspace's and a project's:
+
+```yaml
+scopes:
+  - scope: tom_ai/core
+    checks:
+      settings:
+        dartdoc.build: {enabled: true}
+```
+
+A scope naming no repository of the tree is a `ConfigProblem`.
+
+**The schemas come from Dart.** The configuration's types are declared in
+Dart (`SchemaNode`, `SchemaDocument`; `buildkitSchemaDocuments`); `buildkit
+:config-schemas` writes the JSON schemas under the root's
+`.tom/json-schema/buildkit/` from them, and `--check` says whether the
+committed files are current. Edit the declarations, never the JSON files.
+
+**Writing.** `ConfigEditor` changes a build file in place through
+`yaml_edit`: setting, removing and appending keep the file's comments, key
+order and layout.
 
 ## The two libraries
 

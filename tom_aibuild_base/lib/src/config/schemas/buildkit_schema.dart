@@ -1,0 +1,1200 @@
+/// The schema of `buildkit.yaml`, ported from the hand-written JSON schema
+/// once; the JSON file under `.tom/json-schema/buildkit/` is generated from
+/// it (`buildkit :config-schemas`). Edit here, not there.
+library;
+
+import '../schema_node.dart';
+import 'checks_schema.dart';
+
+/// `buildkit.yaml`.
+const buildkitSchema = SchemaDocument(
+  fileName: 'buildkit.schema.json',
+  id: 'https://tom.ai/schemas/yaml/buildkit/buildkit.schema.json',
+  title: 'buildkit.yaml',
+  root: SchemaNode(
+    description:
+        'A project\'s build file: its identity at the top level and one section per tool or buildkit command that has settings for it. Every key here has a reader in tom_build_base, tom_build_kit, tom_test_kit, tom_package_scanner, the generators (d4rtgen, astgen, reflection generator, reflector / analyzer) or the dart editor bundler. A bare section (`versioner:`) switches a tool on with its defaults. Pipelines are not read from a project file: they belong in buildkit_master.yaml.',
+    type: 'object',
+    properties: {
+      checksKey: SchemaNode(ref: '#/definitions/checks'),
+      'project_id': SchemaNode(
+        description:
+            'The project\'s short id: 2 to 8 upper-case letters and digits, starting with a letter, unique in the workspace folder (buildkit :projects --check-ids); listings, `--project <id>`, test ids.',
+        type: 'string',
+        pattern: '^[A-Z][A-Z0-9]{1,7}\$',
+      ),
+      'name': SchemaNode(
+        description:
+            'The project\'s listed name where the one its project file states is not unique or says nothing; also matched by `--project`.',
+        type: 'string',
+      ),
+      'natures': SchemaNode(
+        description:
+            'Custom natures beyond the detected ones (tom-framework, tom-flutter, tom-server, tom-forge, ...): listed after them, selected by --nature=<name>, checked by buildkit :projects --check-ids (no nature buildkit detects itself).',
+        oneOf: [
+          SchemaNode(
+            type: 'array',
+            items: SchemaNode(type: 'string', pattern: '^[a-z][a-z0-9-]*\$'),
+          ),
+          SchemaNode(type: 'string', pattern: '^[a-z][a-z0-9-]*\$'),
+        ],
+      ),
+      'description': SchemaNode(type: 'string'),
+      'license': SchemaNode(
+        description: 'SPDX id (tom_package_scanner).',
+        type: 'string',
+      ),
+      'recursive': SchemaNode(
+        description:
+            'false keeps every tool\'s walk out of the project\'s subfolders, also with -r (FolderScanner).',
+        type: 'boolean',
+        defaultValue: true,
+      ),
+      'build': SchemaNode(
+        ref: '#/definitions/actionStep',
+        description:
+            '`buildkit :build` for this project, replacing its language\'s default.',
+      ),
+      'test': SchemaNode(
+        ref: '#/definitions/actionStep',
+        description:
+            '`buildkit :test` for this project; testkit runs it for a non-Dart project without a `testkit:` section.',
+      ),
+      'clean': SchemaNode(
+        ref: '#/definitions/actionStep',
+        description: '`buildkit :clean` for this project.',
+      ),
+      'defines': SchemaNode(ref: '#/definitions/defines'),
+      'navigation': SchemaNode(
+        ref: '#/definitions/navigation',
+        description:
+            'Merged under each tool section loaded through TomBuildConfig.',
+      ),
+      'buildkit': SchemaNode(
+        ref: '#/definitions/definesOnly',
+        description: 'buildkit\'s own section of the project: its defines.',
+      ),
+      'release': SchemaNode(
+        description:
+            'Release marker read by tom_package_scanner (a release.md file has the same effect).',
+        type: 'object',
+        properties: {
+          'state': SchemaNode(
+            description: '`released` marks the package released.',
+            type: 'string',
+          ),
+        },
+        additionalProperties: false,
+      ),
+      'versioner': SchemaNode(
+        description:
+            '`buildkit :versioner` writes a version file only for a project with this section; buildkit_master.yaml supplies defaults.',
+        type: ['object', 'null'],
+        properties: {
+          'variable-prefix': SchemaNode(
+            description: 'Gives <Prefix>VersionInfo.',
+            type: 'string',
+          ),
+          'variablePrefix': SchemaNode(type: 'string'),
+          'output': SchemaNode(
+            type: 'string',
+            defaultValue: 'lib/src/version.versioner.dart',
+          ),
+          'version': SchemaNode(
+            description: 'Overrides the pubspec version.',
+            type: 'string',
+          ),
+          'includeGitCommit': SchemaNode(type: 'boolean', defaultValue: true),
+        },
+        additionalProperties: false,
+      ),
+      'compiler': SchemaNode(
+        description:
+            '`buildkit :compiler`; merged over the compiler section of the workspace root\'s buildkit.yaml.',
+        type: 'object',
+        properties: {
+          'skip-compile-with-buildkit': SchemaNode(
+            description:
+                'true: a buildkit-driven :compiler run skips this project (buildkit itself is built by the bootstrap script).',
+            type: 'boolean',
+          ),
+          'executables': SchemaNode(
+            description:
+                'The executables this project compiles, by the name they are written as (without .exe). `release: true` puts one in the release set, which :skill-build-binaries builds into tom_binaries/tom/<platform>/. The set is the sum of these flags and the `binaries:` list of buildkit_master.yaml (buildkit :skill-build-binaries --list).',
+            type: 'object',
+            additionalProperties: SchemaNode(
+              type: 'object',
+              properties: {
+                'release': SchemaNode(
+                  description:
+                      'true: a release binary, tracked in tom_binaries/tom/<platform>/.',
+                  type: 'boolean',
+                ),
+              },
+              additionalProperties: false,
+            ),
+          ),
+          'precompile': SchemaNode(
+            type: 'array',
+            items: SchemaNode(ref: '#/definitions/commandSection'),
+          ),
+          'compiles': SchemaNode(
+            type: 'array',
+            items: SchemaNode(ref: '#/definitions/compileSection'),
+          ),
+          'postcompile': SchemaNode(
+            type: 'array',
+            items: SchemaNode(ref: '#/definitions/commandSection'),
+          ),
+        },
+        additionalProperties: false,
+      ),
+      'cleanup': SchemaNode(
+        description:
+            '`buildkit :cleanup`: a list of entries, or a map; merged over the workspace\'s.',
+        oneOf: [
+          SchemaNode(type: 'null'),
+          SchemaNode(
+            type: 'array',
+            items: SchemaNode(ref: '#/definitions/cleanupEntry'),
+          ),
+          SchemaNode(
+            type: 'object',
+            properties: {
+              'cleanup': SchemaNode(
+                type: 'array',
+                items: SchemaNode(ref: '#/definitions/cleanupEntry'),
+              ),
+              'excludes': SchemaNode(ref: '#/definitions/stringOrList'),
+              'exclude': SchemaNode(ref: '#/definitions/stringOrList'),
+              'protected-folders': SchemaNode(
+                ref: '#/definitions/stringOrList',
+              ),
+              'protectedFolders': SchemaNode(ref: '#/definitions/stringOrList'),
+            },
+            additionalProperties: false,
+          ),
+        ],
+      ),
+      'build_runner': SchemaNode(
+        description:
+            '`buildkit :runner` builder filters (command line, then project, then buildkit_master.yaml).',
+        type: ['object', 'null'],
+        properties: {
+          'include-builders': SchemaNode(ref: '#/definitions/stringOrList'),
+          'include_builders': SchemaNode(ref: '#/definitions/stringOrList'),
+          'exclude-builders': SchemaNode(ref: '#/definitions/stringOrList'),
+          'exclude_builders': SchemaNode(ref: '#/definitions/stringOrList'),
+        },
+        additionalProperties: false,
+      ),
+      'unreferenced': SchemaNode(
+        description:
+            '`buildkit :unreferenced`: public API nobody in the consumer repositories uses.',
+        type: 'object',
+        properties: {
+          'package-prefix': SchemaNode(type: 'string', minLength: 1),
+          'root': SchemaNode(type: 'string', defaultValue: '.'),
+          'exclude': SchemaNode(ref: '#/definitions/stringOrList'),
+          'consumer-repositories': SchemaNode(
+            ref: '#/definitions/stringOrList',
+          ),
+          'allow': SchemaNode(
+            type: 'array',
+            items: SchemaNode(
+              type: 'object',
+              properties: {
+                'package': SchemaNode(type: 'string'),
+                'symbol': SchemaNode(type: 'string'),
+                'reason': SchemaNode(type: 'string', minLength: 1),
+              },
+              additionalProperties: false,
+              required: ['package', 'symbol', 'reason'],
+            ),
+          ),
+        },
+        additionalProperties: false,
+        required: ['package-prefix'],
+      ),
+      'boundaries': SchemaNode(
+        description:
+            '`buildkit :boundaries`: the project\'s contexts and what each may depend on.',
+        type: 'object',
+        properties: {
+          'contexts': SchemaNode(
+            type: 'array',
+            items: SchemaNode(
+              type: 'object',
+              properties: {
+                'name': SchemaNode(type: 'string'),
+                'libraries': SchemaNode(ref: '#/definitions/stringOrList'),
+                'public': SchemaNode(ref: '#/definitions/stringOrList'),
+                'dependsOn': SchemaNode(ref: '#/definitions/stringOrList'),
+                'tests': SchemaNode(ref: '#/definitions/stringOrList'),
+              },
+              additionalProperties: false,
+              required: ['name', 'libraries'],
+            ),
+            minItems: 1,
+          ),
+          'tests': SchemaNode(type: 'boolean'),
+        },
+        additionalProperties: false,
+        required: ['contexts'],
+      ),
+      'tom-resources': SchemaNode(
+        description:
+            '`buildkit :tom-resources` (and `:build`, which runs it first): the application\'s resource files assembled from the packages it mounts, each under its scope: the text files, one per language, from `lib/resources/<package>_<language>.json` (workspace guideline `_agent_guidelines/i18n.md`, section 8), and the authorization file from `lib/resources/<package>_auth.json` and the application\'s policy (`_agent_guidelines/ui_authorization.md`, section 6).',
+        type: 'object',
+        properties: {
+          'languages': SchemaNode(
+            description:
+                'The languages, the reference language first (default [en]).',
+            type: 'array',
+            items: SchemaNode(
+              type: 'string',
+              pattern: '^[a-z]{2,3}(_[A-Za-z0-9]+)?\$',
+            ),
+            minItems: 1,
+          ),
+          'output': SchemaNode(
+            description:
+                'Where each language\'s JSON file is written, relative to the project; {app} is the pubspec name, {language} the code. Default assets/resources/{app}_{language}.json.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'dart': SchemaNode(
+            description:
+                'Where every language\'s map is written as a Dart const map (textResources), for a program that cannot read a file at start; {app} as in output.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'overrides': SchemaNode(
+            description:
+                'The overrides file per language ({language}), with the output\'s shape, laid over the result last; its top-level form and file sections (Tom Core\'s global captions) are added, every other text must replace one that exists.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'auth-output': SchemaNode(
+            description:
+                'Where the authorization file is written, relative to the project; {app} is the pubspec name. Default assets/resources/{app}_auth.json. Written when a mounted package has lib/resources/<package>_auth.json or the application has a policy.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'auth-policy': SchemaNode(
+            description:
+                'The application\'s policy (YAML: global.paths, roles.<role> with fallback, paths and tags), relative to the project; optional. Default auth_policy.yaml. Checked with Tom Core\'s parser against the assembled catalogue.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'functions': SchemaNode(
+            description:
+                'Text functions the application registers itself (TomTextFunctions.register), besides Tom Core\'s. The resource check refuses a text calling a function that is in neither.',
+            type: 'array',
+            items: SchemaNode(
+              type: 'string',
+              pattern: '^[A-Za-z_][A-Za-z0-9_]*\$',
+            ),
+          ),
+          'script-evaluator': SchemaNode(
+            description:
+                'Whether the application installs a TomTextScriptEvaluator, so a text may hold !{ } scripts. Default false: the resource check refuses such a text.',
+            type: 'boolean',
+          ),
+          'mounts': SchemaNode(
+            description:
+                'The packages and the scopes they are mounted under, in order; the application\'s own texts are a mount like any other.',
+            type: 'array',
+            items: SchemaNode(
+              type: 'object',
+              properties: {
+                'scope': SchemaNode(
+                  description: 'The scope path (a.b nests one level deeper).',
+                  type: 'string',
+                  pattern:
+                      '^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*\$',
+                ),
+                'package': SchemaNode(
+                  description:
+                      'A dependency of the application with lib/resources/<package>_<language>.json (and, optionally, lib/resources/<package>_auth.json).',
+                  type: 'string',
+                  minLength: 1,
+                ),
+              },
+              additionalProperties: false,
+              required: ['scope', 'package'],
+            ),
+            minItems: 1,
+          ),
+        },
+        additionalProperties: false,
+        required: ['mounts'],
+      ),
+      'tom-resource-translation': SchemaNode(
+        description:
+            '`buildkit :tom-resource-export` and `:tom-resource-import`: the languages a package\'s texts are translated into through XLIFF 2.0 files for translation tools (the buildkit user guide, Tom-resource-export and Tom-resource-import Commands).',
+        type: 'object',
+        properties: {
+          'reference': SchemaNode(
+            description:
+                'The language the texts are written in (default: the first of tom-resources: languages, else en).',
+            type: 'string',
+            pattern: '^[a-z]{2,3}(_[A-Za-z0-9]+)?\$',
+          ),
+          'languages': SchemaNode(
+            description:
+                'The target languages (default: the other languages of tom-resources:, else the language files lib/resources/<package>_<language>.json the package has).',
+            type: 'array',
+            items: SchemaNode(
+              type: 'string',
+              pattern: '^[a-z]{2,3}(_[A-Za-z0-9]+)?\$',
+            ),
+          ),
+          'dir': SchemaNode(
+            description:
+                'The exchange folder the XLIFF files <package>_<language>.xlf are written to and read from, relative to the package (default build/translations).',
+            type: 'string',
+            minLength: 1,
+          ),
+        },
+        additionalProperties: false,
+      ),
+      'doccheck': SchemaNode(
+        description:
+            '`buildkit :doccheck`: this package\'s exceptions to the documents the guidelines ask for; every opt-out carries its reason.',
+        type: 'object',
+        properties: {
+          'skip': SchemaNode(
+            description:
+                'Leave the whole package out of the check, for this reason (a fixture, a tool-only package).',
+            type: 'string',
+            minLength: 1,
+          ),
+          'exclude': SchemaNode(
+            description: 'Single checks left out, each with its reason.',
+            type: 'object',
+            additionalProperties: SchemaNode(type: 'string', minLength: 1),
+            propertyNames: SchemaNode(
+              enumValues: [
+                'readme',
+                'attribution',
+                'readme-sections',
+                'changelog',
+                'example',
+                'doc',
+                'guidelines-index',
+              ],
+            ),
+          ),
+          'readme-sections': SchemaNode(
+            description:
+                'The README headings this package must have, replacing the workspace\'s list.',
+            type: 'array',
+            items: SchemaNode(type: 'string', minLength: 1),
+          ),
+        },
+        additionalProperties: false,
+      ),
+      'testkit': SchemaNode(
+        description:
+            'testkit\'s runner for the project: wins over the `test:` step and the language default, Dart included. `runner:` picks a template (built-in, the workspace\'s or this file\'s `runners:`) and the other keys change it; without `runner:`, `command:` is the runner. A section holding only defines, or only `runners:`, names no runner.',
+        type: 'object',
+        properties: {
+          'runner': SchemaNode(
+            description: 'A template by name.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'runners': SchemaNode(ref: '#/definitions/runnerTemplates'),
+          'command': SchemaNode(
+            description: '{report} is replaced with the report path.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'report': SchemaNode(
+            ref: '#/definitions/runnerReport',
+            defaultValue: 'testkit',
+          ),
+          'report-path': SchemaNode(
+            description: 'Path or glob of the report the command writes.',
+            type: 'string',
+          ),
+          'filter': SchemaNode(ref: '#/definitions/runnerFilter'),
+          'binaries': SchemaNode(
+            ref: '#/definitions/runnerTemplate/properties/binaries',
+          ),
+          'build': SchemaNode(
+            ref: '#/definitions/runnerTemplate/properties/build',
+          ),
+          'env': SchemaNode(ref: '#/definitions/runnerTemplate/properties/env'),
+          'coverage': SchemaNode(
+            description:
+                'The coverage gate of a Dart or Flutter package (`testkit :coverage`): the threshold it is held to and the files left out of its figure.',
+            type: 'object',
+            properties: {
+              'threshold': SchemaNode(
+                description:
+                    'The line coverage, in percent, the package must reach; below it `:coverage` exits 1.',
+                type: 'number',
+                minimum: 0,
+                maximum: 100,
+                defaultValue: 80,
+              ),
+              'exclude': SchemaNode(
+                description:
+                    'Globs, relative to the package, of further files left out (added to the generated-file defaults).',
+                type: 'array',
+                items: SchemaNode(type: 'string', minLength: 1),
+              ),
+              'defaultExcludes': SchemaNode(
+                description:
+                    'Leave out the generated files (*.g.dart, *.reflection.dart, *.reflection_segment.dart, *.b.dart, *.versioner.dart); false: only `exclude:` applies.',
+                type: 'boolean',
+                defaultValue: true,
+              ),
+            },
+            additionalProperties: false,
+          ),
+          'defines': SchemaNode(ref: '#/definitions/defines'),
+        },
+        patternProperties: {
+          '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+        },
+        additionalProperties: false,
+        not: SchemaNode(
+          allOf: [
+            SchemaNode(not: SchemaNode(required: ['runner'])),
+            SchemaNode(not: SchemaNode(required: ['command'])),
+            SchemaNode(
+              anyOf: [
+                SchemaNode(required: ['report']),
+                SchemaNode(required: ['report-path']),
+                SchemaNode(required: ['filter']),
+                SchemaNode(required: ['binaries']),
+                SchemaNode(required: ['build']),
+                SchemaNode(required: ['env']),
+              ],
+            ),
+          ],
+        ),
+      ),
+      'd4rtgen': SchemaNode(ref: '#/definitions/d4rtgen'),
+      'astgen': SchemaNode(ref: '#/definitions/astgen'),
+      'tom_reflection_generator': SchemaNode(
+        description: 'The reflection generator (tool `reflectiongenerator`).',
+        type: ['object', 'null'],
+        properties: {
+          'generate_for': SchemaNode(ref: '#/definitions/stringOrList'),
+          'package': SchemaNode(type: 'string', defaultValue: 'tom_reflection'),
+          'extension': SchemaNode(
+            type: 'string',
+            defaultValue: '.reflection.dart',
+          ),
+          'use_all_capabilities': SchemaNode(type: 'boolean'),
+          'reflection_segment': SchemaNode(
+            description:
+                'Also generate the package\'s reflection segment (lib/src/<package>.reflection_segment.dart with its manifest): the reflection data of its own classes, which every seed reaching the package links against.',
+            type: 'boolean',
+          ),
+        },
+        additionalProperties: false,
+      ),
+      'tom_reflector': SchemaNode(
+        ref: '#/definitions/analyzerConfig',
+        description: 'The reflector (tool `reflector`).',
+      ),
+      'tom_analyzer': SchemaNode(
+        ref: '#/definitions/analyzerConfig',
+        description:
+            'The analyzer (tools `tom_analyzer`, `reflection_analyzer`).',
+      ),
+      'dart-editor-bundler': SchemaNode(
+        description:
+            'tom_dart_editor_bundler: analyzer summaries for the Dart editor. Unknown keys are refused by the bundler; the section\'s defines are not handed to it.',
+        type: 'object',
+        properties: {
+          'defines': SchemaNode(ref: '#/definitions/defines'),
+          'out-dir': SchemaNode(
+            type: 'string',
+            defaultValue: 'assets/summaries',
+          ),
+          'generated-helper': SchemaNode(
+            type: 'string',
+            defaultValue: 'lib/generated/summary_scopes.g.dart',
+          ),
+          'sdk-summary': SchemaNode(
+            type: 'string',
+            defaultValue: 'sdk_summary.sum',
+          ),
+          'bundles': SchemaNode(
+            type: 'array',
+            items: SchemaNode(
+              type: 'object',
+              properties: {
+                'name': SchemaNode(type: 'string'),
+                'packages': SchemaNode(
+                  type: 'array',
+                  items: SchemaNode(type: 'string'),
+                ),
+                'sdk-only': SchemaNode(type: 'boolean', defaultValue: false),
+                'implicit-imports': SchemaNode(
+                  type: 'array',
+                  items: SchemaNode(type: 'string'),
+                ),
+                'allowed-package-prefixes': SchemaNode(
+                  type: 'array',
+                  items: SchemaNode(type: 'string'),
+                ),
+                'include-all-package-completions': SchemaNode(
+                  type: 'boolean',
+                  defaultValue: false,
+                ),
+              },
+              additionalProperties: false,
+              required: ['name'],
+            ),
+            minItems: 1,
+          ),
+        },
+        patternProperties: {
+          '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+        },
+        additionalProperties: false,
+        required: ['bundles'],
+      ),
+    },
+    patternProperties: {
+      '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+    },
+    additionalProperties: false,
+  ),
+  definitions: {
+    'checks': checksSchema,
+    'checkException': checkExceptionSchema,
+    'runnerFilter': SchemaNode(
+      description:
+          'How the runner selects tests by name for --failed / --mismatched: arguments appended to its command.',
+      type: 'object',
+      properties: {
+        'args': SchemaNode(
+          description:
+              '{names} in an argument: the selected names joined with join; an argument that is exactly {name}: one argument per name.',
+          type: 'array',
+          items: SchemaNode(type: 'string'),
+          minItems: 1,
+        ),
+        'join': SchemaNode(
+          description: 'What joins the names in {names}.',
+          type: 'string',
+          defaultValue: '|',
+        ),
+        'regex': SchemaNode(
+          description: 'Escape each name as a regular expression.',
+          type: 'boolean',
+          defaultValue: true,
+        ),
+        'cut': SchemaNode(
+          description:
+              'Cut each name at the first occurrence of this text (/ for a Go subtest, [ for a parametrized pytest test).',
+          type: 'string',
+        ),
+        'tail': SchemaNode(
+          description:
+              'Keep what follows the last occurrence of this text in each name (\' > \' for vitest\'s \'math > adds\').',
+          type: 'string',
+        ),
+        'each': SchemaNode(
+          description:
+              'Arguments repeated once per name after args, {name} replaced: [--match, \'{name}\'].',
+          type: 'array',
+          items: SchemaNode(type: 'string'),
+          minItems: 1,
+        ),
+        'qualify': SchemaNode(
+          description:
+              'Hand each name with its group before it, joined by this text (\'.\': tests.test_calc.TestCalc.test_adds).',
+          type: 'string',
+        ),
+      },
+      additionalProperties: false,
+      anyOf: [
+        SchemaNode(required: ['args']),
+        SchemaNode(required: ['each']),
+      ],
+    ),
+    'runnerApplies': SchemaNode(
+      description:
+          'When the template is detected for a project: every condition given holds.',
+      type: 'object',
+      properties: {
+        'nature': SchemaNode(
+          description: 'One of the project\'s natures.',
+          anyOf: [
+            SchemaNode(ref: '#/definitions/runnerNature'),
+            SchemaNode(
+              type: 'array',
+              items: SchemaNode(ref: '#/definitions/runnerNature'),
+              minItems: 1,
+            ),
+          ],
+        ),
+        'files': SchemaNode(
+          description:
+              'One of these files (globs, relative to the project) exists.',
+          type: 'array',
+          items: SchemaNode(type: 'string'),
+        ),
+        'contains': SchemaNode(
+          description:
+              'Each file exists and matches its regular expression; a glob as the file: one of its matches.',
+          type: 'object',
+          additionalProperties: SchemaNode(type: 'string'),
+        ),
+        'any': SchemaNode(
+          description:
+              'One of these condition sets holds, besides the other conditions.',
+          type: 'array',
+          items: SchemaNode(ref: '#/definitions/runnerApplies'),
+          minItems: 1,
+        ),
+        'scripts': SchemaNode(
+          description:
+              'Each package.json script exists and matches its regular expression.',
+          type: 'object',
+          additionalProperties: SchemaNode(type: 'string'),
+        ),
+        'dependency': SchemaNode(
+          description:
+              'package.json names one of these in dependencies or devDependencies.',
+          anyOf: [
+            SchemaNode(type: 'string'),
+            SchemaNode(
+              type: 'array',
+              items: SchemaNode(type: 'string'),
+            ),
+          ],
+        ),
+      },
+      additionalProperties: false,
+      minProperties: 1,
+    ),
+    'runnerNature': SchemaNode(
+      type: 'string',
+      enumValues: [
+        'typescript',
+        'javascript',
+        'python',
+        'java',
+        'scala',
+        'go',
+        'rust',
+        'cpp',
+        'c',
+      ],
+    ),
+    'runnerReport': SchemaNode(
+      type: 'string',
+      enumValues: [
+        'testkit',
+        'junit',
+        'go-json',
+        'libtest',
+        'libtest-json',
+        'jest-json',
+        'mocha-json',
+        'testng',
+        'cppunit',
+        'check',
+        'unity',
+        'tap',
+      ],
+    ),
+    'runnerTemplate': SchemaNode(
+      description:
+          'A test-runner template. A template named like a built-in (jest, node-test, pytest, maven, gradle, sbt, gotestsum, go-test, cargo-nextest, cargo-test, ctest, gtest, ...) or a workspace template changes it, taking the fields it leaves out from it.',
+      type: 'object',
+      properties: {
+        'command': SchemaNode(
+          description: '{report} is replaced with the report path.',
+          type: 'string',
+          minLength: 1,
+        ),
+        'report': SchemaNode(
+          ref: '#/definitions/runnerReport',
+          defaultValue: 'testkit',
+        ),
+        'report-path': SchemaNode(
+          description: 'Path or glob of the report the command writes.',
+          type: 'string',
+        ),
+        'binaries': SchemaNode(
+          description:
+              'Test programs (globs): the command runs once for each executable they match, {binary} its path, {binary-name} its name, {report} a report file of its own.',
+          anyOf: [
+            SchemaNode(type: 'string', minLength: 1),
+            SchemaNode(
+              type: 'array',
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+          ],
+        ),
+        'build': SchemaNode(
+          description:
+              'A command run once before the tests, which builds them; a failing build stops the run.',
+          type: 'string',
+          minLength: 1,
+        ),
+        'env': SchemaNode(
+          description:
+              'Environment variables for the command; {report}, {report-dir}, {binary} and {binary-name} are replaced in the values.',
+          type: 'object',
+          additionalProperties: SchemaNode(type: 'string'),
+        ),
+        'filter': SchemaNode(
+          anyOf: [
+            SchemaNode(ref: '#/definitions/runnerFilter'),
+            SchemaNode(type: 'null'),
+          ],
+        ),
+        'applies': SchemaNode(
+          anyOf: [
+            SchemaNode(ref: '#/definitions/runnerApplies'),
+            SchemaNode(type: 'null'),
+          ],
+        ),
+      },
+      additionalProperties: false,
+    ),
+    'runnerTemplates': SchemaNode(
+      description: 'Test-runner templates by name.',
+      type: 'object',
+      additionalProperties: SchemaNode(ref: '#/definitions/runnerTemplate'),
+    ),
+    'stringOrList': SchemaNode(
+      oneOf: [
+        SchemaNode(type: 'string'),
+        SchemaNode(
+          type: 'array',
+          items: SchemaNode(type: 'string'),
+        ),
+      ],
+    ),
+    'stringList': SchemaNode(
+      type: 'array',
+      items: SchemaNode(type: 'string'),
+    ),
+    'defines': SchemaNode(
+      description:
+          'name -> value for `-m <MODE>` runs and placeholders; a value may refer to another define as @[name].',
+      type: ['object', 'null'],
+      additionalProperties: SchemaNode(type: ['string', 'number', 'boolean']),
+    ),
+    'definesOnly': SchemaNode(
+      type: ['object', 'null'],
+      properties: {'defines': SchemaNode(ref: '#/definitions/defines')},
+      patternProperties: {
+        '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+      },
+      additionalProperties: false,
+    ),
+    'actionStep': SchemaNode(
+      description:
+          'One command, a list of commands run in order, or false / null for nothing to do.',
+      oneOf: [
+        SchemaNode(type: 'string'),
+        SchemaNode(
+          type: 'array',
+          items: SchemaNode(type: 'string'),
+        ),
+        SchemaNode(type: 'boolean', enumValues: [false]),
+        SchemaNode(type: 'null'),
+      ],
+    ),
+    'navigation': SchemaNode(
+      type: 'object',
+      properties: {
+        'project': SchemaNode(type: 'string'),
+        'projects': SchemaNode(ref: '#/definitions/stringOrList'),
+        'config': SchemaNode(type: 'string'),
+        'scan': SchemaNode(type: 'string'),
+        'recursive': SchemaNode(type: 'boolean'),
+        'verbose': SchemaNode(type: 'boolean'),
+        'exclude': SchemaNode(ref: '#/definitions/stringOrList'),
+        'exclude-projects': SchemaNode(ref: '#/definitions/stringOrList'),
+        'excludeProjects': SchemaNode(ref: '#/definitions/stringOrList'),
+        'recursion-exclude': SchemaNode(ref: '#/definitions/stringOrList'),
+        'recursionExclude': SchemaNode(ref: '#/definitions/stringOrList'),
+      },
+      additionalProperties: false,
+    ),
+    'platforms': SchemaNode(
+      ref: '#/definitions/stringOrList',
+      description:
+          'darwin-arm64, darwin-x64, linux-x64, linux-arm64, linux-armhf, win32-x64, win32-arm64 (windows-*), the generic linux / macos / darwin / windows / win32, or a glob such as linux-*.',
+    ),
+    'commandSection': SchemaNode(
+      description: 'Exactly one of pipeline, commandline, command.',
+      type: 'object',
+      properties: {
+        'pipeline': SchemaNode(ref: '#/definitions/stringOrList'),
+        'commandline': SchemaNode(ref: '#/definitions/stringOrList'),
+        'command': SchemaNode(ref: '#/definitions/stringOrList'),
+        'platforms': SchemaNode(ref: '#/definitions/platforms'),
+      },
+      additionalProperties: false,
+      oneOf: [
+        SchemaNode(required: ['pipeline']),
+        SchemaNode(required: ['commandline']),
+        SchemaNode(required: ['command']),
+      ],
+    ),
+    'compileSection': SchemaNode(
+      description:
+          'Exactly one of pipeline, commandline, command; `files` unless pipeline is used. Placeholders: %{file}, %{file.path|name|basename|extension|dir}, %{target-os|target-arch|dart-target-os|dart-target-arch|target-platform|target-platform-vs|current-os|current-arch|current-platform|current-platform-vs}.',
+      type: 'object',
+      properties: {
+        'pipeline': SchemaNode(ref: '#/definitions/stringOrList'),
+        'commandline': SchemaNode(ref: '#/definitions/stringOrList'),
+        'command': SchemaNode(ref: '#/definitions/stringOrList'),
+        'files': SchemaNode(ref: '#/definitions/stringOrList'),
+        'targets': SchemaNode(ref: '#/definitions/platforms'),
+        'platforms': SchemaNode(ref: '#/definitions/platforms'),
+      },
+      additionalProperties: false,
+      oneOf: [
+        SchemaNode(required: ['pipeline']),
+        SchemaNode(required: ['commandline', 'files']),
+        SchemaNode(required: ['command', 'files']),
+      ],
+    ),
+    'cleanupEntry': SchemaNode(
+      oneOf: [
+        SchemaNode(description: 'A glob.', type: 'string'),
+        SchemaNode(
+          type: 'object',
+          properties: {
+            'globs': SchemaNode(ref: '#/definitions/stringOrList'),
+            'glob': SchemaNode(ref: '#/definitions/stringOrList'),
+            'excludes': SchemaNode(ref: '#/definitions/stringOrList'),
+            'exclude': SchemaNode(ref: '#/definitions/stringOrList'),
+          },
+          additionalProperties: false,
+          anyOf: [
+            SchemaNode(required: ['globs']),
+            SchemaNode(required: ['glob']),
+          ],
+        ),
+      ],
+    ),
+    'd4rtgen': SchemaNode(
+      description: 'd4rtgen (tom_d4rt_generator BridgeConfig).',
+      type: ['object', 'null'],
+      properties: {
+        'name': SchemaNode(type: 'string'),
+        'modules': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            type: 'object',
+            properties: {
+              'name': SchemaNode(type: 'string'),
+              'outputPath': SchemaNode(type: 'string'),
+              'barrelImport': SchemaNode(type: 'string'),
+              'barrelFiles': SchemaNode(ref: '#/definitions/stringList'),
+              'excludePatterns': SchemaNode(ref: '#/definitions/stringList'),
+              'excludeClasses': SchemaNode(ref: '#/definitions/stringList'),
+              'excludeEnums': SchemaNode(ref: '#/definitions/stringList'),
+              'excludeFunctions': SchemaNode(ref: '#/definitions/stringList'),
+              'excludeConstructors': SchemaNode(
+                ref: '#/definitions/stringList',
+              ),
+              'excludeVariables': SchemaNode(ref: '#/definitions/stringList'),
+              'excludeSourcePatterns': SchemaNode(
+                ref: '#/definitions/stringList',
+              ),
+              'followAllReExports': SchemaNode(
+                type: 'boolean',
+                defaultValue: true,
+              ),
+              'skipReExports': SchemaNode(ref: '#/definitions/stringList'),
+              'followReExports': SchemaNode(ref: '#/definitions/stringList'),
+              'importShowClause': SchemaNode(ref: '#/definitions/stringList'),
+              'importHideClause': SchemaNode(ref: '#/definitions/stringList'),
+              'generateDeprecatedElements': SchemaNode(
+                type: 'boolean',
+                defaultValue: false,
+              ),
+              'deprecatedAllowlist': SchemaNode(
+                ref: '#/definitions/stringList',
+              ),
+              'strictNamedArgs': SchemaNode(
+                description:
+                    'This module\'s strictNamedArgs setting; overrides the d4rtgen-level one.',
+                type: 'boolean',
+              ),
+            },
+            additionalProperties: false,
+            required: ['name', 'outputPath'],
+          ),
+        ),
+        'helpersImport': SchemaNode(type: 'string'),
+        'd4rtImport': SchemaNode(type: 'string'),
+        'generateBarrel': SchemaNode(type: 'boolean', defaultValue: true),
+        'barrelPath': SchemaNode(type: 'string'),
+        'generateDartscript': SchemaNode(type: 'boolean', defaultValue: true),
+        'dartscriptPath': SchemaNode(type: 'string'),
+        'registrationClass': SchemaNode(type: 'string'),
+        'libraryPath': SchemaNode(type: 'string'),
+        'generateTestRunner': SchemaNode(type: 'boolean', defaultValue: false),
+        'testRunnerPath': SchemaNode(type: 'string'),
+        'importedBridges': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            type: 'object',
+            properties: {
+              'import': SchemaNode(type: 'string'),
+              'class': SchemaNode(type: 'string'),
+            },
+            additionalProperties: false,
+            required: ['import', 'class'],
+          ),
+        ),
+        'recursiveBoundTypes': SchemaNode(ref: '#/definitions/stringList'),
+        'generateProxies': SchemaNode(type: 'boolean', defaultValue: false),
+        'proxiesOutputPath': SchemaNode(type: 'string'),
+        'proxyClasses': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            oneOf: [
+              SchemaNode(type: 'string'),
+              SchemaNode(
+                type: 'object',
+                properties: {
+                  'className': SchemaNode(type: 'string'),
+                  'proxyName': SchemaNode(type: 'string'),
+                  'mixinVariants': SchemaNode(ref: '#/definitions/stringList'),
+                  'typeArgVariants': SchemaNode(
+                    type: 'array',
+                    items: SchemaNode(
+                      type: 'object',
+                      properties: {
+                        'typeArg': SchemaNode(type: 'string'),
+                        'defaultExpr': SchemaNode(type: 'string'),
+                      },
+                      additionalProperties: false,
+                      required: ['typeArg', 'defaultExpr'],
+                    ),
+                  ),
+                  'superArgDefaults': SchemaNode(
+                    type: 'object',
+                    additionalProperties: SchemaNode(type: 'string'),
+                  ),
+                  'instantiations': SchemaNode(
+                    type: 'array',
+                    items: SchemaNode(ref: '#/definitions/stringList'),
+                  ),
+                  'libraryPath': SchemaNode(type: 'string'),
+                },
+                additionalProperties: false,
+                required: ['className'],
+              ),
+            ],
+          ),
+        ),
+        'relaxerOutputPath': SchemaNode(type: 'string'),
+        'priorRelaxerModules': SchemaNode(ref: '#/definitions/stringList'),
+        'generateAllRelaxers': SchemaNode(type: 'boolean', defaultValue: true),
+        'relaxerClasses': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            oneOf: [
+              SchemaNode(type: 'string'),
+              SchemaNode(
+                type: 'object',
+                properties: {'className': SchemaNode(type: 'string')},
+                additionalProperties: false,
+                required: ['className'],
+              ),
+            ],
+          ),
+        ),
+        'additionalRelaxerTypes': SchemaNode(ref: '#/definitions/stringList'),
+        'recreatorClasses': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            oneOf: [
+              SchemaNode(type: 'string'),
+              SchemaNode(
+                type: 'object',
+                properties: {
+                  'className': SchemaNode(type: 'string'),
+                  'innerTypes': SchemaNode(ref: '#/definitions/stringList'),
+                },
+                additionalProperties: false,
+                required: ['className'],
+              ),
+            ],
+          ),
+        ),
+        'genericInterceptors': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            type: 'object',
+            properties: {
+              'className': SchemaNode(type: 'string'),
+              'methodName': SchemaNode(type: 'string'),
+              'isStatic': SchemaNode(type: 'boolean', defaultValue: false),
+              'typeArgVariants': SchemaNode(ref: '#/definitions/stringList'),
+              'contextArgIndex': SchemaNode(type: 'integer', defaultValue: 0),
+              'contextArgType': SchemaNode(
+                type: 'string',
+                defaultValue: 'BuildContext',
+              ),
+              'fallbackExpr': SchemaNode(type: 'string'),
+            },
+            additionalProperties: false,
+            required: ['className', 'methodName'],
+          ),
+        ),
+        'genericConstructors': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            type: 'object',
+            properties: {
+              'className': SchemaNode(type: 'string'),
+              'kind': SchemaNode(
+                type: 'string',
+                enumValues: ['namedPassthrough', 'nullableValue'],
+                defaultValue: 'nullableValue',
+              ),
+              'typeArgVariants': SchemaNode(ref: '#/definitions/stringList'),
+              'namedArgs': SchemaNode(
+                type: 'array',
+                items: SchemaNode(
+                  type: 'object',
+                  properties: {
+                    'name': SchemaNode(type: 'string'),
+                    'type': SchemaNode(type: 'string'),
+                  },
+                  additionalProperties: false,
+                  required: ['name', 'type'],
+                ),
+              ),
+              'includeDynamicArm': SchemaNode(
+                type: 'boolean',
+                defaultValue: false,
+              ),
+            },
+            additionalProperties: false,
+            required: ['className'],
+          ),
+        ),
+        'yieldVoidCallbacks': SchemaNode(type: 'boolean', defaultValue: false),
+        'strictNamedArgs': SchemaNode(
+          description:
+              'Generated adapters that take named arguments refuse the ones their declaration does not have (D4.rejectUnknownNamedArgs, tom_d4rt 1.284.0 / tom_d4rt_ast 0.265.0). A module\'s own strictNamedArgs overrides it.',
+          type: 'boolean',
+          defaultValue: false,
+        ),
+        'receiverProxies': SchemaNode(type: 'boolean', defaultValue: true),
+        'receiverProxyExclude': SchemaNode(ref: '#/definitions/stringList'),
+        'typeMappings': SchemaNode(
+          type: 'object',
+          additionalProperties: SchemaNode(type: 'string'),
+        ),
+        'additionalImports': SchemaNode(ref: '#/definitions/stringList'),
+        'defines': SchemaNode(ref: '#/definitions/defines'),
+      },
+      patternProperties: {
+        '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+      },
+      additionalProperties: false,
+    ),
+    'astgen': SchemaNode(
+      description: 'astgen (tom_ast_generator).',
+      type: ['object', 'null'],
+      properties: {
+        'convert': SchemaNode(
+          type: 'array',
+          items: SchemaNode(
+            type: 'object',
+            properties: {
+              'entrypoints': SchemaNode(description: 'Glob.', type: 'string'),
+              'output': SchemaNode(type: 'string'),
+              'root': SchemaNode(type: 'string', defaultValue: '.'),
+              'exclude': SchemaNode(ref: '#/definitions/stringOrList'),
+              'preserve_structure': SchemaNode(
+                type: 'boolean',
+                defaultValue: false,
+              ),
+              'include_sourcemap': SchemaNode(
+                type: 'boolean',
+                defaultValue: false,
+              ),
+              'include_imports': SchemaNode(
+                type: 'boolean',
+                defaultValue: false,
+              ),
+              'import_depth': SchemaNode(type: 'integer', defaultValue: 1),
+              'include_relative_imports': SchemaNode(
+                type: 'boolean',
+                defaultValue: true,
+              ),
+            },
+            additionalProperties: false,
+            required: ['entrypoints', 'output'],
+          ),
+        ),
+        'project': SchemaNode(type: 'string'),
+        'verbose': SchemaNode(type: 'boolean'),
+        'defines': SchemaNode(ref: '#/definitions/defines'),
+      },
+      patternProperties: {
+        '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+      },
+      additionalProperties: false,
+    ),
+    'analyzerConfig': SchemaNode(
+      description: 'tom_reflector_model TomAnalyzerConfig.',
+      type: ['object', 'null'],
+      properties: {
+        'barrels': SchemaNode(ref: '#/definitions/stringList'),
+        'output_format': SchemaNode(
+          description: 'json gives JSON, anything else YAML (analyzer only).',
+          type: 'string',
+          defaultValue: 'yaml',
+        ),
+        'output_file': SchemaNode(type: 'string'),
+        'reflection_output_file': SchemaNode(type: 'string'),
+        'reflectionOutputFile': SchemaNode(type: 'string'),
+        'workspace_root': SchemaNode(type: 'string'),
+        'followReExports': SchemaNode(
+          oneOf: [
+            SchemaNode(type: 'boolean'),
+            SchemaNode(ref: '#/definitions/stringOrList'),
+          ],
+        ),
+        'follow_re_exports': SchemaNode(
+          oneOf: [
+            SchemaNode(type: 'boolean'),
+            SchemaNode(ref: '#/definitions/stringOrList'),
+          ],
+        ),
+        'skipReExports': SchemaNode(ref: '#/definitions/stringList'),
+        'skip_re_exports': SchemaNode(ref: '#/definitions/stringList'),
+        'include_deprecated_members': SchemaNode(
+          type: 'boolean',
+          defaultValue: false,
+        ),
+        'includeDeprecatedMembers': SchemaNode(
+          type: 'boolean',
+          defaultValue: false,
+        ),
+        'defines': SchemaNode(ref: '#/definitions/defines'),
+      },
+      patternProperties: {
+        '^.+-defines\$': SchemaNode(ref: '#/definitions/defines'),
+      },
+      additionalProperties: false,
+    ),
+  },
+);

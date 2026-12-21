@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0
+
+### Added — slice 2: the typed configuration
+
+- `WorkspaceConfig` (`buildkit_master.yaml`) and `ProjectConfig`
+  (`buildkit.yaml`): the sections the model knows typed (`navigation`,
+  `checks`, `scopes`; a project's identity), every other section kept raw.
+- Settings with their origin (`Setting`, `ConfigOrigin`: model default,
+  workspace, repository scope, project): `navigationOf(project)`,
+  `ruleSettings(rule, path, defaults: ...)`.
+- The `checks:` section (`ChecksConfig`: settings, severity, `off` entries
+  and exceptions, each with its required reason, optional `until` date or
+  todo) and repository `scopes:` of `buildkit_master.yaml`; what breaks
+  their rules is a `ConfigProblem` (`model.configProblems`).
+- `model.workspaceConfigs`: the root's `buildkit_master.yaml` (the AI state
+  and the root's repository) and every workspace folder's;
+  `workspaceConfigOf(path)`.
+- The configuration's types as Dart declarations (`SchemaNode`,
+  `SchemaDocument`, `buildkitSchemaDocuments`), ported from the hand-written
+  JSON schemas and extended with `checks:` and `scopes:`; `writeSchemaFiles`
+  writes the JSON schemas from them.
+- `ConfigEditor`: set, remove and append in a build file through
+  `yaml_edit`, keeping comments and layout (an item appended to a block list
+  is written in place, past yaml_edit's misplaced append).
+
 ## 0.2.0
 
 ### Added — the whole `repos.yaml` view

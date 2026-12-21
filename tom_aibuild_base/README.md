@@ -15,7 +15,7 @@ nor D4rt.
 
 ```yaml
 dependencies:
-  tom_aibuild_base: ^0.2.0
+  tom_aibuild_base: ^0.3.0
 ```
 
 ## Quick start
@@ -46,6 +46,11 @@ folder.
   and run worktrees), `Project`, `ConfigFile`, `DiscoveryProblem`.
 - **Lookups** — `projectById`, `projectAt`, `repositoryOf`,
   `workspaceFolderOf`, `files(glob, scope)`, `yaml(path)`.
+- **Configuration** — `buildkit_master.yaml` and `buildkit.yaml` typed where
+  the model knows a section, raw elsewhere; every setting with its origin
+  (model default, workspace, repository scope, project); the `checks:`
+  section and repository `scopes:`; the JSON schemas written from the Dart
+  declarations; `ConfigEditor` writes keeping comments and layout.
 - **AI state**, read on first use — quests, the fleet setup, the todo corpus,
   the Markdown documents with their DocSpecs header.
 - **Two libraries** — `tom_aibuild_base.dart` (the model; no D4rt, DCli or

@@ -3,8 +3,9 @@
 /// workspace, discovered in one pass on tom_build_base's readers
 /// ([WorkspaceModel.discover]).
 ///
-/// This library holds the model, its configuration and the rule types; it
-/// imports neither D4rt, DCli nor the analyzer. The D4rt part is the library
+/// This library holds the model, its typed configuration (with the schema
+/// declarations the build files' JSON schemas are written from) and the rule
+/// types; it imports neither D4rt, DCli nor the analyzer. The D4rt part is the library
 /// `package:tom_aibuild_base/d4rt.dart`.
 library;
 
@@ -13,6 +14,30 @@ export 'src/ai/document.dart'
     show DocSpecHeader, MarkdownDocument, docSpecHeaderOf;
 export 'src/ai/fleet.dart' show FleetHost, FleetSetup;
 export 'src/ai/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
+export 'src/config/checks_config.dart'
+    show CheckException, CheckSeverity, ChecksConfig, ConfigProblem;
+export 'src/config/config_editor.dart' show ConfigEditor;
+export 'src/config/schema_files.dart'
+    show
+        SchemaFileResult,
+        buildkitSchemaDocuments,
+        buildkitSchemaFolder,
+        renderSchema,
+        writeSchemaFiles;
+export 'src/config/schema_node.dart' show SchemaDocument, SchemaNode;
+export 'src/config/schemas/checks_schema.dart'
+    show checksKey, ruleIdPattern, scopesKey;
+export 'src/config/typed_config.dart'
+    show
+        ConfigOrigin,
+        NavigationConfig,
+        NavigationSettings,
+        ProjectConfig,
+        RepositoryScope,
+        RuleSettings,
+        Setting,
+        WorkspaceConfig,
+        schemaDefault;
 export 'src/model/config_file.dart'
     show
         ConfigFile,
