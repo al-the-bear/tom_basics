@@ -118,7 +118,7 @@ void main() {
     final item = last.items.single;
     expect(item.kind, ResultItemKind.rule);
     expect(item.id, 'config.schemas-fresh');
-    expect(item.findings, hasLength(2));
+    expect(item.findings, hasLength(buildkitSchemaDocuments.length));
     expect(
       last.parts.map((x) => x.name),
       containsAll(['startup: parse', 'selection', 'batch ws']),

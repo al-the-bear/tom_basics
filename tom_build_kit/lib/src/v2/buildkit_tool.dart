@@ -339,6 +339,37 @@ const configSchemasOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the model command.
+const modelOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'json',
+    description: 'Print the model as one JSON document '
+        '(buildkit_model.schema.json)',
+  ),
+];
+
+/// Options for the config-set, config-add and config-remove commands.
+const configEditOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'value',
+    description: 'The value, instead of the third argument (for a value that '
+        'starts with `-`)',
+    valueName: 'yaml',
+  ),
+  OptionDefinition.flag(
+    name: 'string',
+    description: 'Take the value as a string, not as YAML (`3` stays "3")',
+  ),
+  OptionDefinition.flag(
+    name: 'force',
+    description: 'Write an edit that breaks the file\'s schema',
+  ),
+  OptionDefinition.flag(
+    name: 'json',
+    description: 'Print the result as one JSON document',
+  ),
+];
+
 /// Options for the check command.
 const checkOptions = <OptionDefinition>[
   OptionDefinition.multi(
@@ -1164,11 +1195,13 @@ on the command line is formatted wherever it is, unless it is generated.
 const configSchemasCommand = CommandDefinition(
   name: 'config-schemas',
   description:
-      'Write the JSON schemas of buildkit_master.yaml and buildkit.yaml from '
-      'their Dart declarations (tom_aibuild_base)',
+      'Write the JSON schemas of buildkit_master.yaml, buildkit.yaml and the '
+      'model\'s JSON from their Dart declarations (tom_aibuild_base)',
   details: '''
 `buildkit :config-schemas [--check] [--out <folder>]` writes
-`buildkit_master.schema.json` and `buildkit.schema.json` into the Tom root's
+`buildkit_master.schema.json`, `buildkit.schema.json` and
+`buildkit_model.schema.json` (the JSON of `buildkit :model --json`) into the
+Tom root's
 `.tom/json-schema/buildkit/` (the configuration folder `.tom/tom_root.yaml`
 names) from the declarations in tom_aibuild_base. Dart is the source of the
 configuration's types: change a declaration there, then run this command and
@@ -1187,6 +1220,133 @@ commit the schema files. A file already current is not written again.
   examples: [
     'buildkit :config-schemas',
     'buildkit :config-schemas --check',
+  ],
+);
+
+const modelCommand = CommandDefinition(
+  name: 'model',
+  description:
+      'Print the workspace model (with --json: the model as JSON, for the '
+      'Buildkit Editor)',
+  details: '''
+`buildkit :model [--json]` discovers the workspace model (tom_aibuild_base)
+from the workspace folder at or above the current folder and prints a
+summary; with `--json` it prints the model as one JSON document whose schema
+is `buildkit_model.schema.json` in the Tom root's `.tom/json-schema/buildkit/`
+(written by `buildkit :config-schemas`): the root, workspace folders,
+repositories, projects with their effective navigation and rule settings
+(each with its origin and file), every `buildkit_master.yaml` and
+`buildkit.yaml` with its content, the rules of `:check` as declared, the
+quests, and the discovery and configuration problems. Paths are relative to
+the Tom root. stdout holds only the JSON; discovery's messages go to stderr.
+Edits go through `:config-set`, `:config-add` and `:config-remove`.
+''',
+  exitCodes: {0: 'printed'},
+  options: modelOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: ['buildkit :model', 'buildkit :model --json'],
+);
+
+const _configEditDetails = '''
+The edit commands change one place of a `buildkit_master.yaml` or
+`buildkit.yaml` and keep the file's comments, key order and layout
+(`yaml_edit`). `<file>` is relative to the current folder or absolute;
+`<pointer>` is a JSON Pointer (`/checks/off/docs.as-is`; `~1` for `/`, `~0`
+for `~`; the leading `/` may be left out): a segment naming an item of a
+list is its index, `-` the place after its last item. `<value>` is YAML
+(`true`, `3`, `[a, b]`, `{x: 1}`, JSON), or a string with `--string`, or
+`--value <yaml>` for a value that starts with `-`.
+
+An edit that brings in a violation of the file's schema
+(`buildkit_master.schema.json`, `buildkit.schema.json`) is refused and
+writes nothing (exit 2, the violations listed); violations already in the
+file do not block it; `--force` writes it anyway. `--dry-run` prints the
+text it would write. `--json` prints the result: `ok`, `file`, `kind`, `op`,
+`path` (the pointer resolved), `changed`, `written`, `refused`,
+`violations`.
+''';
+
+const configSetCommand = CommandDefinition(
+  name: 'config-set',
+  description:
+      'Set a value in buildkit_master.yaml or buildkit.yaml, keeping '
+      'comments and layout',
+  details: '''
+`buildkit :config-set <file> <pointer> <value>` sets the value at the
+pointer, creating the mappings on the way that are missing; a missing file
+is created.
+
+$_configEditDetails''',
+  exitCodes: {
+    0: 'written, or nothing to change',
+    2: 'refused (a schema violation, a bad pointer, value or file)',
+  },
+  options: configEditOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :config-set buildkit.yaml /project_id TOMCORE',
+    'buildkit :config-set buildkit_master.yaml /checks/severity/links.dead '
+        'warning',
+    'buildkit :config-set buildkit.yaml /description "1.0" --string --json',
+  ],
+);
+
+const configAddCommand = CommandDefinition(
+  name: 'config-add',
+  description:
+      'Append an entry to a list in buildkit_master.yaml or buildkit.yaml',
+  details: '''
+`buildkit :config-add <file> <pointer> <value>` appends the value to the
+list at the pointer, in the list's own layout; a missing list is created.
+
+$_configEditDetails''',
+  exitCodes: {
+    0: 'written',
+    2: 'refused (a schema violation, no list there, a bad pointer, value or '
+        'file)',
+  },
+  options: configEditOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :config-add buildkit.yaml /natures tom-server',
+    'buildkit :config-add buildkit_master.yaml /navigation/exclude '
+        '"gen/**"',
+  ],
+);
+
+const configRemoveCommand = CommandDefinition(
+  name: 'config-remove',
+  description:
+      'Remove a key or list entry from buildkit_master.yaml or buildkit.yaml',
+  details: '''
+`buildkit :config-remove <file> <pointer> [<value>]` removes the value at
+the pointer (a key, or a list item by its index); with a value, it removes
+every item of the list at the pointer equal to it. Nothing there: nothing
+changes.
+
+$_configEditDetails''',
+  exitCodes: {
+    0: 'removed, or nothing to remove',
+    2: 'refused (a schema violation, a bad pointer, value or file)',
+  },
+  options: configEditOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :config-remove buildkit.yaml /checks/off/format.dart',
+    'buildkit :config-remove buildkit.yaml /natures/0',
+    'buildkit :config-remove buildkit.yaml /natures tom-server',
   ],
 );
 
@@ -2585,6 +2745,10 @@ final buildkitTool = ToolDefinition(
     configSchemasCommand,
     statsCommand,
     checkCommand,
+    modelCommand,
+    configSetCommand,
+    configAddCommand,
+    configRemoveCommand,
     tomResourcesCommand,
     tomResourceExportCommand,
     tomResourceImportCommand,

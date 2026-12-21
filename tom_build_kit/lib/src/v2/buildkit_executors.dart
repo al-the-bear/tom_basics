@@ -10,6 +10,7 @@ library;
 
 import 'dart:io';
 
+import 'package:tom_aibuild_base/tom_aibuild_base.dart' show ConfigEditOp;
 import 'package:tom_build_base/tom_build_base.dart';
 
 import 'executors/project_action_executor.dart';
@@ -20,6 +21,7 @@ import 'executors/boundaries_executor.dart';
 import 'executors/doccheck_executor.dart';
 import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
+import 'executors/model_executor.dart';
 import 'executors/mdformat_executor.dart';
 import 'executors/stats_executor.dart';
 import 'executors/tom_resource_translation_executor.dart';
@@ -295,6 +297,10 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     configSchemasCommandName: ConfigSchemasExecutor(),
     statsCommandName: StatsExecutor(),
     checkCommandName: CheckExecutor(),
+    modelCommandName: ModelExecutor(),
+    configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
+    configAddCommandName: ConfigEditExecutor(ConfigEditOp.add),
+    configRemoveCommandName: ConfigEditExecutor(ConfigEditOp.remove),
     'tom-resources': TomResourcesExecutor(),
     'tom-resource-export': TomResourceExportExecutor(),
     'tom-resource-import': TomResourceImportExecutor(),

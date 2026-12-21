@@ -1,6 +1,7 @@
-/// Native v2 executor for the `:config-schemas` command: the build files'
-/// JSON schemas (`buildkit_master.schema.json`, `buildkit.schema.json`)
-/// written from their Dart declarations in tom_aibuild_base.
+/// Native v2 executor for the `:config-schemas` command: the JSON schemas
+/// of the build files (`buildkit_master.schema.json`, `buildkit.schema.json`)
+/// and of the model's JSON (`buildkit_model.schema.json`) written from their
+/// Dart declarations in tom_aibuild_base.
 library;
 
 import 'dart:io';

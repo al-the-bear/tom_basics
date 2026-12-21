@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.64.0
+
+### Added — the Buildkit Editor's commands
+
+- `:model [--json]`: the workspace model (tom_aibuild_base 0.5.0); with
+  `--json` one JSON document whose schema is `buildkit_model.schema.json`.
+- `:config-set <file> <pointer> <value>`, `:config-add`, `:config-remove`:
+  one edit of a `buildkit_master.yaml` or `buildkit.yaml` at a JSON Pointer,
+  comments and layout kept; an edit that breaks the file's schema is refused
+  (exit 2) unless `--force`; `--string`, `--value`, `--dry-run`, `--json`.
+- `:config-schemas` writes the model's schema with the build files'.
+
 ## 1.63.0
 
 ### Added — `buildkit :check`

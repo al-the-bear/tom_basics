@@ -52,8 +52,9 @@ void main() {
   String schemaFile(String name) =>
       p.join(root.path, '.tom', 'json-schema', 'buildkit', name);
 
-  test('BK-CSC-1: writes both schemas under the Tom root above the current '
-      'folder, as tom_aibuild_base renders them', () async {
+  test('BK-CSC-1: writes every schema (the build files\', the model\'s) '
+      'under the Tom root above the current folder, as tom_aibuild_base '
+      'renders them [2026-12-21]', () async {
     final (result, text) = await buildkit([
       ':config-schemas',
     ], p.join(root.path, 'ws', 'pkg'));
@@ -61,7 +62,9 @@ void main() {
     for (final d in buildkitSchemaDocuments) {
       expect(File(schemaFile(d.fileName)).readAsStringSync(), renderSchema(d));
     }
-    expect(text, contains('2 schema(s), 2 written'));
+    final n = buildkitSchemaDocuments.length;
+    expect(n, 3);
+    expect(text, contains('$n schema(s), $n written'));
   });
 
   test('BK-CSC-2: --check passes on current files, exits 1 on a stale one '

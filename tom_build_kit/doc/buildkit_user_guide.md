@@ -1174,7 +1174,7 @@ Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck -
 The `check` command runs the rules of the workspace tooling (tom_aibuild_base, `doc/check_runner.md`) over the workspace
 folder: one item per rule and scope; the items of one project (or repository) run as one batch on its snapshot, the
 batches spread over worker isolates (`--jobs`); workspace rules run once. The first rule is `config.schemas-fresh`: the
-committed JSON schemas of the build files are what `:config-schemas` writes.
+committed JSON schemas of the build files and of the model's JSON are what `:config-schemas` writes.
 
 **Syntax:**
 
@@ -1227,9 +1227,9 @@ The trend is each command's median duration per week of the window, oldest first
 ### Config-schemas Command
 
 The `config-schemas` command writes the JSON schemas of the build files, `buildkit_master.schema.json` and
-`buildkit.schema.json`, into the Tom root's `.tom/json-schema/buildkit/` from their Dart declarations in
-tom_aibuild_base. The declarations are the source of the configuration's types: change one there, run the command and
-commit the two files. A file already current is not written again.
+`buildkit.schema.json`, and of the model's JSON (`buildkit :model --json`), `buildkit_model.schema.json`, into the Tom
+root's `.tom/json-schema/buildkit/` from their Dart declarations in tom_aibuild_base. The declarations are the source
+of the types: change one there, run the command and commit the files. A file already current is not written again.
 
 **Syntax:**
 
@@ -1237,6 +1237,38 @@ commit the two files. A file already current is not written again.
 bk :config-schemas                # write the schemas under the Tom root above the current folder
 bk :config-schemas --check        # write nothing; exit 1 when a schema file is not current
 bk :config-schemas --out <folder> # write into another folder
+```
+
+### Model and Config-edit Commands
+
+The Buildkit Editor (the VS Code extension) reads the workspace model and edits the build files through these
+commands, as it calls `:projects`. They work from the workspace folder at or above the current folder.
+
+- `model` prints a summary of the workspace model; with `--json` the model as one JSON document whose schema is
+  `buildkit_model.schema.json` (written by `:config-schemas`): the Tom root, workspace folders, repositories, projects
+  with their effective navigation and rule settings (each as value, origin and file), every `buildkit_master.yaml` and
+  `buildkit.yaml` with its content, the rules of `:check`, the quests, and the discovery and configuration problems.
+  stdout holds only the JSON; discovery's messages go to stderr. The keys: tom_aibuild_base `doc/model_json.md`.
+- `config-set <file> <pointer> <value>` sets a value, creating the mappings on the way (and a missing file).
+- `config-add <file> <pointer> <value>` appends an entry to a list, in the list's own layout.
+- `config-remove <file> <pointer> [<value>]` removes a key or a list item by its index; with a value, every item of
+  the list equal to it.
+
+`<file>` is a `buildkit_master.yaml` or `buildkit.yaml`, relative to the current folder or absolute. `<pointer>` is a
+JSON Pointer (`/checks/off/docs.as-is`; `~1` for `/`; a list item by its index, `-` after the last). `<value>` is YAML
+(`true`, `3`, `[a, b]`, JSON); `--string` takes it as a string, `--value <yaml>` gives one that starts with `-`. The
+file's comments, key order and layout stay. An edit that brings in a violation of the file's schema is refused and
+writes nothing (exit 2, the violations listed); `--force` writes it anyway. `--dry-run` prints the text it would write;
+`--json` prints the result (`ok`, `file`, `kind`, `op`, `path`, `changed`, `written`, `refused`, `violations`).
+
+**Syntax:**
+
+```bash
+bk :model --json                                                     # the model as JSON
+bk :config-set buildkit.yaml /checks/severity/links.dead warning     # set a value
+bk :config-add buildkit_master.yaml /navigation/exclude "gen/**"     # append a list entry
+bk :config-remove buildkit.yaml /natures tom-server                  # remove list entries by value
+bk :config-set buildkit.yaml /description "1.0" --string --json      # a string, the result as JSON
 ```
 
 ### Mdformat Command
