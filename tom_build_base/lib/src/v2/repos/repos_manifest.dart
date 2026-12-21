@@ -175,6 +175,7 @@ class ReposManifest {
     this.rootDescription,
     this.workspaceDescription,
     this.notes = const [],
+    this.problems = const [],
   });
 
   final String rootUrl;
@@ -206,6 +207,11 @@ class ReposManifest {
   /// newer `version:`. A check names them, so a misspelt key stays visible.
   final List<String> notes;
 
+  /// What [read] found wrong while composing the view, when it was asked to
+  /// collect instead of throw (`collectProblems`): an entry listed in two
+  /// files, a workspace's file that does not read. Empty otherwise.
+  final List<String> problems;
+
   /// The format version this reader knows.
   static const int knownVersion = 2;
 
@@ -231,9 +237,25 @@ class ReposManifest {
   /// of every file read (each `<file>: <problem>` but the root file's), and
   /// [FileSystemException] when [file] cannot be read. The workspaces are
   /// looked for under [root] (default: the folder holding [file]).
-  static ReposManifest read(String file, {String? root}) {
+  ///
+  /// [file] may also be a workspace's own `repos.yaml` (`workspace:`, no
+  /// `root:`): a workspace cloned without its root is read as a tree of its
+  /// own, its paths relative to its folder.
+  ///
+  /// With [collectProblems] the composition does not throw: an entry listed
+  /// in two files keeps the first file's place, a workspace's file that does
+  /// not read contributes nothing, and each is named in [problems]. [file]
+  /// itself must still read.
+  static ReposManifest read(
+    String file, {
+    String? root,
+    bool collectProblems = false,
+  }) {
     final base = p.normalize(p.absolute(root ?? p.dirname(p.absolute(file))));
-    final top = ReposManifest.parse(File(file).readAsStringSync());
+    final top = ReposManifest.parse(
+      File(file).readAsStringSync(),
+      workspaceFile: _isWorkspaceFile(File(file)),
+    );
     final problems = <String>[];
     final notes = [...top.notes];
     final entries = <RepoEntry>[];
@@ -289,7 +311,9 @@ class ReposManifest {
     }
 
     add(top, '', kReposManifestFile);
-    if (problems.isNotEmpty) throw ReposManifestException(problems);
+    if (problems.isNotEmpty && !collectProblems) {
+      throw ReposManifestException(problems);
+    }
     // Nothing below an absent workspace is in the view, whichever file names it.
     final absent = [
       for (final e in entries)
@@ -312,7 +336,9 @@ class ReposManifest {
           if (!below(u)) u,
       ],
       rootDescription: top.rootDescription,
+      workspaceDescription: top.workspaceDescription,
       notes: notes,
+      problems: problems,
     );
   }
 

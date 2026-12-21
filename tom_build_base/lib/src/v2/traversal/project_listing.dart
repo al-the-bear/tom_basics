@@ -181,7 +181,15 @@ List<String> natureNamesOf(List<RunFolder> natures) => [
 /// Every project the traversal [info] selects, in its order (build order by
 /// default): exactly the folders a command working on Dart and other language
 /// projects visits ([BuildBase.traverse]), as [ListedProject]s.
-Future<List<ListedProject>> listProjects(ProjectTraversalInfo info) async {
+///
+/// [visit] is called with each listed project and the traversal's context of
+/// its folder (its natures, its `buildkit.yaml` as read): a caller that keeps
+/// more of the folder than the listing (the workspace model of
+/// tom_aibuild_base) reads nothing a second time.
+Future<List<ListedProject>> listProjects(
+  ProjectTraversalInfo info, {
+  void Function(ListedProject project, CommandContext context)? visit,
+}) async {
   final projects = <ListedProject>[];
   await BuildBase.traverse(
     info: info,
@@ -189,7 +197,10 @@ Future<List<ListedProject>> listProjects(ProjectTraversalInfo info) async {
     allowUnmatchedProjectPatterns: true,
     run: (context) async {
       final project = ListedProject.fromContext(context);
-      if (project != null) projects.add(project);
+      if (project != null) {
+        projects.add(project);
+        visit?.call(project, context);
+      }
       return true;
     },
   );

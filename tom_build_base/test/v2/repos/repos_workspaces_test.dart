@@ -10,7 +10,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// fleet skills' fixture `test_repos_workspaces.sh` (al_the_bear wsrepos1).
 /// Every tree is built in a temporary folder, never the live workspace.
 ///
-/// Test IDs: BLDBAS-RWS-1..10.
+/// Test IDs: BLDBAS-RWS-1..13.
 
 const _sha = '0123456789abcdef0123456789abcdef01234567';
 const _u = 'git@example.org:o';
@@ -257,5 +257,53 @@ repos:
     final lone = Directory(p.join(tmp.path, 'lone'))..createSync();
     File(p.join(lone.path, 'repos.yaml')).writeAsStringSync(_waFile);
     expect(findReposRoot(lone.path), isNull);
+  });
+
+  test('BLDBAS-RWS-11: collectProblems: an entry listed in two files is a '
+      'problem, the first file keeps it, the view is composed [2026-12-21]', () {
+    write(
+      'repos.yaml',
+      _rootFile.replaceFirst(
+        'repos:\n',
+        'repos:\n  - {path: wa/pkg/one, url: "$_u/one.git", kind: code, branch: main}\n',
+      ),
+    );
+    final m = ReposManifest.read(
+      p.join(root, 'repos.yaml'),
+      collectProblems: true,
+    );
+    expect(m.problems, [contains('wa/pkg/one: listed in two files')]);
+    final one = m.entries.where((e) => e.path == 'wa/pkg/one').toList();
+    expect(one, hasLength(1));
+    expect(one.single.workspace, '');
+    expect(m.entries.map((e) => e.path), contains('wa/inner/deep'));
+    expect(read, throwsA(isA<ReposManifestException>()));
+  });
+
+  test('BLDBAS-RWS-12: a workspace\'s own repos.yaml is read as the top of a '
+      'tree of its own [2026-12-21]', () {
+    final m = ReposManifest.read(p.join(root, 'wa', 'repos.yaml'));
+    expect(m.isWorkspaceFile, isTrue);
+    expect(m.workspaceDescription, 'workspace a');
+    expect(m.entries.map((e) => e.path).toSet(), {
+      'pkg/one',
+      'inner',
+      'inner/deep',
+    });
+    expect(m.unmanaged, ['scratch']);
+  });
+
+  test('BLDBAS-RWS-13: RepoSet.load takes a manifest already read; covers '
+      'leaves out unmanaged clones and skipped folders [2026-12-21]', () {
+    final m = read();
+    final set = RepoSet.load(root: root, host: 'host1', manifest: m);
+    expect(identical(set.manifest, m), isTrue);
+    expect(RepoSet.covers(root, m, p.join(root, 'wa', 'pkg')), isTrue);
+    expect(
+      RepoSet.covers(root, m, p.join(root, 'wa', 'scratch', 'x')),
+      isFalse,
+    );
+    expect(RepoSet.covers(root, m, p.join(root, 'ztmp', 'x')), isFalse);
+    expect(RepoSet.covers(root, m, p.join(tmp.path, 'elsewhere')), isFalse);
   });
 }

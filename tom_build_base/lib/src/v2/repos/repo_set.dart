@@ -151,26 +151,30 @@ class RepoSet {
       file = p.join(root, kReposManifestFile);
     }
     final manifest = ReposManifest.read(file);
-    if (!_covers(root, manifest, from)) return null;
+    if (!covers(root, manifest, from)) return null;
     return load(root: root, manifestPath: file, host: host);
   }
 
   /// The set of [root], read from [manifestPath] (default
   /// `<root>/repos.yaml`). Throws [ReposManifestException] for an invalid
   /// manifest and [FileSystemException] when it cannot be read.
+  ///
+  /// [manifest] is the manifest already read from [manifestPath] (a caller
+  /// that read it with `collectProblems`); it is then not read again.
   static RepoSet load({
     required String root,
     String? manifestPath,
     String? host,
+    ReposManifest? manifest,
   }) {
     final rootPath = p.normalize(p.absolute(root));
     final file = manifestPath ?? p.join(rootPath, kReposManifestFile);
-    final manifest = ReposManifest.read(file);
+    final read = manifest ?? ReposManifest.read(file);
     final hostId = host ?? reposHostId(rootPath);
     final quests = _QuestRepos.read(rootPath);
 
-    final byPath = {for (final e in manifest.entries) e.path: e};
-    final unmanaged = manifest.unmanaged.toSet();
+    final byPath = {for (final e in read.entries) e.path: e};
+    final unmanaged = read.unmanaged.toSet();
     final members = <RepoSetMember>[];
     final seen = <String>{};
 
@@ -184,8 +188,8 @@ class RepoSet {
           relPath: '',
           repoClass: RepoClass.entry,
           isRoot: true,
-          expectedBranch: manifest.rootBranch,
-          url: manifest.rootUrl,
+          expectedBranch: read.rootBranch,
+          url: read.rootUrl,
         );
       }
       if (toolOwned) {
@@ -238,7 +242,7 @@ class RepoSet {
     if (_isClone(rootPath)) add('');
     _walk(rootPath, '', unmanaged, add);
 
-    for (final entry in manifest.entries) {
+    for (final entry in read.entries) {
       // An absent workspace is no missing clone: presence decides.
       if (seen.contains(entry.path) ||
           !entry.isForHost(hostId) ||
@@ -258,7 +262,7 @@ class RepoSet {
       );
     }
     members.sort((a, b) => a.relPath.compareTo(b.relPath));
-    return RepoSet._(rootPath, file, manifest, hostId, members);
+    return RepoSet._(rootPath, file, read, hostId, members);
   }
 
   /// Whether [path] (absolute, normalized) belongs to the tree this set
@@ -266,7 +270,7 @@ class RepoSet {
   /// or build folders: a test's fixture under `.dart_tool/` or `ztmp/`) nor
   /// inside an unmanaged clone (a tree a tool owns, such as the workspace
   /// clone). A run started there is a tree of its own.
-  static bool _covers(String root, ReposManifest manifest, String path) {
+  static bool covers(String root, ReposManifest manifest, String path) {
     if (path != root && !p.isWithin(root, path)) return false;
     final rel = p.relative(path, from: root).replaceAll(r'\', '/');
     if (rel == '.') return true;

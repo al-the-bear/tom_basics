@@ -1,3 +1,26 @@
+## 2.68.0
+
+### Added — a lenient read of the repository view, for the workspace model
+
+- `ReposManifest.read(file, collectProblems: true)` composes the view without
+  throwing over what the composition finds wrong: an entry listed in two
+  files keeps the first file's place, a workspace's file that does not read
+  contributes nothing, and each is named in the new `ReposManifest.problems`.
+  The workspace model of tom_aibuild_base reads the tree this way, so such an
+  entry is a discovery problem, not an error that stops discovery
+  (BLDBAS-RWS-11; build_tom 01a_wst3).
+- `ReposManifest.read` reads a workspace's own `repos.yaml` (`workspace:`,
+  no `root:`) as the top of a tree of its own, its paths relative to its
+  folder: a workspace cloned without its root, such as the build tools'
+  workspace clone (BLDBAS-RWS-12).
+- `RepoSet.load(manifest: ...)` takes a manifest already read, and
+  `RepoSet.covers` (was private) says whether a path belongs to the tree a
+  root describes: not inside an unmanaged clone or a skipped folder
+  (BLDBAS-RWS-13).
+- `listProjects(info, visit: ...)` hands each listed project with its
+  traversal context (natures, the `buildkit.yaml` as read), so the workspace
+  model keeps a project's folder without reading it again.
+
 ## 2.67.1
 
 ### Fixed — the root is found from inside a workspace
@@ -2002,7 +2025,7 @@ Deleted the entire v1 project navigation/discovery system:
 All these APIs have v2 replacements in `tom_build_base_v2.dart`:
 
 | Removed V1 API | V2 Replacement |
-|----------------|----------------|
+| --- | --- |
 | `WorkspaceNavigationArgs` | `CliArgs` (from `cli_arg_parser.dart`) |
 | `addNavigationOptions` / `parseNavigationArgs` | `CliArgParser` + `OptionDefinition` |
 | `ProjectDiscovery.scanForProjects` | `FolderScanner` + `BuildBase.traverse` |

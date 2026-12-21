@@ -2,7 +2,7 @@
 /// machine-readable listing `buildkit :projects --json` prints for the VS Code
 /// extension (build_tom build_cleanup8).
 ///
-/// Test IDs: BLDBAS-PLS-1..7.
+/// Test IDs: BLDBAS-PLS-1..8.
 library;
 
 import 'dart:io';
@@ -134,18 +134,21 @@ void main() {
     }
   });
 
-  test('BLDBAS-PLS-4: TraversalDefaults.load reads the navigation section, null '
-      'without a workspace or section', () {
-    write(
-      'buildkit_master.yaml',
-      'navigation:\n  recursive: true\n  exclude:\n    - "build/**"\n',
-    );
-    final defaults = TraversalDefaults.load(ws.path)!;
-    expect(defaults.recursive, isTrue);
-    expect(defaults.exclude, ['build/**']);
-    File(p.join(ws.path, 'buildkit_master.yaml')).writeAsStringSync('x: 1\n');
-    expect(TraversalDefaults.load(ws.path), isNull);
-  });
+  test(
+    'BLDBAS-PLS-4: TraversalDefaults.load reads the navigation section, null '
+    'without a workspace or section',
+    () {
+      write(
+        'buildkit_master.yaml',
+        'navigation:\n  recursive: true\n  exclude:\n    - "build/**"\n',
+      );
+      final defaults = TraversalDefaults.load(ws.path)!;
+      expect(defaults.recursive, isTrue);
+      expect(defaults.exclude, ['build/**']);
+      File(p.join(ws.path, 'buildkit_master.yaml')).writeAsStringSync('x: 1\n');
+      expect(TraversalDefaults.load(ws.path), isNull);
+    },
+  );
 
   test('BLDBAS-PLS-5: toJson leaves absent fields out', () async {
     standardWorkspace();
@@ -198,5 +201,18 @@ void main() {
         'workspace_root',
       ],
     );
+  });
+
+  test('BLDBAS-PLS-8: visit hands each listed project with its folder\'s '
+      'context, buildkit.yaml as read [2026-12-21]', () async {
+    standardWorkspace();
+    final seen = <String, CommandContext>{};
+    final listed = await listProjects(
+      info(),
+      visit: (project, context) => seen[project.path] = context,
+    );
+    expect(seen.keys.toSet(), {for (final l in listed) l.path});
+    final buildkit = seen['pkgs/core']!.tryGetNature<BuildkitFolder>();
+    expect(buildkit?.projectId, 'TCX');
   });
 }
