@@ -651,6 +651,16 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-OUT-1 | Output paths of compile commands | ✅ | `test/output_records_test.dart`: `-o`, `--output=`, a quoted path; `mkdir`, `cp` and `echo` name none. |
 | BK-OUT-2 | The record and the check | ✅ | A written record holds format, version, project, buildkit, fingerprint, time, size; the check names another fingerprint, a replaced binary, an unreadable or missing record and a missing binary. |
 
+### Generators on their natures
+
+**Test file:** `test/generator_natures_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool` whose `nested_tools:` wires a fake `d4rtgen` and `reflectiongenerator` by path; each logs the project it runs in)
+
+| ID | Feature | Status | How to Test |
+| --- | --- | --- | --- |
+| BK-GNAT-1 | Only their natures' projects | ✅ | `:d4rtgen :reflectiongenerator` over the workspace run `d4rtgen` in the project with `d4rtgen:` and `reflectiongenerator` in it and in the one whose `build.yaml` configures the `tom_reflection` builder; the project with neither (a `build.yaml` without the builder) gets no line and no summary entry. |
+| BK-GNAT-2 | A named project | ✅ | With `-p plain`, and run inside `plain`, the generators are not started and the project is skipped naming the nature it lacks. |
+| BK-GNAT-3 | `generatorApplies` | ✅ | `d4rtgen` by its section, `reflectiongenerator` by its sections or the builder in `build.yaml`, `reflector` by its section. |
+
 ### Skipping what another host built
 
 **Test file:** `test/binary_fingerprint_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`, a git repository of its own whose `buildkit_master.yaml` names the binaries layer; a second clone of it stands for another host, and the binaries folder is moved before it builds; a fake `d4rtgen`, named by its path in `nested_tools:`, stands for the generator)

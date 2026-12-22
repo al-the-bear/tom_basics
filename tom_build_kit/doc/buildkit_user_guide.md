@@ -246,9 +246,13 @@ the second run runs `:runner` again (and `:versioner` skips), and from the third
 project as the run leaves it, so a generator that rewrites files after `:versioner` does not make the next run stamp
 a new build number.
 
-A generator is tracked in a project with its section in `buildkit.yaml` (`d4rtgen:`, `tom_reflection_generator:`,
-`tom_reflector:`; for `:reflectiongenerator` also a `build.yaml`); elsewhere it runs as before and decides itself.
-A skipped generator is not started at all.
+A generator runs only on the projects with its nature (tom_build_base's generator natures, listed by
+`buildkit :projects`): `:d4rtgen` on `d4rt` (a `d4rtgen:` section in `buildkit.yaml`), `:reflectiongenerator` on
+`reflection` (a `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml` configuring the
+`tom_reflection` builder), `:reflector` on a project with its `tom_reflector:` section. In a run over many projects
+the others are passed over quietly (no line, nothing in the summary); a project you name (`-p`, or the folder you run
+buildkit in) is skipped with the nature it lacks. On its nature's projects a generator is tracked as above, and a
+skipped generator is not started at all.
 
 - `--force` (`-f`) runs the step in every project anyway and records the new state. It is also `:cleanup`'s flag;
   given anywhere on the command line it applies to all of them.
@@ -2333,7 +2337,7 @@ A pipeline step runs another tool in one of two ways:
 
 - as a **nested tool**: listed under `nested_tools:` in `buildkit_master.yaml`
   (see [Nested Tool Wiring](#nested-tool-wiring)), so its commands run inside
-  buildkit's traversal, e.g. `:d4rtgen`, `:astgen`, `:testkit:test`;
+  buildkit's traversal, e.g. `:d4rtgen`, `:astgen`, `:testkit`;
 - as a **shell step**: `shell <command>`, run once per project with
   placeholders resolved (e.g. `shell dart compile exe %{file} -o ...`).
 

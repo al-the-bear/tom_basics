@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.69.0
+
+### Changed — the generators run only on their natures' projects
+
+- `:d4rtgen` runs only on the projects with the `d4rt` nature (a `d4rtgen:`
+  section), `:reflectiongenerator` only on `reflection` (a
+  `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml`
+  configuring the `tom_reflection` builder; a `build.yaml` without it no
+  longer counts), `:reflector` only where `tom_reflector:` is set
+  (tom_build_base 2.74.0's natures and `CommandExecutor.appliesTo`). In a run
+  over many projects the others are passed over quietly; a project named
+  with `-p`, or the folder buildkit runs in, is skipped with the nature it
+  lacks. Before, a generator ran everywhere and decided itself (BK-GNAT-1..3).
+- `buildkit :projects` lists the natures `d4rt` and `reflection`.
+
 ## 1.68.0
 
 ### Changed — tom_aibuild_base 0.8.0

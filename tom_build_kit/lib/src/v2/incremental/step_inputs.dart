@@ -131,6 +131,10 @@ class IncrementalStep extends CommandExecutor {
   bool get handlesListMode => inner.handlesListMode;
 
   @override
+  bool appliesTo(CommandContext context, CliArgs args) =>
+      inner.appliesTo(context, args);
+
+  @override
   Future<ToolResult> executeWithoutTraversal(CliArgs args) =>
       inner.executeWithoutTraversal(args);
 

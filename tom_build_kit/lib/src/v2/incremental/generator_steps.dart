@@ -4,10 +4,14 @@
 /// on another host, step_inputs.dart's shared records) is skipped without
 /// starting the generator.
 ///
-/// **A generator applies** to a project with its section in `buildkit.yaml`
-/// (`d4rtgen:`, `tom_reflection_generator:`, `tom_reflector:`); the
-/// reflection generator also to one with a `build.yaml`, which it reads when
-/// the section is missing. Elsewhere it runs as wired (and decides itself).
+/// **A generator runs only on the projects with its nature** (tom_build_base's
+/// generator natures): `:d4rtgen` on `d4rt` (a `d4rtgen:` section in
+/// `buildkit.yaml`), `:reflectiongenerator` on `reflection` (a
+/// `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml`
+/// configuring the `tom_reflection` builder), `:reflector` on a project with
+/// its `tom_reflector:` section. Another project is passed over quietly in a
+/// run over many projects ([CommandExecutor.appliesTo]); one the user named
+/// (`-p`, or the folder the run scans) is skipped with the reason.
 ///
 /// **Its configuration** is its options on the command line, the
 /// workspace's `buildkit_master.yaml` and the generator's own `--version`
@@ -25,13 +29,22 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'generator_lock.dart';
 import 'step_inputs.dart';
 
-/// Whether the generator wired as a command applies to a project, by command.
+/// Whether the generator wired as a command applies to a project (it has
+/// the generator's nature), by command.
 final Map<String, bool Function(String projectPath)> generatorApplies = {
-  'd4rtgen': (path) => hasTomBuildConfig(path, 'd4rtgen'),
-  'reflectiongenerator': (path) =>
-      hasTomBuildConfig(path, 'tom_reflection_generator') ||
-      File(p.join(path, 'build.yaml')).existsSync(),
+  'd4rtgen': D4rtGeneratorFolder.configuredIn,
+  'reflectiongenerator': ReflectionGeneratorFolder.configuredIn,
   'reflector': (path) => hasTomBuildConfig(path, 'tom_reflector'),
+};
+
+/// Why a project is skipped by a generator, by command: the nature it lacks.
+const Map<String, String> generatorSkipReasons = {
+  'd4rtgen': 'no d4rt nature: buildkit.yaml has no d4rtgen: section',
+  'reflectiongenerator':
+      'no reflection nature: buildkit.yaml has no tom_reflection_generator: '
+      'or tom_reflector: section and no build.yaml configures the '
+      'tom_reflection builder',
+  'reflector': 'buildkit.yaml has no tom_reflector: section',
 };
 
 /// The [ToolRunner.wiredExecutorWrapper] of buildkit: a wired generator
@@ -73,6 +86,12 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
   @override
   bool get recordsFinalState => true;
 
+  /// The generator's projects, and a project the user named (to say why it
+  /// is skipped); every other project is passed over quietly.
+  @override
+  bool appliesTo(CommandContext context, CliArgs args) =>
+      applies(context.path) || isNamedProject(context, args, stepName);
+
   @override
   bool get handlesListMode => generator.handlesListMode;
 
@@ -93,6 +112,13 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
   /// skipped (not regenerated, retried next run) with the reason.
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
+    if (!applies(context.path)) {
+      return ItemResult.skipped(
+        path: context.path,
+        name: context.name,
+        message: generatorSkipReasons[stepName] ?? 'not configured',
+      );
+    }
     if (stepName == 'd4rtgen' &&
         _environment[generatorLockEnv] == '1' &&
         !args.dryRun) {
@@ -143,6 +169,29 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
     if (executor is! NestedToolExecutor) return '';
     return _versions[executor.binary] ??= generatorVersion(executor.binary);
   }
+}
+
+/// Whether the user named the project of [context] in a run of [command]:
+/// a `-p` selection (global or the command's), or the project is the folder
+/// the run scans (buildkit started inside it).
+bool isNamedProject(CommandContext context, CliArgs args, String command) {
+  if (args.projectPatterns.isNotEmpty ||
+      (args.commandArgs[command]?.projectPatterns.isNotEmpty ?? false)) {
+    return true;
+  }
+  final traversal = context.traversal;
+  final scans = traversal is ProjectTraversalInfo
+      ? traversal.scan.split(',')
+      : [args.scan ?? '.'];
+  final here = p.normalize(p.absolute(context.path));
+  return scans
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .any(
+        (s) =>
+            p.equals(p.normalize(p.absolute(s)), here) ||
+            p.equals(p.normalize(p.join(context.executionRoot, s)), here),
+      );
 }
 
 /// What [binary] answers to `--version`, or `?` when it does not answer.
