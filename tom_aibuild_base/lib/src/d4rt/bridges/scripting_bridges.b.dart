@@ -1,6 +1,6 @@
 // D4rt Bridge - Generated file, do not edit
-// Source: package:tom_aibuild_base/scripting.dart
-// Generated: 2026-12-22T20:51:03.211592 by tom_d4rt_generator 1.81.0
+// Sources: 2 files
+// Generated: 2026-12-22T23:11:02.497847 by tom_d4rt_generator 1.81.0
 
 // ignore_for_file: unused_import, deprecated_member_use, prefer_function_declarations_over_variables, implementation_imports, sort_child_properties_last, non_constant_identifier_names, avoid_function_literals_in_foreach_calls, invalid_use_of_protected_member, unnecessary_non_null_assertion, invalid_use_of_visible_for_testing_member, unnecessary_cast, unused_local_variable, no_leading_underscores_for_local_identifiers, prefer_is_empty, unnecessary_question_mark, unreachable_switch_case, unintended_html_in_doc_comment, empty_constructor_bodies, prefer_const_constructors_in_immutables, prefer_final_fields, unused_field, must_call_super, no_logic_in_create_state, use_key_in_widget_constructors, annotate_overrides, non_const_argument_for_const_parameter, unnecessary_import
 // ignore_for_file: type=lint, strict_raw_type, inference_failure_on_instance_creation, inference_failure_on_function_invocation
@@ -9,11 +9,12 @@ import 'package:tom_d4rt/d4rt.dart';
 import 'package:tom_d4rt/tom_d4rt.dart';
 import 'dart:async';
 
-import 'package:tom_aibuild_base/src/check/rule.dart' as $tom_aibuild_base_1;
-import 'package:tom_aibuild_base/src/check/snapshot.dart' as $tom_aibuild_base_2;
-import 'package:tom_aibuild_base/src/d4rt/facade.dart' as $tom_aibuild_base_3;
-import 'package:tom_aibuild_base/src/model/layout.dart' as $tom_aibuild_base_4;
-import 'package:tom_aibuild_base/src/model/workspace_model.dart' as $tom_aibuild_base_5;
+import 'package:tom_aibuild_base/src/check/markdown.dart' as $tom_aibuild_base_1;
+import 'package:tom_aibuild_base/src/check/rule.dart' as $tom_aibuild_base_2;
+import 'package:tom_aibuild_base/src/check/snapshot.dart' as $tom_aibuild_base_3;
+import 'package:tom_aibuild_base/src/d4rt/facade.dart' as $tom_aibuild_base_4;
+import 'package:tom_aibuild_base/src/model/layout.dart' as $tom_aibuild_base_5;
+import 'package:tom_aibuild_base/src/model/workspace_model.dart' as $tom_aibuild_base_6;
 
 /// Bridge class for scripting module.
 class ScriptingBridge {
@@ -24,6 +25,10 @@ class ScriptingBridge {
   /// for diagnostics and callers that need the full list.
   static List<BridgedClass> bridgeClasses() {
     return [
+      _createMarkdownHeadingBridge(),
+      _createMarkdownLinkBridge(),
+      _createMarkdownCodeBlockBridge(),
+      _createMarkdownOutlineBridge(),
       _createScriptProjectBridge(),
       _createScriptWorkspaceBridge(),
       _createCheckContextBridge(),
@@ -38,6 +43,10 @@ class ScriptingBridge {
   /// the interpreter's lazy registry via [registerBridges] (Step #17).
   static Map<String, BridgedClass Function()> bridgeClassThunks() {
     return {
+      'MarkdownHeading': _createMarkdownHeadingBridge,
+      'MarkdownLink': _createMarkdownLinkBridge,
+      'MarkdownCodeBlock': _createMarkdownCodeBlockBridge,
+      'MarkdownOutline': _createMarkdownOutlineBridge,
       'ScriptProject': _createScriptProjectBridge,
       'ScriptWorkspace': _createScriptWorkspaceBridge,
       'CheckContext': _createCheckContextBridge,
@@ -51,11 +60,15 @@ class ScriptingBridge {
   /// lookup thunk without building the BridgedClass.
   static Map<String, Type> bridgeClassTypes() {
     return {
-      'ScriptProject': $tom_aibuild_base_3.ScriptProject,
-      'ScriptWorkspace': $tom_aibuild_base_3.ScriptWorkspace,
-      'CheckContext': $tom_aibuild_base_3.CheckContext,
-      'EvalContext': $tom_aibuild_base_3.EvalContext,
-      'StepContext': $tom_aibuild_base_3.StepContext,
+      'MarkdownHeading': $tom_aibuild_base_1.MarkdownHeading,
+      'MarkdownLink': $tom_aibuild_base_1.MarkdownLink,
+      'MarkdownCodeBlock': $tom_aibuild_base_1.MarkdownCodeBlock,
+      'MarkdownOutline': $tom_aibuild_base_1.MarkdownOutline,
+      'ScriptProject': $tom_aibuild_base_4.ScriptProject,
+      'ScriptWorkspace': $tom_aibuild_base_4.ScriptWorkspace,
+      'CheckContext': $tom_aibuild_base_4.CheckContext,
+      'EvalContext': $tom_aibuild_base_4.EvalContext,
+      'StepContext': $tom_aibuild_base_4.StepContext,
     };
   }
 
@@ -65,6 +78,10 @@ class ScriptingBridge {
   /// multiple barrels (e.g., tom_core_kernel and tom_core_server).
   static Map<String, String> classSourceUris() {
     return {
+      'MarkdownHeading': 'package:tom_aibuild_base/src/check/markdown.dart',
+      'MarkdownLink': 'package:tom_aibuild_base/src/check/markdown.dart',
+      'MarkdownCodeBlock': 'package:tom_aibuild_base/src/check/markdown.dart',
+      'MarkdownOutline': 'package:tom_aibuild_base/src/check/markdown.dart',
       'ScriptProject': 'package:tom_aibuild_base/src/d4rt/facade.dart',
       'ScriptWorkspace': 'package:tom_aibuild_base/src/d4rt/facade.dart',
       'CheckContext': 'package:tom_aibuild_base/src/d4rt/facade.dart',
@@ -144,6 +161,7 @@ class ScriptingBridge {
   static List<({String source, String target, Set<String>? show, Set<String>? hide})>
   bridgeReExports() {
     return [
+      (source: 'package:tom_aibuild_base/scripting.dart', target: 'package:tom_aibuild_base/src/check/markdown.dart', show: {'MarkdownCodeBlock', 'MarkdownOutline', 'MarkdownHeading', 'MarkdownLink'}, hide: null),
       (source: 'package:tom_aibuild_base/scripting.dart', target: 'package:tom_aibuild_base/src/d4rt/facade.dart', show: {'CheckContext', 'EvalContext', 'ScriptProject', 'ScriptWorkspace', 'StepContext'}, hide: null),
     ];
   }
@@ -212,6 +230,7 @@ class ScriptingBridge {
   /// multiple barrels.
   static List<String> sourceLibraries() {
     return [
+      'package:tom_aibuild_base/src/check/markdown.dart',
       'package:tom_aibuild_base/src/d4rt/facade.dart',
     ];
   }
@@ -237,14 +256,220 @@ class ScriptingBridge {
 }
 
 // =============================================================================
+// MarkdownHeading Bridge
+// =============================================================================
+
+BridgedClass _createMarkdownHeadingBridge() {
+  return BridgedClass(
+    nativeType: $tom_aibuild_base_1.MarkdownHeading,
+    name: 'MarkdownHeading',
+    isAssignable: (v) => v is $tom_aibuild_base_1.MarkdownHeading,
+    constructors: {
+      '': (visitor, positional, named) {
+        D4.requireMinArgs(positional, 3, 'MarkdownHeading');
+        final level = D4.getRequiredArg<int>(positional, 0, 'level', 'MarkdownHeading');
+        final text = D4.getRequiredArg<String>(positional, 1, 'text', 'MarkdownHeading');
+        final line = D4.getRequiredArg<int>(positional, 2, 'line', 'MarkdownHeading');
+        return $tom_aibuild_base_1.MarkdownHeading(level, text, line);
+      },
+    },
+    getters: {
+      'level': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownHeading>(target, 'MarkdownHeading').level,
+      'text': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownHeading>(target, 'MarkdownHeading').text,
+      'line': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownHeading>(target, 'MarkdownHeading').line,
+      'anchor': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownHeading>(target, 'MarkdownHeading').anchor,
+    },
+    methods: {
+      'toString': (visitor, target, positional, named, typeArgs) {
+        final t = D4.validateTarget<$tom_aibuild_base_1.MarkdownHeading>(target, 'MarkdownHeading');
+        return t.toString();
+      },
+    },
+    constructorSignatures: {
+      '': 'MarkdownHeading(int level, String text, int line)',
+    },
+    methodSignatures: {
+      'toString': 'String toString()',
+    },
+    getterSignatures: {
+      'level': 'int get level',
+      'text': 'String get text',
+      'line': 'int get line',
+      'anchor': 'String get anchor',
+    },
+  );
+}
+
+// =============================================================================
+// MarkdownLink Bridge
+// =============================================================================
+
+BridgedClass _createMarkdownLinkBridge() {
+  return BridgedClass(
+    nativeType: $tom_aibuild_base_1.MarkdownLink,
+    name: 'MarkdownLink',
+    isAssignable: (v) => v is $tom_aibuild_base_1.MarkdownLink,
+    constructors: {
+      '': (visitor, positional, named) {
+        D4.requireMinArgs(positional, 3, 'MarkdownLink');
+        final text = D4.getRequiredArg<String>(positional, 0, 'text', 'MarkdownLink');
+        final target_ = D4.getRequiredArg<String>(positional, 1, 'target', 'MarkdownLink');
+        final line = D4.getRequiredArg<int>(positional, 2, 'line', 'MarkdownLink');
+        final image = D4.getNamedArgWithDefault<bool>(named, 'image', false);
+        return $tom_aibuild_base_1.MarkdownLink(text, target_, line, image: image);
+      },
+    },
+    getters: {
+      'text': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').text,
+      'target': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').target,
+      'line': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').line,
+      'image': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').image,
+      'isExternal': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').isExternal,
+      'path': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').path,
+      'anchor': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink').anchor,
+    },
+    methods: {
+      'toString': (visitor, target, positional, named, typeArgs) {
+        final t = D4.validateTarget<$tom_aibuild_base_1.MarkdownLink>(target, 'MarkdownLink');
+        return t.toString();
+      },
+    },
+    constructorSignatures: {
+      '': 'MarkdownLink(String text, String target, int line, {bool image = false})',
+    },
+    methodSignatures: {
+      'toString': 'String toString()',
+    },
+    getterSignatures: {
+      'text': 'String get text',
+      'target': 'String get target',
+      'line': 'int get line',
+      'image': 'bool get image',
+      'isExternal': 'bool get isExternal',
+      'path': 'String get path',
+      'anchor': 'String? get anchor',
+    },
+  );
+}
+
+// =============================================================================
+// MarkdownCodeBlock Bridge
+// =============================================================================
+
+BridgedClass _createMarkdownCodeBlockBridge() {
+  return BridgedClass(
+    nativeType: $tom_aibuild_base_1.MarkdownCodeBlock,
+    name: 'MarkdownCodeBlock',
+    isAssignable: (v) => v is $tom_aibuild_base_1.MarkdownCodeBlock,
+    constructors: {
+      '': (visitor, positional, named) {
+        D4.requireMinArgs(positional, 3, 'MarkdownCodeBlock');
+        final language = D4.getRequiredArg<String>(positional, 0, 'language', 'MarkdownCodeBlock');
+        final text = D4.getRequiredArg<String>(positional, 1, 'text', 'MarkdownCodeBlock');
+        final line = D4.getRequiredArg<int>(positional, 2, 'line', 'MarkdownCodeBlock');
+        return $tom_aibuild_base_1.MarkdownCodeBlock(language, text, line);
+      },
+    },
+    getters: {
+      'language': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownCodeBlock>(target, 'MarkdownCodeBlock').language,
+      'text': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownCodeBlock>(target, 'MarkdownCodeBlock').text,
+      'line': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownCodeBlock>(target, 'MarkdownCodeBlock').line,
+    },
+    methods: {
+      'toString': (visitor, target, positional, named, typeArgs) {
+        final t = D4.validateTarget<$tom_aibuild_base_1.MarkdownCodeBlock>(target, 'MarkdownCodeBlock');
+        return t.toString();
+      },
+    },
+    constructorSignatures: {
+      '': 'MarkdownCodeBlock(String language, String text, int line)',
+    },
+    methodSignatures: {
+      'toString': 'String toString()',
+    },
+    getterSignatures: {
+      'language': 'String get language',
+      'text': 'String get text',
+      'line': 'int get line',
+    },
+  );
+}
+
+// =============================================================================
+// MarkdownOutline Bridge
+// =============================================================================
+
+BridgedClass _createMarkdownOutlineBridge() {
+  return BridgedClass(
+    nativeType: $tom_aibuild_base_1.MarkdownOutline,
+    name: 'MarkdownOutline',
+    isAssignable: (v) => v is $tom_aibuild_base_1.MarkdownOutline,
+    constructors: {
+      '': (visitor, positional, named) {
+        D4.requireMinArgs(positional, 3, 'MarkdownOutline');
+        if (positional.isEmpty) {
+          throw ArgumentError('MarkdownOutline: Missing required argument "headings" at position 0');
+        }
+        final headings = D4.coerceList<$tom_aibuild_base_1.MarkdownHeading>(positional[0], 'headings');
+        if (positional.length <= 1) {
+          throw ArgumentError('MarkdownOutline: Missing required argument "links" at position 1');
+        }
+        final links = D4.coerceList<$tom_aibuild_base_1.MarkdownLink>(positional[1], 'links');
+        if (positional.length <= 2) {
+          throw ArgumentError('MarkdownOutline: Missing required argument "codeBlocks" at position 2');
+        }
+        final codeBlocks = D4.coerceList<$tom_aibuild_base_1.MarkdownCodeBlock>(positional[2], 'codeBlocks');
+        return $tom_aibuild_base_1.MarkdownOutline(headings, links, codeBlocks);
+      },
+    },
+    getters: {
+      'headings': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownOutline>(target, 'MarkdownOutline').headings,
+      'links': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownOutline>(target, 'MarkdownOutline').links,
+      'codeBlocks': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownOutline>(target, 'MarkdownOutline').codeBlocks,
+      'anchors': (visitor, target) => D4.validateTarget<$tom_aibuild_base_1.MarkdownOutline>(target, 'MarkdownOutline').anchors,
+    },
+    methods: {
+      'heading': (visitor, target, positional, named, typeArgs) {
+        final t = D4.validateTarget<$tom_aibuild_base_1.MarkdownOutline>(target, 'MarkdownOutline');
+        D4.requireMinArgs(positional, 1, 'heading');
+        final text = D4.getRequiredArg<String>(positional, 0, 'text', 'heading');
+        return t.heading(text);
+      },
+    },
+    staticMethods: {
+      'parse': (visitor, positional, named, typeArgs) {
+        D4.requireMinArgs(positional, 1, 'parse');
+        final source = D4.getRequiredArg<String>(positional, 0, 'source', 'parse');
+        return $tom_aibuild_base_1.MarkdownOutline.parse(source);
+      },
+    },
+    constructorSignatures: {
+      '': 'MarkdownOutline(List<MarkdownHeading> headings, List<MarkdownLink> links, List<MarkdownCodeBlock> codeBlocks)',
+    },
+    methodSignatures: {
+      'heading': 'MarkdownHeading? heading(String text)',
+    },
+    getterSignatures: {
+      'headings': 'List<MarkdownHeading> get headings',
+      'links': 'List<MarkdownLink> get links',
+      'codeBlocks': 'List<MarkdownCodeBlock> get codeBlocks',
+      'anchors': 'Set<String> get anchors',
+    },
+    staticMethodSignatures: {
+      'parse': 'MarkdownOutline parse(String source)',
+    },
+  );
+}
+
+// =============================================================================
 // ScriptProject Bridge
 // =============================================================================
 
 BridgedClass _createScriptProjectBridge() {
   return BridgedClass(
-    nativeType: $tom_aibuild_base_3.ScriptProject,
+    nativeType: $tom_aibuild_base_4.ScriptProject,
     name: 'ScriptProject',
-    isAssignable: (v) => v is $tom_aibuild_base_3.ScriptProject,
+    isAssignable: (v) => v is $tom_aibuild_base_4.ScriptProject,
     constructors: {
       '': (visitor, positional, named) {
         final id = D4.getRequiredNamedArg<String>(named, 'id', 'ScriptProject');
@@ -259,35 +484,35 @@ BridgedClass _createScriptProjectBridge() {
         final version = D4.getOptionalNamedArg<String?>(named, 'version');
         final description = D4.getOptionalNamedArg<String?>(named, 'description');
         final repository = D4.getOptionalNamedArg<String?>(named, 'repository');
-        return $tom_aibuild_base_3.ScriptProject(id: id, name: name, path: path, folder: folder, language: language, primaryNature: primaryNature, natures: natures, version: version, description: description, repository: repository);
+        return $tom_aibuild_base_4.ScriptProject(id: id, name: name, path: path, folder: folder, language: language, primaryNature: primaryNature, natures: natures, version: version, description: description, repository: repository);
       },
       'of': (visitor, positional, named) {
         D4.requireMinArgs(positional, 1, 'ScriptProject');
-        final project = D4.getRequiredArg<$tom_aibuild_base_4.Project>(positional, 0, 'project', 'ScriptProject');
-        return $tom_aibuild_base_3.ScriptProject.of(project);
+        final project = D4.getRequiredArg<$tom_aibuild_base_5.Project>(positional, 0, 'project', 'ScriptProject');
+        return $tom_aibuild_base_4.ScriptProject.of(project);
       },
     },
     getters: {
-      'id': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').id,
-      'name': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').name,
-      'path': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').path,
-      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').folder,
-      'language': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').language,
-      'primaryNature': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').primaryNature,
-      'natures': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').natures,
-      'version': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').version,
-      'description': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').description,
-      'repository': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject').repository,
+      'id': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').id,
+      'name': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').name,
+      'path': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').path,
+      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').folder,
+      'language': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').language,
+      'primaryNature': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').primaryNature,
+      'natures': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').natures,
+      'version': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').version,
+      'description': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').description,
+      'repository': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject').repository,
     },
     methods: {
       'hasNature': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject');
+        final t = D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject');
         D4.requireMinArgs(positional, 1, 'hasNature');
         final nature = D4.getRequiredArg<String>(positional, 0, 'nature', 'hasNature');
         return t.hasNature(nature);
       },
       'toString': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.ScriptProject>(target, 'ScriptProject');
+        final t = D4.validateTarget<$tom_aibuild_base_4.ScriptProject>(target, 'ScriptProject');
         return t.toString();
       },
     },
@@ -320,9 +545,9 @@ BridgedClass _createScriptProjectBridge() {
 
 BridgedClass _createScriptWorkspaceBridge() {
   return BridgedClass(
-    nativeType: $tom_aibuild_base_3.ScriptWorkspace,
+    nativeType: $tom_aibuild_base_4.ScriptWorkspace,
     name: 'ScriptWorkspace',
-    isAssignable: (v) => v is $tom_aibuild_base_3.ScriptWorkspace,
+    isAssignable: (v) => v is $tom_aibuild_base_4.ScriptWorkspace,
     constructors: {
       '': (visitor, positional, named) {
         final root = D4.getRequiredNamedArg<String>(named, 'root', 'ScriptWorkspace');
@@ -330,29 +555,29 @@ BridgedClass _createScriptWorkspaceBridge() {
         if (!named.containsKey('projects') || named['projects'] == null) {
           throw ArgumentError('ScriptWorkspace: Missing required named argument "projects"');
         }
-        final projects = D4.coerceList<$tom_aibuild_base_3.ScriptProject>(named['projects'], 'projects');
-        return $tom_aibuild_base_3.ScriptWorkspace(root: root, folder: folder, projects: projects);
+        final projects = D4.coerceList<$tom_aibuild_base_4.ScriptProject>(named['projects'], 'projects');
+        return $tom_aibuild_base_4.ScriptWorkspace(root: root, folder: folder, projects: projects);
       },
       'of': (visitor, positional, named) {
         D4.requireMinArgs(positional, 1, 'ScriptWorkspace');
-        final model = D4.getRequiredArg<$tom_aibuild_base_5.WorkspaceModel>(positional, 0, 'model', 'ScriptWorkspace');
-        return $tom_aibuild_base_3.ScriptWorkspace.of(model);
+        final model = D4.getRequiredArg<$tom_aibuild_base_6.WorkspaceModel>(positional, 0, 'model', 'ScriptWorkspace');
+        return $tom_aibuild_base_4.ScriptWorkspace.of(model);
       },
     },
     getters: {
-      'root': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptWorkspace>(target, 'ScriptWorkspace').root,
-      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptWorkspace>(target, 'ScriptWorkspace').folder,
-      'projects': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.ScriptWorkspace>(target, 'ScriptWorkspace').projects,
+      'root': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptWorkspace>(target, 'ScriptWorkspace').root,
+      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptWorkspace>(target, 'ScriptWorkspace').folder,
+      'projects': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.ScriptWorkspace>(target, 'ScriptWorkspace').projects,
     },
     methods: {
       'project': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.ScriptWorkspace>(target, 'ScriptWorkspace');
+        final t = D4.validateTarget<$tom_aibuild_base_4.ScriptWorkspace>(target, 'ScriptWorkspace');
         D4.requireMinArgs(positional, 1, 'project');
         final idOrPath = D4.getRequiredArg<String>(positional, 0, 'idOrPath', 'project');
         return t.project(idOrPath);
       },
       'withNature': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.ScriptWorkspace>(target, 'ScriptWorkspace');
+        final t = D4.validateTarget<$tom_aibuild_base_4.ScriptWorkspace>(target, 'ScriptWorkspace');
         D4.requireMinArgs(positional, 1, 'withNature');
         final nature = D4.getRequiredArg<String>(positional, 0, 'nature', 'withNature');
         return t.withNature(nature);
@@ -380,75 +605,81 @@ BridgedClass _createScriptWorkspaceBridge() {
 
 BridgedClass _createCheckContextBridge() {
   return BridgedClass(
-    nativeType: $tom_aibuild_base_3.CheckContext,
+    nativeType: $tom_aibuild_base_4.CheckContext,
     name: 'CheckContext',
-    isAssignable: (v) => v is $tom_aibuild_base_3.CheckContext,
+    isAssignable: (v) => v is $tom_aibuild_base_4.CheckContext,
     constructors: {
       '': (visitor, positional, named) {
         D4.requireMinArgs(positional, 3, 'CheckContext');
-        final scope = D4.getRequiredArg<$tom_aibuild_base_1.RuleScope>(positional, 0, '_scope', 'CheckContext');
-        final snapshot = D4.getRequiredArg<$tom_aibuild_base_2.ScopeSnapshot>(positional, 1, '_snapshot', 'CheckContext');
+        final scope = D4.getRequiredArg<$tom_aibuild_base_2.RuleScope>(positional, 0, '_scope', 'CheckContext');
+        final snapshot = D4.getRequiredArg<$tom_aibuild_base_3.ScopeSnapshot>(positional, 1, '_snapshot', 'CheckContext');
         if (positional.length <= 2) {
           throw ArgumentError('CheckContext: Missing required argument "parameters" at position 2');
         }
         final parameters = D4.coerceMap<String, Object?>(positional[2], 'parameters');
-        final project = D4.getOptionalNamedArg<$tom_aibuild_base_3.ScriptProject?>(named, 'project');
-        return $tom_aibuild_base_3.CheckContext(scope, snapshot, parameters, project: project);
+        final project = D4.getOptionalNamedArg<$tom_aibuild_base_4.ScriptProject?>(named, 'project');
+        return $tom_aibuild_base_4.CheckContext(scope, snapshot, parameters, project: project);
       },
     },
     getters: {
-      'parameters': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext').parameters,
-      'project': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext').project,
-      'scope': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext').scope,
-      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext').folder,
-      'findingCount': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext').findingCount,
+      'parameters': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext').parameters,
+      'project': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext').project,
+      'scope': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext').scope,
+      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext').folder,
+      'findingCount': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext').findingCount,
     },
     methods: {
       'files': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         final glob = D4.getOptionalArgWithDefault<String>(positional, 0, 'glob', '**');
         return t.files(glob);
       },
       'exists': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 1, 'exists');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'exists');
         return t.exists(path);
       },
       'text': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 1, 'text');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'text');
         return t.text(path);
       },
       'lines': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 1, 'lines');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'lines');
         return t.lines(path);
       },
       'yaml': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 1, 'yaml');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'yaml');
         return t.yaml(path);
       },
       'section': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 2, 'section');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'section');
         final heading = D4.getRequiredArg<String>(positional, 1, 'heading', 'section');
         return t.section(path, heading);
       },
+      'markdown': (visitor, target, positional, named, typeArgs) {
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
+        D4.requireMinArgs(positional, 1, 'markdown');
+        final path = D4.getRequiredArg<String>(positional, 0, 'path', 'markdown');
+        return t.markdown(path);
+      },
       'lineOf': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 2, 'lineOf');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'lineOf');
         final needle = D4.getRequiredArg<String>(positional, 1, 'needle', 'lineOf');
         return t.lineOf(path, needle);
       },
       'finding': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         D4.requireMinArgs(positional, 2, 'finding');
         final code = D4.getRequiredArg<String>(positional, 0, 'code', 'finding');
         final message = D4.getRequiredArg<String>(positional, 1, 'message', 'finding');
@@ -459,7 +690,7 @@ BridgedClass _createCheckContextBridge() {
         return null;
       },
       'takeFindings': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.CheckContext>(target, 'CheckContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.CheckContext>(target, 'CheckContext');
         return t.takeFindings();
       },
     },
@@ -473,6 +704,7 @@ BridgedClass _createCheckContextBridge() {
       'lines': 'List<String> lines(String path)',
       'yaml': 'Object? yaml(String path)',
       'section': 'String? section(String path, String heading)',
+      'markdown': 'MarkdownOutline? markdown(String path)',
       'lineOf': 'int? lineOf(String path, String needle)',
       'finding': 'void finding(String code, String message, {String? file, int? line, String? evidence})',
       'takeFindings': 'List<RuleFinding> takeFindings()',
@@ -493,37 +725,37 @@ BridgedClass _createCheckContextBridge() {
 
 BridgedClass _createEvalContextBridge() {
   return BridgedClass(
-    nativeType: $tom_aibuild_base_3.EvalContext,
+    nativeType: $tom_aibuild_base_4.EvalContext,
     name: 'EvalContext',
-    isAssignable: (v) => v is $tom_aibuild_base_3.EvalContext,
+    isAssignable: (v) => v is $tom_aibuild_base_4.EvalContext,
     constructors: {
       '': (visitor, positional, named) {
         final folder = D4.getRequiredNamedArg<String>(named, 'folder', 'EvalContext');
-        final project = D4.getOptionalNamedArg<$tom_aibuild_base_3.ScriptProject?>(named, 'project');
+        final project = D4.getOptionalNamedArg<$tom_aibuild_base_4.ScriptProject?>(named, 'project');
         final env = D4.coerceMapOrNull<String, String>(named['env'], 'env');
-        return $tom_aibuild_base_3.EvalContext(folder: folder, project: project, env: env);
+        return $tom_aibuild_base_4.EvalContext(folder: folder, project: project, env: env);
       },
     },
     getters: {
-      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext').folder,
-      'project': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext').project,
-      'env': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext').env,
+      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.EvalContext>(target, 'EvalContext').folder,
+      'project': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.EvalContext>(target, 'EvalContext').project,
+      'env': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.EvalContext>(target, 'EvalContext').env,
     },
     methods: {
       'tool': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.EvalContext>(target, 'EvalContext');
         D4.requireMinArgs(positional, 1, 'tool');
         final name = D4.getRequiredArg<String>(positional, 0, 'name', 'tool');
         return t.tool(name);
       },
       'exists': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.EvalContext>(target, 'EvalContext');
         D4.requireMinArgs(positional, 1, 'exists');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'exists');
         return t.exists(path);
       },
       'succeeds': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.EvalContext>(target, 'EvalContext');
         D4.requireMinArgs(positional, 1, 'succeeds');
         final command = D4.getRequiredArg<String>(positional, 0, 'command', 'succeeds');
         final args = positional.length > 1 && positional[1] != null
@@ -554,42 +786,42 @@ BridgedClass _createEvalContextBridge() {
 
 BridgedClass _createStepContextBridge() {
   return BridgedClass(
-    nativeType: $tom_aibuild_base_3.StepContext,
+    nativeType: $tom_aibuild_base_4.StepContext,
     name: 'StepContext',
-    isAssignable: (v) => v is $tom_aibuild_base_3.StepContext,
+    isAssignable: (v) => v is $tom_aibuild_base_4.StepContext,
     constructors: {
       '': (visitor, positional, named) {
-        final workspace = D4.getRequiredNamedArg<$tom_aibuild_base_3.ScriptWorkspace>(named, 'workspace', 'StepContext');
+        final workspace = D4.getRequiredNamedArg<$tom_aibuild_base_4.ScriptWorkspace>(named, 'workspace', 'StepContext');
         final folder = D4.getRequiredNamedArg<String>(named, 'folder', 'StepContext');
         final args = named.containsKey('args') && named['args'] != null
             ? D4.coerceList<String>(named['args'], 'args')
             : const <String>[];
         final output = D4.getOptionalNamedArg<StringSink?>(named, 'output');
-        return $tom_aibuild_base_3.StepContext(workspace: workspace, folder: folder, args: args, output: output);
+        return $tom_aibuild_base_4.StepContext(workspace: workspace, folder: folder, args: args, output: output);
       },
     },
     getters: {
-      'workspace': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.StepContext>(target, 'StepContext').workspace,
-      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.StepContext>(target, 'StepContext').folder,
-      'args': (visitor, target) => D4.validateTarget<$tom_aibuild_base_3.StepContext>(target, 'StepContext').args,
+      'workspace': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.StepContext>(target, 'StepContext').workspace,
+      'folder': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.StepContext>(target, 'StepContext').folder,
+      'args': (visitor, target) => D4.validateTarget<$tom_aibuild_base_4.StepContext>(target, 'StepContext').args,
     },
     methods: {
       'log': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.StepContext>(target, 'StepContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.StepContext>(target, 'StepContext');
         D4.requireMinArgs(positional, 1, 'log');
         final message = D4.getRequiredArg<String>(positional, 0, 'message', 'log');
         t.log(message);
         return null;
       },
       'write': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.StepContext>(target, 'StepContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.StepContext>(target, 'StepContext');
         D4.requireMinArgs(positional, 2, 'write');
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'write');
         final text = D4.getRequiredArg<String>(positional, 1, 'text', 'write');
         return t.write(path, text);
       },
       'tool': (visitor, target, positional, named, typeArgs) {
-        final t = D4.validateTarget<$tom_aibuild_base_3.StepContext>(target, 'StepContext');
+        final t = D4.validateTarget<$tom_aibuild_base_4.StepContext>(target, 'StepContext');
         D4.requireMinArgs(positional, 2, 'tool');
         final name = D4.getRequiredArg<String>(positional, 0, 'name', 'tool');
         if (positional.length <= 1) {

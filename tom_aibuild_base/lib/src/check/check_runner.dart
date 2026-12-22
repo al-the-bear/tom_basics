@@ -82,7 +82,12 @@ class CheckOptions {
     this.hashCacheFile,
     this.interpreterJobs = 1,
     this.conditions,
+    this.itemTimeout,
   });
+
+  /// How long an item may run, for every rule; null: each rule's own
+  /// [CheckRule.timeout].
+  final Duration? itemTimeout;
 
   final CheckSelection selection;
 
@@ -145,48 +150,101 @@ class _BatchJob {
   final String scopePath;
   final List<String> files;
   final List<
-    ({CheckRule rule, RuleScope scope, Map<String, Object?> parameters})
+    ({
+      CheckRule rule,
+      RuleScope scope,
+      Map<String, Object?> parameters,
+      Duration timeout,
+    })
   >
   items;
+
+  /// The same batch from item [from] on.
+  _BatchJob from(int from) =>
+      _BatchJob(tomRoot, scopePath, files, items.sublist(from));
 }
 
-/// What a batch answers: per item its findings or error and duration, and
-/// the batch's own time.
-typedef _BatchResult = ({
-  List<({List<RuleFinding> findings, String? error, int micros})> items,
+/// What an item answers: its findings or error, its duration, and whether
+/// it was stopped at its timeout.
+typedef _ItemOutcome = ({
+  List<RuleFinding> findings,
+  String? error,
   int micros,
+  bool timedOut,
 });
 
+/// What a batch answers: per item its outcome, and the batch's own time.
+typedef _BatchResult = ({List<_ItemOutcome> items, int micros});
+
+/// The outcome of an item stopped after [elapsed] at its [timeout].
+_ItemOutcome _timedOut(Duration timeout, Duration elapsed) => (
+  findings: const <RuleFinding>[],
+  error: 'stopped after its timeout of ${_seconds(timeout)}',
+  micros: elapsed.inMicroseconds,
+  timedOut: true,
+);
+
+String _seconds(Duration d) => d.inMilliseconds % 1000 == 0
+    ? '${d.inSeconds} s'
+    : '${d.inMilliseconds} ms';
+
+/// Runs [item] of a batch on [snapshot].
+Future<_ItemOutcome> _runItem(
+  ({
+    CheckRule rule,
+    RuleScope scope,
+    Map<String, Object?> parameters,
+    Duration timeout,
+  })
+  item,
+  ScopeSnapshot snapshot,
+) async {
+  final itemWatch = Stopwatch()..start();
+  try {
+    final findings = await item.rule.check(
+      RuleContext(
+        scope: item.scope,
+        parameters: item.parameters,
+        snapshot: snapshot,
+      ),
+    );
+    return (
+      findings: findings,
+      error: null,
+      micros: itemWatch.elapsedMicroseconds,
+      timedOut: false,
+    );
+  } catch (e) {
+    return (
+      findings: const <RuleFinding>[],
+      error: '$e',
+      micros: itemWatch.elapsedMicroseconds,
+      timedOut: false,
+    );
+  }
+}
+
+ScopeSnapshot _snapshotOf(_BatchJob job) => ScopeSnapshot(
+  tomRoot: job.tomRoot,
+  scopePath: job.scopePath,
+  files: job.files,
+);
+
+/// Runs a native batch in this isolate: an item past its timeout is
+/// reported `timed-out` when it yields (a rule that never yields cannot be
+/// stopped here; D4rt batches run in a worker isolate, which can).
 Future<_BatchResult> _runBatch(_BatchJob job) async {
   final watch = Stopwatch()..start();
-  final snapshot = ScopeSnapshot(
-    tomRoot: job.tomRoot,
-    scopePath: job.scopePath,
-    files: job.files,
-  );
-  final out = <({List<RuleFinding> findings, String? error, int micros})>[];
+  final snapshot = _snapshotOf(job);
+  final out = <_ItemOutcome>[];
   for (final item in job.items) {
     final itemWatch = Stopwatch()..start();
-    try {
-      final findings = await item.rule.check(
-        RuleContext(
-          scope: item.scope,
-          parameters: item.parameters,
-          snapshot: snapshot,
-        ),
-      );
-      out.add((
-        findings: findings,
-        error: null,
-        micros: itemWatch.elapsedMicroseconds,
-      ));
-    } catch (e) {
-      out.add((
-        findings: const <RuleFinding>[],
-        error: '$e',
-        micros: itemWatch.elapsedMicroseconds,
-      ));
-    }
+    out.add(
+      await _runItem(item, snapshot).timeout(
+        item.timeout,
+        onTimeout: () => _timedOut(item.timeout, itemWatch.elapsed),
+      ),
+    );
   }
   return (items: out, micros: watch.elapsedMicroseconds);
 }
@@ -210,17 +268,39 @@ class _Worker {
     return _Worker._(isolate, port, replies.current! as SendPort, replies);
   }
 
+  /// Whether the worker was ended (an item ran past its timeout).
+  bool stopped = false;
+
+  /// Runs [job]; the worker answers item by item. An item that does not
+  /// answer within its timeout ends the worker: it is reported `timed-out`
+  /// and the outcome holds the items up to it ([stopped] is then set).
   Future<_BatchResult> run(_BatchJob job) async {
+    final watch = Stopwatch()..start();
     _send.send(job);
+    final out = <_ItemOutcome>[];
+    for (final item in job.items) {
+      final itemWatch = Stopwatch()..start();
+      final answered = await _replies.moveNext().timeout(
+        item.timeout,
+        onTimeout: () => false,
+      );
+      if (!answered) {
+        out.add(_timedOut(item.timeout, itemWatch.elapsed));
+        stopped = true;
+        close();
+        return (items: out, micros: watch.elapsedMicroseconds);
+      }
+      out.add(_replies.current! as _ItemOutcome);
+    }
     if (!await _replies.moveNext()) {
       throw StateError('a check worker ended without an answer');
     }
-    return _replies.current! as _BatchResult;
+    return (items: out, micros: watch.elapsedMicroseconds);
   }
 
   void close() {
     _port.close();
-    _isolate.kill();
+    _isolate.kill(priority: Isolate.immediate);
   }
 }
 
@@ -228,7 +308,12 @@ void _workerMain(SendPort out) {
   final inbox = ReceivePort();
   out.send(inbox.sendPort);
   inbox.listen((message) async {
-    out.send(await _runBatch(message as _BatchJob));
+    final job = message as _BatchJob;
+    final snapshot = _snapshotOf(job);
+    for (final item in job.items) {
+      out.send(await _runItem(item, snapshot));
+    }
+    out.send('done');
   });
 }
 
@@ -324,6 +409,7 @@ class CheckRunner {
     for (final item in items) {
       if (!item.fromCache &&
           item.verdict != null &&
+          !item.verdict!.timedOut &&
           item.rule.inputs.deterministic &&
           item.key != null) {
         cache.write(item.key!, item.verdict!);
@@ -352,7 +438,10 @@ class CheckRunner {
         ? _narrowToChanged(resultItems)
         : resultItems;
     final failed = narrowed.any(
-      (i) => i.status == ResultStatus.fail || i.status == ResultStatus.error,
+      (i) =>
+          i.status == ResultStatus.fail ||
+          i.status == ResultStatus.error ||
+          i.status == ResultStatus.timedOut,
     );
     final record = RunRecord(
       id: newRunId(start, model.host),
@@ -706,6 +795,7 @@ class CheckRunner {
   ) async {
     _interpreter.first.clear();
     _interpreter.warm.clear();
+    _workerGeneration.clear();
     final pending = items.where((i) => !i.off && i.verdict == null).toList();
     final byScope = <String, List<_Item>>{};
     for (final item in pending) {
@@ -738,7 +828,9 @@ class CheckRunner {
     final interpreterJobs = interpreterQueue.isEmpty
         ? 0
         : options.interpreterJobs.clamp(1, jobs);
-    final warmed = <int>{};
+    // A worker index and the times its worker was replaced: a replaced
+    // worker warms its interpreter up again.
+    final warmed = <String>{};
 
     Future<void> runOne(
       MapEntry<String, List<_Item>> entry,
@@ -755,38 +847,83 @@ class CheckRunner {
         needsFiles ? _listing(entry.key, listings) : const [],
         [
           for (final i in batchItems)
-            (rule: i.rule, scope: i.scope, parameters: i.parameters),
+            (
+              rule: i.rule,
+              scope: i.scope,
+              parameters: i.parameters,
+              timeout: options.itemTimeout ?? i.rule.timeout,
+            ),
         ],
       );
-      final result = await send(job);
-      for (var n = 0; n < batchItems.length; n++) {
-        final r = result.items[n];
-        final item = batchItems[n]
-          ..verdict = CachedVerdict(r.findings, error: r.error)
-          ..duration = Duration(microseconds: r.micros);
-        if (item.rule.usesInterpreter) {
-          if (warmed.add(worker)) {
-            _interpreter.first.add((worker: worker, duration: item.duration));
-          } else {
-            _interpreter.warm.add(item.duration);
+      // A worker ended at an item's timeout: the batch goes on from the
+      // next item on a fresh one (whose interpreter warms up again).
+      var micros = 0;
+      var done = 0;
+      while (done < batchItems.length) {
+        final result = await send(done == 0 ? job : job.from(done));
+        micros += result.micros;
+        final first = done;
+        for (var n = 0; n < result.items.length; n++) {
+          final r = result.items[n];
+          final item = batchItems[first + n]
+            ..verdict = CachedVerdict(
+              r.findings,
+              error: r.error,
+              timedOut: r.timedOut,
+            )
+            ..duration = Duration(microseconds: r.micros);
+          if (item.rule.usesInterpreter && !r.timedOut) {
+            if (warmed.add(_workerKey(worker))) {
+              _interpreter.first.add((worker: worker, duration: item.duration));
+            } else {
+              _interpreter.warm.add(item.duration);
+            }
           }
+        }
+        done += result.items.length;
+        if (result.items.last.timedOut) {
+          _workerGeneration[worker] = (_workerGeneration[worker] ?? 0) + 1;
         }
       }
       timings.add((
         scope: entry.key.isEmpty ? 'workspace' : entry.key,
-        duration: Duration(microseconds: result.micros),
+        duration: Duration(microseconds: micros),
         items: batchItems.length,
       ));
     }
 
+    final workers = <_Worker>[];
+
+    /// The worker at [index] ([current]), or a fresh one when it was ended.
+    Future<_Worker> workerFor(int index, _Worker? current) async {
+      if (current != null && !current.stopped) return current;
+      final worker = await _Worker.spawn();
+      workers.add(worker);
+      return worker;
+    }
+
     if (jobs == 1) {
-      for (final entry in [...nativeQueue, ...interpreterQueue]) {
-        await runOne(entry, 0, _runBatch);
+      try {
+        for (final entry in nativeQueue) {
+          await runOne(entry, 0, _runBatch);
+        }
+        // D4rt batches run in a worker isolate even with one job, so that a
+        // script past its timeout can be stopped.
+        _Worker? worker;
+        for (final entry in interpreterQueue) {
+          await runOne(entry, 0, (job) async {
+            worker = await workerFor(0, worker);
+            return worker!.run(job);
+          });
+        }
+      } finally {
+        for (final w in workers) {
+          w.close();
+        }
       }
       return timings;
     }
 
-    final workers = <_Worker>[];
     Future<void> loop(int index) async {
       final takesInterpreter = index < interpreterJobs;
       _Worker? worker;
@@ -799,11 +936,10 @@ class CheckRunner {
         } else {
           break;
         }
-        if (worker == null) {
-          worker = await _Worker.spawn();
-          workers.add(worker);
-        }
-        await runOne(entry, index, worker.run);
+        await runOne(entry, index, (job) async {
+          worker = await workerFor(index, worker);
+          return worker!.run(job);
+        });
       }
     }
 
@@ -816,6 +952,11 @@ class CheckRunner {
     }
     return timings;
   }
+
+  /// How many times the worker at an index was replaced after a timeout.
+  final Map<int, int> _workerGeneration = {};
+
+  String _workerKey(int worker) => '$worker/${_workerGeneration[worker] ?? 0}';
 
   /// The D4rt items' times: each worker's first (its interpreter's warm-up
   /// included) and the following ones.
@@ -950,7 +1091,9 @@ class CheckRunner {
           kind: ResultItemKind.rule,
           id: item.rule.id,
           scope: scope,
-          status: verdict.error != null
+          status: verdict.timedOut
+              ? ResultStatus.timedOut
+              : verdict.error != null
               ? ResultStatus.error
               : (failing ? ResultStatus.fail : ResultStatus.pass),
           reason: verdict.error,
@@ -1126,7 +1269,9 @@ class CheckRunner {
             id: i.id,
             scope: i.scope,
             status:
-                i.status == ResultStatus.error || i.status == ResultStatus.skip
+                i.status == ResultStatus.error ||
+                    i.status == ResultStatus.skip ||
+                    i.status == ResultStatus.timedOut
                 ? i.status
                 : (failing ? ResultStatus.fail : ResultStatus.pass),
             subStatus: i.subStatus,

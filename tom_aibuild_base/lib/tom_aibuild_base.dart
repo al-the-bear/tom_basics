@@ -34,6 +34,13 @@ export 'src/check/rule.dart'
         RuleTarget;
 export 'src/check/rules/schemas_fresh_rule.dart'
     show SchemasFreshRule, schemaFilePaths;
+export 'src/check/markdown.dart'
+    show
+        MarkdownCodeBlock,
+        MarkdownHeading,
+        MarkdownLink,
+        MarkdownOutline,
+        markdownAnchor;
 export 'src/check/snapshot.dart' show HashCache, ScopeSnapshot, listScopeFiles;
 export 'src/check/verdict_cache.dart'
     show CachedVerdict, VerdictCache, verdictCacheFolder, verdictKey;

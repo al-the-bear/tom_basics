@@ -72,7 +72,9 @@ folder.
   [doc/test_profiles.md](doc/test_profiles.md).
 - **D4rt** — rules, conditions (eval callbacks) and pipeline steps as Dart
   scripts on the source-based interpreter with DCli and a scripting facade,
-  kept warm per isolate; see [doc/d4rt.md](doc/d4rt.md).
+  kept warm per isolate, with its guards (a one-second limit for eval
+  callbacks, read-only rule scripts, `// requires:` and version skew) and
+  `runScript` for `buildkit :dcli`; see [doc/d4rt.md](doc/d4rt.md).
 - **Two libraries** — `tom_aibuild_base.dart` (the model; no D4rt, DCli or
   analyzer import) and `d4rt.dart` (the D4rt part); scripts import
   `scripting.dart`.

@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.0
+
+### Added — the D4rt guards and helpers
+
+- **Eval time limit:** an eval callback has one second (`evalTimeLimit`);
+  one that takes longer is an error of its configuration file. One that
+  never returns is ended by a watchdog isolate after `evalHangLimit`
+  (10 s): the process exits 70 with the callback named (AIBBAS-GRD-1..2).
+- **Read-only rule scripts:** a rule script (and an eval callback) calling a
+  DCli operation that writes files or runs a process fails with the call
+  named; step scripts keep them. The engine's interpreter (`GuardedD4rt`)
+  wraps those functions, string-extension members and classes as the
+  bridges register them (`dcliWriteFunctions`, `dcliWriteExtensionMembers`,
+  `dcliWriteClasses`, `ReadOnlyScriptError`) (AIBBAS-GRD-3).
+- **Item timeouts in `:check`:** every rule has a `timeout` (900 s,
+  `defaultRuleTimeout`; `CheckOptions.itemTimeout` for a run). A worker
+  answers item by item; one whose item does not answer in time is ended,
+  the item reported `timed-out` (never cached, failing the run), the batch
+  continued on a fresh worker. D4rt batches run in a worker isolate also
+  with one job, so a hanging script is stopped (AIBBAS-GRD-4).
+- **`ScriptEngine.runScript`:** a DCli script's `main` in the process's
+  interpreter, with its arguments and an init source
+  (`combineScriptSources`), for `buildkit :dcli` (AIBBAS-GRD-5).
+- **`markdown(path)`** on `CheckContext`: the document's outline
+  (`MarkdownOutline`: headings, links, fenced code blocks, anchors), parsed
+  once per batch (`ScopeSnapshot.markdown`); bridges regenerated
+  (AIBBAS-GRD-6, AIBBAS-MD-1..3).
+- **Version skew:** the tool registers itself (`ScriptEngine.host`,
+  `ScriptHost`); a script's `// requires: buildkit >= x.y` is checked before
+  it runs (`needs buildkit >= x.y (this is buildkit a.b)`), and a facade
+  member the tool lacks reads `needs a newer buildkit than a.b` instead of a
+  missing-member error (`checkScriptRequirements`, `skewMessage`,
+  `compareVersions`). A rule script's rule carries the host into the worker
+  isolates (AIBBAS-GRD-7..8).
+
 ## 0.8.2
 
 ### Changed — on tom_todo_model 8

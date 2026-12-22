@@ -13,6 +13,8 @@ import 'package:tom_build_base/tom_build_base_v2.dart'
     show RepoSet, isSkippedFolderName;
 import 'package:yaml/yaml.dart';
 
+import 'markdown.dart';
+
 /// Folder names a scope's walk never enters besides the hidden and the
 /// always-skipped ones: test results and run records.
 const snapshotSkippedFolders = {'testlog', 'build'};
@@ -143,6 +145,7 @@ class ScopeSnapshot {
 
   final Map<String, String?> _texts = {};
   final Map<String, Object?> _yaml = {};
+  final Map<String, MarkdownOutline?> _markdown = {};
 
   /// Absolute path of root-relative [rel].
   String absolute(String rel) => p.joinAll([tomRoot, ...rel.split('/')]);
@@ -176,4 +179,11 @@ class ScopeSnapshot {
     final t = text(rel);
     return _yaml[rel] = t == null ? null : loadYaml(t);
   }
+
+  /// The Markdown of root-relative [rel] (headings, links, code blocks),
+  /// parsed once; null when it does not exist.
+  MarkdownOutline? markdown(String rel) => _markdown.putIfAbsent(rel, () {
+    final t = text(rel);
+    return t == null ? null : MarkdownOutline.parse(t);
+  });
 }

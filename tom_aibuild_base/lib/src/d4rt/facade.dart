@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../check/markdown.dart';
 import '../check/rule.dart';
 import '../check/snapshot.dart';
 import '../model/layout.dart';
@@ -166,6 +167,11 @@ class CheckContext {
     }
     return out.join('\n');
   }
+
+  /// The headings, links and fenced code blocks of the Markdown file
+  /// [path], parsed once per batch and shared with the batch's other rules;
+  /// null when there is no such file.
+  MarkdownOutline? markdown(String path) => _snapshot.markdown(_rooted(path));
 
   /// The 1-based line of [path] that holds [needle], or null.
   int? lineOf(String path, String needle) {

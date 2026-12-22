@@ -12,10 +12,15 @@ nothing. `tom_aibuild_base.dart` (the model) does not import it.
 1. **Eval callbacks:** a condition in a build file, one Dart expression with
    `project` (the scope's project or null), `env` (the environment),
    `tool(name)` (on the PATH), `exists(path)` (relative to the scope) and
-   `succeeds(command, args)` (the command exits 0) in scope. `checks: when:` gives a rule a condition at any level (the deepest
-   wins); a script rule's `applies:` is its own. Where a condition is false
-   the item is skipped with the condition as its reason; one that fails is
-   an error item.
+   `succeeds(command, args)` (the command exits 0) in scope. `checks: when:`
+   gives a rule a condition at any level (the deepest wins); a script rule's
+   `applies:` is its own. Where a condition is false the item is skipped
+   with the condition as its reason; one that fails is an error item. A
+   callback has one second (`evalTimeLimit`): one that takes longer is an
+   error of its configuration file (`took 1500 ms, over the 1 s limit of an
+   eval callback`). A callback that never returns blocks its isolate, so a
+   watchdog isolate ends the process after 10 s (`evalHangLimit`) with exit
+   code 70 and the callback named.
 
    ```yaml
    checks:
@@ -67,10 +72,39 @@ void check(CheckContext c) {
 ```
 
 `CheckContext`: `project`, `scope`, `folder`, `parameters`, `files(glob)`,
-`exists`, `text`, `lines`, `yaml`, `section(path, heading)`,
-`lineOf(path, text)`, `finding(code, message, file:, line:, evidence:)`.
-Paths are relative to the scope; the files are the batch's snapshot, read
-once for every rule of the batch.
+`exists`, `text`, `lines`, `yaml`, `markdown(path)`, `section(path,
+heading)`, `lineOf(path, text)`, `finding(code, message, file:, line:,
+evidence:)`. Paths are relative to the scope; the files are the batch's
+snapshot, read once for every rule of the batch.
+
+`markdown(path)` answers the document's outline (`MarkdownOutline`), parsed
+once per batch: `headings` (`level`, `text`, `line`, `anchor`), `links`
+(`text`, `target`, `line`, `image`, `isExternal`, `path`, `anchor`; inline
+links and images, autolinks and reference definitions) and `codeBlocks`
+(`language`, `text`, `line` of the opening fence), plus `anchors` (each
+heading's GitHub anchor, a repeated one numbered) and `heading(text)`.
+Nothing inside a fenced block or a code span is read as a heading or a
+link.
+
+**Rule scripts are read-only.** A rule script (and an eval callback) that
+calls a DCli operation which writes files or runs a process fails with the
+call named: ``a rule script is read-only: `touch` writes files or runs a
+process (step scripts may call it)``. Refused are DCli's `copy`, `copyTree`,
+`createDir`, `createTempDir`, `createTempFile`, `delete`, `deleteDir`,
+`move`, `moveDir`, `moveTree`, `touch`, `replace`, `backupFile`,
+`restoreFile`, `createSymLink`, `deleteSymlink`, `fetch`, `run`, `start`,
+`startFromArgs` and the other writers (`dcliWriteFunctions`); the string
+extension's `write`, `append`, `truncate` and the members that run the
+string as a command (`run`, `start`, `toList`, `forEach`, `firstLine`,
+`lastLine`, `toParagraph`, `parser`); and every member of `FileSync`,
+`DartProject`, `DartScript`, `DartSdk`, `NamedLock`, `PackedResource`,
+`PubCache`, `Remote` and `Resources`. The interpreter wraps them as the
+bridges register them and refuses them while a rule script runs; reading
+(`read`, `exists`, `find`, `cat`, `head`, ...) stays.
+
+**A hanging rule script** is stopped at its item's timeout and reported
+`timed-out`, like any item ([check_runner.md](check_runner.md)): D4rt
+batches run in worker isolates, which the runner ends.
 
 ## Steps in pipelines
 
@@ -80,6 +114,35 @@ buildkit process. `StepContext`: `workspace` (the projects of the model),
 `folder`, `args`, `log(message)`, `write(path, text)`, `tool(name, args)` (a
 workspace tool such as `buildkit` or `testkit`); files and processes beyond
 that come from DCli.
+
+## DCli scripts in the buildkit process
+
+`ScriptEngine.runScript(source, path, args:, initSource:)` runs a script's
+`main` (with its arguments when it takes `List<String>`) in the process's
+interpreter, DCli's writers allowed: `buildkit :dcli <file|expression>`
+uses it instead of starting the `dcli` binary, which is only for
+interactive use. An init source (`-init-source <file>`) is put before the
+script (`combineScriptSources`: the imports of both first, each once).
+The import rule is the same as for every script.
+
+## Requirements and version skew
+
+The bridges are generated for the facade the tool ships. A script written
+against a newer one says so in a comment line:
+
+```dart
+// requires: buildkit >= 1.70.0
+import 'package:tom_aibuild_base/scripting.dart';
+```
+
+The tool registers itself as the engine's host (`ScriptEngine.host =
+ScriptHost('buildkit', version)`); a script requiring a newer version of it
+fails before it runs with `needs buildkit >= 1.70.0 (this is buildkit
+1.69.1)`. A requirement on another tool is not checked. A script without
+the line that uses a facade member the tool lacks fails with ``needs a newer
+buildkit than 1.69.1: `CheckContext.markdown` is not in its scripting
+facade`` instead of the interpreter's missing-member error. A rule script's
+rule carries the host into the check runner's worker isolates.
 
 ## A warm interpreter
 
