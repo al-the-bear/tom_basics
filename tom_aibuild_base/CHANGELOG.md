@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0
+
+### Added — test profiles
+
+- The `test-profiles:` section of `buildkit.yaml`, typed (`TestProfile`,
+  `ProjectConfig.testProfiles`) and declared in the schema: services from a
+  Docker image (`ImageService`: args, ports, environment) or a Docker
+  Compose file (`ComposeService`), their readiness (`ServiceReadiness`: an
+  HTTP URL or a D4rt eval callback, with a timeout), `env:`, `tags:`,
+  `exclude-tags:`, `zones:`, `path:` (`PathSetting`), `needs-token:`,
+  `all-skipped:` and a `when:` callback; `parseDuration` (AIBBAS-TPR-1..4).
+  `testkit :test --profile <name>` runs them.
+- Eval callbacks have `succeeds(command, args)`: whether a command exits 0
+  (`EvalContext.succeeds`, bridges regenerated).
+
+### Changed — one interpreter per process
+
+- `ScriptEngine` runs every script and eval callback of an isolate in one
+  interpreter, created on first use: a script is parsed once per content
+  hash and its program run again on that interpreter (`D4rt.parse`,
+  `executeProgram`), instead of one interpreter per script
+  (DP-part-runner-6). `ScriptEngine.interpreters` counts them
+  (AIBBAS-D4R-10).
+
 ## 0.7.1
 
 ### Changed

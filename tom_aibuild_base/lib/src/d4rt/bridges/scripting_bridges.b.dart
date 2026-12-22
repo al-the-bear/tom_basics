@@ -1,6 +1,6 @@
 // D4rt Bridge - Generated file, do not edit
 // Source: package:tom_aibuild_base/scripting.dart
-// Generated: 2026-12-22T01:20:15.098701 by tom_d4rt_generator 1.80.0
+// Generated: 2026-12-22T16:59:25.608357 by tom_d4rt_generator 1.80.0
 
 // ignore_for_file: unused_import, deprecated_member_use, prefer_function_declarations_over_variables, implementation_imports, sort_child_properties_last, non_constant_identifier_names, avoid_function_literals_in_foreach_calls, invalid_use_of_protected_member, unnecessary_non_null_assertion, invalid_use_of_visible_for_testing_member, unnecessary_cast, unused_local_variable, no_leading_underscores_for_local_identifiers, prefer_is_empty, unnecessary_question_mark, unreachable_switch_case, unintended_html_in_doc_comment, empty_constructor_bodies, prefer_const_constructors_in_immutables, prefer_final_fields, unused_field, must_call_super, no_logic_in_create_state, use_key_in_widget_constructors, annotate_overrides, non_const_argument_for_const_parameter, unnecessary_import
 
@@ -521,6 +521,15 @@ BridgedClass _createEvalContextBridge() {
         final path = D4.getRequiredArg<String>(positional, 0, 'path', 'exists');
         return t.exists(path);
       },
+      'succeeds': (visitor, target, positional, named, typeArgs) {
+        final t = D4.validateTarget<$tom_aibuild_base_3.EvalContext>(target, 'EvalContext');
+        D4.requireMinArgs(positional, 1, 'succeeds');
+        final command = D4.getRequiredArg<String>(positional, 0, 'command', 'succeeds');
+        final args = positional.length > 1 && positional[1] != null
+            ? D4.coerceList<String>(positional[1], 'args')
+            : const <String>[];
+        return t.succeeds(command, args);
+      },
     },
     constructorSignatures: {
       '': 'EvalContext({required String folder, ScriptProject? project, Map<String, String>? env})',
@@ -528,6 +537,7 @@ BridgedClass _createEvalContextBridge() {
     methodSignatures: {
       'tool': 'bool tool(String name)',
       'exists': 'bool exists(String path)',
+      'succeeds': 'bool succeeds(String command, [List<String> args = const []])',
     },
     getterSignatures: {
       'folder': 'String get folder',

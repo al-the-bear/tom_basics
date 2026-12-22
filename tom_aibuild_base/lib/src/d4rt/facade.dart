@@ -198,7 +198,7 @@ class CheckContext {
 
 /// What an eval callback (a condition in a build file) sees: the project it
 /// is evaluated for, the environment, whether a tool is on the PATH, whether
-/// a file exists.
+/// a file exists, whether a command succeeds.
 class EvalContext {
   EvalContext({required this.folder, this.project, Map<String, String>? env})
     : env = env ?? Platform.environment;
@@ -215,6 +215,24 @@ class EvalContext {
   bool exists(String path) {
     final abs = p.isAbsolute(path) ? path : p.join(folder, path);
     return FileSystemEntity.typeSync(abs) != FileSystemEntityType.notFound;
+  }
+
+  /// Whether [command] with [args] exits 0, run in [folder] with [env]
+  /// (a readiness check: `succeeds('docker', ['exec', 'db', 'pg_isready'])`);
+  /// false when it cannot start.
+  bool succeeds(String command, [List<String> args = const []]) {
+    try {
+      return Process.runSync(
+            command,
+            args,
+            workingDirectory: folder,
+            environment: env,
+            runInShell: Platform.isWindows,
+          ).exitCode ==
+          0;
+    } on ProcessException {
+      return false;
+    }
   }
 }
 

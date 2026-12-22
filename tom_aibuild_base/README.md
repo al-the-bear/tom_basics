@@ -65,6 +65,11 @@ folder.
   (`ProjectTool`) and the AOT compile cache `buildkit :tool` and testkit's
   custom testers share (`ToolCache`); see
   [doc/project_tools.md](doc/project_tools.md).
+- **Test profiles** — the `test-profiles:` section of a `buildkit.yaml`
+  (`TestProfile`): services from a Docker image or a Compose file, their
+  readiness, environment, tags, time zones, PATH, tokens, `all-skipped:` and
+  a `when:` callback, run by `testkit :test --profile <name>`; see
+  [doc/test_profiles.md](doc/test_profiles.md).
 - **D4rt** — rules, conditions (eval callbacks) and pipeline steps as Dart
   scripts on the source-based interpreter with DCli and a scripting facade,
   kept warm per isolate; see [doc/d4rt.md](doc/d4rt.md).

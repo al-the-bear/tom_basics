@@ -1,8 +1,10 @@
-/// The D4rt engine of one isolate: the source-based interpreter `tom_d4rt`
+/// The D4rt engine of one isolate: one source-based interpreter `tom_d4rt`
 /// with the facade's, DCli's and path's bridges, created the first time a
 /// script or an eval callback runs and kept warm for the rest of the
-/// process (a worker isolate: the rest of the run). A script is parsed once
-/// per engine and content hash; later calls only evaluate its entry point.
+/// process (a worker isolate: the rest of the run). Every script and eval
+/// callback of the isolate runs in that one interpreter, never one per
+/// script (DP-part-runner-6); a script is parsed once per content hash and
+/// its program run again on later calls.
 library;
 
 import 'dart:async';
@@ -54,16 +56,23 @@ class ScriptEngine {
   /// getter on later calls.
   static Object? _current;
 
-  final Map<String, D4rt> _loaded = {};
+  /// The isolate's one interpreter, created on the first call.
+  D4rt? _d4rt;
+
+  /// The parsed scripts, by content hash.
+  final Map<String, D4rtProgram> _programs = {};
 
   /// How long the first script took to load in this engine: interpreter,
   /// bridges, analyzer and the script's parse (the warm-up); null before.
   Duration? warmUp;
 
-  /// Scripts parsed (one per entry point and content hash).
+  /// Interpreters created: 1 once the engine ran anything (DP-part-runner-6).
+  int interpreters = 0;
+
+  /// Scripts parsed (one per content hash).
   int parsed = 0;
 
-  /// Entry-point calls served by an already parsed script.
+  /// Calls served by an already parsed script.
   int warmCalls = 0;
 
   /// Runs the entry point [entry] of the script [source] (read from
@@ -75,27 +84,25 @@ class ScriptEngine {
     Object context,
   ) async {
     checkScriptImports(source, path);
-    final key = '$entry:${sha256.convert(utf8.encode(source))}';
+    final key = '${sha256.convert(utf8.encode(source))}';
     final previous = _current;
     _current = context;
     try {
-      final loaded = _loaded[key];
-      Object? result;
-      if (loaded == null) {
-        final watch = Stopwatch()..start();
-        final d4rt = _interpreter();
-        result = d4rt.execute(
-          source: source,
-          name: entry,
-          positionalArgs: [context],
-        );
-        _loaded[key] = d4rt;
+      final watch = Stopwatch()..start();
+      final d4rt = _d4rt ??= _interpreter();
+      var program = _programs[key];
+      if (program == null) {
+        program = _programs[key] = d4rt.parse(source);
         parsed++;
-        warmUp ??= watch.elapsed;
       } else {
-        result = loaded.eval('$entry(scriptContext)');
         warmCalls++;
       }
+      final result = d4rt.executeProgram(
+        program,
+        name: entry,
+        positionalArgs: [context],
+      );
+      warmUp ??= watch.elapsed;
       return result is Future ? await result : result;
     } on ScriptException {
       rethrow;
@@ -107,8 +114,8 @@ class ScriptEngine {
   }
 
   /// Evaluates the condition [expression] (an eval callback) with
-  /// [context]: `project`, `env`, `tool(name)` and `exists(path)` are in
-  /// scope. An expression only: a `;` is refused.
+  /// [context]: `project`, `env`, `tool(name)`, `exists(path)` and
+  /// `succeeds(command, args)` are in scope. An expression only: a `;` is refused.
   Future<bool> condition(String expression, EvalContext context) async {
     final what = 'eval: $expression';
     if (expression.contains(';')) {
@@ -123,6 +130,8 @@ bool condition(EvalContext c) {
   final env = c.env;
   bool tool(String name) => c.tool(name);
   bool exists(String path) => c.exists(path);
+  bool succeeds(String command, [List<String> args = const []]) =>
+      c.succeeds(command, args);
   return ($expression);
 }
 ''';
@@ -134,6 +143,7 @@ bool condition(EvalContext c) {
   }
 
   D4rt _interpreter() {
+    interpreters++;
     final d4rt = D4rt();
     AibuildD4rtBridges.register(d4rt);
     d4rt.registerGlobalGetter(

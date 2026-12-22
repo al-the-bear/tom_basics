@@ -11,8 +11,8 @@ nothing. `tom_aibuild_base.dart` (the model) does not import it.
 
 1. **Eval callbacks:** a condition in a build file, one Dart expression with
    `project` (the scope's project or null), `env` (the environment),
-   `tool(name)` (on the PATH) and `exists(path)` (relative to the scope) in
-   scope. `checks: when:` gives a rule a condition at any level (the deepest
+   `tool(name)` (on the PATH), `exists(path)` (relative to the scope) and
+   `succeeds(command, args)` (the command exits 0) in scope. `checks: when:` gives a rule a condition at any level (the deepest
    wins); a script rule's `applies:` is its own. Where a condition is false
    the item is skipped with the condition as its reason; one that fails is
    an error item.
@@ -86,8 +86,10 @@ that come from DCli.
 The interpreter is much faster once warm, so it is created once per isolate
 (`ScriptEngine.instance`) and kept: eval callbacks and steps share the
 process's engine; each worker isolate of the check runner creates its own at
-its first D4rt item and keeps it for the run. A script is parsed once per
-engine and content hash; later calls only evaluate its entry point. The
+its first D4rt item and keeps it for the run. Every script and eval callback
+of an isolate runs in its one interpreter, never one per script: a script is
+parsed once per content hash (`D4rt.parse`) and its program run again on the
+same interpreter (`executeProgram`), its bridges kept warm. The
 runner sends D4rt batches only to the first `interpreterJobs` workers, which
 take them before native batches, so a run pays at most that many warm-ups;
 it records each worker's first D4rt item and the warm ones as parts

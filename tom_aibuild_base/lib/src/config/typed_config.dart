@@ -9,6 +9,7 @@ import '../model/config_file.dart';
 import 'checks_config.dart';
 import 'project_tools.dart';
 import 'schema_node.dart';
+import 'test_profiles.dart';
 import 'schemas/buildkit_master_schema.dart';
 import 'schemas/buildkit_schema.dart';
 import 'schemas/checks_schema.dart';
@@ -93,6 +94,7 @@ const projectTypedKeys = {
   'navigation',
   checksKey,
   toolsKey,
+  testProfilesKey,
 };
 
 /// A repository scope of `buildkit_master.yaml`: the repository's path
@@ -168,7 +170,13 @@ class WorkspaceConfig {
 
 /// A `buildkit.yaml`, typed.
 class ProjectConfig {
-  ProjectConfig._(this.file, this.navigation, this.checks, this.tools);
+  ProjectConfig._(
+    this.file,
+    this.navigation,
+    this.checks,
+    this.tools,
+    this.testProfiles,
+  );
 
   final ConfigFile file;
   final NavigationConfig navigation;
@@ -176,6 +184,9 @@ class ProjectConfig {
 
   /// The project's own programs (`tools:`), by name.
   final Map<String, ProjectTool> tools;
+
+  /// The project's test profiles (`test-profiles:`), by name.
+  final Map<String, TestProfile> testProfiles;
 
   String? get projectId => file.raw['project_id']?.toString();
   String? get name => file.raw['name']?.toString();
@@ -214,6 +225,11 @@ class ProjectConfig {
     NavigationConfig.read(file.raw['navigation']),
     ChecksConfig.read(file.raw[checksKey], file: file.path, problems: problems),
     ProjectTool.read(file.raw[toolsKey], file: file.path, problems: problems),
+    TestProfile.read(
+      file.raw[testProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
   );
 }
 
