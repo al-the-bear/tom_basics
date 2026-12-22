@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.75.0
+
+### Added — declared natures
+
+- A chained tool or the workspace declares the natures it recognises in
+  YAML: a name and tests (`buildkit:` key paths, `file:` globs with
+  `pattern:`, `key:` + `in:` in YAML / JSON / TOML files, `dependency:` in
+  the manifests of every language — `projectDependencies`). Declared in a
+  `nested_tools:` entry or the top-level `natures:` of `buildkit_master.yaml`,
+  or in a tool's own definition (`ToolDefinition.natureDeclarations`,
+  `natures:` in `--dump-definitions`). `NatureDetector` detects them
+  (`DeclaredNatureFolder`), `natureName` and the listing name them, `--nature`
+  selects by them (`NatureDeclaration`, `NatureRegistry`,
+  `hasDeclaredNature`; BLDBAS-DNAT-1..10).
+- `CommandDefinition.worksWithNatureNames` and
+  `ToolDefinition.worksWithNatureNames` (lower-case names in a YAML
+  definition's `works_with_natures`): a command runs only in folders with one
+  of the names.
+
+### Changed
+
+- The generator natures `d4rt` and `reflection` are built-in declarations
+  (`builtinNatureDeclarationsYaml`) instead of code, with the same results;
+  `D4rtGeneratorFolder` and `ReflectionGeneratorFolder` are now
+  `DeclaredNatureFolder`s (their constructors take the declaration) and
+  `configuredIn` reads the declaration in effect, so a workspace may redefine
+  them.
+- `natureNamesOf` and `ListedProject.natures` name each nature once.
+- `works_with_natures` in a YAML definition reads `DartConsoleFolder`,
+  `DartPackageFolder`, `VsCodeExtensionFolder`, `BuildRunnerFolder`,
+  `BuildkitMasterFolder` and `DeclaredNatureFolder` too.
+
 ## 2.74.0
 
 ### Added — executors that apply to some projects only

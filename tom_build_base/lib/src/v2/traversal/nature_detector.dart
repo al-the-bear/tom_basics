@@ -11,11 +11,17 @@ import '../folder/natures/git_folder.dart';
 import '../folder/natures/dart_project_folder.dart';
 import '../folder/natures/extension_folder.dart';
 import '../folder/natures/buildkit_folder.dart';
+import '../folder/natures/declared_natures.dart';
 import '../folder/natures/generator_folders.dart';
 import 'language_detector.dart';
 
 /// Detects and creates folder natures based on filesystem markers.
 class NatureDetector {
+  /// A detector reading the declared natures of [registry] (default
+  /// [NatureRegistry.instance]).
+  NatureDetector({NatureRegistry? registry}) : _registry = registry;
+
+  final NatureRegistry? _registry;
   final _languages = LanguageDetector();
 
   /// Detect all natures for a folder.
@@ -35,14 +41,15 @@ class NatureDetector {
       natures.add(_createBuildkitNature(folder));
     }
     if (_hasBuildYaml(folder.path)) natures.add(BuildRunnerFolder(folder));
-    // The generator natures (generator_folders.dart): beside the language
-    // nature, where a code generator is configured.
-    if (D4rtGeneratorFolder.configuredIn(folder.path)) {
-      natures.add(D4rtGeneratorFolder(folder));
-    }
-    if (ReflectionGeneratorFolder.configuredIn(folder.path)) {
-      natures.add(ReflectionGeneratorFolder(folder));
-    }
+    // The declared natures (declared_natures.dart): what chained tools and
+    // the workspace declare, the generator natures among them.
+    natures.addAll(
+      detectDeclaredNatures(
+        folder,
+        registry: _registry,
+        create: createDeclaredNatureFolder,
+      ),
+    );
     if (_hasBuildkitMasterYaml(folder.path)) {
       natures.add(BuildkitMasterFolder(folder));
     }

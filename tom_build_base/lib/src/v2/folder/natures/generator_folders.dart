@@ -1,72 +1,54 @@
-import 'dart:io';
-
-import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
-
-import '../run_folder.dart';
+import '../fs_folder.dart';
+import 'declared_natures.dart';
 
 /// The generator natures: a project whose `buildkit.yaml` (or `build.yaml`)
-/// configures one of the framework's code generators. buildkit detects them
-/// like any nature, so a tool selects by them (`--nature d4rt`), the project
-/// listing names them, and the Tom AI extension's package-type guidelines
-/// choose by them (a package of type `d4rt` gets the D4rt rules).
+/// configures one of the framework's code generators. They are declared
+/// natures ([builtinNatureDeclarationsYaml], declared by tom_build_base on
+/// behalf of `d4rtgen` and `reflectiongenerator`); the detector gives them
+/// these types so code can also test for them by type.
 ///
 /// A generator nature is always beside the project's language nature
 /// (`dart_package`, `flutter`, ...): a D4rt or reflection package is a Dart
 /// package too.
 
-/// D4rt bridge generation is configured: `buildkit.yaml` has a `d4rtgen:`
-/// section (the section `:d4rtgen` reads).
-class D4rtGeneratorFolder extends RunFolder {
-  D4rtGeneratorFolder(super.fsFolder);
+/// The declared nature `d4rt`: D4rt bridge generation is configured
+/// (`buildkit.yaml` has a `d4rtgen:` section, the section `:d4rtgen`
+/// reads).
+class D4rtGeneratorFolder extends DeclaredNatureFolder {
+  D4rtGeneratorFolder(super.fsFolder, super.declaration);
 
-  /// Whether the folder configures D4rt bridge generation.
+  /// Whether the folder has the nature `d4rt`, as declared for it
+  /// ([NatureRegistry.forFolder]).
   static bool configuredIn(String dirPath) =>
-      _buildkitKeys(dirPath).contains('d4rtgen');
+      hasDeclaredNature(dirPath, 'd4rt');
 
   @override
   String toString() => 'D4rtGeneratorFolder($path)';
 }
 
-/// Reflection generation is configured: `buildkit.yaml` has a
-/// `tom_reflection_generator:` or `tom_reflector:` section, or `build.yaml`
-/// configures the `tom_reflection` builder (the configuration the
-/// reflection generator reads when the buildkit section is missing).
-class ReflectionGeneratorFolder extends RunFolder {
-  ReflectionGeneratorFolder(super.fsFolder);
+/// The declared nature `reflection`: reflection generation is configured
+/// (`buildkit.yaml` has a `tom_reflection_generator:` or `tom_reflector:`
+/// section, or `build.yaml` configures the `tom_reflection` builder, the
+/// configuration the reflection generator reads when the buildkit section
+/// is missing).
+class ReflectionGeneratorFolder extends DeclaredNatureFolder {
+  ReflectionGeneratorFolder(super.fsFolder, super.declaration);
 
-  /// Whether the folder configures reflection generation.
-  static bool configuredIn(String dirPath) {
-    final keys = _buildkitKeys(dirPath);
-    if (keys.contains('tom_reflection_generator') ||
-        keys.contains('tom_reflector')) {
-      return true;
-    }
-    final buildYaml = File(p.join(dirPath, 'build.yaml'));
-    if (!buildYaml.existsSync()) return false;
-    try {
-      return RegExp(
-        r'^\s*tom_reflection\w*\s*:',
-        multiLine: true,
-      ).hasMatch(buildYaml.readAsStringSync());
-    } on FileSystemException {
-      return false;
-    }
-  }
+  /// Whether the folder has the nature `reflection`, as declared for it.
+  static bool configuredIn(String dirPath) =>
+      hasDeclaredNature(dirPath, 'reflection');
 
   @override
   String toString() => 'ReflectionGeneratorFolder($path)';
 }
 
-/// The top-level keys of the folder's `buildkit.yaml`; empty without one or
-/// when it does not read as a map.
-Set<String> _buildkitKeys(String dirPath) {
-  final file = File(p.join(dirPath, 'buildkit.yaml'));
-  if (!file.existsSync()) return const {};
-  try {
-    final yaml = loadYaml(file.readAsStringSync());
-    return yaml is Map ? {for (final k in yaml.keys) '$k'} : const {};
-  } on Exception {
-    return const {};
-  }
-}
+/// The folder of a declared nature: the generator natures by their types,
+/// any other as a [DeclaredNatureFolder].
+DeclaredNatureFolder createDeclaredNatureFolder(
+  FsFolder folder,
+  NatureDeclaration declaration,
+) => switch (declaration.name) {
+  'd4rt' => D4rtGeneratorFolder(folder, declaration),
+  'reflection' => ReflectionGeneratorFolder(folder, declaration),
+  _ => DeclaredNatureFolder(folder, declaration),
+};

@@ -41,8 +41,9 @@ class ListedProject {
   /// `dart_package`, `python`.
   final String type;
 
-  /// Names of every nature of the folder ([natureName]), in detection order,
-  /// then the custom natures of `buildkit.yaml` ([customNatures]).
+  /// Names of every nature of the folder ([natureName]; declared natures by
+  /// their declared names), in detection order, then the custom natures of
+  /// `buildkit.yaml` ([customNatures]); each name once ([natureNamesOf]).
   final List<String> natures;
 
   /// The custom natures `buildkit.yaml` declares (`natures:`), as written.
@@ -101,7 +102,7 @@ class ListedProject {
       absolutePath: p.normalize(p.absolute(context.path)),
       language: language,
       type: natureName(primary),
-      natures: [for (final n in context.natures) natureName(n), ...custom],
+      natures: natureNamesOf(context.natures),
       customNatures: custom,
       version: _nonEmpty(version),
       description: _nonEmpty(buildkit?.description),
@@ -154,9 +155,9 @@ RunFolder? primaryProjectNature(List<RunFolder> natures) {
 /// The short name of a nature in machine-readable output: `flutter`,
 /// `dart_console`, `dart_package`, `dart`, the language of a
 /// [LanguageProjectFolder] (`typescript`, `python`, ...), `git`, `buildkit`,
-/// `build_runner`, `d4rt` and `reflection` (a configured code generator),
-/// `vscode_extension`, `workspace_root`; any other nature by
-/// its type name.
+/// `build_runner`, `vscode_extension`, `workspace_root`, a declared nature by
+/// its declared name (`d4rt`, `reflection`, ...: declared_natures.dart); any
+/// other nature by its type name.
 String natureName(RunFolder nature) => switch (nature) {
   FlutterProjectFolder() => 'flutter',
   DartConsoleFolder() => 'dart_console',
@@ -166,8 +167,7 @@ String natureName(RunFolder nature) => switch (nature) {
   GitFolder() => 'git',
   BuildkitFolder() => 'buildkit',
   BuildRunnerFolder() => 'build_runner',
-  D4rtGeneratorFolder() => 'd4rt',
-  ReflectionGeneratorFolder() => 'reflection',
+  DeclaredNatureFolder(:final natureName) => natureName,
   VsCodeExtensionFolder() => 'vscode_extension',
   BuildkitMasterFolder() => 'workspace_root',
   _ => nature.runtimeType.toString(),
@@ -175,11 +175,12 @@ String natureName(RunFolder nature) => switch (nature) {
 
 /// The names of every nature of [natures] ([natureName]) and the custom
 /// natures of its `buildkit.yaml`: what `--nature` selects by.
-List<String> natureNamesOf(List<RunFolder> natures) => [
+/// Each name once, in that order.
+List<String> natureNamesOf(List<RunFolder> natures) => {
   for (final n in natures) natureName(n),
   for (final n in natures)
     if (n is BuildkitFolder) ...n.customNatures,
-];
+}.toList();
 
 /// Every project the traversal [info] selects, in its order (build order by
 /// default): exactly the folders a command working on Dart and other language
