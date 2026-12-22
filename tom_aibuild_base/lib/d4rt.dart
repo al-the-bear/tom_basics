@@ -1,11 +1,21 @@
-/// The D4rt part of tom_aibuild_base: the embedded interpreter, the DCli
-/// bridges, and the facade of the workspace model with its bridges, for
-/// buildkit's and testkit's D4rt rules and eval callbacks.
+/// The D4rt part of the workspace tooling (DP-part-model-7): the
+/// source-based interpreter `tom_d4rt` with the bridges of the scripting
+/// facade, DCli and path; the engine each isolate keeps warm
+/// ([ScriptEngine]); rules written as scripts ([ScriptRule],
+/// [scriptRulesOf]); eval callbacks for conditions ([scriptConditions]);
+/// and the pipeline step `d4rt <script>` ([d4rtStepHandler]).
 ///
-/// Kept apart from `package:tom_aibuild_base/tom_aibuild_base.dart`, so a
-/// consumer of the model alone does not compile the interpreter. The
-/// interpreter, the bridges and the facade are not part of the package yet:
-/// this library exports the model only.
+/// Kept apart from `tom_aibuild_base.dart`, so a tool that only reads the
+/// model does not load the interpreter.
 library;
 
-export 'tom_aibuild_base.dart';
+export 'scripting.dart';
+export 'src/d4rt/script_engine.dart'
+    show
+        ScriptEngine,
+        ScriptException,
+        allowedScriptImports,
+        checkScriptImports,
+        scriptingLibrary;
+export 'src/d4rt/script_rules.dart'
+    show ScriptRule, d4rtStepHandler, scriptConditions, scriptRulesOf;

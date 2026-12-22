@@ -2,7 +2,7 @@
 /// problem (an off entry or exception without a reason, a bad rule id, a
 /// bad date or todo) while reading the rest.
 ///
-/// Test IDs: AIBBAS-CHK-1..4.
+/// Test IDs: AIBBAS-CHK-1..6.
 library;
 
 import 'package:test/test.dart';
@@ -118,5 +118,60 @@ checks:
     final problems = <ConfigProblem>[];
     expect(read('other: 1\n', problems).isEmpty, isTrue);
     expect(problems, isEmpty);
+  });
+
+  test('AIBBAS-CHK-5: `when` conditions and `scripts` rule declarations are '
+      'read [2026-12-22]', () {
+    final problems = <ConfigProblem>[];
+    final c = read('''
+checks:
+  when:
+    links.dead: "tool('lychee')"
+  scripts:
+    core.table:
+      script: tool/checks/table.dart
+      title: The table is current
+      inputs: [README.md, "tool/*.py"]
+      deterministic: false
+      severity: warning
+      applies: "exists('README.md')"
+      version: 2
+      parameters: {limit: 3}
+''', problems);
+    expect(problems, isEmpty);
+    expect(c.when, {'links.dead': "tool('lychee')"});
+    final d = c.scripts['core.table']!;
+    expect(d.rule, 'core.table');
+    expect(d.script, 'tool/checks/table.dart');
+    expect(d.inputs, ['README.md', 'tool/*.py']);
+    expect(d.deterministic, isFalse);
+    expect(d.severity, CheckSeverity.warning);
+    expect(d.applies, "exists('README.md')");
+    expect(d.version, 2);
+    expect(d.parameters, {'limit': 3});
+  });
+
+  test('AIBBAS-CHK-6: a script rule without a script or title, with a bad '
+      'severity or an unknown key, and an empty condition are problems '
+      '[2026-12-22]', () {
+    final problems = <ConfigProblem>[];
+    final c = read('''
+checks:
+  when:
+    links.dead: ""
+  scripts:
+    a.one: {title: x}
+    a.two: {script: x.py, title: x}
+    a.three: {script: x.dart, title: x, severity: loud, colour: red}
+''', problems);
+    expect(c.scripts, isEmpty);
+    expect(c.when, isEmpty);
+    expect(problems.map((x) => x.key), [
+      'checks.when.links.dead',
+      'checks.scripts.a.one',
+      'checks.scripts.a.two',
+      'checks.scripts.a.three',
+      'checks.scripts.a.three',
+    ]);
   });
 }

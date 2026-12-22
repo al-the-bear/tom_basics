@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:collection/collection.dart' show mergeSort;
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
@@ -64,6 +65,10 @@ class CheckSelection {
   ].join(' ');
 }
 
+/// Answers whether the condition [expression] holds for [scope].
+typedef ConditionEvaluator =
+    Future<bool> Function(String expression, RuleScope scope);
+
 /// How the runner runs.
 class CheckOptions {
   const CheckOptions({
@@ -75,9 +80,21 @@ class CheckOptions {
     this.today,
     this.cacheFolder,
     this.hashCacheFile,
+    this.interpreterJobs = 1,
+    this.conditions,
   });
 
   final CheckSelection selection;
+
+  /// Of the [jobs] workers, how many run D4rt batches (each pays one
+  /// warm-up of its interpreter and keeps it for the run); the others run
+  /// only native batches.
+  final int interpreterJobs;
+
+  /// Evaluates a condition (an eval callback: a rule's `applies`, a
+  /// `checks: when:` entry) for a scope; null when the process has no
+  /// interpreter, and an item with a condition is then an error.
+  final ConditionEvaluator? conditions;
 
   /// False (`--no-cache`): every item runs.
   final bool useCache;
@@ -174,11 +191,64 @@ Future<_BatchResult> _runBatch(_BatchJob job) async {
   return (items: out, micros: watch.elapsedMicroseconds);
 }
 
+/// A long-lived worker isolate of a run: it runs one batch at a time and
+/// keeps its isolate's state, a warm D4rt interpreter among it, for the
+/// whole run (DP-part-runner-6).
+class _Worker {
+  _Worker._(this._isolate, this._port, this._send, this._replies);
+
+  final Isolate _isolate;
+  final ReceivePort _port;
+  final SendPort _send;
+  final StreamIterator<Object?> _replies;
+
+  static Future<_Worker> spawn() async {
+    final port = ReceivePort();
+    final isolate = await Isolate.spawn(_workerMain, port.sendPort);
+    final replies = StreamIterator<Object?>(port);
+    await replies.moveNext();
+    return _Worker._(isolate, port, replies.current! as SendPort, replies);
+  }
+
+  Future<_BatchResult> run(_BatchJob job) async {
+    _send.send(job);
+    if (!await _replies.moveNext()) {
+      throw StateError('a check worker ended without an answer');
+    }
+    return _replies.current! as _BatchResult;
+  }
+
+  void close() {
+    _port.close();
+    _isolate.kill();
+  }
+}
+
+void _workerMain(SendPort out) {
+  final inbox = ReceivePort();
+  out.send(inbox.sendPort);
+  inbox.listen((message) async {
+    out.send(await _runBatch(message as _BatchJob));
+  });
+}
+
 /// The outcome of a run: its record and how its batches were timed.
 class CheckRun {
-  CheckRun(this.record, this.batches);
+  CheckRun(
+    this.record,
+    this.batches, {
+    this.interpreterFirst = const [],
+    this.interpreterWarm = const [],
+  });
 
   final RunRecord record;
+
+  /// Per worker that ran D4rt items, its first one (the interpreter's
+  /// warm-up included); empty when no D4rt item ran.
+  final List<({int worker, Duration duration})> interpreterFirst;
+
+  /// The D4rt items that ran on an already warm interpreter.
+  final List<Duration> interpreterWarm;
 
   /// Per batch (its scope), how long it took and how many items it ran;
   /// batches served from the cache are not listed.
@@ -229,9 +299,14 @@ class CheckRunner {
 
     final items = _items();
     mark('selection');
+    if (items.any((i) => i.rule.condition != null || i.settings.when != null)) {
+      await _applyConditions(items);
+      mark('conditions');
+    }
     final listings = <String, List<String>>{};
     for (final item in items) {
-      if (item.off) continue;
+      // An item whose condition failed has its verdict already: not cached.
+      if (item.off || item.verdict != null) continue;
       item.key = _keyOf(item, hashes, listings);
       if (options.useCache && item.rule.inputs.deterministic) {
         final v = cache.read(item.key!);
@@ -257,6 +332,17 @@ class CheckRunner {
     cache.prune();
     for (final b in batches) {
       parts.add(TimedPart('batch ${b.scope}', b.duration));
+    }
+    for (final f in _interpreter.first) {
+      parts.add(TimedPart('d4rt first item, worker ${f.worker}', f.duration));
+    }
+    if (_interpreter.warm.isNotEmpty) {
+      parts.add(
+        TimedPart(
+          'd4rt warm items (${_interpreter.warm.length})',
+          _interpreter.warm.fold(Duration.zero, (a, b) => a + b),
+        ),
+      );
     }
     mark('batches');
 
@@ -287,7 +373,12 @@ class CheckRunner {
       parts: parts,
       items: narrowed,
     );
-    return CheckRun(record, batches);
+    return CheckRun(
+      record,
+      batches,
+      interpreterFirst: List.of(_interpreter.first),
+      interpreterWarm: List.of(_interpreter.warm),
+    );
   }
 
   // ---------------------------------------------------------------------
@@ -346,6 +437,7 @@ class CheckRunner {
                 !project.natures.any(rule.target.natures.contains)) {
               continue;
             }
+            if (!_inScopes(rule, project.path)) continue;
             out.add(
               _item(
                 rule,
@@ -364,13 +456,52 @@ class CheckRunner {
                 !rule.target.repositoryKinds.contains(repo.kind?.name)) {
               continue;
             }
+            if (!_inScopes(rule, repo.path)) continue;
             out.add(_item(rule, RuleScope(rule.runClass, repo.path)));
           }
         case RuleRunClass.workspace:
+          if (!_inScopes(rule, model.projectScope)) continue;
           out.add(_item(rule, RuleScope(rule.runClass, model.projectScope)));
       }
     }
     return out;
+  }
+
+  bool _inScopes(CheckRule rule, String path) =>
+      rule.target.scopes.isEmpty ||
+      rule.target.scopes.any(
+        (s) => model.paths.key(s) == model.paths.key(path),
+      );
+
+  /// Evaluates the conditions of the items that are on (the rule's own and
+  /// the deepest `checks: when:`); an item whose condition is false is
+  /// skipped with it as the reason, one whose condition fails is an error.
+  Future<void> _applyConditions(List<_Item> items) async {
+    for (final item in items) {
+      if (item.off) continue;
+      final conditions = [?item.rule.condition, ?item.settings.when?.value];
+      for (final c in conditions) {
+        final evaluate = options.conditions;
+        if (evaluate == null) {
+          item.verdict = CachedVerdict(
+            const [],
+            error: 'the condition `$c` needs the D4rt interpreter',
+          );
+          break;
+        }
+        try {
+          if (!await evaluate(c, item.scope)) {
+            item
+              ..off = true
+              ..offReason = 'condition false: $c';
+            break;
+          }
+        } catch (e) {
+          item.verdict = CachedVerdict(const [], error: 'condition `$c`: $e');
+          break;
+        }
+      }
+    }
   }
 
   Iterable<Repository> _selectedRepositories(List<Project> projects) {
@@ -573,50 +704,125 @@ class CheckRunner {
     List<_Item> items,
     Map<String, List<String>> listings,
   ) async {
+    _interpreter.first.clear();
+    _interpreter.warm.clear();
     final pending = items.where((i) => !i.off && i.verdict == null).toList();
     final byScope = <String, List<_Item>>{};
     for (final item in pending) {
       byScope.putIfAbsent(item.scope.path, () => []).add(item);
     }
+    // A batch's D4rt rules run one after the other, after its native ones.
+    for (final batch in byScope.values) {
+      mergeSort(
+        batch,
+        compare: (a, b) {
+          if (a.rule.usesInterpreter != b.rule.usesInterpreter) {
+            return a.rule.usesInterpreter ? 1 : -1;
+          }
+          return a.rule.usesInterpreter ? a.rule.id.compareTo(b.rule.id) : 0;
+        },
+      );
+    }
     final timings = <({String scope, Duration duration, int items})>[];
-    final queue = byScope.entries.toList();
+    bool interpreted(List<_Item> batch) =>
+        batch.any((i) => i.rule.usesInterpreter);
+    final interpreterQueue = [
+      for (final e in byScope.entries)
+        if (interpreted(e.value)) e,
+    ];
+    final nativeQueue = [
+      for (final e in byScope.entries)
+        if (!interpreted(e.value)) e,
+    ];
     final jobs = options.jobs < 1 ? 1 : options.jobs;
-    Future<void> worker() async {
-      while (queue.isNotEmpty) {
-        final entry = queue.removeAt(0);
-        final batchItems = entry.value;
-        final needsFiles = batchItems.any(
-          (i) => i.rule.inputs.globs.isNotEmpty,
-        );
-        final job = _BatchJob(
-          model.root.path,
-          entry.key,
-          needsFiles ? _listing(entry.key, listings) : const [],
-          [
-            for (final i in batchItems)
-              (rule: i.rule, scope: i.scope, parameters: i.parameters),
-          ],
-        );
-        final result = jobs == 1
-            ? await _runBatch(job)
-            : await Isolate.run(() => _runBatch(job));
-        for (var n = 0; n < batchItems.length; n++) {
-          final r = result.items[n];
-          batchItems[n]
-            ..verdict = CachedVerdict(r.findings, error: r.error)
-            ..duration = Duration(microseconds: r.micros);
+    final interpreterJobs = interpreterQueue.isEmpty
+        ? 0
+        : options.interpreterJobs.clamp(1, jobs);
+    final warmed = <int>{};
+
+    Future<void> runOne(
+      MapEntry<String, List<_Item>> entry,
+      int worker,
+      Future<_BatchResult> Function(_BatchJob) send,
+    ) async {
+      final batchItems = entry.value;
+      final needsFiles = batchItems.any(
+        (i) => i.rule.inputs.globs.isNotEmpty || i.rule.usesInterpreter,
+      );
+      final job = _BatchJob(
+        model.root.path,
+        entry.key,
+        needsFiles ? _listing(entry.key, listings) : const [],
+        [
+          for (final i in batchItems)
+            (rule: i.rule, scope: i.scope, parameters: i.parameters),
+        ],
+      );
+      final result = await send(job);
+      for (var n = 0; n < batchItems.length; n++) {
+        final r = result.items[n];
+        final item = batchItems[n]
+          ..verdict = CachedVerdict(r.findings, error: r.error)
+          ..duration = Duration(microseconds: r.micros);
+        if (item.rule.usesInterpreter) {
+          if (warmed.add(worker)) {
+            _interpreter.first.add((worker: worker, duration: item.duration));
+          } else {
+            _interpreter.warm.add(item.duration);
+          }
         }
-        timings.add((
-          scope: entry.key.isEmpty ? 'workspace' : entry.key,
-          duration: Duration(microseconds: result.micros),
-          items: batchItems.length,
-        ));
+      }
+      timings.add((
+        scope: entry.key.isEmpty ? 'workspace' : entry.key,
+        duration: Duration(microseconds: result.micros),
+        items: batchItems.length,
+      ));
+    }
+
+    if (jobs == 1) {
+      for (final entry in [...nativeQueue, ...interpreterQueue]) {
+        await runOne(entry, 0, _runBatch);
+      }
+      return timings;
+    }
+
+    final workers = <_Worker>[];
+    Future<void> loop(int index) async {
+      final takesInterpreter = index < interpreterJobs;
+      _Worker? worker;
+      while (true) {
+        final MapEntry<String, List<_Item>> entry;
+        if (takesInterpreter && interpreterQueue.isNotEmpty) {
+          entry = interpreterQueue.removeAt(0);
+        } else if (nativeQueue.isNotEmpty) {
+          entry = nativeQueue.removeAt(0);
+        } else {
+          break;
+        }
+        if (worker == null) {
+          worker = await _Worker.spawn();
+          workers.add(worker);
+        }
+        await runOne(entry, index, worker.run);
       }
     }
 
-    await Future.wait([for (var w = 0; w < jobs; w++) worker()]);
+    try {
+      await Future.wait([for (var w = 0; w < jobs; w++) loop(w)]);
+    } finally {
+      for (final w in workers) {
+        w.close();
+      }
+    }
     return timings;
   }
+
+  /// The D4rt items' times: each worker's first (its interpreter's warm-up
+  /// included) and the following ones.
+  final _interpreter = (
+    first: <({int worker, Duration duration})>[],
+    warm: <Duration>[],
+  );
 
   // ---------------------------------------------------------------------
   // Exceptions and results

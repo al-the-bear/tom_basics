@@ -7,3 +7,37 @@ description: >-
   The workspace model of the Tom build tools: root, workspace folders,
   repositories, projects and AI state, discovered in one pass.
 license: BSD-3-Clause
+
+# The bridges of the D4rt part (library d4rt.dart): the scripting facade,
+# DCli and path, registered by AibuildD4rtBridges.
+d4rtgen:
+  name: tom_aibuild_base
+  helpersImport: package:tom_d4rt/tom_d4rt.dart
+  generateBarrel: true
+  barrelPath: lib/src/d4rt/bridges/bridges.b.dart
+  generateDartscript: true
+  dartscriptPath: lib/src/d4rt/bridges/registration.b.dart
+  registrationClass: AibuildD4rtBridges
+  modules:
+    - name: scripting
+      barrelFiles:
+        - package:tom_aibuild_base/scripting.dart
+      barrelImport: package:tom_aibuild_base/scripting.dart
+      outputPath: lib/src/d4rt/bridges/scripting_bridges.b.dart
+      followAllReExports: false
+    - name: dcli
+      barrelFiles:
+        - package:tom_dcli/dcli.dart
+      barrelImport: package:tom_dcli/dcli.dart
+      outputPath: lib/src/d4rt/bridges/dcli_bridges.b.dart
+      followAllReExports: true
+      skipReExports:
+        - crypto
+      excludePatterns:
+        - "**/*_bridge.dart"
+        - "**/*_generated.dart"
+    - name: path
+      barrelFiles:
+        - package:path/path.dart
+      barrelImport: package:path/path.dart
+      outputPath: lib/src/d4rt/bridges/path_bridges.b.dart

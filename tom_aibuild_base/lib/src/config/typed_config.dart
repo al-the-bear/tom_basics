@@ -292,9 +292,14 @@ class RuleSettings {
     this.severity,
     this.off,
     this.exceptions = const [],
+    this.when,
   });
 
   final String rule;
+
+  /// The condition (an eval callback) under which the rule runs here, with
+  /// where it is written; null when there is none (the deepest level wins).
+  final Setting<String>? when;
   final Map<String, Setting<Object?>> parameters;
   final Setting<CheckSeverity>? severity;
 
@@ -320,6 +325,7 @@ class RuleSettings {
         ? null
         : Setting(defaultSeverity, ConfigOrigin.modelDefault);
     Setting<String>? off;
+    Setting<String>? when;
     final exceptions =
         <({CheckException exception, ConfigOrigin origin, String file})>[];
     for (final level in levels) {
@@ -330,6 +336,10 @@ class RuleSettings {
       if (s != null) severity = Setting(s, level.origin, file: level.file);
       final reason = level.checks.off[rule];
       if (reason != null) off = Setting(reason, level.origin, file: level.file);
+      final condition = level.checks.when[rule];
+      if (condition != null) {
+        when = Setting(condition, level.origin, file: level.file);
+      }
       for (final x in level.checks.exceptions) {
         if (x.rule == rule) {
           exceptions.add((
@@ -346,6 +356,7 @@ class RuleSettings {
       severity: severity,
       off: off,
       exceptions: exceptions,
+      when: when,
     );
   }
 }

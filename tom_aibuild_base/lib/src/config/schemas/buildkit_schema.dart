@@ -571,6 +571,7 @@ const buildkitSchema = SchemaDocument(
   definitions: {
     'checks': checksSchema,
     'checkException': checkExceptionSchema,
+    'scriptRule': scriptRuleSchema,
     'runnerFilter': SchemaNode(
       description:
           'How the runner selects tests by name for --failed / --mismatched: arguments appended to its command.',

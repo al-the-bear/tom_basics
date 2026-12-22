@@ -16,7 +16,12 @@ export 'src/ai/fleet.dart' show FleetHost, FleetSetup;
 export 'src/ai/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
 export 'src/check/builtin_rules.dart' show builtinRules;
 export 'src/check/check_runner.dart'
-    show CheckOptions, CheckRun, CheckRunner, CheckSelection;
+    show
+        CheckOptions,
+        CheckRun,
+        CheckRunner,
+        CheckSelection,
+        ConditionEvaluator;
 export 'src/check/rule.dart'
     show
         CheckRule,
@@ -33,7 +38,12 @@ export 'src/check/snapshot.dart' show HashCache, ScopeSnapshot, listScopeFiles;
 export 'src/check/verdict_cache.dart'
     show CachedVerdict, VerdictCache, verdictCacheFolder, verdictKey;
 export 'src/config/checks_config.dart'
-    show CheckException, CheckSeverity, ChecksConfig, ConfigProblem;
+    show
+        CheckException,
+        CheckSeverity,
+        ChecksConfig,
+        ConfigProblem,
+        ScriptRuleDeclaration;
 export 'src/config/config_edit.dart'
     show
         ConfigEditException,

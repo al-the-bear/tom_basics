@@ -482,6 +482,77 @@ class WorkspaceModel {
     );
   }
 
+  /// Every rule declared as a D4rt script (`checks: scripts:`), with the
+  /// scope it checks: a `buildkit.yaml`'s its project, a repository scope's
+  /// its repository, the top of a `buildkit_master.yaml` the workspace
+  /// folder; [scriptPath] is the script relative to the Tom root.
+  List<
+    ({
+      ScriptRuleDeclaration declaration,
+      String scopePath,
+      String scriptPath,
+      ConfigOrigin level,
+      String file,
+      Project? project,
+    })
+  >
+  get scriptRules {
+    String join(String folder, String rel) =>
+        folder.isEmpty ? rel : '$folder/$rel';
+    final out =
+        <
+          ({
+            ScriptRuleDeclaration declaration,
+            String scopePath,
+            String scriptPath,
+            ConfigOrigin level,
+            String file,
+            Project? project,
+          })
+        >[];
+    for (final c in workspaceConfigs) {
+      final folder = _folderOf(c.file.path);
+      for (final d in c.checks.scripts.values) {
+        out.add((
+          declaration: d,
+          scopePath: folder,
+          scriptPath: join(folder, d.script),
+          level: ConfigOrigin.workspace,
+          file: c.file.path,
+          project: null,
+        ));
+      }
+      for (final s in c.scopes) {
+        final scope = join(folder, s.scope);
+        for (final d in s.checks.scripts.values) {
+          out.add((
+            declaration: d,
+            scopePath: scope,
+            scriptPath: join(scope, d.script),
+            level: ConfigOrigin.repository,
+            file: c.file.path,
+            project: null,
+          ));
+        }
+      }
+    }
+    for (final project in projects) {
+      final config = projectConfig(project);
+      if (config == null) continue;
+      for (final d in config.checks.scripts.values) {
+        out.add((
+          declaration: d,
+          scopePath: project.path,
+          scriptPath: join(project.path, d.script),
+          level: ConfigOrigin.project,
+          file: config.file.path,
+          project: project,
+        ));
+      }
+    }
+    return out;
+  }
+
   /// What reading the build files' typed sections found wrong (an off
   /// entry or exception without a reason, a scope naming no repository,
   /// ...); reads every `buildkit_master.yaml` and the projects'

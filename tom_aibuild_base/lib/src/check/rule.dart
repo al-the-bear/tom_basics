@@ -23,7 +23,13 @@ class RuleTarget {
     this.repositoryKinds = const {},
     this.natures = const {},
     this.fileGlobs = const [],
+    this.scopes = const {},
   });
+
+  /// The scopes it is limited to, relative to the Tom root: a project's
+  /// script rule runs only for its project, a repository's only for its
+  /// repository.
+  final Set<String> scopes;
 
   /// `code`, `fork`, `ai`, ... (a repository rule's).
   final Set<String> repositoryKinds;
@@ -115,6 +121,14 @@ abstract class CheckRule {
 
   /// Whether it runs where it applies without being switched on.
   bool get defaultOn => true;
+
+  /// Whether it runs in the D4rt interpreter: the runner keeps its batches
+  /// on the workers whose interpreter is already warm.
+  bool get usesInterpreter => false;
+
+  /// An eval callback (a D4rt expression) that says where it applies; null
+  /// for everywhere its target allows.
+  String? get condition => null;
 
   /// What the rule depends on besides its declared files and its version
   /// (e.g. the declarations it compares files with); part of the cache key.

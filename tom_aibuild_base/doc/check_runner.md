@@ -23,7 +23,9 @@ A rule is a constant Dart object extending `CheckRule`:
 | `fingerprint` | what it depends on besides its files and version (the declarations it compares with) |
 | `check(context)` | the findings on its scope |
 
-`builtinRules` lists the rules: today `config.schemas-fresh`, which holds the
+Rules written as D4rt scripts are declared in the build files (`checks:
+scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
+`builtinRules` lists the native rules: today `config.schemas-fresh`, which holds the
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding).
 
@@ -35,6 +37,9 @@ committed JSON schemas of the build files and of the model's JSON
    item's configuration comes from the model (`ruleSettings`): parameters,
    severity, `off` with its reason, exceptions. A value set at a level the
    rule does not allow is a `checks.not-allowed` finding and is not applied.
+   A rule's condition (its `applies`, or the deepest `checks: when:`) is an
+   eval callback: where it is false the item is skipped with it as the
+   reason.
 2. **Cache keys.** An item's key covers the rule's id, version and
    fingerprint, the tool's and the Dart SDK's versions, the scope, the
    effective parameters, severity and exceptions, the content hash of every
@@ -51,9 +56,12 @@ committed JSON schemas of the build files and of the model's JSON
    after the other on the scope's snapshot — its file list (one walk of the
    folder, nested projects left to their own scopes) and each file's text and
    YAML read once for every rule of the batch. Workspace rules run as one
-   batch over the selection. With `jobs` above 1 the batches run in worker
-   isolates, one batch per worker at a time. A batch whose items all come
-   from the cache builds no snapshot.
+   batch over the selection. With `jobs` above 1 the batches run in
+   long-lived worker isolates, one batch per worker at a time; a batch's
+   D4rt rules run after its native ones, one after the other, and D4rt
+   batches go only to the first `interpreterJobs` workers, which keep their
+   interpreter warm for the run ([d4rt.md](d4rt.md)). A batch whose items
+   all come from the cache builds no snapshot.
 5. **Exceptions.** A finding an exception covers (its rule, its path glob
    relative to the file's folder, its `match` against the finding's subject)
    is reported excepted and does not fail its item. An exception in a

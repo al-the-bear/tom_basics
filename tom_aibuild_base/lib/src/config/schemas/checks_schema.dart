@@ -68,6 +68,78 @@ const checksSchema = SchemaNode(
       type: 'array',
       items: SchemaNode(ref: '#/definitions/checkException'),
     ),
+    'when': SchemaNode(
+      description:
+          'Conditions per rule: `<rule id>: <D4rt expression>`, an eval '
+          'callback with `project`, `env`, `tool(name)` and `exists(path)` in '
+          'scope, e.g. `project.hasNature(\'flutter\') && tool(\'docker\')`. '
+          'Where it is false the rule is skipped; the deepest level\'s wins.',
+      type: 'object',
+      propertyNames: SchemaNode(pattern: ruleIdPattern),
+      additionalProperties: SchemaNode(type: 'string', minLength: 1),
+    ),
+    'scripts': SchemaNode(
+      description:
+          'Rules of this level written as D4rt scripts: `<rule id>: '
+          '{script, title, ...}`. The script (relative to this file\'s folder, '
+          'in a scope to the repository) defines `void check(CheckContext c)` '
+          'and imports only `package:tom_aibuild_base/scripting.dart`, DCli, '
+          'path and `dart:` libraries. In `buildkit.yaml` it is a rule of the '
+          'project, in a scope of its repository, at the top of '
+          '`buildkit_master.yaml` of the workspace.',
+      type: 'object',
+      propertyNames: SchemaNode(pattern: ruleIdPattern),
+      additionalProperties: SchemaNode(ref: '#/definitions/scriptRule'),
+    ),
+  },
+);
+
+/// One rule of `checks: scripts:`.
+const scriptRuleSchema = SchemaNode(
+  type: 'object',
+  additionalProperties: false,
+  required: ['script', 'title'],
+  properties: {
+    'script': SchemaNode(
+      description: 'The script, e.g. `tool/checks/tooling_table.dart`.',
+      type: 'string',
+      pattern: r'\.dart$',
+    ),
+    'title': SchemaNode(description: 'What it checks.', type: 'string'),
+    'rationale': SchemaNode(
+      description: 'Why: the guideline or document it holds to.',
+      type: 'string',
+    ),
+    'version': SchemaNode(
+      description: 'Raised when what it checks changes (the cache key).',
+      type: 'integer',
+      minimum: 1,
+      defaultValue: 1,
+    ),
+    'inputs': SchemaNode(
+      description:
+          'The files it reads, globs relative to its scope; the cache key '
+          'covers them and the script.',
+      type: 'array',
+      items: SchemaNode(type: 'string', minLength: 1),
+    ),
+    'deterministic': SchemaNode(
+      description:
+          'False when it reads the network or the clock: never cached.',
+      type: 'boolean',
+      defaultValue: true,
+    ),
+    'severity': SchemaNode(type: 'string', enumValues: severityNames),
+    'applies': SchemaNode(
+      description:
+          'An eval callback: the rule runs only where it is true (see `when`).',
+      type: 'string',
+      minLength: 1,
+    ),
+    'parameters': SchemaNode(
+      description: 'The rule\'s parameters with their defaults.',
+      type: 'object',
+    ),
   },
 );
 

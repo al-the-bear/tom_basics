@@ -58,6 +58,42 @@ class CheckException {
   final String? todo;
 }
 
+/// A rule of `checks: scripts:`: a D4rt script with its declaration.
+class ScriptRuleDeclaration {
+  const ScriptRuleDeclaration({
+    required this.rule,
+    required this.script,
+    required this.title,
+    this.rationale = '',
+    this.version = 1,
+    this.inputs = const [],
+    this.deterministic = true,
+    this.severity,
+    this.applies,
+    this.parameters = const {},
+  });
+
+  final String rule;
+
+  /// The script, relative to the declaring file's folder (in a scope, to
+  /// the repository).
+  final String script;
+  final String title;
+  final String rationale;
+  final int version;
+
+  /// Globs relative to the scope.
+  final List<String> inputs;
+  final bool deterministic;
+  final CheckSeverity? severity;
+
+  /// The eval callback that says where the rule applies.
+  final String? applies;
+
+  /// Parameter defaults.
+  final Map<String, Object?> parameters;
+}
+
 /// A `checks:` section, typed. Entries that break its rules are left out
 /// and reported as [ConfigProblem]s by [ChecksConfig.read].
 class ChecksConfig {
@@ -66,6 +102,8 @@ class ChecksConfig {
     this.severity = const {},
     this.off = const {},
     this.exceptions = const [],
+    this.when = const {},
+    this.scripts = const {},
   });
 
   /// No section.
@@ -81,8 +119,19 @@ class ChecksConfig {
   final Map<String, String> off;
   final List<CheckException> exceptions;
 
+  /// Conditions per rule (eval callbacks): where false, the rule is skipped.
+  final Map<String, String> when;
+
+  /// Rules of this level written as D4rt scripts.
+  final Map<String, ScriptRuleDeclaration> scripts;
+
   bool get isEmpty =>
-      settings.isEmpty && severity.isEmpty && off.isEmpty && exceptions.isEmpty;
+      settings.isEmpty &&
+      severity.isEmpty &&
+      off.isEmpty &&
+      exceptions.isEmpty &&
+      when.isEmpty &&
+      scripts.isEmpty;
 
   /// Reads [raw] (the section's YAML value) of [file]; [key] is where the
   /// section is (`checks`, `scopes[1].checks`). What breaks the section's
@@ -101,7 +150,14 @@ class ChecksConfig {
       return empty;
     }
     for (final k in raw.keys) {
-      if (!const {'settings', 'severity', 'off', 'exceptions'}.contains(k)) {
+      if (!const {
+        'settings',
+        'severity',
+        'off',
+        'exceptions',
+        'when',
+        'scripts',
+      }.contains(k)) {
         problem('$key.$k', 'unknown key');
       }
     }
@@ -110,6 +166,79 @@ class ChecksConfig {
       severity: _severity(raw['severity'], '$key.severity', problem),
       off: _off(raw['off'], '$key.off', problem),
       exceptions: _exceptions(raw['exceptions'], '$key.exceptions', problem),
+      when: _byRule(raw['when'], '$key.when', problem, (v, at) {
+        if (v is String && v.trim().isNotEmpty) return v;
+        problem(at, 'a condition is a D4rt expression');
+        return null;
+      }),
+      scripts: _byRule(
+        raw['scripts'],
+        '$key.scripts',
+        problem,
+        (v, at) => _script(v, at, problem),
+      ),
+    );
+  }
+
+  static ScriptRuleDeclaration? _script(
+    Object? raw,
+    String at,
+    void Function(String, String) problem,
+  ) {
+    if (raw is! Map) {
+      problem(at, 'not a mapping');
+      return null;
+    }
+    const known = {
+      'script',
+      'title',
+      'rationale',
+      'version',
+      'inputs',
+      'deterministic',
+      'severity',
+      'applies',
+      'parameters',
+    };
+    final script = raw['script'];
+    final title = raw['title'];
+    final version = raw['version'] ?? 1;
+    final inputs = raw['inputs'] ?? const <Object?>[];
+    final severity = raw['severity'];
+    final parameters = raw['parameters'] ?? const <Object?, Object?>{};
+    final errors = [
+      for (final k in raw.keys)
+        if (!known.contains(k)) 'unknown key `$k`',
+      if (script is! String || !script.endsWith('.dart'))
+        '`script` is no .dart path',
+      if (title is! String || title.trim().isEmpty) 'a script rule has a title',
+      if (version is! int || version < 1) '`version` is no whole number from 1',
+      if (inputs is! List) '`inputs` is no list',
+      if (severity != null && !severityNames.contains(severity))
+        '`severity` is not one of ${severityNames.join(', ')}',
+      if (parameters is! Map) '`parameters` is no mapping',
+    ];
+    if (errors.isNotEmpty) {
+      for (final message in errors) {
+        problem(at, message);
+      }
+      return null;
+    }
+    return ScriptRuleDeclaration(
+      rule: at.split('.scripts.').last,
+      script: script as String,
+      title: title as String,
+      rationale: raw['rationale']?.toString() ?? '',
+      version: version as int,
+      inputs: [for (final i in inputs as List) '$i'],
+      deterministic: raw['deterministic'] != false,
+      severity: severity == null
+          ? null
+          : CheckSeverity.values.byName(severity as String),
+      applies: raw['applies']?.toString(),
+      parameters: {
+        for (final e in (parameters as Map).entries) '${e.key}': e.value,
+      },
     );
   }
 
