@@ -198,7 +198,11 @@ class TestProfile {
     'when',
   };
 
-  static TestProfile? _profile(String name, Map raw, List<String> errors) {
+  static TestProfile? _profile(
+    String name,
+    Map<dynamic, dynamic> raw,
+    List<String> errors,
+  ) {
     for (final k in raw.keys) {
       if (!_known.contains(k)) errors.add('unknown key `$k`');
     }
