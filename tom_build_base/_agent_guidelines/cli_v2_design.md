@@ -3,6 +3,7 @@
 This document specifies the v2 architecture for `tom_build_base`, the foundational library that powers all Tom Framework CLI tools. The v2 implementation enables unified CLI patterns, configuration-free operation, and reusable traversal logic across tools, TUIs, and scripts.
 
 **Goals:**
+
 - Unify CLI patterns across all Tom tools (buildkit, testkit, issuekit, d4rtgen, astgen, etc.)
 - Enable configuration-free operation through comprehensive folder scanning
 - Provide reusable traversal logic for CLI, TUI, REPL, and D4rt scripts
@@ -59,7 +60,7 @@ This document specifies the v2 architecture for `tom_build_base`, the foundation
     - [Version and Help](#version-and-help)
     - [Standard Options](#standard-options)
     - [Positional Arguments](#positional-arguments)
-    - [Project IDs](#project-ids)
+    - [Project Names and IDs](#project-names-and-ids)
     - [Test Project Modes](#test-project-modes)
   - [API for Programmatic Use](#api-for-programmatic-use)
     - [TraversalInfo Hierarchy](#traversalinfo-hierarchy)
@@ -172,7 +173,7 @@ graph TB
 tom_build_base v2 supports five distinct tool types:
 
 | Type | Description | Examples | Key Traits |
-|------|-------------|----------|------------|
+| --- | --- | --- | --- |
 | **Simple CLI** | Single-purpose tool | `versioner`, `compiler`, `astgen` | Options only, no subcommands |
 | **Multi-Command** | Tool with `:command` subcommands | `buildkit`, `testkit`, `issuekit` | Command pipeline support |
 | **REPL** | Interactive interpreter | `dcli`, `d4rt`, `tom` | Sessions, history, custom commands |
@@ -241,6 +242,7 @@ sequenceDiagram
 ```
 
 **Example invocation:**
+
 ```bash
 # Run cleanup then compile on all Dart projects recursively
 buildkit -s . -r :cleanup :compile
@@ -306,6 +308,7 @@ sequenceDiagram
 ```
 
 **Example invocations:**
+
 ```bash
 # Check git status across all repos, processing inner (submodules) first
 buildkit -s . -r --inner-first-git :gitstatus
@@ -324,6 +327,7 @@ buildkit -s . -r --exclude="xternal_apps/*" --inner-first-git :gitstatus
 ```
 
 **Key differences from Scenario 1:**
+
 - Uses `GitTraversalInfo` instead of `ProjectTraversalInfo`
 - Scans for `.git/` folders (or `.git` files for submodules) instead of project markers
 - Uses `--modules`/`--skip-modules` instead of `--project`/`--exclude-projects`
@@ -420,6 +424,7 @@ sequenceDiagram
 ```
 
 **Example D4rt script:**
+
 ```dart
 // In a .d4rt script
 import 'package:tom_build_base/tom_build_base_v2.dart';
@@ -530,7 +535,7 @@ static List<String> _splitCommandLine(String line) { /* ... */ }
 
 **Example REPL session:**
 
-```
+```text
 d4rt> .gitstatus -s . -r
 tom_build_base: main
   uncommitted changes
@@ -544,6 +549,7 @@ No issues found.
 ```
 
 **tom_build_base also provides:**
+
 - Argument parsing for `--help`, `--version`, stdin mode
 - Session/history infrastructure
 - Help text generation
@@ -678,6 +684,7 @@ flowchart TD
 ```
 
 **Workspace boundary detection:**
+
 ```dart
 bool isWorkspaceBoundary(String dirPath) {
   // buildkit_master.yaml is the one workspace marker.
@@ -726,7 +733,7 @@ class FolderScanner {
 **Skip markers and workspace boundaries:**
 
 | Marker File | Behavior |
-|-------------|----------|
+| --- | --- |
 | `buildkit_skip.yaml` | Skip this folder and all descendants |
 | `buildkit_master.yaml` | Buildkit workspace root — treated as boundary |
 
@@ -776,7 +783,7 @@ flowchart TB
 #### Filter Details
 
 | # | Filter | Flag | When Applied | Behavior |
-|---|--------|------|--------------|----------|
+| --- | --- | --- | --- | --- |
 | 0 | Skip Markers | (automatic) | **During scan** | `buildkit_skip.yaml` skips entire subtree |
 | 1 | Recursion Exclude | `--recursion-exclude` | During scan | Prevents descending into matched dirs |
 | 2 | Path Exclude | `--exclude`, `-x` | After scan | Removes folders matching path patterns |
@@ -901,6 +908,7 @@ bool _matchesProjectName(FsFolder folder, List<String> patterns) {
 ```
 
 This allows filtering by project ID or name:
+
 ```bash
 buildkit -p BK,D4G :compile         # By project ID
 buildkit -p buildkit :compile       # By project name  
@@ -946,7 +954,7 @@ returns null. It is not called under `--list`.
 
 Understanding filter order is critical for predictable behavior:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ SCAN PHASE                                                      │
 │  • buildkit_skip.yaml      → Skip entire subtree during scan    │
@@ -981,15 +989,16 @@ Even when a tool has global navigation, individual commands can further filter w
 # Global: scan recursively, all projects
 # :cleanup runs on all
 # :compile runs only on tom_* projects
-# :test skips tom_test_* projects
-buildkit -s . -r :cleanup :compile --project=tom_* :test --exclude=tom_test_*
+# :testkit skips tom_test_* projects
+buildkit -s . -r :cleanup :compile --project=tom_* :testkit --exclude=tom_test_*
 ```
 
 **Validation:**
+
 - Commands must declare if they support `--project`/`--exclude` via `CommandDefinition.supportsProjectFilter`
 - If a command does NOT support these but user specifies them, emit error:
 
-```
+```text
 Error: :mycommand does not support --project/--exclude filtering.
 Hint: Remove per-command filters or use a tool that supports this feature.
 ```
@@ -1023,6 +1032,7 @@ flowchart TB
 ```
 
 **Key points:**
+
 - Project traversal scans from `--scan` path, respects `--recursive`, finds folders with project markers
 - Git traversal finds all git repositories regardless of scanning options
 - In both modes, **all folder natures are detected** (a git folder is also checked for pubspec.yaml, etc.)
@@ -1033,7 +1043,7 @@ flowchart TB
 Commands declare their nature requirements using two properties:
 
 | Property | Type | Meaning |
-|----------|------|---------|
+| --- | --- | --- |
 | `requiredNatures` | `Set<Type>?` | Folder **must have ALL** these natures. `null` = no requirement |
 | `worksWithNatures` | `Set<Type>` | Natures the command can operate on. Command examines context |
 
@@ -1105,7 +1115,7 @@ The framework provides separate traversal info types for different traversal mod
 **Common Options (both modes):**
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--exclude` | `-x` | Path patterns to exclude (glob patterns) |
 | `--test` | | Include zom_* test projects in results |
 | `--test-only` | | ONLY process zom_* test projects |
@@ -1114,7 +1124,7 @@ The framework provides separate traversal info types for different traversal mod
 **Project Traversal Options:**
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--scan` | `-s` | Starting path for scan (default: `.`) |
 | `--recursive` | `-r` | Also scan inside projects for nested projects (e.g. `test/` fixtures); folders without a `pubspec.yaml` are always scanned |
 | `--not-recursive` | | Do not recurse (overrides -r) |
@@ -1126,7 +1136,7 @@ The framework provides separate traversal info types for different traversal mod
 **Git Traversal Options:**
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--modules` | `-m` | Git submodules to include (by name) |
 | `--skip-modules` | | Git submodules to exclude |
 | `--inner-first-git` | `-i` | Process submodules before parent repos |
@@ -1145,7 +1155,7 @@ buildkit -s . -r --inner-first-git --project=tom_* :info
 Git folders are detected by:
 
 | Indicator | Meaning |
-|-----------|---------|
+| --- | --- |
 | `.git/` directory | Standard git repository root |
 | `.git` file | Git submodule (file contains path to actual git dir) |
 
@@ -1161,7 +1171,7 @@ bool _isGitFolder(String dirPath) {
 
 The `--modules` and `--skip-modules` options filter by **repository name or ID**:
 
-```
+```text
 workspace/
 ├── .git/                          # Main repo
 ├── tom_ai/
@@ -1188,6 +1198,7 @@ buildkit -s . -r --skip-modules=CRPT --inner-first-git :commit :push
 ```
 
 **Resolution hierarchy for `--modules` / `-m` and `--skip-modules`:**
+
 1. Check if value matches a repository ID (from `projects_and_repos.md`)
 2. Check if value matches a repository name (detected from folder/submodule)
 3. Check if value is a path substring match (current behavior)
@@ -1199,11 +1210,12 @@ buildkit -s . -r --skip-modules=CRPT --inner-first-git :commit :push
 When using git traversal, the order option determines whether inner repos (submodules) or outer repos (containing repos) are processed first:
 
 | Option | Effect |
-|--------|--------|
+| --- | --- |
 | `--inner-first-git (-i)` | Process deepest git repos first (submodules before parent) |
 | `--outer-first-git (-o)` | Process outermost git repos first (parent before submodules) |
 
 **When to use each:**
+
 - `--inner-first-git`: Commit operations (commit submodules first, then parent can record new commits)
 - `--outer-first-git`: Status operations (see parent status first, then dive into details)
 - `--outer-first-git`: Push operations where parent must be pushed after submodules
@@ -1355,7 +1367,7 @@ classDiagram
 ### Detection Rules
 
 | Nature | Detection |
-|--------|-----------|
+| --- | --- |
 | **Standard Natures** | |
 | `GitFolder` | `.git/` directory or `.git` file exists |
 | `DartProjectFolder` | `pubspec.yaml` exists |
@@ -1513,7 +1525,7 @@ enum GitTraversalOrder { innerFirst, outerFirst }
 **Nature requirement examples:**
 
 | Command | `requiredNatures` | `worksWithNatures` | Behavior |
-|---------|------------------|-------------------|----------|
+| --- | --- | --- | --- |
 | `:push` | `{GitFolder}` | `{GitFolder}` | Only runs on git folders |
 | `:analyze` | `{DartProjectFolder}` | `{DartProjectFolder}` | Only runs on Dart projects |
 | `:status` | `null` | `{GitFolder, DartProjectFolder}` | Runs on any folder, examines available natures |
@@ -1556,6 +1568,7 @@ void main(List<String> args) async {
 ```
 
 **How standalone relates to tool:**
+
 - A `CommandDefinition` has `canRunStandalone: true`
 - When run standalone, there is NO parent tool — the command IS the entry point
 - `standaloneNavigation` specifies which navigation features to enable
@@ -1589,7 +1602,7 @@ graph TB
 **Standalone vs multi-command execution:**
 
 | Aspect | Multi-Command | Standalone |
-|--------|---------------|------------|
+| --- | --- | --- |
 | Entry point | `buildkit :cleanup` | `cleanup` |
 | Help | `buildkit help :cleanup` | `cleanup --help` |
 | Version | `buildkit version` | `cleanup --version` |
@@ -1605,6 +1618,7 @@ graph TB
 All tools support these variations:
 
 **Version:**
+
 ```bash
 mytool version
 mytool --version
@@ -1613,6 +1627,7 @@ mytool -V
 ```
 
 **Help:**
+
 ```bash
 mytool help
 mytool --help
@@ -1627,7 +1642,7 @@ mytool :command --help  # Same as above
 v2 provides these standard options automatically:
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--verbose` | `-v` | Enable verbose output |
 | `--dry-run` | `-n` | Show what would be done without doing it |
 | `--list` | `-l` | Runs nothing. Alone: the commands and pipelines; with a command: the projects it would run on (an executor with its own read-only list mode, `handlesListMode`, lists them itself); with a pipeline: its steps |
@@ -1649,7 +1664,8 @@ final tool = ToolDefinition(
 ```
 
 When user specifies a blocked option:
-```
+
+```text
 Error: --guide is not yet implemented for this tool.
 ```
 
@@ -1670,6 +1686,7 @@ buildkit project.yaml :build  # Uses config file
 ```
 
 **Parsing rules:**
+
 1. Arguments before any `-` option or `:command` are positional
 2. Arguments after `--` are always positional (standard convention)
 3. Each tool's `ToolDefinition` specifies how many positional args it accepts
@@ -1704,6 +1721,7 @@ name: d4rtgen
 **Global reference:** See `_agent_guidelines/projects_and_repos.md` for the complete list of project names and IDs.
 
 **Usage:**
+
 ```bash
 buildkit -p BK,D4G :compile     # Filter by project IDs
 buildkit -p buildkit :compile   # Filter by project name
@@ -1712,6 +1730,7 @@ buildkit -x d4rt :cleanup       # Exclude by project name
 ```
 
 **Resolution hierarchy for `--project` / `-p`:**
+
 1. Check if value matches a project ID (`buildkit.yaml` `project_id`)
 2. Check if value matches a project name (`pubspec.yaml` or `buildkit.yaml` `name`)
 3. Check if value matches a folder name pattern (glob on folder name)
@@ -2150,6 +2169,7 @@ class MyTuiApp {
 ```
 
 **Key insight:** The TUI can:
+
 1. Use `BuildBase.findProjects()` to preview what would be selected
 2. Modify `TraversalInfo` based on user interaction
 3. Call `BuildBase.traverse()` multiple times with different settings
@@ -2162,7 +2182,7 @@ class MyTuiApp {
 ### Core Dependencies
 
 | Package | Purpose | Integration |
-|---------|---------|-------------|
+| --- | --- | --- |
 | **args** | Argument parsing | Foundation of `CliArgParser` |
 | **path** | Path manipulation | Used throughout |
 | **glob** | Pattern matching | Filter implementation |
@@ -2173,7 +2193,7 @@ These are direct dependencies of tom_build_base.
 ### Interactive Libraries
 
 | Package | Purpose | Current Usage | Integration |
-|---------|---------|---------------|-------------|
+| --- | --- | --- | --- |
 | **interact** | Terminal prompts | Guide mode in buildkit git tools | Shared `GuidedMode` wrapper |
 | **utopia_tui** | Full-screen TUI | testkit `--tui` | TUI support utilities |
 | **dcli** | Shell scripting | D4rt scripts, shell commands | Script convenience methods |
@@ -2203,13 +2223,14 @@ if (args.guide) {
 **utopia_tui integration:**
 
 TUI applications use utopia_tui directly. tom_build_base provides:
+
 - `TraversalInfo` and `BuildBase` APIs that work from TUI context
 - No additional wrapper needed — utopia_tui handles rendering
 
 ### Output and Formatting
 
 | Package | Purpose | Current Usage |
-|---------|---------|---------------|
+| --- | --- | --- |
 | **console_markdown** | ANSI markdown rendering | REPL help/output, CLI help |
 | **marked** | Markdown parsing | Document processing |
 
@@ -2234,6 +2255,7 @@ void printHelp() {
 ```
 
 tom_build_base can provide:
+
 - `HelpGenerator` that uses console_markdown for consistent formatting
 - Standard help templates with markdown styling
 
@@ -2242,7 +2264,7 @@ tom_build_base can provide:
 Shell completion enables **tab-completion** in your terminal when typing commands. When you press Tab, the shell suggests possible completions for what you're typing.
 
 | Package | Purpose | Status |
-|---------|---------|--------|
+| --- | --- | --- |
 | **completion** | Shell completions | Planned integration |
 
 #### What Tab-Completion Provides
@@ -2292,6 +2314,7 @@ mytool --completion fish > ~/.config/fish/completions/mytool.fish
 ```
 
 After installation, **restart your shell** or source the completion script:
+
 ```bash
 source ~/.bash_completion.d/mytool   # Bash
 source ~/.zsh/completions/_mytool    # Zsh
@@ -2356,7 +2379,7 @@ For `-p` / `--project` options, the completion handler scans the workspace to fi
 
 v2 code lives alongside v1 to allow gradual migration:
 
-```
+```text
 tom_build_base/
 ├── lib/
 │   ├── tom_build_base.dart           # v1 barrel (unchanged)
@@ -2400,7 +2423,7 @@ tom_build_base/
 ### Migration Path
 
 | Phase | Duration | Deliverables |
-|-------|----------|--------------|
+| --- | --- | --- |
 | **Phase 1** | 1 week | `TraversalInfo`, `BuildBase.traverse()`, `FsFolder`/`RunFolder` |
 | **Phase 2** | 1 week | `ToolDefinition`, `CommandDefinition`, help generation |
 | **Phase 3** | 2 days | Migrate `cleanup` tool as proof of concept |
@@ -2424,6 +2447,7 @@ tom_build_base/
 **Goal:** Enable basic programmatic traversal.
 
 **Deliverables:**
+
 - `TraversalInfo` class with all configuration
 - `FsFolder` and `RunFolder` base classes
 - `FolderScanner` for filesystem walking
@@ -2437,6 +2461,7 @@ tom_build_base/
 **Goal:** Enable declarative tool definitions.
 
 **Deliverables:**
+
 - `ToolDefinition`, `CommandDefinition`, `OptionDefinition`
 - `CliArgParser` for argument parsing
 - `HelpGenerator` for automatic help text
@@ -2448,6 +2473,7 @@ tom_build_base/
 **Goal:** Validate v2 works in practice.
 
 **Deliverables:**
+
 - Migrate `cleanup` tool to v2
 - Document any issues or API adjustments
 - Performance comparison with v1
@@ -2457,6 +2483,7 @@ tom_build_base/
 **Goal:** Support complex tools.
 
 **Deliverables:**
+
 - Migrate `testkit` including TUI mode
 - Validate per-command filtering
 - Validate TUI integration with `BuildBase`
@@ -2466,6 +2493,7 @@ tom_build_base/
 **Goal:** Enable D4rt script usage.
 
 **Deliverables:**
+
 - `BuildBase.forEachDartProject()` convenience method
 - `BuildBase.forEachGitRepo()` convenience method
 - `BuildBase.findProjects()` for listing
@@ -2476,6 +2504,7 @@ tom_build_base/
 **Goal:** Complete the ecosystem.
 
 **Deliverables:**
+
 - Shell completion generation
 - Migrate remaining tools
 - Performance optimization
