@@ -160,7 +160,9 @@ void main() {
     expect(code, 1);
     expect(text, contains('batch ws/a'));
     expect(text, contains('batch ws/b'));
-    expect(text, contains('=== test.description ===\n  FAIL ws/b'));
+    // The record names scopes relative to the workspace folder; the batch
+    // timings name them relative to the Tom root.
+    expect(text, contains('=== test.description ===\n  FAIL b'));
     final (_, only) = await buildkit([
       '-p',
       'b',
@@ -177,7 +179,7 @@ void main() {
         for (final i in items)
           '${(i as Map)['id']} ${(i['scope'] as Map)['path']}',
       ],
-      ['test.description ws/b'],
+      ['test.description b'],
     );
   });
 
@@ -196,7 +198,7 @@ checks:
     );
     expect(code, 0, reason: text);
     final last = const ResultStore().last(ws)!;
-    final b = last.items.singleWhere((i) => i.scope.path == 'ws/b');
+    final b = last.items.singleWhere((i) => i.scope.path == 'b');
     expect(b.findings.single.exception!.reason, 'b is a sketch');
   });
 

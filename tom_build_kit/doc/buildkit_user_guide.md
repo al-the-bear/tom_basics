@@ -585,7 +585,7 @@ core:
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `commands` | List\<String\> | Commands to execute in this step: `buildkit :<command> ...`, `shell ...`, `shell-scan ...`, `stdin ...` or `print ...` |
+| `commands` | List\<String\> | Commands to execute in this step: `buildkit :<command> ...`, `shell ...`, `shell-scan ...`, `stdin ...`, `print ...` or `d4rt <script> ...` |
 | `platforms` | List\<String\> | Platforms this step applies to (empty or omitted = all platforms) |
 
 ### Pipeline Phases
@@ -650,7 +650,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `dcli` | Execute Dart scripts/expressions via dcli |
 | `execute` | Run shell commands in each folder with placeholder substitution (aliases: `exec`, `x`) |
 
-A pipeline step runs a built-in command as `buildkit :<command>` (the `buildkit` on `PATH`, with its arguments); the other step kinds are `shell`, `shell-scan`, `stdin` and `print`. A bare command name (`- versioner`) is refused:
+A pipeline step runs a built-in command as `buildkit :<command>` (the `buildkit` on `PATH`, with its arguments); the other step kinds are `shell`, `shell-scan`, `stdin`, `print` and `d4rt <script> [args...]` (a D4rt step script run in the buildkit process; see [D4rt Rules, Conditions and Steps](#d4rt-rules-conditions-and-steps)). A bare command name (`- versioner`) is refused:
 
 ```yaml
 core:
@@ -1201,6 +1201,44 @@ bk :check --timings                        # the parts, each batch and the slowe
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
 - The run's record (the one result format) is stored in `testlog/results/` like every buildkit run's; `:stats` reads it.
+- Rules written as D4rt scripts (`checks: scripts:`) and conditions (`checks: when:`) run on the embedded interpreter; see
+  [D4rt Rules, Conditions and Steps](#d4rt-rules-conditions-and-steps). `--d4rt-jobs <n>` limits how many workers run D4rt
+  batches (default: every worker; compiled, an interpreter warms in a few milliseconds).
+
+### D4rt Rules, Conditions and Steps
+
+buildkit embeds the D4rt interpreter with the DCli bridges and the scripting facade of tom_aibuild_base
+(`doc/d4rt.md` there). It starts the first time a script or a condition runs; a run without one pays nothing. Two levels:
+
+- **Conditions** (eval callbacks): one Dart expression with `project`, `env`, `tool(name)` and `exists(path)` in scope.
+  `checks: when: {<rule id>: <expression>}` at any level (the deepest wins) skips the rule where the expression is false.
+- **Scripts:** a rule script `void check(CheckContext c)` under a project's `tool/checks/`, declared under
+  `checks: scripts:` with its title and inputs (in `buildkit.yaml` a rule of the project, in a `scopes:` entry of
+  `buildkit_master.yaml` of that repository); a step script `Future<void> step(StepContext c)` run by a pipeline command
+  `d4rt <script> [args...]`. A script imports only `package:tom_aibuild_base/scripting.dart`, DCli, path and `dart:`
+  libraries.
+
+```yaml
+# buildkit_master.yaml
+scopes:
+  - scope: tom_ai/core
+    checks:
+      scripts:
+        tom-core.tooling-table:
+          script: tool/checks/tooling_table.dart
+          title: The README's tooling table names every tool/*.py, and every gate has prose
+          inputs: [README.md, "tool/*.py"]
+pipelines:
+  stamp:
+    core:
+      - commands:
+          - d4rt tool/steps/stamp.dart --fast
+```
+
+Measured on mbp (2026-12-22, compiled; build_tom `01a_wst9`): the pilot `tom-core.tooling-table` runs in about 10 ms
+cold and 5.6 ms warm (native Dart 4.7 ms, the Python script it ports 32 ms as a process). Each worker isolate keeps its
+interpreter for the run and warms it at its first D4rt item in 2 to 5 ms; three D4rt project rules over 385 projects run
+their batches in about 0.9 to 1.3 s with 8 D4rt workers against 2.2 to 3.0 s with one.
 
 ### Stats Command
 

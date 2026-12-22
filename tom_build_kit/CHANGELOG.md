@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.65.0
+
+### Added — D4rt inside buildkit
+
+- The D4rt interpreter with the DCli bridges and the scripting facade is
+  embedded (tom_aibuild_base 0.6), initialised on first use.
+- `:check` runs the rules the build files declare as D4rt scripts
+  (`checks: scripts:`) and evaluates conditions (`checks: when:`, a
+  script's `applies:`); `--d4rt-jobs` (default: every worker); `--timings`
+  shows the interpreters' warm-ups and warm items.
+- Pipelines take the step `d4rt <script> [args...]`, run in the buildkit
+  process (tom_build_base 2.72 step handlers).
+
 ## 1.64.0
 
 ### Added — the Buildkit Editor's commands

@@ -7,6 +7,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/d4rt.dart'
+    show scriptConditions, scriptRulesOf;
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
@@ -15,8 +17,9 @@ import '../../version.versioner.dart';
 /// The name of the command.
 const String checkCommandName = 'check';
 
-/// Runs the rules; prints the run report (or the record as JSON) and hands
-/// the record to the run recorder, which stores it.
+/// Runs the rules — the native ones and those the build files declare as
+/// D4rt scripts — with the build files' conditions; prints the run report
+/// (or the record as JSON) and hands the record to the run recorder.
 class CheckExecutor extends CommandExecutor {
   CheckExecutor({this.out, this.rules = builtinRules, this.today});
 
@@ -52,10 +55,16 @@ class CheckExecutor extends CommandExecutor {
     final jobs =
         int.tryParse('${jobsRaw ?? ''}') ??
         Platform.numberOfProcessors.clamp(1, 8);
+    final d4rtJobsRaw = options['d4rt-jobs'] ?? args.extraOptions['d4rt-jobs'];
     final run = await CheckRunner(
       model,
-      rules: rules,
+      rules: [...rules, ...scriptRulesOf(model)],
       options: CheckOptions(
+        // Every worker unless `--d4rt-jobs` says: compiled, an interpreter
+        // warms in 2-5 ms, and more D4rt workers ran the pilot's batches
+        // faster (build_tom 01a_wst9; doc/buildkit_user_guide.md).
+        interpreterJobs: int.tryParse('${d4rtJobsRaw ?? ''}') ?? jobs,
+        conditions: scriptConditions(model),
         selection: CheckSelection(
           projects: args.projectPatterns,
           repositories: _list(options['repo']),
@@ -116,6 +125,15 @@ class CheckExecutor extends CommandExecutor {
           '${formatDuration(i.duration!)}',
         );
       }
+    }
+    if (run.interpreterFirst.isNotEmpty) {
+      final warm = [...run.interpreterWarm]..sort();
+      lines.add(
+        '  d4rt: ${run.interpreterFirst.length} warm-up(s) '
+        '(first items ${run.interpreterFirst.map((f) => formatDuration(f.duration)).join(', ')}), '
+        '${warm.length} warm item(s)'
+        '${warm.isEmpty ? '' : ', median ${formatDuration(warm[warm.length ~/ 2])}'}',
+      );
     }
     final cached = run.record.items.where((i) => i.fromCache).length;
     lines.add(

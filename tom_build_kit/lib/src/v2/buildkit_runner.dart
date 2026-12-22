@@ -3,6 +3,8 @@
 /// (tom_build_base's one result format, `testlog/results/`).
 library;
 
+import 'package:tom_aibuild_base/d4rt.dart' show d4rtStepHandler;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart' show WorkspaceModel;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../version.versioner.dart';
@@ -16,9 +18,18 @@ RunRecorder buildkitRecorder() => RunRecorder(
   toolVersion: BuildkitVersionInfo.versionShort,
 );
 
+/// The pipeline step handlers of buildkit: `d4rt <script> [args...]` runs a
+/// D4rt step script in this process, on its warm interpreter.
+final buildkitPipelineStepHandlers = <String, PipelineStepHandler>{
+  'd4rt': d4rtStepHandler(
+    (dir) => WorkspaceModel.discover(dir, projectRoot: dir),
+  ),
+};
+
 /// The runner `bin/buildkit.dart` runs: every command, the wired generators
-/// skipping a project whose inputs did not change, and every run recorded.
-/// [output] and [executors] replace the defaults (tests).
+/// skipping a project whose inputs did not change, the pipeline step
+/// handlers, and every run recorded. [output] and [executors] replace the
+/// defaults (tests).
 ToolRunner createBuildkitRunner({
   StringSink? output,
   Map<String, CommandExecutor>? executors,
@@ -31,4 +42,5 @@ ToolRunner createBuildkitRunner({
   verbose: true,
   output: output,
   recorder: recorder ?? buildkitRecorder(),
+  pipelineStepHandlers: buildkitPipelineStepHandlers,
 );

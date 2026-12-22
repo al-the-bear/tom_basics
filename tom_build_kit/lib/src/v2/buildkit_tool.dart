@@ -343,7 +343,8 @@ const configSchemasOptions = <OptionDefinition>[
 const modelOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'json',
-    description: 'Print the model as one JSON document '
+    description:
+        'Print the model as one JSON document '
         '(buildkit_model.schema.json)',
   ),
 ];
@@ -352,7 +353,8 @@ const modelOptions = <OptionDefinition>[
 const configEditOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'value',
-    description: 'The value, instead of the third argument (for a value that '
+    description:
+        'The value, instead of the third argument (for a value that '
         'starts with `-`)',
     valueName: 'yaml',
   ),
@@ -374,7 +376,8 @@ const configEditOptions = <OptionDefinition>[
 const checkOptions = <OptionDefinition>[
   OptionDefinition.multi(
     name: 'rule',
-    description: 'Only this rule, or a group (`links` selects `links.*`); '
+    description:
+        'Only this rule, or a group (`links` selects `links.*`); '
         'repeatable',
     valueName: 'id',
   ),
@@ -385,13 +388,15 @@ const checkOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'repo',
-    description: 'Only the projects of this repository (its path); '
+    description:
+        'Only the projects of this repository (its path); '
         'repeatable',
     valueName: 'path',
   ),
   OptionDefinition.flag(
     name: 'changed',
-    description: 'Run the full selection (served from the cache) and report '
+    description:
+        'Run the full selection (served from the cache) and report '
         'the findings in changed files and the new ones',
   ),
   OptionDefinition.flag(
@@ -408,8 +413,16 @@ const checkOptions = <OptionDefinition>[
   ),
   OptionDefinition.option(
     name: 'jobs',
-    description: 'Worker isolates the batches run in (default: the CPU '
+    description:
+        'Worker isolates the batches run in (default: the CPU '
         'count, at most 8; 1 runs them in this process)',
+    valueName: 'n',
+  ),
+  OptionDefinition.option(
+    name: 'd4rt-jobs',
+    description:
+        'Of the workers, how many run D4rt rule batches, each '
+        'warming its interpreter once (default: all of them)',
     valueName: 'n',
   ),
 ];
@@ -428,7 +441,8 @@ const statsOptions = <OptionDefinition>[
   ),
   OptionDefinition.option(
     name: 'command',
-    description: 'Only the runs of this command (`compiler` or `:compiler`) '
+    description:
+        'Only the runs of this command (`compiler` or `:compiler`) '
         'or pipeline',
     valueName: 'name',
   ),
@@ -438,7 +452,8 @@ const statsOptions = <OptionDefinition>[
   ),
   OptionDefinition.flag(
     name: 'last',
-    description: 'Print the latest run of the current project (else the '
+    description:
+        'Print the latest run of the current project (else the '
         'workspace folder) as the run report',
   ),
 ];
@@ -1217,10 +1232,7 @@ commit the schema files. A file already current is not written again.
   supportsGitTraversal: false,
   requiresTraversal: false,
   canRunStandalone: true,
-  examples: [
-    'buildkit :config-schemas',
-    'buildkit :config-schemas --check',
-  ],
+  examples: ['buildkit :config-schemas', 'buildkit :config-schemas --check'],
 );
 
 const modelCommand = CommandDefinition(
@@ -1308,7 +1320,8 @@ list at the pointer, in the list's own layout; a missing list is created.
 $_configEditDetails''',
   exitCodes: {
     0: 'written',
-    2: 'refused (a schema violation, no list there, a bad pointer, value or '
+    2:
+        'refused (a schema violation, no list there, a bad pointer, value or '
         'file)',
   },
   options: configEditOptions,
@@ -1357,10 +1370,17 @@ const checkCommand = CommandDefinition(
       'exceptions and one record',
   details: '''
 `buildkit :check [-p <project>] [--repo <path>] [--path <path>] [--rule <id>]
-[--changed] [--no-cache] [--json] [--timings] [--jobs <n>]` runs the rules of
-the workspace tooling (tom_aibuild_base) over the workspace folder: one item
-per rule and scope, the items of a project (or repository) run as one batch on
-its snapshot, the batches spread over worker isolates, workspace rules once.
+[--changed] [--no-cache] [--json] [--timings] [--jobs <n>] [--d4rt-jobs <n>]`
+runs the rules of the workspace tooling (tom_aibuild_base) over the workspace
+folder: one item per rule and scope, the items of a project (or repository)
+run as one batch on its snapshot, the batches spread over worker isolates,
+workspace rules once.
+
+Rules written as D4rt scripts are declared in the build files (`checks:
+scripts:`) and run on the embedded interpreter; only `--d4rt-jobs` of the
+workers run them, each warming its interpreter once for the run. A rule's
+condition (`checks: when:`, a script's `applies:`) is an eval callback: where
+it is false the item is skipped.
 
 Every verdict is cached, failing ones with their findings, keyed by the rule
 and its version, the tool and SDK versions, the settings and every declared
@@ -1404,10 +1424,7 @@ commands, and each command's median per week. `--last` prints the latest run
 of the current project (else of the workspace folder) as the run report:
 its failures, the passed groups (`-v` every item) and the total line.
 ''',
-  exitCodes: {
-    0: 'printed',
-    2: 'with --last: no run recorded here',
-  },
+  exitCodes: {0: 'printed', 2: 'with --last: no run recorded here'},
   options: statsOptions,
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
