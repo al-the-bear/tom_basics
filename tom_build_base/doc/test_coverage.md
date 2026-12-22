@@ -93,7 +93,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 78 | [Result Format](#78-result-format) | 6 | 6✅ | `v2/results/result_format_test.dart` | [→](#78-result-format) |
 | 79 | [Result Store](#79-result-store) | 4 | 4✅ | `v2/results/result_store_test.dart` | [→](#79-result-store) |
 | 80 | [Run Recorder](#80-run-recorder) | 5 | 5✅ | `v2/results/run_recorder_test.dart` | [→](#80-run-recorder) |
-| — | **Total** | **1331** | **1331✅** | | |
+| 81 | [Executors That Apply](#81-executors-that-apply) | 3 | 3✅ | `v2/core/applies_to_test.dart` | [→](#81-executors-that-apply) |
+| — | **Total** | **1334** | **1334✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1632,6 +1633,21 @@ independent clones).
 | BLDBAS-REC-3 | A pipeline | ✅ | Its steps are parts of its record. |
 | BLDBAS-REC-4 | Not recorded | ✅ | Help, version and a runner without a recorder write nothing. |
 | BLDBAS-REC-5 | A command's own record | ✅ | `RunRecorder.contribute` replaces the generic record; the startup parts and arguments are added. |
+
+---
+
+## 81. Executors That Apply
+
+**Test file:** `test/v2/core/applies_to_test.dart`
+
+`CommandExecutor.appliesTo`: a project the executor has no work in is passed
+over quietly, as one without the command's natures is.
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-APL-1 | A multi-command run | ✅ | The executor runs only where it applies; no line and no summary entry for the other project; the other command still runs there. |
+| BLDBAS-APL-2 | `--list` | ✅ | The other project is not listed. |
+| BLDBAS-APL-3 | A single-command tool | ✅ | The same, with no result for the other project. |
 
 ---
 

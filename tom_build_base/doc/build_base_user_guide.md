@@ -288,6 +288,15 @@ class BuildExecutor extends CommandExecutor {
 }
 ```
 
+**Projects an executor has no work in.** An executor whose work depends on
+the project's configuration (a generator that runs only where the project
+configures it) overrides `appliesTo(context, args)`: a project it answers
+false for is passed over quietly, as one without the command's natures is —
+no `>>>` header, no result line, no entry in the run's summary, not listed
+under `--list`. Where the user named the project (`-p`, or the folder the run
+starts in) it should answer true and let `execute` return
+`ItemResult.skipped` with the reason.
+
 **Built-in executor types:**
 
 | Executor | Description |

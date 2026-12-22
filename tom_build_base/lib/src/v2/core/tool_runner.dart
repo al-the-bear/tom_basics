@@ -1163,6 +1163,7 @@ class ToolRunner {
           if (!_contextMatchesCommandNatures(context, entry.cmd)) {
             continue;
           }
+          if (!entry.executor.appliesTo(context, cliArgs)) continue;
           if (!_contextPassesPerCommandFilters(
             context,
             traversalInfo,
@@ -1738,6 +1739,8 @@ class ToolRunner {
           }
         }
 
+        if (!executor.appliesTo(context, cliArgs)) return true;
+
         final header = verbose ? '>>> ${context.relativePath}' : null;
         // Show progress for folder being processed.
         if (pool == null && header != null) output.writeln(header);
@@ -2047,7 +2050,7 @@ class ToolRunner {
     if (executor == null || !_listOnly || executor.handlesListMode) {
       return executor;
     }
-    return _ListingExecutor(_listingLabel(commandName), output);
+    return _ListingExecutor(_listingLabel(commandName), output, executor);
   }
 
   /// How a `--list` line names what would run: `:<command>` for a command;
@@ -3226,7 +3229,15 @@ class _ListingExecutor extends CommandExecutor {
   final String label;
   final StringSink output;
 
-  _ListingExecutor(this.label, this.output);
+  /// The executor it stands in for: a project that one passes over is not
+  /// listed.
+  final CommandExecutor? replaced;
+
+  _ListingExecutor(this.label, this.output, [this.replaced]);
+
+  @override
+  bool appliesTo(CommandContext context, CliArgs args) =>
+      replaced?.appliesTo(context, args) ?? true;
 
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {

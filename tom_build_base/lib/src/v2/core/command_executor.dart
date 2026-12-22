@@ -47,6 +47,15 @@ abstract class CommandExecutor {
   /// nothing, so `--list` never runs a command.
   bool get handlesListMode => false;
 
+  /// Whether this executor has work in [context]'s project. A project it
+  /// has none in is passed over quietly, as one without the command's
+  /// natures is: no header, no result line, nothing in the summary. The
+  /// default is true; an executor that decides by the project's
+  /// configuration (a generator without its section) overrides it, and
+  /// still answers true where the user named the project, so that its
+  /// [execute] can say why it skips it.
+  bool appliesTo(CommandContext context, CliArgs args) => true;
+
   /// Called once after the traversal of this executor's command, with the
   /// results [execute] returned for the projects it visited, in visit order.
   /// An executor that sums up over projects (a report table, a total) writes

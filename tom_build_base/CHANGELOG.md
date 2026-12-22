@@ -1,3 +1,16 @@
+# Changelog
+
+## 2.74.0
+
+### Added — executors that apply to some projects only
+
+- `CommandExecutor.appliesTo(context, args)` (default true): a project an
+  executor answers false for is passed over quietly, as one without the
+  command's natures is — no header, no result line, nothing in the run's
+  summary, not listed under `--list` (the stand-in asks the executor it
+  replaces). buildkit's generators use it to run only on the projects with
+  their nature (BLDBAS-APL-1..3).
+
 ## 2.73.0
 
 ### Added — the generator natures `d4rt` and `reflection`
@@ -410,7 +423,7 @@
 - `repos.yaml`: a key the reader does not know — at the top level, in
   `root:`, an entry, a link or an `unmanaged:` item — is no error any more:
   it is passed over and named in the new `ReposManifest.notes`
-  (`repos/3: unknown key `team` (ignored)`), so a newer format or keys you
+  (``repos/3: unknown key `team` (ignored)``), so a newer format or keys you
   add for yourself are read, and a check can still show a misspelt key. A
   `version:` above 1 is read as version 1, with a note; only a version
   below 1 (or none) is an error.
@@ -692,7 +705,7 @@ tests run there). They find no workspace and check nothing.
 The checks of `required-environment:` in `<tool>_master.yaml` ran in `doctor`
 only. They now run before every command: a missing environment variable,
 folder or binary at error level stops the run, and the output says how to fix
-it (`setup.instructions`, and `Run \`<tool> <setup-pipeline>\``). Not checked:
+it (`setup.instructions`, and ``Run `<tool> <setup-pipeline>` ``). Not checked:
 help, version, `--list`, `--nested` runs, the setup pipeline itself, and runs
 with `TOM_BOOTSTRAP_ALLOW_MISSING_SETUP` set. Warnings show with `-v` and in
 `doctor`; version tests run in `doctor` only. A binary is looked up in the file
@@ -841,7 +854,7 @@ BB-CLI-102, BB-CLI-103, BB-CLI-104.
 ### Fixed — the pipeline timing block repeated step text
 
 A multi-line step (`stdin` with its piped text) is named by its first line
-and ` …`, not repeated whole; a dry run prints no timing block, since it
+and an ellipsis (`…`), not repeated whole; a dry run prints no timing block, since it
 measures nothing. Both had made the step's text appear as if it ran.
 SUMM20.
 
@@ -964,7 +977,7 @@ above. Default false. BB-LIST-1..7.
 
 `buildkit :versioner -s-` read `-s-` as `-s` with the value `-`, a global
 `--scan -`, and failed later with a puzzling "matched no project ... (scanned
-<root>/-)". The guide described `-X-` as taking an option away from one command
+`<root>/-`)". The guide described `-X-` as taking an option away from one command
 of a multi-command run, but the commands of a run share one traversal, so
 there is nothing per command to take an option from. The parser now refuses
 `-X-` (one letter) and `--name-` with a clear message in
@@ -1827,7 +1840,7 @@ reporting a compile error.
 
 ### Changed
 
-- **Compact tool output** — `ToolRunner` now always prints one-line-per-command status (`  -> :cmd message`) instead of verbose multi-line output. Project headers (`>>> path`) are always shown.
+- **Compact tool output** — `ToolRunner` now always prints one-line-per-command status (`-> :cmd message`) instead of verbose multi-line output. Project headers (`>>> path`) are always shown.
 - **Nested tool output buffering** — `NestedToolExecutor` buffers subprocess stdout/stderr and only displays on error, signal words, or `--verbose` mode.
 
 ## 2.6.18
@@ -2242,7 +2255,7 @@ All these APIs have v2 replacements in `tom_build_base_v2.dart`:
 
 ---
 
-## 1.11.0
+## 1.11.0 (second entry)
 
 ### Features
 
@@ -2260,7 +2273,7 @@ All these APIs have v2 replacements in `tom_build_base_v2.dart`:
 
 ---
 
-## 1.10.0
+## 1.10.0 (second entry)
 
 ### Features
 
@@ -2282,7 +2295,7 @@ All these APIs have v2 replacements in `tom_build_base_v2.dart`:
 
 ---
 
-## 1.9.0
+## 1.9.0 (second entry)
 
 ### Features
 
