@@ -1309,6 +1309,41 @@ bk :config-remove buildkit.yaml /natures tom-server                  # remove li
 bk :config-set buildkit.yaml /description "1.0" --string --json      # a string, the result as JSON
 ```
 
+### Tool Command
+
+A project declares its own Dart programs (generators, checks, test programs) in the `tools:` section of its
+`buildkit.yaml`; `tool` runs one. Nothing goes into `buildkit_master.yaml` and nothing onto the PATH: the program is
+compiled AOT on first use into the workspace folder's `.dart_tool/buildkit/tools/<project id>/<name>/` and compiled again
+when its sources (its package's and its path dependencies' `lib/`, `bin/`, `tool/`), its `pubspec.yaml` or its
+`pubspec.lock` change (tom_aibuild_base `doc/project_tools.md`).
+
+```yaml
+# buildkit.yaml
+tools:
+  gen-tables:
+    entry: tool/gen_tables.dart
+    description: Writes the lookup tables from the CSV sources.
+    inputs: ["data/*.csv"]
+    outputs: [lib/src/tables.g.dart]
+    freshness: [--check]          # check only, exit 0 when current
+```
+
+**Syntax:**
+
+```bash
+bk :tool --list                          # the programs the projects declare
+bk :tool gen-tables                      # run it (in its project folder)
+bk :tool gen-tables a b -- --verbose     # arguments; options for the program after --
+bk -p tom_core_kernel :tool gen-tables   # several projects declare it: name one
+bk :tool gen-tables --fresh              # its freshness check
+bk :tool gen-tables --rebuild            # compile it again
+```
+
+The program is found in the project of the current folder, else among the projects `-p` selects, else in the only
+project declaring that name. It runs in its project folder, and its exit code is the command's (2: no such program,
+several declare it, or it does not compile). testkit's custom testers (`testkit: testers:`) run such a program as a
+test program.
+
 ### Mdformat Command
 
 The `mdformat` command writes Markdown in the one layout the workspace's markdownlint configuration

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.66.0
+
+### Added — `:tool`, the projects' own programs
+
+- `:tool <name> [args] [-- args]` runs a program a project declares in its
+  `buildkit.yaml` `tools:` section (tom_aibuild_base 0.7.0), compiled AOT on
+  first use into `.dart_tool/buildkit/tools/` of the workspace folder and
+  again when its sources or its lock change; `--list`, `--fresh` (its
+  freshness check), `--rebuild`.
+
 ## 1.65.0
 
 ### Added — D4rt inside buildkit

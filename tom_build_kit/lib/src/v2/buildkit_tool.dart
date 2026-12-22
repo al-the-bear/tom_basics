@@ -339,6 +339,24 @@ const configSchemasOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the tool command.
+const toolOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'list',
+    description: 'List the programs the projects declare under tools:',
+  ),
+  OptionDefinition.flag(
+    name: 'fresh',
+    description:
+        'Run the program with its freshness: arguments (a check '
+        'that writes nothing; exit 0 when its outputs are current)',
+  ),
+  OptionDefinition.flag(
+    name: 'rebuild',
+    description: 'Compile the program again, whatever its cache holds',
+  ),
+];
+
 /// Options for the model command.
 const modelOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1233,6 +1251,46 @@ commit the schema files. A file already current is not written again.
   requiresTraversal: false,
   canRunStandalone: true,
   examples: ['buildkit :config-schemas', 'buildkit :config-schemas --check'],
+);
+
+const toolCommand = CommandDefinition(
+  name: 'tool',
+  description:
+      'Run a program a project declares under tools: in its buildkit.yaml, '
+      'compiled AOT on first use',
+  details: '''
+`buildkit :tool <name> [args] [-- args]` runs a program a project declares in
+the `tools:` section of its `buildkit.yaml` (entry point, inputs, outputs,
+freshness), with no entry in `buildkit_master.yaml` and nothing on the PATH.
+The program is found in the project of the current folder, else among the
+projects `-p` selects, else in the only project declaring that name. It is
+compiled AOT on first use into the workspace folder's
+`.dart_tool/buildkit/tools/<project id>/<name>/` and compiled again when its
+sources (its package's and its path dependencies' `lib/`, `bin/`, `tool/`),
+its `pubspec.yaml` or its `pubspec.lock` change; then it runs in its project
+folder with the arguments (options for the program after `--`), and its exit
+code is the command's.
+
+`--list` lists the declared programs; `--fresh` runs a program's `freshness:`
+arguments (a check that writes nothing: exit 0 when its outputs are current);
+`--rebuild` compiles it again; `--dry-run` compiles it and prints the command
+line instead of running it.
+''',
+  exitCodes: {
+    0: 'the program exited with 0 (with --fresh: its outputs are current)',
+    2: 'no such program, several projects declare it, or it does not compile',
+  },
+  options: toolOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :tool --list',
+    'buildkit :tool gen-tables',
+    'buildkit -p tom_core_kernel :tool gen-tables -- --verbose',
+    'buildkit :tool gen-tables --fresh',
+  ],
 );
 
 const modelCommand = CommandDefinition(
@@ -2763,6 +2821,7 @@ final buildkitTool = ToolDefinition(
     statsCommand,
     checkCommand,
     modelCommand,
+    toolCommand,
     configSetCommand,
     configAddCommand,
     configRemoveCommand,

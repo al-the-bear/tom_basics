@@ -22,6 +22,7 @@ import 'executors/doccheck_executor.dart';
 import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
 import 'executors/model_executor.dart';
+import 'executors/tool_executor.dart';
 import 'executors/mdformat_executor.dart';
 import 'executors/stats_executor.dart';
 import 'executors/tom_resource_translation_executor.dart';
@@ -298,6 +299,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     statsCommandName: StatsExecutor(),
     checkCommandName: CheckExecutor(),
     modelCommandName: ModelExecutor(),
+    toolCommandName: ToolExecutor(),
     configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
     configAddCommandName: ConfigEditExecutor(ConfigEditOp.add),
     configRemoveCommandName: ConfigEditExecutor(ConfigEditOp.remove),
