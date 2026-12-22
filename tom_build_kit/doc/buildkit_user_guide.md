@@ -610,7 +610,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 
 | Command | Description |
 | --- | --- |
-| `build` | Build each project with its language's tool (see [Build, Test, Clean](#build-test-clean)) |
+| `build` | Build each project with its language's tool (see [Build, Clean](#build-clean)) |
 | `test` | Run each project's tests with its language's tool |
 | `clean` | Remove each project's build outputs with its language's tool |
 | `versioner` | Generate `version.versioner.dart` files with build metadata |
@@ -670,36 +670,42 @@ buildkit help :versioner
 buildkit help :dcli
 ```
 
-### Build, Test, Clean
+### Build, Clean
 
-`:build`, `:test` and `:clean` do the same step in every selected project, each
-with its language's own tool, chosen by the project's nature:
+`:build` and `:clean` do the same step in every selected project, each with
+its language's own tool, chosen by the project's nature:
 
-| Nature | Detected by | `:build` | `:test` | `:clean` |
-| --- | --- | --- | --- | --- |
-| Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter test` | `flutter clean` |
-| Dart | `pubspec.yaml` | `dart analyze` | `dart test` | delete `build/` |
-| TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm test` (if there is a test script) | `npm run clean`, else delete `dist/` |
-| JavaScript | `package.json` without `tsconfig.json` | `npm run build` (if there is one) | `npm test`, else `node --test` | `npm run clean` (if there is one) |
-| Python | `pyproject.toml`, `setup.py`, `setup.cfg` | `python3 -m compileall` | `python3 -m pytest -q` | delete `build/`, `dist/`, `*.egg-info`, `__pycache__/` |
-| Java | `pom.xml` / `build.gradle(.kts)` | `mvn package -DskipTests` / `gradle build -x test` | `mvn test` / `gradle test` | `mvn clean` / `gradle clean` |
-| Go | `go.mod` | `go build ./...` | `go test ./...` | `go clean ./...` |
-| Rust | `Cargo.toml` | `cargo build` | `cargo test` | `cargo clean` |
-| Scala | `build.sbt` | `sbt -batch compile` | `sbt -batch test` | `sbt -batch clean` |
-| C / C++ | `Makefile` / `CMakeLists.txt` / `meson.build` / `MODULE.bazel` (`WORKSPACE`) / Ceedling's `project.yml` beside C or C++ sources | `make` / `cmake --build build` / `meson compile -C build` / `bazel build //...` / `ceedling release` (when `project.yml` has `:release_build:`) | `make test` / `ctest` / `meson test -C build` / `bazel test //...` / `ceedling test:all` | `make clean` / delete `build/` / delete `build/` / `bazel clean` / `ceedling clobber` |
+| Nature | Detected by | `:build` | `:clean` |
+| --- | --- | --- | --- |
+| Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter clean` |
+| Dart | `pubspec.yaml` | `dart analyze` | delete `build/` |
+| TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm run clean`, else delete `dist/` |
+| JavaScript | `package.json` without `tsconfig.json` | `npm run build` (if there is one) | `npm run clean` (if there is one) |
+| Python | `pyproject.toml`, `setup.py`, `setup.cfg` | `python3 -m compileall` | delete `build/`, `dist/`, `*.egg-info`, `__pycache__/` |
+| Java | `pom.xml` / `build.gradle(.kts)` | `mvn package -DskipTests` / `gradle build -x test` | `mvn clean` / `gradle clean` |
+| Go | `go.mod` | `go build ./...` | `go clean ./...` |
+| Rust | `Cargo.toml` | `cargo build` | `cargo clean` |
+| Scala | `build.sbt` | `sbt -batch compile` | `sbt -batch clean` |
+| C / C++ | `Makefile` / `CMakeLists.txt` / `meson.build` / `MODULE.bazel` (`WORKSPACE`) / Ceedling's `project.yml` beside C or C++ sources | `make` / `cmake --build build` / `meson compile -C build` / `bazel build //...` / `ceedling release` (when `project.yml` has `:release_build:`) | `make clean` / delete `build/` / delete `build/` / `bazel clean` / `ceedling clobber` |
 
 TypeScript and JavaScript run `npm install` first when the project declares
 dependencies and has no `node_modules/`. A project with several natures (a
 Dart package with a `package.json`) takes the first in the table.
 
-A `build:`, `test:` or `clean:` entry in the project's `buildkit.yaml` replaces
-the default: one command, a list run in order, or `false` for nothing to do.
+**Tests are testkit's.** buildkit has no `:test`: `testkit :test` runs every
+project's tests in its language, records them in its tracking file and in the
+one result format, and reads the project's `test:` entry of `buildkit.yaml`
+(testkit `doc/test_tracking.md`, *Which runner*). In a pipeline, testkit is a
+chained tool (`nested_tools:` of `buildkit_master.yaml`): `buildkit :testkit`
+runs `testkit :test` in each project of buildkit's traversal.
+
+A `build:` or `clean:` entry in the project's `buildkit.yaml` replaces the
+default: one command, a list run in order, or `false` for nothing to do.
 The commands run with `sh -c` in the project folder (`cmd /c` on Windows):
 
 ```yaml
 # tom_som_java_runtime/buildkit.yaml
 build: ./build_jar.sh
-test: ./run_tests.sh
 clean: rm -rf build target
 ```
 
@@ -738,7 +744,7 @@ Other per-language steps (run, watch, publish) are pipelines in
 `buildkit_master.yaml`, selected with `--project` or `--group`.
 
 ```bash
-buildkit -s tom_ai/ai_build --project 'tom_som_*_runtime,tom_som_*_v0' :test
+buildkit -s tom_ai/ai_build --project 'tom_som_*_runtime,tom_som_*_v0' :testkit
 buildkit --group basics :build --dry-run
 ```
 
@@ -2051,47 +2057,55 @@ Help topics are automatically injected from `buildkit_master.yaml` configuration
 
 ## Nested Tool Wiring
 
-BuildKit supports embedding other Tom tools as nested steps within pipelines. This is configured in the `nested_tools:` section of `buildkit_master.yaml`.
+BuildKit runs other Tom tools as its own commands: each entry of the `nested_tools:` section of
+`buildkit_master.yaml` becomes a buildkit command that runs in buildkit's traversal and in pipelines.
 
 ### Configuration
 
 ```yaml
 # buildkit_master.yaml
 nested_tools:
+  d4rtgen:
+    binary: d4rtgen
+    mode: standalone          # :d4rtgen runs d4rtgen in each project
   testkit:
-    tool: tom_test_kit:testkit
     binary: testkit
-    inherit:
-      options: [verbose, dry-run, exclude]
-      commands: [test, baseline]
+    mode: multi_command
+    commands:
+      testkit: test           # :testkit runs testkit :test
+      testkit-baseline: baseline  # :testkit-baseline runs testkit :baseline
 ```
+
+| Field | Purpose |
+| --- | --- |
+| (key) | A standalone tool's command name (`:<key>`); for a multi-command tool only a label |
+| `binary` | The program run: a name looked up on the PATH, or a path (default: the key) |
+| `mode` | `standalone` (one command) or `multi_command` (the tool's commands, mapped by `commands:`) |
+| `commands` | For `multi_command`: buildkit command name → the nested tool's command |
 
 ### How It Works
 
-1. When BuildKit encounters a `tool:testkit` step in a pipeline, it looks up the wiring configuration
-2. The tool is loaded lazily on first use (no overhead if the step isn't reached)
-3. Options listed in `inherit.options` are passed through from the parent tool
-4. Commands listed in `inherit.commands` are available as `:testkit:test`, `:testkit:baseline`, etc.
-5. If a `binary` is specified, BuildKit prefers the compiled binary over `dart run`
+1. BuildKit wires a nested tool only when the invocation names one of its commands: it reads the tool's commands,
+   options and natures with `<binary> --dump-definitions`.
+2. In each project of buildkit's traversal whose natures the command works with, buildkit runs the binary in that
+   project with `--nested`, the command and its options.
+3. `buildkit --help` lists the wired commands under *Nested Commands*; `buildkit :testkit --help` shows the nested
+   command's options.
 
 ### Usage in Pipelines
+
+A pipeline runs a nested command like any other buildkit command:
 
 ```yaml
 pipelines:
   test:
-    steps:
-      - tool:testkit :test
-      - shell: echo "Tests complete"
+    core:
+      - commands:
+          - buildkit :testkit
+          - 'shell echo "Tests complete"'
 ```
 
-Running `buildkit test` will execute testkit's `:test` command as a nested tool, then run the shell echo command.
-
-Options from the parent are forwarded automatically:
-
-```bash
-# --verbose and --dry-run are forwarded to testkit
-buildkit -v -n test
-```
+Running `buildkit test` runs `testkit :test` in each project, then the shell echo command.
 
 > For complete details on the design and implementation of tool wiring, see
 > [Tool Inheritance and Nesting](../../tom_build_base/doc/tool_inheritance_and_nesting.md).

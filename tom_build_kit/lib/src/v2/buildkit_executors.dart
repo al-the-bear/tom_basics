@@ -280,7 +280,6 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
   return {
     // Build tools
     'build': ProjectActionExecutor(ProjectAction.build),
-    'test': ProjectActionExecutor(ProjectAction.test),
     'clean': ProjectActionExecutor(ProjectAction.clean),
     'versioner': IncrementalStep(VersionerExecutor()),
     'bumpversion': BumpVersionExecutor(),

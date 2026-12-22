@@ -27,15 +27,15 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Project Discovery](#project-discovery)
   - [Exclusion Filtering](#exclusion-filtering)
 - [Configuration Files](#configuration-files)
-  - [buildkit_master.yaml](#bk_masteryaml)
-  - [buildkit.yaml](#bkyaml)
+  - [buildkit_master.yaml](#buildkit_masteryaml)
+  - [buildkit.yaml](#buildkityaml)
   - [build.yaml](#buildyaml)
-  - [buildkit_skip.yaml](#bk_skipyaml)
+  - [buildkit_skip.yaml](#buildkit_skipyaml)
 - [Config Merge Precedence](#config-merge-precedence)
 - [Tools](#tools)
   - [Versioner](#versioner)
   - [BumpVersion](#bumpversion)
-  - [Build, Test, Clean](#build-test-clean)
+  - [Build, Clean](#build-clean)
   - [Cleanup](#cleanup)
   - [Compiler](#compiler)
   - [Runner](#runner)
@@ -65,7 +65,7 @@ This package extends the shared infrastructure from **tom_build_base**:
 Tom Build Kit provides seven CLI tools and additional built-in commands that share a common infrastructure for project discovery, argument parsing, and configuration loading:
 
 | Tool | Binary | Purpose |
-|------|--------|---------|
+| --- | --- | --- |
 | **Versioner** | `versioner` | Generate `version.versioner.dart` files with build metadata |
 | **BumpVersion** | `bumpversion` | Bump `pubspec.yaml` versions across projects |
 | **Build, Test, Clean** | `build`, `test`, `clean` | One step in every project with its language's tool |
@@ -128,7 +128,7 @@ buildkit :cleanup [options]
 All ToolBase-derived tools share these options:
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--help` | `-h` | Show help text |
 | `--verbose` | `-v` | Verbose output |
 | `--project <path>` | `-p` | Project directory or glob pattern |
@@ -328,7 +328,7 @@ touch xternal/tom_module_d4rt/buildkit_skip.yaml
 Configuration is loaded in layers. Higher-priority layers override lower-priority ones:
 
 | Priority | Source | Description |
-|----------|--------|-------------|
+| --- | --- | --- |
 | 1 (highest) | **CLI arguments** | Command-line flags and options |
 | 2 | **Project `buildkit.yaml`** | Per-project overrides |
 | 3 | **Project `build.yaml`** | Builder-specific options |
@@ -359,7 +359,7 @@ buildkit :versioner [tool-options]
 **Tool-specific options:**
 
 | Flag | Short | Default | Description |
-|------|-------|---------|-------------|
+| --- | --- | --- | --- |
 | `--output <path>` | `-o` | `lib/src/version.versioner.dart` | Output file path relative to project |
 | `--no-git` | — | `false` | Skip git commit hash |
 | `--version <ver>` | — | from pubspec | Override version string |
@@ -368,7 +368,7 @@ buildkit :versioner [tool-options]
 **buildkit.yaml keys (`versioner:`):**
 
 | Key | Type | Default | Description |
-|-----|------|---------|-------------|
+| --- | --- | --- | --- |
 | `output` | String | `lib/src/version.versioner.dart` | Output file path |
 | `includeGitCommit` | bool | `true` | Include git commit hash |
 | `version` | String | from pubspec | Override version string |
@@ -424,36 +424,42 @@ Running `versioner --project _build --variable-prefix myCustom` uses `myCustom` 
 
 ---
 
-### Build, Test, Clean
+### Build, Clean
 
-`buildkit :build`, `:test` and `:clean` run one step in every selected project
-with its language's tool, by the project's nature:
+`buildkit :build` and `:clean` run one step in every selected project with its
+language's tool, by the project's nature:
 
-| Nature | Detected by | `:build` | `:test` | `:clean` |
-|--------|-------------|----------|---------|----------|
-| Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter test` | `flutter clean` |
-| Dart | `pubspec.yaml` | `dart analyze` | `dart test` | delete `build/` |
-| TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm test` (if there is a test script) | `npm run clean`, else delete `dist/` |
-| JavaScript | `package.json` without `tsconfig.json` | `npm run build` (if there is one) | `npm test`, else `node --test` | `npm run clean` (if there is one) |
-| Python | `pyproject.toml`, `setup.py`, `setup.cfg` | `python3 -m compileall` | `python3 -m pytest -q` | delete `build/`, `dist/`, `*.egg-info`, `__pycache__/` |
-| Java | `pom.xml` / `build.gradle(.kts)` | `mvn package -DskipTests` / `gradle build -x test` | `mvn test` / `gradle test` | `mvn clean` / `gradle clean` |
-| Go | `go.mod` | `go build ./...` | `go test ./...` | `go clean ./...` |
-| Rust | `Cargo.toml` | `cargo build` | `cargo test` | `cargo clean` |
-| Scala | `build.sbt` | `sbt -batch compile` | `sbt -batch test` | `sbt -batch clean` |
-| C / C++ | `Makefile` / `CMakeLists.txt` / `meson.build` / `MODULE.bazel` (`WORKSPACE`) / Ceedling's `project.yml` beside C or C++ sources | `make` / `cmake --build build` / `meson compile -C build` / `bazel build //...` / `ceedling release` (when `project.yml` has `:release_build:`) | `make test` / `ctest` / `meson test -C build` / `bazel test //...` / `ceedling test:all` | `make clean` / delete `build/` / delete `build/` / `bazel clean` / `ceedling clobber` |
+| Nature | Detected by | `:build` | `:clean` |
+| --- | --- | --- | --- |
+| Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter clean` |
+| Dart | `pubspec.yaml` | `dart analyze` | delete `build/` |
+| TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm run clean`, else delete `dist/` |
+| JavaScript | `package.json` without `tsconfig.json` | `npm run build` (if there is one) | `npm run clean` (if there is one) |
+| Python | `pyproject.toml`, `setup.py`, `setup.cfg` | `python3 -m compileall` | delete `build/`, `dist/`, `*.egg-info`, `__pycache__/` |
+| Java | `pom.xml` / `build.gradle(.kts)` | `mvn package -DskipTests` / `gradle build -x test` | `mvn clean` / `gradle clean` |
+| Go | `go.mod` | `go build ./...` | `go clean ./...` |
+| Rust | `Cargo.toml` | `cargo build` | `cargo clean` |
+| Scala | `build.sbt` | `sbt -batch compile` | `sbt -batch clean` |
+| C / C++ | `Makefile` / `CMakeLists.txt` / `meson.build` / `MODULE.bazel` (`WORKSPACE`) / Ceedling's `project.yml` beside C or C++ sources | `make` / `cmake --build build` / `meson compile -C build` / `bazel build //...` / `ceedling release` (when `project.yml` has `:release_build:`) | `make clean` / delete `build/` / delete `build/` / `bazel clean` / `ceedling clobber` |
 
 TypeScript and JavaScript run `npm install` first when the project declares
 dependencies and has no `node_modules/`. A project with several natures (a
 Dart package with a `package.json`) takes the first in the table.
 
-A `build:`, `test:` or `clean:` entry in the project's `buildkit.yaml` replaces
-the default: one command, a list run in order, or `false` for nothing to do.
+**Tests are testkit's.** buildkit has no `:test`: `testkit :test` runs every
+project's tests in its language, records them in its tracking file and in the
+one result format, and reads the project's `test:` entry of `buildkit.yaml`
+(testkit `doc/test_tracking.md`, *Which runner*). In a pipeline, testkit is a
+chained tool (`nested_tools:` of `buildkit_master.yaml`): `buildkit :testkit`
+runs `testkit :test` in each project of buildkit's traversal.
+
+A `build:` or `clean:` entry in the project's `buildkit.yaml` replaces the
+default: one command, a list run in order, or `false` for nothing to do.
 The commands run with `sh -c` in the project folder (`cmd /c` on Windows):
 
 ```yaml
 # tom_som_java_runtime/buildkit.yaml
 build: ./build_jar.sh
-test: ./run_tests.sh
 clean: rm -rf build target
 ```
 
@@ -491,7 +497,7 @@ buildkit :bumpversion [tool-options]
 **Tool-specific options:**
 
 | Flag | Default | Description |
-|------|---------|-------------|
+| --- | --- | --- |
 | `--minor <projects>` | — | Projects to bump minor version (comma-separated, multi-option) |
 | `--major <projects>` | — | Projects to bump major version (comma-separated, multi-option) |
 | `--versioner` | `false` | Run versioner after bumping to regenerate version files |
@@ -499,7 +505,7 @@ buildkit :bumpversion [tool-options]
 **Bump types:**
 
 | Type | Example | Trigger |
-|------|---------|---------|
+| --- | --- | --- |
 | Patch (default) | `1.2.3` → `1.2.4` | All projects not listed in `--minor` or `--major` |
 | Minor | `1.2.3` → `1.3.0` | `--minor my_package` |
 | Major | `1.2.3` → `2.0.0` | `--major my_package` |
@@ -542,14 +548,14 @@ buildkit :cleanup [tool-options]
 **Tool-specific options:**
 
 | Flag | Short | Default | Description |
-|------|-------|---------|-------------|
+| --- | --- | --- | --- |
 | `--force` | `-f` | `false` | Skip safety check on file count |
 | `--max-files <n>` | `-m` | `100` | Maximum files to delete without `--force` |
 
 **buildkit.yaml keys (`cleanup:`):**
 
 | Key | Type | Description |
-|-----|------|-------------|
+| --- | --- | --- |
 | `cleanup` | List | Cleanup sections (globs and per-section excludes) |
 | `excludes` | List\<String\> | Global exclude patterns |
 | `protected-folders` | List\<String\> | Additional folders to never delete from |
@@ -578,7 +584,7 @@ cleanup:
 **Safety features:**
 
 | Feature | Description |
-|---------|-------------|
+| --- | --- |
 | Two-pass operation | First pass collects files to delete; second pass deletes them |
 | File count limit | Aborts if file count exceeds `--max-files` (default 100) unless `--force` is set |
 | Protected folders | Built-in set (`.git`, `.github`, `lib`, `bin`) is never deleted from. `protected-folders` in config are additive — you can add but not reduce the built-in set |
@@ -621,7 +627,7 @@ buildkit :compiler [tool-options]
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--targets <list>` | `-t` | Target platforms to compile for (comma-separated) |
 | `--executable <list>` | `-e` | Filter to specific executable file(s) (comma-separated) |
 | `--force` | `-f` | Compile also projects whose inputs did not change since their last compile (buildkit user guide, "Skipping unchanged projects") |
@@ -672,7 +678,7 @@ targets:
 **Section types:**
 
 | Section | Purpose | Key Fields |
-|---------|---------|------------|
+| --- | --- | --- |
 | `precompile` | Commands before compilation | `commandlines`, `platforms` |
 | `compiles` | Compilation steps | `files`, `targets`, `commandlines`, `platforms` |
 | `postcompile` | Commands after compilation | `commandlines`, `platforms` |
@@ -682,7 +688,7 @@ Each section also supports `command:` (built-in tool reference) as an alternativ
 **Placeholders in command lines:**
 
 | Placeholder | Description | Example |
-|-------------|-------------|---------|
+| --- | --- | --- |
 | `${file}` / `${file.path}` | Source file path | `bin/my_tool.dart` |
 | `${file.name}` | File name without extension | `my_tool` |
 | `${file.basename}` | File name with extension | `my_tool.dart` |
@@ -702,6 +708,7 @@ Each section also supports `command:` (built-in tool reference) as an alternativ
 Bracket format is also supported: `[file]`, `[target-os]`, `[target-platform-vs]`, etc.
 
 > **`dart compile exe` cross-compilation:** Use `%{dart-target-os}` and `%{dart-target-arch}` for the `--target-os` and `--target-arch` flags. These are explicit placeholders — no flags are injected automatically. Example:
+>
 > ```yaml
 > commandline:
 >   - dart compile exe %{file} --target-os=%{dart-target-os} --target-arch=%{dart-target-arch} -o $TOM_BINARY_PATH/%{target-platform-vs}/%{file.name}
@@ -805,7 +812,7 @@ buildkit :runner [tool-options]
 **Tool-specific options:**
 
 | Flag | Short | Default | Description |
-|------|-------|---------|-------------|
+| --- | --- | --- | --- |
 | `--command <cmd>` | `-c` | `build` | Build runner command: `build`, `watch`, or `clean` |
 | `--include-builders <list>` | `-i` | — | Include only these builders (multi-option) |
 | `--exclude-builders <list>` | — | — | Exclude these builders (multi-option) |
@@ -816,7 +823,7 @@ buildkit :runner [tool-options]
 **buildkit.yaml keys (`build_runner:`):**
 
 | Key | Type | Default | Description |
-|-----|------|---------|-------------|
+| --- | --- | --- | --- |
 | `command` | String | `build` | Build runner command |
 | `delete-conflicting` | bool | `true` | Delete conflicting outputs |
 | `config` | String | — | Build runner config name |
@@ -827,7 +834,7 @@ buildkit :runner [tool-options]
 **Builder filter precedence (3 levels):**
 
 | Priority | Source |
-|----------|--------|
+| --- | --- |
 | 1 (highest) | CLI: `--include-builders` / `--exclude-builders` |
 | 2 | Project `buildkit.yaml` → `build_runner` section |
 | 3 (lowest) | Workspace `buildkit.yaml` → `build_runner` section |
@@ -885,7 +892,7 @@ buildkit :dependencies [tool-options]
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--dev` | `-d` | Show only dev dependencies |
 | `--all` | `-a` | Show all dependency types (normal + dev) |
 | `--deep` | `-D` | Show recursive dependency tree |
@@ -904,7 +911,7 @@ my_package (my_package):
 ```
 
 | Prefix | Meaning |
-|--------|---------|
+| --- | --- |
 | `->` | Normal dependency |
 | `+>` | Dev dependency |
 | `[override: ...]` | Dependency override applied |
@@ -955,7 +962,7 @@ buildkit :pubgetall [options]    # Shortcut for :pubget --scan . --recursive
 **Options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--help` | `-h` | Show help |
 | `--errors` | `-e` | Only show projects with errors |
 | `--updates` | `-u` | Only show projects with available updates |
@@ -998,7 +1005,7 @@ buildkit :pubupdateall [options]    # Shortcut for :pubupdate --scan . --recursi
 **Options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--help` | `-h` | Show help |
 | `--errors` | `-e` | Only show projects with errors |
 | `--changes` | `-c` | Only show projects with changed packages |
@@ -1045,7 +1052,7 @@ buildkit :publisher           # Via buildkit
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--show-unpublished` | — | Also show unpublished projects |
 | `--check-pub-dev` | — | Check against pub.dev versions |
 
@@ -1090,14 +1097,14 @@ bk :dcli <file|expression> [-init-source <file>] [-no-init-source]
 **Options (only these are allowed in buildkit context):**
 
 | Flag | Description |
-|------|-------------|
+| --- | --- |
 | `-init-source <file>` | Use custom init source file for dcli |
 | `-no-init-source` | Do not load custom init source |
 
 **Path notations:**
 
 | Notation | Resolves To | Example |
-|----------|-------------|---------|
+| --- | --- | --- |
 | `~w/path` | Workspace root | `~w/tool/setup.dart` |
 | `~s/path` | `_scripts/` folder | `~s/build_hook.dart` |
 | `::name` | `_scripts/bin/` folder | `::poll_binaries` |
@@ -1183,7 +1190,7 @@ buildkit -i :execute --condition dart.exists "dart pub get"
 #### Command Options
 
 | Option | Description |
-|--------|-------------|
+| --- | --- |
 | `-c, --condition` | Boolean placeholder condition to filter folders |
 
 #### Placeholders
@@ -1191,27 +1198,32 @@ buildkit -i :execute --condition dart.exists "dart pub get"
 The execute command supports placeholder substitution in the command string:
 
 **Path Placeholders:**
+
 - `${root}` — Workspace root path
 - `${folder}` — Current folder absolute path
 - `${folder.name}` — Current folder name (last segment)
 - `${folder.relative}` — Folder path relative to root
 
 **Platform Placeholders:**
+
 - `${current-os}` — Operating system (linux, macos, windows)
 - `${current-arch}` — Architecture (x64, arm64, etc.)
 - `${current-platform}` — Combined platform (linux-x64, macos-arm64, etc.)
 
 **Nature Existence (Boolean):**
+
 - `${dart.exists}` — true if folder has pubspec.yaml
 - `${flutter.exists}` — true if folder has flutter project
 - `${git.exists}` — true if folder is a git repository
 
 **Dart Attributes (requires dart.exists):**
+
 - `${dart.name}` — Package name from pubspec.yaml
 - `${dart.version}` — Version from pubspec.yaml
 - `${dart.publishable}` — Whether package can be published
 
 **Git Attributes (requires git.exists):**
+
 - `${git.branch}` — Current branch name
 - `${git.remote}` — Remote URL
 - `${git.dirty}` — Whether repo has uncommitted changes
@@ -1315,14 +1327,14 @@ All git tools share common characteristics:
 Git tools require explicit traversal order to ensure correct operation with nested repositories (parent repos and submodules):
 
 | Flag | Short | Name | Order |
-|------|-------|------|-------|
+| --- | --- | --- | --- |
 | `--inner-first-git` | `-i` | Inner-first | Deepest (innermost) repositories processed first |
 | `--outer-first-git` | `-o` | Outer-first | Shallowest (outermost) repositories processed first |
 
 **Choosing the correct traversal mode:**
 
 | Tool | Recommended | Reasoning |
-|------|-------------|-----------|
+| --- | --- | --- |
 | `gitstatus` | Either | Read-only operation, order doesn't affect outcome |
 | `gitcommit` | Inner-first (`-i`) | Commit submodules first so parent records updated hashes |
 | `gitpull` | Outer-first (`-o`) | Pull parent first to get correct submodule references |
@@ -1362,7 +1374,7 @@ buildkit -w :gitstatus        # the nested workspaces too
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--details` | `-d` | List the changed files of each repository |
 | `--no-fetch` | — | Do not fetch `origin` first (the counts are then against the last fetch) |
 | `--stash` | — | Include the stash count |
@@ -1374,7 +1386,7 @@ buildkit -w :gitstatus        # the nested workspaces too
 finding with its code:
 
 | Code | Finding | Help |
-|------|---------|------|
+| --- | --- | --- |
 | `git-detached` | a detached `HEAD` | `buildkit help git-detached` |
 | `git-off-branch` | on another branch than `repos.yaml` (or a quest's record in `_ai/quest_repos/`) expects | `buildkit help git-off-branch` |
 | `git-off-pin` | an upstream not at its pin | `buildkit help git-off-pin` |
@@ -1416,7 +1428,7 @@ buildkit :gitcommit -i -m "<message>" --all [--push]
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--message <msg>` | `-m` | Commit message (required, unless `--amend`) |
 | `--only <path>` | — | Stage and commit exactly these paths: repeatable or comma-separated, relative to each repository or absolute; a path of another repository is ignored there |
 | `--all` | `-a` | Stage every change first (`git add -A`) |
@@ -1467,7 +1479,7 @@ buildkit :gitpull -o          # Via buildkit (requires -o)
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--rebase` | `-r` | Rebase instead of merge |
 | `--ff-only` | — | Only fast-forward merges |
 | `--remote <name>` | — | Remote name (default: origin) |
@@ -1504,7 +1516,7 @@ buildkit :gitbranch -i        # Via buildkit
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--create <name>` | `-c` | Create and switch to new branch |
 | `--switch <name>` | `-s` | Switch to existing branch |
 | `--delete` | `-d` | Delete the branch specified by `--branch` |
@@ -1546,7 +1558,7 @@ buildkit :gittag -i           # Via buildkit
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--create <name>` | `-c` | Create a new tag |
 | `--delete <name>` | `-d` | Delete a tag |
 | `--message <msg>` | `-m` | Annotated tag message (creates annotated tag) |
@@ -1588,7 +1600,7 @@ buildkit :gitclean -i         # Via buildkit
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--directories` | `-d` | Also remove untracked directories |
 | `--force` | `-f` | Force removal (required for actual deletion) |
 | `--ignored` | `-x` | Also remove ignored files |
@@ -1627,7 +1639,7 @@ buildkit :gitcheckout -o <ref>   # Via buildkit
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--branch <name>` | `-b` | Branch to checkout |
 | `--tag <name>` | `-t` | Tag to checkout |
 | `--create` | `-c` | Create branch if it doesn't exist |
@@ -1664,7 +1676,7 @@ buildkit :gitreset -o         # Via buildkit
 **Tool-specific options:**
 
 | Flag | Description |
-|------|-------------|
+| --- | --- |
 | `--soft` | Soft reset (keep changes staged) |
 | `--mixed` | Mixed reset (unstage changes, keep in working tree) — default |
 | `--hard` | Hard reset (discard all changes) |
@@ -1702,7 +1714,7 @@ buildkit :gitsync -o          # Via buildkit
 **Tool-specific options:**
 
 | Flag | Short | Description |
-|------|-------|-------------|
+| --- | --- | --- |
 | `--rebase` | `-r` | Rebase instead of merge after fetch |
 | `--prune` | — | Prune deleted remote branches |
 | `--remote <name>` | — | Remote name (default: origin) |

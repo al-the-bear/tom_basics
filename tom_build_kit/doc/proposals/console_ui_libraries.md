@@ -5,6 +5,7 @@ This document covers library recommendations for improved console UI in guided m
 ## Current Stack
 
 The workspace already uses:
+
 - **console_markdown** (^0.0.3) - Markdown-to-ANSI rendering
 - **dart_console** (^4.1.2) - Basic console manipulation, cursor control (in tom_d4rt_dcli)
 
@@ -13,7 +14,7 @@ The workspace already uses:
 ### Tier 1: Recommended (Dart Native)
 
 | Library | Purpose | pub.dev | Notes |
-|---------|---------|---------|-------|
+| --- | --- | --- | --- |
 | **dart_console** | Cursor, colors, key input | [dart_console](https://pub.dev/packages/dart_console) | Already in use. Good for basic TUI |
 | **console_markdown** | Markdown rendering | [console_markdown](https://pub.dev/packages/console_markdown) | Already in use |
 | **interact** | Interactive prompts | [interact](https://pub.dev/packages/interact) | Inquirer-style prompts: select, confirm, input |
@@ -25,7 +26,7 @@ The workspace already uses:
 ### Tier 2: Advanced TUI
 
 | Library | Purpose | Notes |
-|---------|---------|-------|
+| --- | --- | --- |
 | **tui** | Full terminal UI | Widgets, layouts, scrolling (less maintained) |
 | **terminal_ui** | Terminal widgets | Experimental, modeled after Rust's ratatui |
 | **dart_ncurses** | ncurses bindings | FFI-based, platform-specific |
@@ -33,7 +34,7 @@ The workspace already uses:
 ### Tier 3: Cross-Platform Considerations
 
 | Library | Windows | macOS | Linux |
-|---------|---------|-------|-------|
+| --- | --- | --- | --- |
 | dart_console | ✅ | ✅ | ✅ |
 | interact | ✅ | ✅ | ✅ |
 | chalkdart | ✅ | ✅ | ✅ |
@@ -259,7 +260,7 @@ List<String> pickFiles(List<String> allFiles) {
 The existing D4rt REPL (`dcli`, `d4rt`) focuses on **Dart scripting and code execution**. A BuildKit REPL would focus on **workspace and build management**.
 
 | D4rt REPL (dcli/d4rt) | BuildKit REPL |
-|----------------------|---------------|
+| --- | --- |
 | Execute Dart code | Execute build commands |
 | Script automation | Pipeline orchestration |
 | Bridge exploration | Project exploration |
@@ -267,7 +268,7 @@ The existing D4rt REPL (`dcli`, `d4rt`) focuses on **Dart scripting and code exe
 
 ### Proposed: `bk repl` or `bkit`
 
-```
+```text
 ╔════════════════════════════════════════════════════════════╗
 ║  BuildKit REPL v1.0.0                                       ║
 ║  Workspace: ~/Code/tom2 (12 projects, 9 git repos)         ║
@@ -278,7 +279,7 @@ bk>
 
 ### REPL Commands
 
-```
+```text
 bk> help
 
 BuildKit REPL Commands:
@@ -293,7 +294,6 @@ BuildKit REPL Commands:
   Build Operations
     :build               Run default pipeline
     :build <pipeline>    Run specific pipeline
-    :test                Run tests in focused project
     :analyze             Run dart analyze
 
   Git Operations (guided by default)
@@ -319,7 +319,7 @@ BuildKit REPL Commands:
 
 ### Interactive Session Example
 
-```
+```text
 bk> :status
 
 Workspace: ~/Code/tom2
@@ -347,12 +347,6 @@ bk> :commit
 === Git Commit - Guided Mode ===
 ...
 
-bk> :test
-
-Running tests in tom_module_d4rt...
-  ✓ 45 passed
-  ✓ 0 failed
-  
 bk> :sync
 
 === Git Sync - Guided Mode ===
@@ -451,7 +445,7 @@ class BuildKitMinimalRepl {
 ### For Guided Mode
 
 | Recommendation | Library |
-|----------------|---------|
+| --- | --- |
 | **Primary** | `interact` - Interactive prompts |
 | **Styling** | `chalkdart` - Colored output |
 | **Already have** | `console_markdown`, `dart_console` |
@@ -459,7 +453,7 @@ class BuildKitMinimalRepl {
 ### For BuildKit REPL
 
 | Approach | Recommendation |
-|----------|----------------|
+| --- | --- |
 | **Short term** | Add REPL commands to buildkit as `:repl` command |
 | **Long term** | Extend D4rtReplBase for full scripting support |
 

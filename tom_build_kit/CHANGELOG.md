@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.67.0
+
+### Removed — `:test`
+
+- buildkit has no `:test` any more: testkit owns all test running and runs
+  every language's tests buildkit ran (`testkit :test`, tom_test_kit
+  1.26.0), from the same `test:` entry of `buildkit.yaml`. In a pipeline,
+  testkit is a chained tool: the workspace's `nested_tools:` wires it as
+  `:testkit` (`testkit :test`) and `:testkit-baseline`.
+- `:build` and `:clean` are the per-nature project actions (BK-ACT-1..4).
+- The user guide's Nested Tool Wiring describes the `nested_tools:` format
+  as it is read (`binary`, `mode`, `commands`).
+
 ## 1.66.0
 
 ### Added — `:tool`, the projects' own programs
