@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1
+
+### Changed
+
+- The schema's `test:` entry of `buildkit.yaml` is the test command testkit
+  runs (`testkit :test`); buildkit has no `:test` any more.
+
 ## 0.7.0
 
 ### Added — the projects' own programs

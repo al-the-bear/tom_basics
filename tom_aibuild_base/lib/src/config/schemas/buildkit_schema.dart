@@ -59,7 +59,7 @@ const buildkitSchema = SchemaDocument(
       'test': SchemaNode(
         ref: '#/definitions/actionStep',
         description:
-            '`buildkit :test` for this project; testkit runs it for a non-Dart project without a `testkit:` section.',
+            '`testkit :test` for this project: the test command testkit runs for a non-Dart project without a `testkit:` section.',
       ),
       'clean': SchemaNode(
         ref: '#/definitions/actionStep',
