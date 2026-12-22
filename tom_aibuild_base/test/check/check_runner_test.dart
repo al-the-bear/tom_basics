@@ -3,7 +3,7 @@
 /// worker isolates, selection, exceptions, settings, `--changed`, and the
 /// first rule (config.schemas-fresh).
 ///
-/// Test IDs: AIBBAS-CRN-1..13.
+/// Test IDs: AIBBAS-CRN-1..14.
 library;
 
 import 'dart:io';
@@ -153,8 +153,10 @@ void main() {
     ).run();
   }
 
+  /// A record names a scope relative to its root, the workspace folder
+  /// `wa`; [scope] is relative to the Tom root.
   ResultItem item(CheckRun run, String rule, String scope) => run.record.items
-      .singleWhere((i) => i.id == rule && i.scope.path == scope);
+      .singleWhere((i) => i.id == rule && i.scope.path == _recorded(scope));
 
   test('AIBBAS-CRN-1: one item per rule and project; one batch per project '
       'runs all its rules; the record times every batch and item', () async {
@@ -253,19 +255,19 @@ void main() {
         selection: const CheckSelection(projects: ['ONE']),
       );
       expect(byProject.record.items.map((i) => i.scope.path).toSet(), {
-        'wa/pkg/one',
+        _recorded('wa/pkg/one'),
       });
       final byPath = await check(
         selection: const CheckSelection(paths: ['wa/pkg/two/README.md']),
       );
       expect(byPath.record.items.map((i) => i.scope.path).toSet(), {
-        'wa/pkg/two',
+        _recorded('wa/pkg/two'),
       });
       final byRepo = await check(
         selection: const CheckSelection(repositories: ['wa/pkg/one']),
       );
       expect(byRepo.record.items.map((i) => i.scope.path).toSet(), {
-        'wa/pkg/one',
+        _recorded('wa/pkg/one'),
       });
       final byRule = await check(
         selection: const CheckSelection(rules: ['test']),
@@ -486,4 +488,29 @@ checks:
     );
     expect(finding.repeat, 'buildkit :config-schemas');
   });
+
+  test('AIBBAS-CRN-14: a run of project items is stored in each project\'s '
+      'folder, and as a whole at the workspace folder (scopes relative to the '
+      'record\'s root) [2026-12-22]', () async {
+    final run = await check(rules: const [TodoMarkerRule()]);
+    expect(run.record.root, f.abs('wa'));
+    final written = const ResultStore().store(
+      run.record,
+      workspaceRoot: f.abs('wa'),
+    );
+    expect(written.map((w) => w.split('/testlog/').first).toSet(), {
+      f.abs('wa/pkg/one'),
+      f.abs('wa/pkg/two'),
+      f.abs('wa'),
+    });
+    expect(
+      const ResultStore().last(f.abs('wa/pkg/one'))!.items.single.scope.path,
+      'pkg/one',
+    );
+  });
 }
+
+/// [rooted] (relative to the Tom root) as a record of the workspace folder
+/// `wa` names it.
+String _recorded(String rooted) =>
+    rooted == 'wa' ? '.' : rooted.substring('wa/'.length);

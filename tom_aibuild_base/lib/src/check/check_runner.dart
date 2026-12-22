@@ -840,7 +840,7 @@ class CheckRunner {
             : item.scope.runClass == RuleRunClass.repository
             ? ResultScopeKind.repository
             : ResultScopeKind.project,
-        item.scope.path,
+        _recordPath(item.scope.path),
       );
       final notAllowed = [
         for (final f in item.notAllowed)
@@ -1090,6 +1090,18 @@ class CheckRunner {
   /// The items with the findings `--changed` reports: those in changed files
   /// (git: modified, staged or untracked against HEAD) and those that are
   /// new against the last stored run of this workspace folder.
+  /// [rooted] (relative to the Tom root) as the record has it: relative to
+  /// the record's root, the workspace folder (`.` for the folder itself),
+  /// so the result store places a project's part in the project's folder.
+  String _recordPath(String rooted) {
+    final scope = model.projectScope;
+    if (rooted == scope) return '.';
+    if (scope.isEmpty) return rooted;
+    return rooted.startsWith('$scope/')
+        ? rooted.substring(scope.length + 1)
+        : rooted;
+  }
+
   List<ResultItem> _narrowToChanged(List<ResultItem> items) {
     final changed = changedFiles();
     final previous = const ResultStore().last(_workspaceFolder);

@@ -94,8 +94,10 @@ checks:
     return (model, run);
   }
 
-  ResultItem item(CheckRun run, String id, String scope) =>
-      run.record.items.singleWhere((i) => i.id == id && i.scope.path == scope);
+  /// A record names a scope relative to its root, the workspace folder
+  /// `wa`; [scope] is relative to the Tom root.
+  ResultItem item(CheckRun run, String id, String scope) => run.record.items
+      .singleWhere((i) => i.id == id && i.scope.path == _recorded(scope));
 
   test('AIBBAS-D4R-1: a script runs through the facade; parsed once per '
       'content hash, later calls are warm', () async {
@@ -333,3 +335,8 @@ Future<void> step(StepContext c) async {
     expect(missing, isFalse);
   });
 }
+
+/// [rooted] (relative to the Tom root) as a record of the workspace folder
+/// `wa` names it.
+String _recorded(String rooted) =>
+    rooted == 'wa' ? '.' : rooted.substring('wa/'.length);

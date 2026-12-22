@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.1
+
+### Fixed — where a `:check` record is stored
+
+- The record names each item's scope relative to its root, the workspace
+  folder (`.` for the folder itself), as the result format says; it named
+  them relative to the Tom root, so the result store looked for the project
+  folders below the workspace folder twice, found none, and a run of project
+  items only was stored nowhere (AIBBAS-CRN-14). Finding locations stay
+  relative to the Tom root.
+
+### Added
+
+- `benchmark/d4rt_pilot.dart`: the D4rt pilot's measurement (a D4rt rule
+  cold and warm against native Dart and Python; D4rt project rules over the
+  workspace, batched per project with 1 to 8 D4rt workers, against one rule
+  over all projects at a time).
+
 ## 0.6.0
 
 ### Added — D4rt inside the workspace tooling
