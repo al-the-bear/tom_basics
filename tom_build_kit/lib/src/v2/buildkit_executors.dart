@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart' show ConfigEditOp;
 import 'package:tom_build_base/tom_build_base.dart';
 
+import '../builtin_commands.dart';
 import 'executors/project_action_executor.dart';
 import 'executors/apidoc_executor.dart';
 import 'executors/apireference_executor.dart';
@@ -212,7 +213,8 @@ class PubUpdateAllExecutor extends CommandExecutor {
 // Other Executors
 // =============================================================================
 
-/// Executor for :dcli command.
+/// Executor for :dcli command: the script runs in the buildkit process on
+/// the embedded D4rt interpreter ([BuiltinCommands.runDcli]).
 class DcliExecutor extends CommandExecutor {
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
@@ -248,21 +250,18 @@ class DcliExecutor extends CommandExecutor {
       return const ToolResult.success();
     }
 
-    try {
-      final result = await ProcessRunner.run('dcli', dcliArgs);
-      if (result.stdout.isNotEmpty) {
-        stdout.write(result.stdout);
-      }
-      if (result.exitCode != 0) {
-        if (result.stderr.isNotEmpty) {
-          stderr.write(result.stderr);
-        }
-        return ToolResult.failure('dcli exited with code ${result.exitCode}');
-      }
-      return const ToolResult.success();
-    } catch (e) {
-      return ToolResult.failure(e.toString());
-    }
+    // In this process, on the embedded D4rt interpreter (DP-part-d4rt-2),
+    // in the folder buildkit runs in.
+    final here = Directory.current.path;
+    final ok = await BuiltinCommands(
+      projectPath: here,
+      rootPath: findWorkspaceRootOrNull(here) ?? here,
+      verbose: args.verbose,
+      dryRun: false,
+    ).runDcli(dcliArgs, command: true);
+    return ok
+        ? const ToolResult.success()
+        : const ToolResult.failure('dcli script failed');
   }
 }
 

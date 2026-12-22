@@ -76,7 +76,7 @@ Tom Build Kit provides seven CLI tools and additional built-in commands that sha
 | **Pub Get** | via `:pubget` | Run `dart pub get` across projects with output filtering |
 | **Pub Update** | via `:pubupdate` | Run `dart pub upgrade` across projects with output filtering |
 | **Publisher** | `publisher` | Show publishing status for all projects |
-| **DCli** | via `:dcli` | Execute Dart scripts/expressions via dcli with path resolution |
+| **DCli** | via `:dcli` | Run Dart scripts/expressions with DCli in the buildkit process, with path resolution |
 | **Execute** | via `:execute` | Run shell commands in each folder with placeholder substitution |
 | **GitStatus** | `gitstatus` | Show git status for all repositories |
 | **GitCommit** | `gitcommit` | Commit `--only <paths>` or `--all` in each repository |
@@ -1083,9 +1083,9 @@ buildkit :publisher
 
 ### DCli
 
-Executes Dart scripts or expressions via the dcli runtime. Unlike other built-in commands, dcli spawns an external process.
+Runs Dart scripts or expressions with DCli on the D4rt interpreter embedded in buildkit, in the buildkit process (no `dcli` binary is started).
 
-> **Note:** DCli is not a `ToolBase` subclass. It is only available as a BuildKit command (`:dcli`), not as a standalone binary within tom_build_kit. The dcli binary must be installed separately (see [tom_d4rt_dcli](../../../d4rt/tom_d4rt_dcli/)).
+> **Note:** DCli is not a `ToolBase` subclass. It is only available as a BuildKit command (`:dcli`), not as a standalone binary within tom_build_kit. The separate `dcli` binary ([tom_d4rt_dcli](../../../d4rt/tom_d4rt_dcli/)) is for interactive use and `shell dcli ...` steps.
 
 **Usage:**
 

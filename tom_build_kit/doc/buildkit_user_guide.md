@@ -610,7 +610,7 @@ runBefore pipelines → precore → core → postcore → runAfter pipelines
 
 ## Built-in Commands
 
-Built-in commands run the respective tools directly via their Dart implementation — no external process is spawned. The `dcli` and `git` commands are exceptions that spawn external processes.
+Built-in commands run the respective tools directly via their Dart implementation — no external process is spawned. `dcli` runs its script on the D4rt interpreter embedded in buildkit, in the buildkit process; `git` is the exception that spawns an external process.
 
 | Command | Description |
 | --- | --- |
@@ -664,7 +664,7 @@ core:
       - buildkit :runner --command build
 ```
 
-Options the pipeline sets (e.g. `--project`) are passed to each `buildkit` step unless the step gives the option itself. A `dcli` script runs as a `shell dcli ...` step, in the workspace directory.
+Options the pipeline sets (e.g. `--project`) are passed to each `buildkit` step unless the step gives the option itself. A `buildkit :dcli ...` step runs its script in the buildkit process; a `shell dcli ...` step starts the separate `dcli` binary in the workspace directory.
 
 **Get help for a specific command:**
 
@@ -754,7 +754,11 @@ buildkit --group basics :build --dry-run
 
 ### DCli Command
 
-The `dcli` command executes Dart scripts or expressions via the dcli runtime in each project directory.
+The `dcli` command runs Dart scripts or expressions in each project directory, in the buildkit process on its embedded
+D4rt interpreter (the same one as the rule and step scripts): no `dcli` binary is started, which stays for interactive
+use. The script's `main` runs with the project folder as the working directory, and DCli's `env` has `BUILDKIT_PROJECT`
+and `BUILDKIT_ROOT`. A script imports DCli (`package:tom_dcli/dcli.dart`), `package:path/path.dart` and `dart:`
+libraries; another import is refused before it runs (a script needing more runs as `shell dcli <file>`).
 
 **Syntax:**
 
@@ -763,7 +767,9 @@ buildkit :dcli <file|expression> [-init-source <file>] [-no-init-source]
 bk :dcli <file|expression> [-init-source <file>] [-no-init-source]
 ```
 
-Only `-init-source <file>` and `-no-init-source` are allowed in the buildkit context. All other dcli options are rejected.
+Only `-init-source <file>` and `-no-init-source` are allowed in the buildkit context. All other dcli options are
+rejected. `-init-source <file>` puts that file's declarations before the script; without it no init source is read (the
+REPL's own init source is the interactive `dcli`'s), so `-no-init-source` changes nothing.
 
 #### Path Notations
 
@@ -777,7 +783,10 @@ If the filename has no extension, `.dart` is automatically appended.
 
 #### Expression Mode
 
-If the argument is wrapped in double quotes, it is treated as a Dart expression and always executed (no file existence check):
+If the argument is wrapped in double quotes, it is treated as Dart statements and always executed (no file existence
+check), in an async `main` with DCli, path, `dart:io` and `dart:convert` imported. On the command line the shell takes
+the quotes off: `buildkit :dcli` takes an argument holding a parenthesis, a quote, a semicolon or white space as
+statements too:
 
 ```bash
 bk :dcli "print(DateTime.now())"
@@ -1220,8 +1229,9 @@ bk :check --timings                        # the parts, each batch and the slowe
 buildkit embeds the D4rt interpreter with the DCli bridges and the scripting facade of tom_aibuild_base
 (`doc/d4rt.md` there). It starts the first time a script or a condition runs; a run without one pays nothing. Two levels:
 
-- **Conditions** (eval callbacks): one Dart expression with `project`, `env`, `tool(name)` and `exists(path)` in scope.
-  `checks: when: {<rule id>: <expression>}` at any level (the deepest wins) skips the rule where the expression is false.
+- **Conditions** (eval callbacks): one Dart expression with `project`, `env`, `tool(name)`, `exists(path)` and
+  `succeeds(command, args)` in scope. `checks: when: {<rule id>: <expression>}` at any level (the deepest wins) skips the
+  rule where the expression is false.
 - **Scripts:** a rule script `void check(CheckContext c)` under a project's `tool/checks/`, declared under
   `checks: scripts:` with its title and inputs (in `buildkit.yaml` a rule of the project, in a `scopes:` entry of
   `buildkit_master.yaml` of that repository); a step script `Future<void> step(StepContext c)` run by a pipeline command
@@ -1244,6 +1254,19 @@ pipelines:
       - commands:
           - d4rt tool/steps/stamp.dart --fast
 ```
+
+**Guards.**
+
+- A condition has one second; one that takes longer is an error of its configuration file. One that never returns is
+  ended after 10 s: buildkit exits 70 naming it.
+- A rule script is read-only: calling a DCli operation that writes files or runs a process (`touch`, `copy`, `delete`,
+  `run`, `'cmd'.run`, `'f'.write(...)`, `FileSync`, ...) fails with the call named, and its `dart:io` may only read; a
+  step script and a `:dcli` script may write.
+- A rule script still running at its item's timeout (900 s) is stopped and reported `timed-out`, like any item.
+- `CheckContext.markdown(path)` gives a rule a document's headings, links and fenced code blocks, parsed once per batch.
+- A script written for a newer buildkit says so in a comment line, `// requires: buildkit >= 1.70.0`: an older buildkit
+  refuses it with `needs buildkit >= 1.70.0 (this is buildkit 1.69.1)`. A facade member an older buildkit lacks reads
+  `needs a newer buildkit than 1.69.1: ...` instead of a missing-member error.
 
 Measured on mbp (2026-12-22, quiet, compiled): the pilot `tom-core.tooling-table` runs in about 10 ms cold and 5.5 ms
 warm (native Dart 4.4 ms, the Python script it ports 30 ms as a process). Each worker isolate keeps its interpreter for

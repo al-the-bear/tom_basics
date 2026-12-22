@@ -2717,7 +2717,7 @@ const wssetupCommand = CommandDefinition(
 
 const dcliCommand = CommandDefinition(
   name: 'dcli',
-  description: 'Execute Dart scripts via dcli',
+  description: 'Run a DCli script or expression in-process (embedded D4rt)',
   aliases: [],
   options: dcliOptions,
   worksWithNatures: {FsFolder},

@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.70.0
+
+### Changed — `:dcli` runs in the buildkit process
+
+- `buildkit :dcli` and the pipelines' `dcli` built-in run their script on the
+  D4rt interpreter embedded in buildkit (tom_aibuild_base
+  `ScriptEngine.runScript`) instead of starting the `dcli` binary: the
+  project folder is the working directory, DCli's `env` has
+  `BUILDKIT_PROJECT` and `BUILDKIT_ROOT`, `-init-source <file>` puts its
+  declarations before the script. A script imports DCli, `path` and `dart:`
+  libraries; another import is refused before it runs. A bare argument
+  holding a parenthesis, a quote, a semicolon or white space is taken as
+  statements (the shell took its quotes off).
+
+### Added — D4rt guards (tom_aibuild_base 0.9.1)
+
+- buildkit is the scripts' host: `// requires: buildkit >= x.y` in a script
+  is checked against its version, and a facade member it lacks reads
+  `needs a newer buildkit than ...`.
+- A condition has one second, and one that never returns ends buildkit with
+  exit code 70 after 10 s; rule scripts are read-only (DCli writes and
+  `dart:io` writes fail with the call named); a rule script still running at
+  its item's timeout is reported `timed-out`; `CheckContext.markdown(path)`.
+
 ## 1.69.1
 
 ### Changed
