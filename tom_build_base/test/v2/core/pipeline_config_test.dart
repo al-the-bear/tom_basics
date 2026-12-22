@@ -234,7 +234,7 @@ pipelines:
         handlers: {'d4rt'},
       )!;
       final command = config.pipelines['setup']!.core.single.commands.single;
-      expect(command.prefix, PipelineCommandPrefix.handler);
+      expect(command.prefix, PipelineCommandPrefix.print);
       expect(command.handler, 'd4rt');
       expect(command.body, 'tool/steps/prepare.dart --fast');
       expect(

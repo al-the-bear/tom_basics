@@ -5,7 +5,9 @@
 - `ToolRunner.pipelineStepHandlers`: a tool registers handlers by prefix; a
   pipeline command `<prefix> <body>` then runs in the tool's process through
   its handler (`PipelineStepHandler`, `PipelineStepRequest`), previewed on a
-  dry run. `PipelineCommandPrefix.handler`, `PipelineCommandSpec.handler`;
+  dry run. `PipelineCommandSpec.handler` names the handler (the
+  `PipelineCommandPrefix` enum is unchanged: a handler command's prefix is
+  `print`, so a tool that does not know handlers only prints it);
   `PipelineCommandPrefixParser.parse` and `ToolPipelineConfigLoader.load`
   take the handler prefixes (BLDBAS-PLC-12, PLX-10, RUN-81). buildkit's
   `d4rt <script>` step is the first.

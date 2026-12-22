@@ -347,7 +347,7 @@ void main() {
                 commands: [
                   PipelineCommandSpec(
                     raw: 'd4rt $body',
-                    prefix: PipelineCommandPrefix.handler,
+                    prefix: PipelineCommandPrefix.print,
                     body: body,
                     handler: 'd4rt',
                   ),

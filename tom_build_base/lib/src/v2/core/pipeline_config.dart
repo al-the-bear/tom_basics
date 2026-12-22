@@ -6,17 +6,21 @@ import '../workspace_utils.dart';
 import 'tool_definition.dart';
 
 /// How a pipeline command runs: as the tool's own command, a shell command,
-/// a shell command per project, a shell command with stdin, a printed line,
-/// or by a step handler the tool registers ([handler], e.g. buildkit's
-/// `d4rt` for a D4rt step script).
-enum PipelineCommandPrefix { tool, shell, shellScan, stdin, print, handler }
+/// a shell command per project, a shell command with stdin, or a printed
+/// line. A step handler's command (`PipelineCommandSpec.handler`) is none of
+/// these.
+enum PipelineCommandPrefix { tool, shell, shellScan, stdin, print }
 
 class PipelineCommandSpec {
   final String raw;
   final PipelineCommandPrefix prefix;
   final String body;
 
-  /// With [PipelineCommandPrefix.handler]: the handler's prefix (`d4rt`).
+  /// The prefix of the step handler that runs it (`d4rt`), or null.
+  ///
+  /// Why its [prefix] is then `print`: the enum is switched over
+  /// exhaustively by published tools, so it gets no new value; a consumer
+  /// that does not know step handlers only prints such a command.
   final String? handler;
 
   const PipelineCommandSpec({
@@ -65,7 +69,7 @@ class ToolPipelineConfig {
 class PipelineCommandPrefixParser {
   /// [handlers] are the prefixes of the step handlers the tool registers
   /// (`ToolRunner.pipelineStepHandlers`); a command starting with one is a
-  /// [PipelineCommandPrefix.handler] command.
+  /// handler command ([PipelineCommandSpec.handler]).
   static PipelineCommandSpec? parse(
     String rawCommand, {
     required String toolPrefix,
@@ -120,7 +124,7 @@ class PipelineCommandPrefixParser {
     if (handlers.contains(prefixToken)) {
       return PipelineCommandSpec(
         raw: rawCommand,
-        prefix: PipelineCommandPrefix.handler,
+        prefix: PipelineCommandPrefix.print,
         body: body,
         handler: prefixToken,
       );

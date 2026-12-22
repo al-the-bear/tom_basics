@@ -262,6 +262,9 @@ class ToolPipelineExecutor {
     required Map<String, String> pipelineOptions,
     required Map<String, String> invocationOptions,
   }) async {
+    if (command.handler != null) {
+      return _runHandler(command, workspaceDir, cliArgs);
+    }
     switch (command.prefix) {
       case PipelineCommandPrefix.shell:
         return _runShell(command.body, workspaceDir, cliArgs.dryRun);
@@ -271,8 +274,6 @@ class ToolPipelineExecutor {
         return _runStdin(command.body, workspaceDir, cliArgs.dryRun);
       case PipelineCommandPrefix.print:
         return _runPrint(command.body, workspaceDir);
-      case PipelineCommandPrefix.handler:
-        return _runHandler(command, workspaceDir, cliArgs);
       case PipelineCommandPrefix.tool:
         return _runToolCommand(
           command.body,
