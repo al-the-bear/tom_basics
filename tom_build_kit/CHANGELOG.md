@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.69.1
+
+### Changed
+
+- Takes tom_aibuild_base 0.8.2 (its strict analysis back on, and
+  tom_todo_model 8, whose AI-state reading has no `scope.project` any more;
+  no change in buildkit's behaviour).
+
 ## 1.69.0
 
 ### Changed — the generators run only on their natures' projects
