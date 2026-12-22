@@ -1235,10 +1235,10 @@ pipelines:
           - d4rt tool/steps/stamp.dart --fast
 ```
 
-Measured on mbp (2026-12-22, compiled; build_tom `01a_wst9`): the pilot `tom-core.tooling-table` runs in about 10 ms
-cold and 5.6 ms warm (native Dart 4.7 ms, the Python script it ports 32 ms as a process). Each worker isolate keeps its
-interpreter for the run and warms it at its first D4rt item in 2 to 5 ms; three D4rt project rules over 385 projects run
-their batches in about 0.9 to 1.3 s with 8 D4rt workers against 2.2 to 3.0 s with one.
+Measured on mbp (2026-12-22, quiet, compiled): the pilot `tom-core.tooling-table` runs in about 10 ms cold and 5.5 ms
+warm (native Dart 4.4 ms, the Python script it ports 30 ms as a process). Each worker isolate keeps its interpreter for
+the run and warms it at its first D4rt item in about 2 ms; three D4rt project rules over 385 projects run their batches
+in about 1.2 s with 4 or 8 D4rt workers against 2.0 s with one.
 
 ### Stats Command
 
