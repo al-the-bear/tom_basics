@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+### Added — the projects' own programs
+
+- The `tools:` section of `buildkit.yaml`, typed (`ProjectTool`:
+  entry point, description, inputs, outputs, freshness arguments;
+  `ProjectConfig.tools`) and declared in the schema, with
+  `testkit: testers:` (testkit's custom testers).
+- `ToolCache`: a program compiled AOT on first use into
+  `.dart_tool/buildkit/tools/` of the workspace folder, compiled again when
+  its sources (and its path dependencies'), its pubspec or its lock change.
+
 ## 0.6.1
 
 ### Fixed — where a `:check` record is stored

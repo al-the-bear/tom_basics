@@ -4,6 +4,7 @@
 library;
 
 import '../schema_node.dart';
+import '../project_tools.dart' show toolNamePattern, toolsKey;
 import 'checks_schema.dart';
 
 /// `buildkit.yaml`.
@@ -65,6 +66,43 @@ const buildkitSchema = SchemaDocument(
         description: '`buildkit :clean` for this project.',
       ),
       'defines': SchemaNode(ref: '#/definitions/defines'),
+      toolsKey: SchemaNode(
+        description:
+            'The project\'s own Dart programs: `buildkit :tool <name> [args]` runs one, compiled AOT on first use into buildkit\'s cache (`.dart_tool/buildkit/tools/` of the workspace folder) and compiled again when its sources or its lock change; testkit\'s custom testers (`testkit: testers:`) name one with `tool:`. No entry in buildkit_master.yaml and no PATH entry.',
+        type: 'object',
+        propertyNames: SchemaNode(pattern: toolNamePattern),
+        additionalProperties: SchemaNode(
+          type: 'object',
+          additionalProperties: false,
+          required: ['entry'],
+          properties: {
+            'entry': SchemaNode(
+              description:
+                  'The entry point, relative to the project (`tool/gen_tables.dart`).',
+              type: 'string',
+              pattern: r'\.dart$',
+            ),
+            'description': SchemaNode(type: 'string'),
+            'inputs': SchemaNode(
+              description: 'The files it reads: globs relative to the project.',
+              type: 'array',
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'outputs': SchemaNode(
+              description:
+                  'The files it writes: globs relative to the project.',
+              type: 'array',
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'freshness': SchemaNode(
+              description:
+                  'The arguments that make it check, writing nothing, whether its outputs are current (exit 0 when they are): `buildkit :tool <name> --fresh`.',
+              type: 'array',
+              items: SchemaNode(type: 'string'),
+            ),
+          },
+        ),
+      ),
       'navigation': SchemaNode(
         ref: '#/definitions/navigation',
         description:
@@ -406,6 +444,53 @@ const buildkitSchema = SchemaDocument(
             minLength: 1,
           ),
           'runners': SchemaNode(ref: '#/definitions/runnerTemplates'),
+          'testers': SchemaNode(
+            description:
+                'Custom testers: external test programs run after the project\'s runner, their results recorded in the same run as its tests. Each names a program of `tools:` (`tool:`, compiled AOT by buildkit\'s cache) or a shell `command:`, and the format of its report (default `testkit`: one JSON object per line in the file `\$TESTKIT_REPORT` names).',
+            type: 'array',
+            items: SchemaNode(
+              type: 'object',
+              additionalProperties: false,
+              required: ['name'],
+              properties: {
+                'name': SchemaNode(
+                  description:
+                      'The tester\'s name; a test it reports twice under one name is told apart by it.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+                'tool': SchemaNode(
+                  description: 'A program of this project\'s `tools:`.',
+                  type: 'string',
+                  pattern: toolNamePattern,
+                ),
+                'command': SchemaNode(
+                  description:
+                      'A shell command, run in the project folder; {report} is replaced with the report path.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+                'args': SchemaNode(
+                  description:
+                      'With `tool:`, its arguments; {report} is replaced with the report path.',
+                  type: 'array',
+                  items: SchemaNode(type: 'string'),
+                ),
+                'report': SchemaNode(
+                  ref: '#/definitions/runnerReport',
+                  defaultValue: 'testkit',
+                ),
+                'report-path': SchemaNode(
+                  description: 'Path or glob of the report it writes.',
+                  type: 'string',
+                ),
+              },
+              oneOf: [
+                SchemaNode(required: ['tool']),
+                SchemaNode(required: ['command']),
+              ],
+            ),
+          ),
           'command': SchemaNode(
             description: '{report} is replaced with the report path.',
             type: 'string',

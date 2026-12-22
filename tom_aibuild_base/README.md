@@ -61,6 +61,10 @@ folder.
   [doc/check_runner.md](doc/check_runner.md).
 - **AI state**, read on first use — quests, the fleet setup, the todo corpus,
   the Markdown documents with their DocSpecs header.
+- **Projects' own programs** — the `tools:` section of a `buildkit.yaml`
+  (`ProjectTool`) and the AOT compile cache `buildkit :tool` and testkit's
+  custom testers share (`ToolCache`); see
+  [doc/project_tools.md](doc/project_tools.md).
 - **D4rt** — rules, conditions (eval callbacks) and pipeline steps as Dart
   scripts on the source-based interpreter with DCli and a scripting facade,
   kept warm per isolate; see [doc/d4rt.md](doc/d4rt.md).

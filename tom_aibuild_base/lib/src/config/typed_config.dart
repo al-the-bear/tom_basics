@@ -7,6 +7,7 @@ library;
 
 import '../model/config_file.dart';
 import 'checks_config.dart';
+import 'project_tools.dart';
 import 'schema_node.dart';
 import 'schemas/buildkit_master_schema.dart';
 import 'schemas/buildkit_schema.dart';
@@ -91,6 +92,7 @@ const projectTypedKeys = {
   'recursive',
   'navigation',
   checksKey,
+  toolsKey,
 };
 
 /// A repository scope of `buildkit_master.yaml`: the repository's path
@@ -166,11 +168,14 @@ class WorkspaceConfig {
 
 /// A `buildkit.yaml`, typed.
 class ProjectConfig {
-  ProjectConfig._(this.file, this.navigation, this.checks);
+  ProjectConfig._(this.file, this.navigation, this.checks, this.tools);
 
   final ConfigFile file;
   final NavigationConfig navigation;
   final ChecksConfig checks;
+
+  /// The project's own programs (`tools:`), by name.
+  final Map<String, ProjectTool> tools;
 
   String? get projectId => file.raw['project_id']?.toString();
   String? get name => file.raw['name']?.toString();
@@ -208,6 +213,7 @@ class ProjectConfig {
     file,
     NavigationConfig.read(file.raw['navigation']),
     ChecksConfig.read(file.raw[checksKey], file: file.path, problems: problems),
+    ProjectTool.read(file.raw[toolsKey], file: file.path, problems: problems),
   );
 }
 

@@ -62,6 +62,8 @@ export 'src/config/schema_files.dart'
         buildkitSchemaFolder,
         renderSchema,
         writeSchemaFiles;
+export 'src/config/project_tools.dart'
+    show ProjectTool, toolNamePattern, toolsKey;
 export 'src/config/schema_node.dart' show SchemaDocument, SchemaNode;
 export 'src/config/schema_validator.dart'
     show SchemaViolation, plainJson, pointerSegment, validateSchema;
@@ -96,5 +98,7 @@ export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
 export 'src/model/layout.dart'
     show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;
 export 'src/model/paths.dart' show ModelPaths;
+export 'src/tools/tool_cache.dart'
+    show CompiledTool, ToolCache, ToolCacheException, toolCacheFolder;
 export 'src/model/workspace_model.dart'
     show WorkspaceModel, WorkspaceModelException;
