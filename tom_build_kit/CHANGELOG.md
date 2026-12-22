@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.68.0
+
+### Changed — tom_aibuild_base 0.8.0
+
+- One D4rt interpreter per process: the eval callbacks, rule scripts and
+  step scripts of a buildkit process (and of each check-runner worker) run
+  in one interpreter, created on first use (DP-part-runner-6).
+- `:config-schemas` writes the schema of `buildkit.yaml` with its
+  `test-profiles:` section (`testkit :test --profile <name>`).
+
 ## 1.67.0
 
 ### Removed — `:test`
