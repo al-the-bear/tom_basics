@@ -1,3 +1,14 @@
+## 2.73.0
+
+### Added — the generator natures `d4rt` and `reflection`
+
+- `D4rtGeneratorFolder` (`d4rt`): a folder whose `buildkit.yaml` has a
+  `d4rtgen:` section; `ReflectionGeneratorFolder` (`reflection`): one with a
+  `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml`
+  configuring the `tom_reflection` builder. `NatureDetector` detects them
+  beside the language nature, `natureName` names them, so `--nature d4rt`
+  selects by them and `ListedProject.natures` lists them (BLDBAS-NAT-42).
+
 ## 2.72.0
 
 ### Added — pipeline step handlers

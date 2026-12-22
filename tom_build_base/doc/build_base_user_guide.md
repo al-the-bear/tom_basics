@@ -381,6 +381,10 @@ Natures are auto-detected for each folder during traversal:
 | `CppFolder` | the same build files with C++ sources (`.cpp`, `.cc`, `.hpp`, ...) | `buildSystem` (make / cmake / meson / bazel / ceedling) |
 | `BuildkitFolder` | `buildkit.yaml` exists | `projectId`, `projectName`, `description`, `license`, `config` |
 | `BuildRunnerFolder` | `build.yaml` exists | `config` |
+| `D4rtGeneratorFolder` (`d4rt`) | `buildkit.yaml` has a `d4rtgen:` section | — |
+| `ReflectionGeneratorFolder` (`reflection`) | `buildkit.yaml` has a `tom_reflection_generator:` or `tom_reflector:` section, or `build.yaml` configures the `tom_reflection` builder | — |
+
+The two generator natures stand beside a project's language nature (a D4rt or reflection package is a Dart package too): `--nature d4rt` selects the projects that generate D4rt bridges, the project listing names them, and the Tom AI extension's package-type guidelines choose the D4rt and reflection rules by them. `D4rtGeneratorFolder.configuredIn(dir)` and `ReflectionGeneratorFolder.configuredIn(dir)` answer the same for a folder.
 
 Every non-Dart language nature is a `LanguageProjectFolder` (`language`,
 `projectName`, `version`, `projectFile`), and `CFolder` / `CppFolder` are
@@ -418,7 +422,7 @@ the folder name), `path` (relative to the root, `/` separators),
 Flutter, Dart, then TypeScript, JavaScript, Python, Java, Go, Rust, C++, C),
 `natures` (every nature's `natureName`: `flutter`, `dart_console`,
 `dart_package`, `dart`, the language of a language project, `git`, `buildkit`,
-`build_runner`, `vscode_extension`, `workspace_root`), `version` and
+`build_runner`, `d4rt`, `reflection`, `vscode_extension`, `workspace_root`), `version` and
 `description`; `toJson()` leaves absent fields out. `buildkit :projects --json`
 prints it for callers outside Dart. `idFromBuildkit` says whether `id` is a
 `project_id` (false: the name stands in for it), and `customNatures` lists the
@@ -818,6 +822,8 @@ if (config.hasProjectOptions) {
 | `LanguageProjectFolder` and its subtypes (`JavaScriptFolder`, `PythonFolder`, `JavaFolder`, `GoFolder`, `RustFolder`, `CFolder`, `CppFolder`) | folder/natures | the language's project file |
 | `BuildkitFolder` | folder/natures | `buildkit.yaml` |
 | `BuildRunnerFolder` | folder/natures | `build.yaml` |
+| `D4rtGeneratorFolder` | folder/natures | a `d4rtgen:` section in `buildkit.yaml` |
+| `ReflectionGeneratorFolder` | folder/natures | a `tom_reflection_generator:` / `tom_reflector:` section, or the `tom_reflection` builder in `build.yaml` |
 
 ### Utility Classes
 

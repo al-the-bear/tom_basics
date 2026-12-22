@@ -154,7 +154,8 @@ RunFolder? primaryProjectNature(List<RunFolder> natures) {
 /// The short name of a nature in machine-readable output: `flutter`,
 /// `dart_console`, `dart_package`, `dart`, the language of a
 /// [LanguageProjectFolder] (`typescript`, `python`, ...), `git`, `buildkit`,
-/// `build_runner`, `vscode_extension`, `workspace_root`; any other nature by
+/// `build_runner`, `d4rt` and `reflection` (a configured code generator),
+/// `vscode_extension`, `workspace_root`; any other nature by
 /// its type name.
 String natureName(RunFolder nature) => switch (nature) {
   FlutterProjectFolder() => 'flutter',
@@ -165,6 +166,8 @@ String natureName(RunFolder nature) => switch (nature) {
   GitFolder() => 'git',
   BuildkitFolder() => 'buildkit',
   BuildRunnerFolder() => 'build_runner',
+  D4rtGeneratorFolder() => 'd4rt',
+  ReflectionGeneratorFolder() => 'reflection',
   VsCodeExtensionFolder() => 'vscode_extension',
   BuildkitMasterFolder() => 'workspace_root',
   _ => nature.runtimeType.toString(),
