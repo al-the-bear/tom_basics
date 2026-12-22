@@ -205,7 +205,14 @@ enum LlmTrailNoticeKind { session, retry, stall, notice, error }
 /// session opening or closing.
 final class LlmTrailNoticeEntry extends LlmTrailEntry {
   final LlmTrailNoticeKind noticeKind;
+
+  /// The line in English: what [plainText] copies.
   final String message;
+
+  /// The event the line reports — an [LlmSessionOpened], [LlmSessionClosed],
+  /// [LlmRetry], [LlmStall], [LlmNotice] or [LlmRunError] — so a view words
+  /// the line in its reader's language from its values.
+  final LlmEvent event;
 
   /// Whether the line reports a failure, which a view shows in the error
   /// colour.
@@ -217,6 +224,7 @@ final class LlmTrailNoticeEntry extends LlmTrailEntry {
     super.at, {
     required this.noticeKind,
     required this.message,
+    required this.event,
     this.isError = false,
   });
 
@@ -331,6 +339,7 @@ List<LlmTrailEntry> llmTrailEntries(Iterable<LlmTrailRecord> records) {
       r.at,
       noticeKind: kind,
       message: message,
+      event: r.event,
       isError: isError,
     ),
   );
