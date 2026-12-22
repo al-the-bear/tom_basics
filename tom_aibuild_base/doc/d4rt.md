@@ -100,7 +100,11 @@ string as a command (`run`, `start`, `toList`, `forEach`, `firstLine`,
 `DartProject`, `DartScript`, `DartSdk`, `NamedLock`, `PackedResource`,
 `PubCache`, `Remote` and `Resources`. The interpreter wraps them as the
 bridges register them and refuses them while a rule script runs; reading
-(`read`, `exists`, `find`, `cat`, `head`, ...) stays.
+(`read`, `exists`, `find`, `cat`, `head`, ...) stays. The interpreter's
+own `dart:io` follows the same line: a step or `:dcli` script may use
+files, processes, sockets and `Platform`; during a read-only run (a rule
+script, an eval callback) the interpreter grants only reading files, so a
+`File.writeAsStringSync` there is refused too.
 
 **A hanging rule script** is stopped at its item's timeout and reported
 `timed-out`, like any item ([check_runner.md](check_runner.md)): D4rt

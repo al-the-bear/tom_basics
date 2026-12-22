@@ -3,7 +3,7 @@
 /// script stopped at its timeout, `runScript` (`buildkit :dcli`),
 /// `markdown(path)` from a rule script, and version skew.
 ///
-/// Test IDs: AIBBAS-GRD-1..8.
+/// Test IDs: AIBBAS-GRD-1..9.
 @Timeout(Duration(minutes: 5))
 library;
 
@@ -311,5 +311,29 @@ ${_facade}void check(CheckContext c) {
       ),
       isNull,
     );
+  });
+
+  test('AIBBAS-GRD-9: dart:io works in a step script; a rule script may '
+      'read files through it and not write them [2026-12-22]', () async {
+    final out = f.abs('wa/io.txt');
+    await ScriptEngine.instance.call(
+      "import 'dart:io';\n${_facade}Future<void> step(StepContext c) async { File('$out').writeAsStringSync(Platform.resolvedExecutable); }",
+      'tool/steps/io.dart',
+      'step',
+      step(),
+    );
+    expect(File(out).readAsStringSync(), Platform.resolvedExecutable);
+    declare({
+      'readsio':
+          "import 'dart:io';\n${_facade}void check(CheckContext c) { c.finding('r', File('$out').readAsStringSync().isEmpty ? 'empty' : 'read'); }",
+      'writesio':
+          "import 'dart:io';\n${_facade}void check(CheckContext c) { File('$out').writeAsStringSync('x'); }",
+    });
+    final run = await check();
+    ResultItem item(String id) =>
+        run.record.items.singleWhere((i) => i.id == 'one.$id');
+    expect(item('readsio').findings.single.message, 'read');
+    expect(item('writesio').status, ResultStatus.error);
+    expect(File(out).readAsStringSync(), Platform.resolvedExecutable);
   });
 }

@@ -164,9 +164,10 @@ class ScriptEngine {
     final previousGuard = ScriptGuard.readOnly;
     _current = context;
     ScriptGuard.readOnly = readOnly;
+    final d4rt = _d4rt ??= _interpreter();
+    _permit(d4rt, readOnly: readOnly);
     try {
       final watch = Stopwatch()..start();
-      final d4rt = _d4rt ??= _interpreter();
       var program = _programs[key];
       if (program == null) {
         program = _programs[key] = d4rt.parse(source);
@@ -188,6 +189,7 @@ class ScriptEngine {
     } finally {
       _current = previous;
       ScriptGuard.readOnly = previousGuard;
+      _permit(d4rt, readOnly: previousGuard);
     }
   }
 
@@ -245,6 +247,31 @@ bool condition(EvalContext c) {
       throw ScriptException(what, 'answers ${result.runtimeType}, not bool');
     }
     return result;
+  }
+
+  /// The interpreter's own dart:io (File, Directory, Process, Socket,
+  /// Platform) needs grants: a step or `:dcli` script has all of these,
+  /// a read-only run (a rule script, an eval callback) only reading files;
+  /// DCli's writers are refused by the guard (script_guard.dart).
+  static final List<Permission> _fullPermissions = [
+    FilesystemPermission.any,
+    ProcessRunPermission.any,
+    NetworkPermission.any,
+    DangerousPermission.any,
+  ];
+  static final List<Permission> _readOnlyPermissions = [
+    FilesystemPermission.read,
+  ];
+
+  /// Grants [d4rt] the permissions of a read-only or a full run; switched
+  /// around each call (calls in an isolate run one at a time).
+  static void _permit(GuardedD4rt d4rt, {required bool readOnly}) {
+    for (final p in [..._fullPermissions, ..._readOnlyPermissions]) {
+      d4rt.revoke(p);
+    }
+    for (final p in readOnly ? _readOnlyPermissions : _fullPermissions) {
+      d4rt.grant(p);
+    }
   }
 
   GuardedD4rt _interpreter() {

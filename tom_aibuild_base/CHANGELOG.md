@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.1
+
+### Fixed — dart:io in scripts
+
+- The engine's interpreter granted no permissions, so every script that
+  imported `dart:io` (`File`, `Process`, `Platform`) failed with "Access to
+  dart:io requires ...". A step script or a `:dcli` script now has
+  filesystem, process, network and `Platform` access; during a read-only run
+  (a rule script, an eval callback) the interpreter grants only reading
+  files, so a rule script cannot write through `dart:io` either
+  (AIBBAS-GRD-9).
+
 ## 0.9.0
 
 ### Added — the D4rt guards and helpers
