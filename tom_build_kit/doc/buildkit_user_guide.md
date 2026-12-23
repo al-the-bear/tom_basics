@@ -1192,8 +1192,22 @@ Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck -
 
 The `check` command runs the rules of the workspace tooling (tom_aibuild_base, `doc/check_runner.md`) over the workspace
 folder: one item per rule and scope; the items of one project (or repository) run as one batch on its snapshot, the
-batches spread over worker isolates (`--jobs`); workspace rules run once. The first rule is `config.schemas-fresh`: the
-committed JSON schemas of the build files and of the model's JSON are what `:config-schemas` writes.
+batches spread over worker isolates (`--jobs`); workspace rules run once. `config.schemas-fresh` holds the committed
+JSON schemas of the build files and of the model's JSON to what `:config-schemas` writes; the shared validations every
+project gets are:
+
+| Rule | Run class | What it checks | Settings (`checks: settings: <rule>:`) |
+| --- | --- | --- | --- |
+| `dart.analyze` | project | every Dart package analyses without an error or a warning: one `dart analyze` per package, its findings at their file and line; a package without `dart pub get` is `dart.analyze.not-resolved` | `infos: true` reports infos too |
+| `dart.format` | project | the Dart files changed against HEAD are formatted (`dart format` would not change them); never a whole package, never writing; generated kinds left out | `exclude:` globs (default `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
+| `markdown.lint` | workspace | the Markdown files changed against HEAD pass markdownlint with the workspace folder's `.markdownlint-cli2.yaml`: one markdownlint-cli2 call per run | `version:` (`0.25.0`), `executable:` (workspace only) |
+| `generated.fresh` | project | in a `d4rt` or `reflection` package the generated files are what the generator writes now, compared by content (`d4rtgen --dry-run`, `reflectiongenerator --check`); nothing is written | `d4rtgen:`, `reflectiongenerator:` (the executables, workspace only) |
+
+markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
+`tom_binaries/npm/markdownlint-cli2-<version>/` (the parent folder of `TOM_BINARY_PATH`; npm installs it on the first
+run that lints a changed Markdown file); without `TOM_BINARY_PATH` it runs as `npx --yes markdownlint-cli2@<version>`.
+A run reads the changed files once (git: modified, staged or untracked, in the repositories of the workspace folder;
+unmanaged and tool-owned clones left out), and the cache key of a changed-files rule covers exactly those files.
 
 **Syntax:**
 
@@ -1219,6 +1233,9 @@ bk :check --timings                        # the parts, each batch and the slowe
   exception in a `buildkit.yaml` covers only its project.
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
+- Every setting example: `checks: settings: dart.analyze: {infos: true}` in `buildkit_master.yaml` (any level the rule
+  allows: workspace, a repository's `scopes:` entry, a project's `buildkit.yaml`); `checks: off: {dart.format: "the
+  reason"}` switches a rule off.
 - The run's record (the one result format) is stored in `testlog/results/` like every buildkit run's; `:stats` reads it.
 - Rules written as D4rt scripts (`checks: scripts:`) and conditions (`checks: when:`) run on the embedded interpreter; see
   [D4rt Rules, Conditions and Steps](#d4rt-rules-conditions-and-steps). `--d4rt-jobs <n>` limits how many workers run D4rt

@@ -1,8 +1,9 @@
-/// `:check` through buildkit's runner: the first rule (config.schemas-fresh)
+/// `:check` through buildkit's runner: the first rule (config.schemas-fresh,
+/// selected with `--rule config`; BK-CHK-7 runs the shared validations)
 /// over a workspace, the cache, the selection, the report, `--json`,
 /// `--timings`, and the run's own record in `testlog/results/`.
 ///
-/// Test IDs: BK-CHK-1..6.
+/// Test IDs: BK-CHK-1..7.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -96,12 +97,24 @@ void main() {
 
   test('BK-CHK-1: missing schemas are findings with the command that fixes '
       'them; after it, the check passes', () async {
-    final (code, text) = await buildkit([':check', '--jobs', '1']);
+    final (code, text) = await buildkit([
+      ':check',
+      '--rule',
+      'config',
+      '--jobs',
+      '1',
+    ]);
     expect(code, 1);
     expect(text, contains('=== config.schemas-fresh ==='));
     expect(text, contains('(repeat: buildkit :config-schemas)'));
     await buildkit([':config-schemas']);
-    final (ok, after) = await buildkit([':check', '--jobs', '1']);
+    final (ok, after) = await buildkit([
+      ':check',
+      '--rule',
+      'config',
+      '--jobs',
+      '1',
+    ]);
     expect(ok, 0, reason: after);
     expect(
       after.trim().split('\n').last,
@@ -111,10 +124,10 @@ void main() {
 
   test('BK-CHK-2: the run\'s record is the check\'s: rule items with their '
       'findings, the startup and batch parts', () async {
-    await buildkit([':check', '--jobs', '1']);
+    await buildkit([':check', '--rule', 'config', '--jobs', '1']);
     final last = const ResultStore().last(ws)!;
     expect(last.command, ':check');
-    expect(last.arguments, [':check', '--jobs', '1']);
+    expect(last.arguments, [':check', '--rule', 'config', '--jobs', '1']);
     final item = last.items.single;
     expect(item.kind, ResultItemKind.rule);
     expect(item.id, 'config.schemas-fresh');
@@ -130,14 +143,23 @@ void main() {
   test(
     'BK-CHK-3: a second run comes from the cache; --no-cache runs again',
     () async {
-      await buildkit([':check', '--jobs', '1']);
-      final (_, cached) = await buildkit([':check', '--jobs', '1', '--json']);
+      await buildkit([':check', '--rule', 'config', '--jobs', '1']);
+      final (_, cached) = await buildkit([
+        ':check',
+        '--rule',
+        'config',
+        '--jobs',
+        '1',
+        '--json',
+      ]);
       final doc = jsonDecode(cached) as Map<String, Object?>;
       final items = doc['items']! as List;
       expect((items.single as Map)['fromCache'], isTrue);
       expect(((doc['run']! as Map)['cache']! as Map)['hits'], 1);
       final (_, fresh) = await buildkit([
         ':check',
+        '--rule',
+        'config',
         '--jobs',
         '1',
         '--no-cache',
@@ -203,12 +225,107 @@ checks:
   });
 
   test('BK-CHK-6: --json is the record in the one result format', () async {
-    final (_, text) = await buildkit([':check', '--json', '--jobs', '1']);
+    final (_, text) = await buildkit([
+      ':check',
+      '--rule',
+      'config',
+      '--json',
+      '--jobs',
+      '1',
+    ]);
     final record = RunRecord.fromJson(jsonDecode(text) as Map<String, Object?>);
     expect(record.command, ':check');
     expect(
       record.items.single.findings.first.code,
       'config.schemas-fresh.missing',
     );
+  });
+
+  test('BK-CHK-7: the shared validations run in :check: analysis, the '
+      'format of the changed Dart files, the changed Markdown\'s lint and '
+      'the generated files\' freshness [2026-12-23]', () async {
+    void write(String rel, String text) => File(p.join(ws, rel))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(text);
+    void run(String exe, List<String> args) {
+      final r = Process.runSync(exe, args, workingDirectory: ws);
+      expect(r.exitCode, 0, reason: '$exe $args: ${r.stderr}');
+    }
+
+    String tool(String name, String script) {
+      final path = p.join(root.path, name);
+      File(path).writeAsStringSync('#!/bin/sh\n$script\n');
+      Process.runSync('chmod', ['+x', path]);
+      return path;
+    }
+
+    write(
+      'a/pubspec.yaml',
+      'name: a\ndescription: A.\nenvironment:\n  sdk: ^3.0.0\n',
+    );
+    write('a/lib/a.dart', 'int a = 1;\n');
+    write('a/buildkit.yaml', 'project_id: AA\nd4rtgen:\n  modules: []\n');
+    write('docs/guide.md', '# Guide\n');
+    run('dart', ['pub', 'get', '--offline', '--directory', 'a']);
+    run('git', ['init', '-q']);
+    write('.gitignore', '.dart_tool/\n');
+    // The workspace folder is a repository of the root's repos.yaml.
+    File(p.join(root.path, 'repos.yaml')).writeAsStringSync(
+      'version: 2\nroot: {url: "git@example.org:o/root.git", '
+      'branch: main}\nrepos:\n'
+      '  - {path: ws, url: "git@example.org:o/ws.git", kind: code, '
+      'branch: main}\n',
+    );
+    run('git', ['add', '-A']);
+    run('git', [
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-qm',
+      'base',
+    ]);
+    // The change: an unformatted file with an error, a Markdown file.
+    write('a/lib/b.dart', 'int b( ){return "x";}\n');
+    write('docs/new.md', '# New\n# New\n');
+    final mdl = tool(
+      'mdl',
+      'echo "docs/new.md:2 error MD025/single-title Multiple top-level '
+          'headings" >&2\nexit 1',
+    );
+    final d4rtgen = tool(
+      'd4rtgen',
+      'echo "[DRY RUN] a: a run would write 1 file(s)"\n'
+          'echo "  would change  lib/src/a.b.dart"',
+    );
+    write('buildkit_master.yaml', '''
+checks:
+  settings:
+    markdown.lint: {executable: $mdl}
+    generated.fresh: {d4rtgen: $d4rtgen}
+''');
+    final (code, text) = await buildkit([':check', '--jobs', '1', '--json']);
+    expect(code, 1);
+    final record = RunRecord.fromJson(jsonDecode(text) as Map<String, Object?>);
+    List<String> codes(String rule, String scope) => [
+      for (final f
+          in record.items
+              .singleWhere((i) => i.id == rule && i.scope.path == scope)
+              .findings)
+        '${f.code} ${f.location?.file}',
+    ];
+    expect(codes('dart.analyze', 'a'), ['dart.analyze.error ws/a/lib/b.dart']);
+    expect(codes('dart.format', 'a'), [
+      'dart.format.unformatted ws/a/lib/b.dart',
+    ]);
+    expect(codes('markdown.lint', '.'), ['markdown.lint.md025 ws/docs/new.md']);
+    expect(codes('generated.fresh', 'a'), [
+      'generated.fresh.stale ws/a/lib/src/a.b.dart',
+    ]);
+    // b has no resolved dependencies: its analysis says so.
+    expect(codes('dart.analyze', 'b'), [
+      'dart.analyze.not-resolved ws/b/pubspec.yaml',
+    ]);
   });
 }

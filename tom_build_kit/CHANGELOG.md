@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.72.0
+
+### Added — the shared validations in `:check`
+
+- Takes tom_aibuild_base 0.11.0: `:check` runs `dart.analyze` (one
+  `dart analyze` per Dart package, errors and warnings), `dart.format` (the
+  Dart files changed against HEAD, never a whole package), `markdown.lint`
+  (markdownlint-cli2 once per run on the changed Markdown, installed once
+  per host at the pinned version in `tom_binaries/npm/`) and
+  `generated.fresh` (`d4rtgen --dry-run` and `reflectiongenerator --check`
+  compared by content), each with its settings in `checks: settings:`
+  (BK-CHK-7; the user guide's Check Command).
+
 ## 1.71.0
 
 ### Added — declared natures

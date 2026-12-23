@@ -123,7 +123,9 @@ void main() {
     final (_, model) = await buildkit([':model', '--json']);
     final project =
         ((jsonDecode(model) as Map)['projects'] as List).single as Map;
-    final checks = (project['checks'] as List).single as Map;
+    final checks = (project['checks'] as List).cast<Map>().firstWhere(
+      (c) => c['rule'] == 'config.schemas-fresh',
+    );
     expect(checks['severity'], {
       'value': 'warning',
       'origin': 'project',
