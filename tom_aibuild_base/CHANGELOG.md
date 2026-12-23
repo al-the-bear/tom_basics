@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1
+
+### Changed
+
+- A held resolution whose blocker is the package's own constraint says so:
+  `..., held by the package's constraint <name> <constraint>` (AIBBAS-LCK-15).
+
 ## 0.14.0
 
 ### Added — the lock policy

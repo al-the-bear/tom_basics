@@ -313,7 +313,31 @@ dependency_overrides:
         }),
         model,
       ], pubspec: 'name: c\ndependencies:\n  tom_d: ^1.0.0\n');
-      expect(held(own).single.$3, 'tom_d 1.0.0 needs tom_m ^1.0.0');
+      expect(
+        held(own).single.$3,
+        "tom_d 1.0.0 needs tom_m ^1.0.0, held by the package's constraint "
+        'tom_d ^1.0.0',
+      );
+      // Its own dependency kept by the package's constraint.
+      final kept = await assess(
+        lock({'tom_m': ('hosted', '1.0.0'), 'tom_n': ('hosted', '1.0.0')}),
+        [
+          pkg('tom_m', {'1.0.0': {}, '2.0.0': {}}),
+          pkg('tom_n', {
+            '1.0.0': {},
+            '1.1.0': {'tom_m': '^2.0.0'},
+          }),
+        ],
+        pubspec: 'name: c\ndependencies:\n  tom_m: ^1.0.0\n',
+      );
+      expect(held(kept), [
+        (
+          'tom_n',
+          '1.1.0',
+          "tom_m ^2.0.0 (this lock: 1.0.0), held by the package's constraint "
+              'tom_m ^1.0.0',
+        ),
+      ]);
     });
   });
 

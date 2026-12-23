@@ -178,7 +178,7 @@ class _Assessment {
             in (await index.package(dep.key))?.versions ?? const <PubVersion>[])
           if (_eligible(dep.key, v) && allows(dep.value, v.version)) v.version,
       ];
-      if (candidates.isEmpty) return reason;
+      if (candidates.isEmpty) return reason + _ownHold(dep.key);
       final inner = await _firstMovable(dep.key, candidates, here);
       if (inner != null) return '$reason, held by $inner';
     }
@@ -195,7 +195,7 @@ class _Assessment {
             v.version,
       ];
       final reason = '${d.key} ${d.value} needs $name ${_unquoted(constraint)}';
-      if (candidates.isEmpty) return reason;
+      if (candidates.isEmpty) return reason + _ownHold(d.key);
       final inner = await _firstMovable(d.key, candidates, here);
       if (inner != null) return '$reason, held by $inner';
     }
@@ -219,6 +219,12 @@ class _Assessment {
     }
     return inner;
   }
+
+  /// `, held by the package's constraint <name> <c>` when the package's
+  /// own constraint on [name] keeps every version that would do out.
+  String _ownHold(String name) => direct[name] == null
+      ? ''
+      : ", held by the package's constraint $name ${_unquoted(direct[name]!)}";
 
   static String _unquoted(String c) => c.replaceAll(RegExp('''['"]'''), '');
 }
