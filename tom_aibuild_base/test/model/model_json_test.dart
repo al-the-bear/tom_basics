@@ -109,6 +109,10 @@ checks:
       'docs.figures': 'repository',
       'docs.index': 'repository',
       'docs.prerequisites': 'repository',
+      'docs.as-is': 'project',
+      'docs.no-ai-citations': 'project',
+      'project.id': 'project',
+      'project.id-unique': 'workspace',
     });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),

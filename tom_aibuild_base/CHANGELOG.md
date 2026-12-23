@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.17.0
+
+### Added — the current-state rules and the project-id rules
+
+- `docs.as-is` (project): a package's shipped text (`lib/`, `doc/`,
+  `README.md`) names no work item — quest todo ids, ALL-CAPS and hyphenated
+  plan ids, pointers at plan rows — and narrates no history; a closed
+  vocabulary (`knownStems`, `knownCaps`, `extraStems`, `extraCaps`), code
+  spans and code in doc comments left out, ids a document defines itself
+  read as is. Ported from tom_core's `check_comments_read_as_is.py`.
+- `docs.no-ai-citations` (project): a package's shipped text cites no `_ai`
+  path and no quest document by name (`aiFolders`, `runtimePaths`,
+  `runtimeNames`); a layout description is no citation. Ported from tom_core's
+  `check_doc_ai_citations.py`.
+- `project.id` (project) and `project.id-unique` (workspace): a project's
+  `project_id` matches tom_build_base's `projectIdPattern` and its custom
+  natures theirs; no id or name is used twice and no id is a quest key.
+  `identityFindings`, `questKeys` and `IdentityFinding` move here from
+  tom_build_kit, which lists the same findings with `:projects --check-ids`.
+- `RuleScope.projects`: a workspace rule's scope carries the identity of every
+  project the model discovered (`ProjectIdEntry`).
+- A project rule's `RuleTarget.repositoryKinds` selects the projects of those
+  repositories.
+- `RuleCannotRun` is exported.
+- Tests AIBBAS-CUR-1..10 and AIBBAS-PID-1..6.
+
+### Changed
+
+- The `buildkit.yaml` schema takes the `project_id` pattern from
+  tom_build_base's `projectIdPattern` (`buildkitSchema` is no longer `const`).
+
 ## 0.16.1
 
 ### Fixed

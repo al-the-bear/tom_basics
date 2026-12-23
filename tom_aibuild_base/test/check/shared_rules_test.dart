@@ -107,6 +107,10 @@ void main() {
       'docs.figures',
       'docs.index',
       'docs.prerequisites',
+      'docs.as-is',
+      'docs.no-ai-citations',
+      'project.id',
+      'project.id-unique',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);

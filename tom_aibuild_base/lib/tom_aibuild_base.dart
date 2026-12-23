@@ -25,6 +25,7 @@ export 'src/check/check_runner.dart'
 export 'src/check/rule.dart'
     show
         CheckRule,
+        RuleCannotRun,
         RuleContext,
         RuleFinding,
         RuleInputs,
@@ -98,6 +99,30 @@ export 'src/check/rules/prerequisites_rule.dart'
         declaredSecretVariables,
         isSecretShaped,
         secretInstructions;
+export 'src/check/rules/current_state_rules.dart'
+    show
+        DocsAsIsRule,
+        DocsNoAiCitationsRule,
+        asIsFault,
+        defaultKnownCaps,
+        defaultKnownStems,
+        defaultRuntimeNames,
+        defaultShippedRoots,
+        definedIds,
+        proseLines,
+        questDocumentNames,
+        shippedFiles,
+        svgProse;
+export 'src/check/rules/project_identity.dart'
+    show
+        IdentityFinding,
+        ProjectIdEntry,
+        ProjectIdRule,
+        ProjectIdUniqueRule,
+        identityFindings,
+        ownIdentityFindings,
+        questKeys,
+        sharedIdentityFindings;
 export 'src/check/rules/lock_rules.dart'
     show LocksCurrentRule, LocksTrackedRule;
 export 'src/check/rules/markdown_lint_rule.dart'

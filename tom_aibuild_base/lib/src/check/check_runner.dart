@@ -21,6 +21,7 @@ import '../model/layout.dart';
 import '../model/workspace_model.dart';
 import 'builtin_rules.dart';
 import 'rule.dart';
+import 'rules/project_identity.dart' show ProjectIdEntry;
 import 'snapshot.dart';
 import 'verdict_cache.dart';
 
@@ -554,6 +555,12 @@ class CheckRunner {
                 !project.natures.any(rule.target.natures.contains)) {
               continue;
             }
+            if (rule.target.repositoryKinds.isNotEmpty &&
+                !rule.target.repositoryKinds.contains(
+                  _repositoryKind(project.repository),
+                )) {
+              continue;
+            }
             if (!_inScopes(rule, project.path)) continue;
             out.add(
               _item(
@@ -578,10 +585,43 @@ class CheckRunner {
           }
         case RuleRunClass.workspace:
           if (!_inScopes(rule, model.projectScope)) continue;
-          out.add(_item(rule, RuleScope(rule.runClass, model.projectScope)));
+          out.add(
+            _item(
+              rule,
+              RuleScope(
+                rule.runClass,
+                model.projectScope,
+                projects: _projectIdEntries,
+              ),
+            ),
+          );
       }
     }
     return out;
+  }
+
+  /// The identity of every project of the model, for the workspace rules'
+  /// scopes.
+  late final List<ProjectIdEntry> _projectIdEntries = [
+    for (final x in model.projects)
+      ProjectIdEntry(
+        path: x.path,
+        id: x.id,
+        idFromBuildkit: x.idFromBuildkit,
+        name: x.name,
+        customNatures: x.listing.customNatures,
+      ),
+  ];
+
+  /// The kind of the repository at [path] (`code`, `fork`, ...); null when
+  /// none holds it.
+  String? _repositoryKind(String? path) {
+    if (path == null) return null;
+    final key = model.paths.key(model.paths.relative(path) ?? path);
+    for (final r in model.repositories) {
+      if (model.paths.key(r.path) == key) return r.kind?.name;
+    }
+    return null;
   }
 
   bool _inScopes(CheckRule rule, String path) =>

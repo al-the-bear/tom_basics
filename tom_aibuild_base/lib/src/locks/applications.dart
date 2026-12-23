@@ -1,5 +1,5 @@
-/// Which packages track their `pubspec.lock` (al_the_bear todo oqa2,
-/// decision (b)): application packages do, libraries keep it ignored. An
+/// Which packages track their `pubspec.lock`: application packages do,
+/// libraries keep it ignored. An
 /// application's lock is the record of the dependency set it was built and
 /// tested against; a library's lock means nothing to its consumers. Every
 /// repository ignores `pubspec.lock` (the `dart create` boilerplate), so an
@@ -41,8 +41,7 @@ const lockReincludeMarker =
 /// Libraries with a convenience executable: not applications. Matched by
 /// the package's `name:`, never by path; each entry gives its reason, which
 /// `:locks --check` prints, so an exception stays visible. A package belongs
-/// here only when most of its users depend on it as a library (al_the_bear
-/// applocks4).
+/// here only when most of its users depend on it as a library.
 const libraryWithExecutable = {
   'tom_build_base':
       'the library most Tom tools depend on; bin/tom_attention.dart is a '

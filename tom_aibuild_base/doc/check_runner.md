@@ -29,7 +29,7 @@ scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->19 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->23 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -55,6 +55,10 @@ committed JSON schemas of the build files and of the model's JSON
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
+| `DocsAsIsRule` | `docs.as-is` | [The current-state rules](#the-current-state-rules) |
+| `DocsNoAiCitationsRule` | `docs.no-ai-citations` | [The current-state rules](#the-current-state-rules) |
+| `ProjectIdRule` | `project.id` | [The project-id rules](#the-project-id-rules) |
+| `ProjectIdUniqueRule` | `project.id-unique` | [The project-id rules](#the-project-id-rules) |
 
 <!-- /index -->
 
@@ -228,6 +232,46 @@ where a `requires` key stands every word it lists stands too. The `_ai` scope of
 holds the first one: an instruction for `GITHUB_TEST_TOKEN` says which kind of token (`classic`, `fine-grained`, or the
 contract `github_live.dart`), and a classic one names `TOM_ALLOW_WIDE_TOKEN`. A variable named like a switch
 (`TOM_ALLOW_WIDE_TOKEN`) is no secret; history folders and live trails are left out (`exclude`).
+
+## The current-state rules
+
+A package's shipped text — its `lib/`, `doc/` and `README.md` — is read as is, by someone holding the package and
+nothing else: it states the current state, and history goes only into the documents meant for it, such as
+`CHANGELOG.md` (`documentation_guidelines.md` § 3; DP-part-rules-6 (a)). Both rules are project rules on the packages of
+the workspace's own repositories (`code`, `workspace`; a fork's text is its upstream's), errors by default.
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `docs.as-is` | `project` | no work-item id in prose (`.work-item-id`: a token of letters and digits, lower-case with an optional date code or ALL-CAPS, whose stem is no word of the vocabulary), no hyphenated plan id (`.plan-id`: `RC-24`, `D-RC5`), no pointer at a plan row (`.pointer`: `Todo 9`, `plan step 4`), no history narration (`.narration`: `used to return`, `before the fix`, `as before`, `formerly`, a sentence starting `Previously`) |
+| `docs.no-ai-citations` | `project` | no citation of the AI-state layer, a separate repository a reader of the package does not have: a path under `_ai/` or one of its own folders written without it (`.path`), or the bare name of a document under `_ai/quests/` that the package's repository does not have (`.name`); never cached, and skipped (`cannotRun`) where the quest tree is not present |
+
+**Prose** is what a reader reads as text: the comments of code (`//`, `///`; a doc comment's fenced or indented code is
+code), the lines of Markdown outside fenced blocks (link targets, URLs and HTML comments left out), an SVG figure's
+drawn text and comments, the lines of a script, SQL or YAML file. Code spans are code: a quoted shape is no finding of
+`docs.as-is` (a citation in a code span still is one of `docs.no-ai-citations`). Generated Dart files and changelogs are
+not read.
+
+**The vocabulary** is a closed set of words (`knownStems`, `knownCaps`: data types, encodings, algorithms, standards,
+tools), so a new quest prefix is reported without anyone adding it; a package adds its own published vocabulary with
+`extraStems` / `extraCaps`. A token preceded by `.` or `#`, a lower-case one preceded by `-` (`markdownlint-cli2`) or
+followed by a version (`gstreamer1.0`) is no word of prose; an id a document defines itself — the first cell of a table
+row or the first word of a heading — is read as is in that document. An `_ai` path followed by a placeholder
+(`_ai/quests/<quest>/`) or naming one folder (`_ai/roles/`) describes the layout; the paths and names a component
+operates on wherever it runs are `runtimePaths` (default `_ai/trail/`) and `runtimeNames` (`quest.yaml`,
+`live-trail.md`).
+
+## The project-id rules
+
+A project's identity is `project_id` in its `buildkit.yaml`: 2 to 8 upper-case letters and digits, starting with a
+letter, unique in its workspace folder (DP-part-rules-7 (a)). The pattern is written once, in tom_build_base
+(`projectIdPattern`); the `buildkit.yaml` schema takes it from there.
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `project.id` | `project` | the project has a `project_id` (`.missing-id`), it matches the pattern (`.invalid-id`), and its custom natures follow theirs (`.invalid-nature`) |
+| `project.id-unique` | `workspace` | no `project_id` (`.duplicate-id`) and no project name (`.duplicate-name`) is used by two projects, and no `project_id` is a quest's issue key (`.quest-key`: project ids and quest keys are one namespace); it reads the projects the model discovered (`RuleScope.projects`), never cached |
+
+`buildkit :projects --all --check-ids` lists the same findings (`identityFindings`) for the projects it lists.
 
 ## A run
 

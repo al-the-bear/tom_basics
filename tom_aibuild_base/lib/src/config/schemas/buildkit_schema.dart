@@ -3,13 +3,18 @@
 /// it (`buildkit :config-schemas`). Edit here, not there.
 library;
 
+import 'package:tom_build_base/tom_build_base_v2.dart' show projectIdPattern;
+
 import '../schema_node.dart';
 import '../project_tools.dart' show toolNamePattern, toolsKey;
 import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
 import 'checks_schema.dart';
 
 /// `buildkit.yaml`.
-const buildkitSchema = SchemaDocument(
+///
+/// Not `const`: the `project_id` pattern is tom_build_base's
+/// `projectIdPattern`, the one place it is written.
+final buildkitSchema = SchemaDocument(
   fileName: 'buildkit.schema.json',
   id: 'https://tom.ai/schemas/yaml/buildkit/buildkit.schema.json',
   title: 'buildkit.yaml',
@@ -21,9 +26,9 @@ const buildkitSchema = SchemaDocument(
       checksKey: SchemaNode(ref: '#/definitions/checks'),
       'project_id': SchemaNode(
         description:
-            'The project\'s short id: 2 to 8 upper-case letters and digits, starting with a letter, unique in the workspace folder (buildkit :projects --check-ids); listings, `--project <id>`, test ids.',
+            'The project\'s short id: 2 to 8 upper-case letters and digits, starting with a letter, unique in the workspace folder (the rules project.id and project.id-unique of buildkit :check); listings, `--project <id>`, test ids.',
         type: 'string',
-        pattern: '^[A-Z][A-Z0-9]{1,7}\$',
+        pattern: projectIdPattern.pattern,
       ),
       'name': SchemaNode(
         description:
@@ -32,7 +37,7 @@ const buildkitSchema = SchemaDocument(
       ),
       'natures': SchemaNode(
         description:
-            'Custom natures beyond the detected ones (tom-framework, tom-flutter, tom-server, tom-forge, ...): listed after them, selected by --nature=<name>, checked by buildkit :projects --check-ids (no nature buildkit detects itself).',
+            'Custom natures beyond the detected ones (tom-framework, tom-flutter, tom-server, tom-forge, ...): listed after them, selected by --nature=<name>, checked by the rule project.id (no nature buildkit detects itself).',
         oneOf: [
           SchemaNode(
             type: 'array',

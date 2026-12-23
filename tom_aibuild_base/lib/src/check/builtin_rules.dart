@@ -4,6 +4,7 @@ library;
 import 'rule.dart';
 import 'rules/api_names_rule.dart';
 import 'rules/config_reference_rule.dart';
+import 'rules/current_state_rules.dart';
 import 'rules/dart_analyze_rule.dart';
 import 'rules/dartdoc_references_rule.dart';
 import 'rules/dart_format_rule.dart';
@@ -13,6 +14,7 @@ import 'rules/lock_rules.dart';
 import 'rules/markdown_lint_rule.dart';
 import 'rules/marker_rules.dart';
 import 'rules/prerequisites_rule.dart';
+import 'rules/project_identity.dart';
 import 'rules/schemas_fresh_rule.dart';
 import 'rules/vanished_names_rule.dart';
 
@@ -20,7 +22,7 @@ import 'rules/vanished_names_rule.dart';
 /// project gets (analysis, format, Markdown lint, generated files), the
 /// link and reference rules, the lock policy, the document rules
 /// (configuration reference, API names, figures, indexes, prerequisites),
-/// and the workspace's own.
+/// the current-state rules, the project-id rules, and the workspace's own.
 const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
@@ -41,4 +43,8 @@ const List<CheckRule> builtinRules = [
   DocsFiguresRule(),
   DocsIndexRule(),
   DocsPrerequisitesRule(),
+  DocsAsIsRule(),
+  DocsNoAiCitationsRule(),
+  ProjectIdRule(),
+  ProjectIdUniqueRule(),
 ];

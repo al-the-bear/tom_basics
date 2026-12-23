@@ -8,6 +8,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart'
 
 import '../config/checks_config.dart' show CheckSeverity;
 import '../config/typed_config.dart' show ConfigOrigin;
+import 'rules/project_identity.dart' show ProjectIdEntry;
 import 'snapshot.dart';
 
 /// How a rule is run (DP-part-runner-6): a `file` or `project` rule reads one
@@ -31,7 +32,8 @@ class RuleTarget {
   /// repository.
   final Set<String> scopes;
 
-  /// `code`, `fork`, `ai`, ... (a repository rule's).
+  /// `code`, `fork`, `ai`, ...: a repository rule's repositories, a project
+  /// rule's projects' repositories.
   final Set<String> repositoryKinds;
 
   /// `dart_package`, `flutter`, ... (a project rule's; any of them).
@@ -270,6 +272,7 @@ class RuleScope {
     this.path, {
     this.projectId,
     this.natures = const [],
+    this.projects = const [],
   });
 
   final RuleRunClass runClass;
@@ -280,6 +283,11 @@ class RuleScope {
   /// The project's id, for a project or file rule's scope.
   final String? projectId;
   final List<String> natures;
+
+  /// For a workspace rule's scope: the identity of every project of the
+  /// workspace folder, as the model discovered them (a rule that compares
+  /// projects reads them here instead of walking the tree again).
+  final List<ProjectIdEntry> projects;
 
   @override
   String toString() => path.isEmpty ? 'workspace' : path;
