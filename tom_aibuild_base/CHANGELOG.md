@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.15.0
+
+### Added — the rule classes R-CFG and R-API
+
+- `config.reference` (R-CFG, project): a package's configuration reference
+  names every configuration name its code reads, and every environment
+  variable it lists is read somewhere; environment lookups of every language,
+  `envPrefixes`, `keySources` (with `case: screaming-snake`), the standard
+  variables left out. The secrets manager's `config_lib.mjs` made general,
+  its tests ported.
+- `api.names` (R-API, project): the API names a package's documents (and
+  configured specifications) give exist in the workspace's code
+  (`.absent`, `.private`); vocabulary tables against a Dart enum or a JSON
+  list (`.vocabulary`). Never cached: the vocabulary is the workspace's.
+- Both on for every Tom library package; an application runs them once its
+  settings name its documents (AIBBAS-DOC-1..12).
+- `RuleInputs.pathParameters`: files and folders a rule's settings name join
+  its cache key.
+- `doc/configuration.md`: the configuration this package reads.
+
 ## 0.14.1
 
 ### Changed

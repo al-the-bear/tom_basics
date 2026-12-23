@@ -102,6 +102,8 @@ void main() {
       'markdown.lint',
       'locks.tracked',
       'locks.current',
+      'config.reference',
+      'api.names',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);

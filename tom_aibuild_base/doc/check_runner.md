@@ -123,6 +123,43 @@ are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.
 
+## The document rules
+
+Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), each one rule, on for every Tom library package
+(a `tom_*` package without an executable); an application runs them once its `checks: settings:` name its own documents.
+Both are project rules; their parameters may be set at every level, the project's included.
+
+| Rule | Class | What it checks |
+| --- | --- | --- |
+| `config.reference` | R-CFG | the configuration reference (`reference`, default `doc/configuration.md`) names every configuration name the code of the `roots` (default `lib`, `bin`) reads (`.undocumented`; without a reference every name read is one), and every environment variable it lists in a table row or a list item is mentioned by some source file of the roots or the package, its tests and build files included (`.unread`) |
+| `api.names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`); and each of `vocabularies` matches the code (`.vocabulary`) |
+
+**What `config.reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
+`String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
+or expanded name with a prefix of `envPrefixes` (`TSM_`: `'TSM_X'`, `$TSM_X`, `%TSM_X%`), and every key a
+`keySources` reader captures (`files`, a glob relative to a root; `patterns`, regular expressions whose group 1 is the
+key; `case: screaming-snake` reads a captured lowerCamel field as the variable that sets it, `jwtAlgorithm` ->
+`JWT_ALGORITHM`). Comments, tests, fixtures, examples, vectors and minified scripts are not read; the variables every OS
+and toolchain sets (`HOME`, `PATH`, `TZ`, `XDG_*`, ...) are no configuration unless a prefix names them; `ignore`
+lists more. A name is documented when it stands in a code span of the reference, alone or bounded inside a longer one.
+The secrets manager's configuration reference check is its first configuration (`reference`, three repositories as
+`roots`, `envPrefixes` `TSM_` and `XDG_`, the setting readers as `keySources`).
+
+**What `api.names` counts as existing.** A name exists when the package's code (`code`, default `lib`) or any library
+code of the workspace (`lib/` of every package below the Tom root, generated files and doc comments left out, read once
+per worker) mentions it: a document may name another Tom package's API; a call also when a package the package resolves
+does. That input reaches beyond the package, so the rule is never cached. A vocabulary is `{document, marker |
+heading, column?, enum | json + pointer, spans?}`: the first table between `<!-- <marker> -->` and
+`<!-- /<marker> -->` (or under the heading holding `heading`), its column `column` (default 1), against the values of
+a Dart `enum` of the code (an enhanced enum's members are no values) or of a JSON list, both ways; with `spans: true`
+the values need only stand in a code span of the document. Webwork's change vocabulary (README and specification
+against `WebworkChangeKind`) and the secrets protocol's error kinds (`protocol.md` against the schema's
+`errorKind` enum) are its first configurations.
+
+**Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
+list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every
+file below it. A reference or a code root outside the package so invalidates the verdict like a file of its own.
+
 ## A run
 
 1. **Items.** One item per rule and scope: a `file` or `project` rule per

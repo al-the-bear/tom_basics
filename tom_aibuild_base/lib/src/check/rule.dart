@@ -50,7 +50,17 @@ class RuleInputs {
     this.tools = const [],
     this.deterministic = true,
     this.changedOnly = false,
+    this.pathParameters = const [],
   });
+
+  /// Parameters whose values name more inputs: every string in such a
+  /// parameter's value (a list's items, a map's values, recursively) that
+  /// names a file or folder relative to the scope (`../` allowed) joins the
+  /// cache key, a folder with every file below it. A rule that reads
+  /// documents or code outside its scope because its settings say so (a
+  /// configuration reference beside the package, the code roots of a
+  /// product) declares those parameters here.
+  final List<String> pathParameters;
 
   /// The rule reads only those files of [globs] that are changed against
   /// HEAD (modified, staged or untracked, in the run's repositories): its

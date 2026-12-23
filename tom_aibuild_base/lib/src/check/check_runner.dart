@@ -770,7 +770,43 @@ class CheckRunner {
         files.addAll(snap.glob(g));
       }
     }
+    for (final name in declared.pathParameters) {
+      files.addAll(_parameterFiles(item, item.parameters[name], listings));
+    }
     return (files.toSet().toList()..sort());
+  }
+
+  /// The files the strings of a path parameter's [value] name, relative to
+  /// [item]'s scope: a file itself, a folder every file below it (walked
+  /// once per run); a string naming nothing is no path.
+  Iterable<String> _parameterFiles(
+    _Item item,
+    Object? value,
+    Map<String, List<String>> listings,
+  ) sync* {
+    switch (value) {
+      case final String s when s.isNotEmpty:
+        final abs = p.normalize(p.join(model.paths.join(item.scope.path), s));
+        final rel = p.split(p.relative(abs, from: model.root.path)).join('/');
+        switch (FileSystemEntity.typeSync(abs)) {
+          case FileSystemEntityType.file:
+            yield rel;
+          case FileSystemEntityType.directory:
+            yield* listings.putIfAbsent(
+              'dir:$abs',
+              () => listScopeFiles(model.root.path, abs),
+            );
+          default:
+        }
+      case final List<Object?> l:
+        for (final e in l) {
+          yield* _parameterFiles(item, e, listings);
+        }
+      case final Map<Object?, Object?> m:
+        for (final e in m.values) {
+          yield* _parameterFiles(item, e, listings);
+        }
+    }
   }
 
   /// The scope's files, walked once per run. A project's (or the

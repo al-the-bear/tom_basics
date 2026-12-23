@@ -72,6 +72,15 @@ export 'src/check/rules/link_rules.dart'
         documentAnchors,
         linkRules,
         markdownLinks;
+export 'src/check/rules/api_names_rule.dart'
+    show ApiNamesRule, apiNamesOf, enumValues, jsonValues, tableColumn;
+export 'src/check/rules/config_reference_rule.dart'
+    show
+        ConfigReferenceRule,
+        documentedVariables,
+        environmentNamesIn,
+        inSpans,
+        screamingSnake;
 export 'src/check/rules/lock_rules.dart'
     show LocksCurrentRule, LocksTrackedRule;
 export 'src/check/rules/markdown_lint_rule.dart'
