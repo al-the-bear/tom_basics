@@ -1749,8 +1749,9 @@ project's `buildkit.yaml` (`project_id`, `name`), else the name its project
 file states, else the folder name (`idFromBuildkit` says whether `id` is a
 `project_id`); `path` relative to the root with `/`; `type` the primary nature
 (e.g. `flutter`, `dart_package`, `python`); `natures` every nature (e.g. `git`,
-`buildkit`), then the custom natures of `buildkit.yaml`'s `natures:`, which
-`customNatures` lists on their own. Messages of the walk (skipped folders) go
+`buildkit`, a declared nature such as `d4rt`), then the custom natures of
+`buildkit.yaml`'s `natures:`, which `customNatures` lists on their own; each
+name once. Messages of the walk (skipped folders) go
 to stderr, so stdout holds the document alone. `formatVersion` is raised only
 for a change that is not backwards compatible.
 
@@ -1778,11 +1779,36 @@ all, count, findings: [{kind, paths, id?, name?, nature?, reason?}]}`.
 "Unique" is measured among the projects buildkit lists, the projects of one
 workspace folder.
 
-**`--natures`** prints every nature in use, detected and custom, with the
-number of projects that have it; with `--json`, `{..., natures: [{name, count,
-custom}]}`. A custom nature selects nothing in buildkit's commands unless a
-selector names it: `--nature=<name>` (a traversal option of every tool)
-selects the projects with one of the named natures, detected or custom.
+**`--natures`** prints every nature in use, detected, declared and custom, with
+the number of projects that have it and who declared a declared one; with
+`--json`, `{..., natures: [{name, count, custom, declaredBy?}]}`. A custom
+nature selects nothing in buildkit's commands unless a selector names it:
+`--nature=<name>` (a traversal option of every tool) selects the projects with
+one of the named natures, detected, declared or custom.
+
+**Declared natures.** A chained tool wired in `nested_tools:` (or the
+workspace, at the top level) declares the natures it recognises in
+`buildkit_master.yaml`: a name and the tests that detect it — a key of
+`buildkit.yaml`, a file or glob with a pattern, a key in a YAML, JSON or TOML
+file, or a dependency in the manifest of any language. buildkit then lists,
+counts and selects them like detected ones, and the tool's commands may run
+only on them (`works_with_natures` in its definition). The generator natures
+`d4rt` and `reflection` are declared that way, by tom_build_base on behalf of
+`d4rtgen` and `reflectiongenerator`. The format is tom_build_base's (its user
+guide, *Declared natures*):
+
+```yaml
+nested_tools:
+  ormgen:
+    binary: ormgen
+    natures:
+      orm:
+        description: An ORM is configured
+        when:
+          - dependency: drift          # pubspec.yaml
+          - dependency: sqlalchemy     # pyproject.toml, requirements.txt
+          - buildkit: ormgen           # a section of buildkit.yaml
+```
 
 ### Status Command
 

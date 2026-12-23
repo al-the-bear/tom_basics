@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.71.0
+
+### Added — declared natures
+
+- Takes tom_build_base 2.75.0 and tom_aibuild_base 0.10.0: a chained tool
+  wired in `nested_tools:` (or the workspace) declares natures in
+  `buildkit_master.yaml` (`natures:`: a name and tests on `buildkit.yaml`
+  keys, files and globs, keys of YAML / JSON / TOML files, dependencies in
+  every language's manifest); `:projects` lists them, `--nature` selects by
+  them, and the generator natures `d4rt` and `reflection` are declared that
+  way with the same results. `buildkit :config-schemas` writes `natures:`
+  into the workspace file's schema.
+- `:projects --natures` names who declared a declared nature (`declaredBy`
+  in the JSON, `(declared by <tool>)` in the table; BK-PRJ-14).
+
 ## 1.70.0
 
 ### Changed — `:dcli` runs in the buildkit process

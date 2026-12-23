@@ -5,7 +5,8 @@
 /// starting the generator.
 ///
 /// **A generator runs only on the projects with its nature** (tom_build_base's
-/// generator natures): `:d4rtgen` on `d4rt` (a `d4rtgen:` section in
+/// generator natures, declared natures a workspace may redefine in
+/// `buildkit_master.yaml`): `:d4rtgen` on `d4rt` (a `d4rtgen:` section in
 /// `buildkit.yaml`), `:reflectiongenerator` on `reflection` (a
 /// `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml`
 /// configuring the `tom_reflection` builder), `:reflector` on a project with
