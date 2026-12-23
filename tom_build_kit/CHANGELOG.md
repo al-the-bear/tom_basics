@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.79.0
+
+### Added
+
+- Takes tom_aibuild_base 0.18.0: `:check` runs the fork registry rules
+  (`forks.pins`, `forks.names`), the build-file schema rules, the test-root,
+  retired-stack and version-stamp rules, and the quest-record and todo rules,
+  the user guide's Check Command.
+
+### Fixed
+
+- The version stamp (`--version`) states the package's version; 1.78.0's
+  said 1.77.0.
+
 ## 1.78.0
 
 ### Added

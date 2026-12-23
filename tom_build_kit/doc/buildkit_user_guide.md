@@ -1216,6 +1216,15 @@ project gets are:
 | `docs.no-ai-citations` | project | a package's shipped text cites no `_ai` path and no quest document by name; never cached, `cannot-run` without the quest tree | `roots:`, `exclude:`, `aiFolders:`, `runtimePaths:`, `runtimeNames:` (every level) |
 | `project.id` | project | the project has a `project_id` of 2 to 8 upper-case letters and digits starting with a letter, and its custom natures follow their pattern | — |
 | `project.id-unique` | workspace | no `project_id` and no project name is used twice, and no `project_id` is a quest's issue key; never cached | — |
+| `forks.pins` | workspace | the fork entries of `repos.yaml` (`upstream:`, `license:`, `package:`, `consumers:` — `<pubspec>@<ref>` a git pin, `<pubspec>` its package) and the tracked pubspecs agree both ways; never cached | — |
+| `forks.names` | workspace | GitHub answers each fork's recorded name with itself (a rename leaves only a redirect); `cannot-run` when GitHub cannot be reached | — |
+| `buildfile.schema`, `buildfile.master-schema` | project, workspace | `buildkit.yaml` / `buildkit_master.yaml` name their schema on the first line and validate against it | `exclude:` (master files) |
+| `tests.clone-root` | project | a build-tool test takes the workspace clone, never the live tree (`live-root: ok -- <reason>` lifts a line) | `packages:`, `exclude:` |
+| `retired.build-references` | repository | no tracked file names or is a build file or tool of the retired stack; never cached | `include:`, `exclude:` (every level) |
+| `versions.stamp` | project | a `lib/**/version.versioner.dart` states the pubspec's version | — |
+| `quests.records`, `quests.short-descriptions` | repository (`_ai`) | archived todos have their progress and documentation-update entries; every active quest has its short description with its repositories line | `quests:`, `since:` |
+| `todos.model-schema` | project (`tom_todo_model`) | the todo model and the workspace todo schema agree, the published copies are the schema; never cached | `package:`, `schema:`, `publishedCopies:` |
+| `todos.blocks` | repository (`_ai`) | warnings: a blocked todo whose conditions are met, a met blocker entry left, an unknown blocker, an unreadable condition, an `on_done` target gone; reads pub.dev | — |
 | `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
