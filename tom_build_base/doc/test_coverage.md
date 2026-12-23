@@ -1420,6 +1420,7 @@ independent clones).
 | BLDBAS-RSET-12 | Descriptions | ✅ | An entry's and the root's one-line `description` are read; an empty one is a problem, a missing one is not. |
 | BLDBAS-RSET-13 | Unknown keys and a newer version | ✅ | An unknown key at the top, in `root:`, an entry, a link or an `unmanaged:` item, and `version: 2`, are notes: the file is read; a clean file has none; a version below 1 is an error. |
 | BLDBAS-RSET-14 | Quest records | ✅ | A quest clone's branch and URL come from its descriptor `_ai/quest_repos/<id>.quest.yaml` (a repo quest without `branch` is on `main`), else from its own `quest.yaml`; a descriptor of a quest not checked out adds no member; `_ai/quests.yaml` is not read. |
+| BLDBAS-RSET-15 | The fork registry | ✅ | A fork entry's `upstream`, `license`, `package` (else the folder's name) and `consumers` are read and validated (an invalid URL, package or consumer, a consumer twice are problems); on another kind the keys are notes. |
 
 ---
 

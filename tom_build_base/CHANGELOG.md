@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.76.0
+
+### Added — the fork registry in repos.yaml
+
+- `RepoEntry.upstream`, `license`, `package` and `consumers`: a fork entry's
+  record in the fork registry (the pubspecs that take it, `<pubspec>@<ref>`
+  a git pin, `<pubspec>` its package by version or path; `packageName`, the
+  package or the folder's name). Validated as the JSON schema says; on an
+  entry of another kind the keys are notes (BLDBAS-RSET-15).
+
 ## 2.75.0
 
 ### Added — declared natures
