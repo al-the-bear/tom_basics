@@ -29,6 +29,35 @@ scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->19 rules
+(this count and the index below are held to the list by `docs.figures` and `docs.index`):
+
+<!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
+
+| Rule class | Id | Section |
+| --- | --- | --- |
+| `SchemasFreshRule` | `config.schemas-fresh` | above |
+| `DartAnalyzeRule` | `dart.analyze` | [The shared validations](#the-shared-validations) |
+| `DartFormatRule` | `dart.format` | [The shared validations](#the-shared-validations) |
+| `MarkdownLintRule` | `markdown.lint` | [The shared validations](#the-shared-validations) |
+| `GeneratedFreshRule` | `generated.fresh` | [The shared validations](#the-shared-validations) |
+| `DeadLinkRule` | `links.dead` | [The link and reference rules](#the-link-and-reference-rules) |
+| `AbsoluteLinkRule` | `links.absolute` | [The link and reference rules](#the-link-and-reference-rules) |
+| `GuidelineLinkRule` | `links.guideline` | [The link and reference rules](#the-link-and-reference-rules) |
+| `ReferenceLinkRule` | `links.reference` | [The link and reference rules](#the-link-and-reference-rules) |
+| `AnchorLinkRule` | `links.anchor` | [The link and reference rules](#the-link-and-reference-rules) |
+| `DartdocReferencesRule` | `dartdoc.references` | [The link and reference rules](#the-link-and-reference-rules) |
+| `VanishedNamesRule` | `dartdoc.vanished-names` | [The link and reference rules](#the-link-and-reference-rules) |
+| `LocksTrackedRule` | `locks.tracked` | [The lock policy](#the-lock-policy) |
+| `LocksCurrentRule` | `locks.current` | [The lock policy](#the-lock-policy) |
+| `ConfigReferenceRule` | `docs.config-reference` | [The document rules](#the-document-rules) |
+| `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
+| `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
+| `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
+| `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
+
+<!-- /index -->
+
 ## The shared validations
 
 | Rule | Run class | Applies to | What it checks | Parameters |
@@ -159,6 +188,46 @@ against `WebworkChangeKind`) and the secrets protocol's error kinds (`protocol.m
 **Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
 list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every
 file below it. A reference or a code root outside the package so invalidates the verdict like a file of its own.
+
+## The marker rules
+
+Three rule classes of the workspace tooling (DP-part-inventory-10 (a)), each one rule. `docs.figures` and `docs.index`
+apply wherever a document carries their marker: the document states its own check, so no setting is needed. All three
+are repository rules over the repository's tracked Markdown (much of it, the quests' included, lies outside every
+project) and are never cached: a query reads beyond the documents.
+
+| Rule | Class | What it checks |
+| --- | --- | --- |
+| `docs.figures` | R-FIG | the number right after a `<!-- figure: <query> -->` marker (bold or not) is the count of the query's items (`.mismatch`; `.unreadable` when no number follows, `.query` when the query cannot run) |
+| `docs.index` | R-IDX | the region between `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no more, no fewer (`.missing`, `.stale`; `.unclosed` without its end) |
+| `docs.prerequisites` | R-PRE | an instruction that sets a variable named like a secret (`export NAME=`, `set`, `setx`, `$env:NAME =`) names one a `prerequisites.yaml` of the workspace offers (`.undeclared`), and an instruction an `instructions` rule covers says what it must around it (`.kind`) |
+
+**The markers.** `<!-- figure name=<n>: <query> -->` names a figure; `<!-- figure: sum <n> <n> ... -->` adds named
+figures of the same document (a total). An index lists the cells of column `column` (an option before the colon,
+default 1) of the region's table, else the first code span of each list item, else every code span of the region;
+`multiset` counts each item as often as the query yields it (a ledger with one row per occurrence). Markers in fenced
+blocks and code spans are text.
+
+**The queries**, their paths relative to the document's folder (`@repo/` the repository, `@root/` the Tom root):
+
+| Query | Items |
+| --- | --- |
+| `files <glob> [as name\|stem\|path]` | the files the glob matches (by name, default) |
+| `dirs <glob> [as name\|path]` | the folders |
+| `matches /<regex>/ in <glob>` | every match of the regular expression in the files |
+| `captures /<regex>/ in <glob>` | the group 1 of every match |
+| `distinct /<regex>/ in <glob>` | the distinct group-1 values |
+| `todos <quest> [prefix=<p>] [status=<s>] [tag=<t>]` | the ids of the quest's live todos |
+| `rows <file>[#<marker>] [column=<n>] [where <n>~/<regex>/]` | the cells of a column of another document's first table (or of its `<!-- <marker> -->` region), optionally only rows whose column `n` matches |
+
+A glob's leading folders are walked, hidden, build and test-result folders left out.
+
+**Instruction rules** (`instructions` of `docs.prerequisites`): `{name, mention: [...], requires: {<word>: [...]},
+window}` — around each instruction for `name` (`window` lines before and after, default 6) one of `mention` stands, and
+where a `requires` key stands every word it lists stands too. The `_ai` scope of the root's `buildkit_master.yaml`
+holds the first one: an instruction for `GITHUB_TEST_TOKEN` says which kind of token (`classic`, `fine-grained`, or the
+contract `github_live.dart`), and a classic one names `TOM_ALLOW_WIDE_TOKEN`. A variable named like a switch
+(`TOM_ALLOW_WIDE_TOKEN`) is no secret; history folders and live trails are left out (`exclude`).
 
 ## A run
 

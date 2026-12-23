@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.16.0
+
+### Added — the marker rules R-FIG, R-IDX and the instruction rule R-PRE
+
+- `docs.figures` (R-FIG, repository): the number after a
+  `<!-- figure: <query> -->` marker is the count of the query's items; named
+  figures and `sum` for totals.
+- `docs.index` (R-IDX, repository): the region between
+  `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no
+  more, no fewer; `column`, `multiset`, `words`, `contains`.
+- The query language: `files`, `dirs`, `matches`, `captures`, `distinct`,
+  `todos`, `rows`, and `<query> among <query>`, paths from the document,
+  `@repo/`, `@root/`.
+- `docs.prerequisites` (R-PRE, repository): an instruction that sets a
+  variable named like a secret names one a `prerequisites.yaml` offers;
+  `instructions` rules say what must stand around an instruction (the
+  `GITHUB_TEST_TOKEN` instruction check, ported).
+- check_credential_instructions.py's tests, tom_core's demo counts and
+  webwork's amendment ledger as marker instances (AIBBAS-MRK-1..10).
+- `doc/check_runner.md` indexes and counts the builtin rules with markers.
+
 ## 0.15.1
 
 ### Changed

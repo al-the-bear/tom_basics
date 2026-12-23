@@ -106,6 +106,9 @@ checks:
       'locks.current': 'project',
       'docs.config-reference': 'project',
       'docs.api-names': 'project',
+      'docs.figures': 'repository',
+      'docs.index': 'repository',
+      'docs.prerequisites': 'repository',
     });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),

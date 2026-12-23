@@ -81,6 +81,23 @@ export 'src/check/rules/config_reference_rule.dart'
         environmentNamesIn,
         inSpans,
         screamingSnake;
+export 'src/check/rules/doc_queries.dart'
+    show
+        DocMarker,
+        QueryBase,
+        QueryException,
+        docMarkers,
+        markdownTable,
+        regionItems,
+        runQuery;
+export 'src/check/rules/marker_rules.dart'
+    show DocsFiguresRule, DocsIndexRule, statedFigure;
+export 'src/check/rules/prerequisites_rule.dart'
+    show
+        DocsPrerequisitesRule,
+        declaredSecretVariables,
+        isSecretShaped,
+        secretInstructions;
 export 'src/check/rules/lock_rules.dart'
     show LocksCurrentRule, LocksTrackedRule;
 export 'src/check/rules/markdown_lint_rule.dart'

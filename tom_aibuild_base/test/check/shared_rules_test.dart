@@ -104,6 +104,9 @@ void main() {
       'locks.current',
       'docs.config-reference',
       'docs.api-names',
+      'docs.figures',
+      'docs.index',
+      'docs.prerequisites',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);

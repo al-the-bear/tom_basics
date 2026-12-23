@@ -168,7 +168,10 @@ final _scans = Expando<List<LinkFault>>();
 List<LinkFault> linkFaults(ScopeSnapshot snapshot) =>
     _scans[snapshot] ??= _scan(snapshot);
 
-List<String> _trackedMarkdown(ScopeSnapshot snapshot) {
+/// The tracked Markdown of the repository of [snapshot] (`git ls-files`:
+/// what a reader who clones it receives), relative to the Tom root; the
+/// walked files where git cannot answer.
+List<String> trackedMarkdown(ScopeSnapshot snapshot) {
   final dir = snapshot.absolute(snapshot.scopePath);
   final prefix = snapshot.scopePath.isEmpty ? '' : '${snapshot.scopePath}/';
   try {
@@ -201,7 +204,7 @@ List<LinkFault> _scan(ScopeSnapshot snapshot) {
       return null;
     }
   });
-  for (final rel in _trackedMarkdown(snapshot)) {
+  for (final rel in trackedMarkdown(snapshot)) {
     final text = snapshot.text(rel);
     if (text == null) continue; // tracked, deleted in the working tree
     final source = snapshot.absolute(rel);

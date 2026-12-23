@@ -11,13 +11,16 @@ import 'rules/generated_fresh_rule.dart';
 import 'rules/link_rules.dart';
 import 'rules/lock_rules.dart';
 import 'rules/markdown_lint_rule.dart';
+import 'rules/marker_rules.dart';
+import 'rules/prerequisites_rule.dart';
 import 'rules/schemas_fresh_rule.dart';
 import 'rules/vanished_names_rule.dart';
 
 /// Every rule of the workspace tooling: the shared validations every
 /// project gets (analysis, format, Markdown lint, generated files), the
-/// link and reference rules, the lock policy, the configuration
-/// reference and API-names rules, and the workspace's own.
+/// link and reference rules, the lock policy, the document rules
+/// (configuration reference, API names, figures, indexes, prerequisites),
+/// and the workspace's own.
 const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
@@ -35,4 +38,7 @@ const List<CheckRule> builtinRules = [
   LocksCurrentRule(),
   ConfigReferenceRule(),
   ApiNamesRule(),
+  DocsFiguresRule(),
+  DocsIndexRule(),
+  DocsPrerequisitesRule(),
 ];

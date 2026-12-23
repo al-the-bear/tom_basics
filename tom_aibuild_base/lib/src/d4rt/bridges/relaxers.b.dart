@@ -38,8 +38,7 @@ V _coerceToV<V>(dynamic v) {
 ///
 /// Call this once during bridge setup — replaces the old hand-written
 /// `registerGenericTypeRelaxers()` function.
-void registerRelaxers() {
-}
+void registerRelaxers() {}
 
 // =============================================================================
 // RC-2: Generic Constructor Registrations
@@ -52,10 +51,14 @@ Object? _rc2PathMap(
   Map<String, Object?> named,
   List<dynamic>? typeArgs,
 ) {
-  final rawTypeName = typeArgs?.isNotEmpty == true ? typeArgs!.first.name as String? : null;
+  final rawTypeName = typeArgs?.isNotEmpty == true
+      ? typeArgs!.first.name as String?
+      : null;
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
-  final context = named.containsKey('context') ? D4.extractBridgedArg<Context?>(named['context'], 'context') : null;
+  final context = named.containsKey('context')
+      ? D4.extractBridgedArg<Context?>(named['context'], 'context')
+      : null;
   if (typeName.compareTo('RestoreFileException') < 0) {
     return _rc2PathMap$leaf0(typeName, visitor, context);
   }
@@ -103,9 +106,14 @@ Object? _rc2PathMap$leaf0(String typeName, dynamic visitor, Context? context) {
     'FindItem' => PathMap<FindItem>(context: context),
     'Format' => PathMap<Format>(context: context),
     'InstallException' => PathMap<InstallException>(context: context),
-    'InvalidArgumentException' => PathMap<InvalidArgumentException>(context: context),
-    'InvalidProjectTemplateException' => PathMap<InvalidProjectTemplateException>(context: context),
-    'InvalidTemplateException' => PathMap<InvalidTemplateException>(context: context),
+    'InvalidArgumentException' => PathMap<InvalidArgumentException>(
+      context: context,
+    ),
+    'InvalidProjectTemplateException' =>
+      PathMap<InvalidProjectTemplateException>(context: context),
+    'InvalidTemplateException' => PathMap<InvalidTemplateException>(
+      context: context,
+    ),
     'LockException' => PathMap<LockException>(context: context),
     'MarkdownCodeBlock' => PathMap<MarkdownCodeBlock>(context: context),
     'MarkdownHeading' => PathMap<MarkdownHeading>(context: context),
@@ -155,7 +163,9 @@ Object? _rc2PathMap$leaf1(String typeName, dynamic visitor, Context? context) {
     'ShellException' => PathMap<ShellException>(context: context),
     'StackList' => PathMap<StackList>(context: context),
     'StepContext' => PathMap<StepContext>(context: context),
-    'TemplateNotFoundException' => PathMap<TemplateNotFoundException>(context: context),
+    'TemplateNotFoundException' => PathMap<TemplateNotFoundException>(
+      context: context,
+    ),
     'Terminal' => PathMap<Terminal>(context: context),
     'UnknownShell' => PathMap<UnknownShell>(context: context),
     _ => null,
@@ -169,11 +179,15 @@ Object? _rc2PathMap_of(
   Map<String, Object?> named,
   List<dynamic>? typeArgs,
 ) {
-  final rawTypeName = typeArgs?.isNotEmpty == true ? typeArgs!.first.name as String? : null;
+  final rawTypeName = typeArgs?.isNotEmpty == true
+      ? typeArgs!.first.name as String?
+      : null;
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
   final other = positional.length > 0 ? positional[0] : null;
-  final context = named.containsKey('context') ? D4.extractBridgedArg<Context?>(named['context'], 'context') : null;
+  final context = named.containsKey('context')
+      ? D4.extractBridgedArg<Context?>(named['context'], 'context')
+      : null;
   if (typeName.compareTo('RestoreFileException') < 0) {
     return _rc2PathMap_of$leaf0(typeName, visitor, other, context);
   }
@@ -181,101 +195,370 @@ Object? _rc2PathMap_of(
 }
 
 /// Selectors 'Ansi' to 'Resources' of `_rc2PathMap_of` (bounded dispatch, al-the-bear/tom_d4rt#11).
-Object? _rc2PathMap_of$leaf0(String typeName, dynamic visitor, Object? other, Context? context) {
+Object? _rc2PathMap_of$leaf0(
+  String typeName,
+  dynamic visitor,
+  Object? other,
+  Context? context,
+) {
   return switch (typeName) {
-    'Object' || 'Object?' => PathMap<dynamic>.of(D4.coerceMap<String, dynamic>(other, 'other'), context: context),
-    'Ansi' => PathMap<Ansi>.of(D4.coerceMap<String, Ansi>(other, 'other'), context: context),
-    'AnsiColor' => PathMap<AnsiColor>.of(D4.coerceMap<String, AnsiColor>(other, 'other'), context: context),
-    'Ask' => PathMap<Ask>.of(D4.coerceMap<String, Ask>(other, 'other'), context: context),
-    'AskValidatorException' => PathMap<AskValidatorException>.of(D4.coerceMap<String, AskValidatorException>(other, 'other'), context: context),
-    'AskValidatorIPAddress' => PathMap<AskValidatorIPAddress>.of(D4.coerceMap<String, AskValidatorIPAddress>(other, 'other'), context: context),
-    'BackupFileException' => PathMap<BackupFileException>.of(D4.coerceMap<String, BackupFileException>(other, 'other'), context: context),
-    'CatException' => PathMap<CatException>.of(D4.coerceMap<String, CatException>(other, 'other'), context: context),
-    'CheckContext' => PathMap<CheckContext>.of(D4.coerceMap<String, CheckContext>(other, 'other'), context: context),
-    'Column' => PathMap<Column>.of(D4.coerceMap<String, Column>(other, 'other'), context: context),
-    'CompiledExecutable' => PathMap<CompiledExecutable>.of(D4.coerceMap<String, CompiledExecutable>(other, 'other'), context: context),
-    'Confirm' => PathMap<Confirm>.of(D4.coerceMap<String, Confirm>(other, 'other'), context: context),
-    'Context' => PathMap<Context>.of(D4.coerceMap<String, Context>(other, 'other'), context: context),
-    'CopyException' => PathMap<CopyException>.of(D4.coerceMap<String, CopyException>(other, 'other'), context: context),
-    'CreateDirException' => PathMap<CreateDirException>.of(D4.coerceMap<String, CreateDirException>(other, 'other'), context: context),
-    'DCliException' => PathMap<DCliException>.of(D4.coerceMap<String, DCliException>(other, 'other'), context: context),
-    'DCliFunction' => PathMap<DCliFunction>.of(D4.coerceMap<String, DCliFunction>(other, 'other'), context: context),
-    'DCliFunctionException' => PathMap<DCliFunctionException>.of(D4.coerceMap<String, DCliFunctionException>(other, 'other'), context: context),
-    'DCliPaths' => PathMap<DCliPaths>.of(D4.coerceMap<String, DCliPaths>(other, 'other'), context: context),
-    'DartProject' => PathMap<DartProject>.of(D4.coerceMap<String, DartProject>(other, 'other'), context: context),
-    'DartProjectException' => PathMap<DartProjectException>.of(D4.coerceMap<String, DartProjectException>(other, 'other'), context: context),
-    'DartScript' => PathMap<DartScript>.of(D4.coerceMap<String, DartScript>(other, 'other'), context: context),
-    'DartSdk' => PathMap<DartSdk>.of(D4.coerceMap<String, DartSdk>(other, 'other'), context: context),
-    'DeleteDirException' => PathMap<DeleteDirException>.of(D4.coerceMap<String, DeleteDirException>(other, 'other'), context: context),
-    'DeleteException' => PathMap<DeleteException>.of(D4.coerceMap<String, DeleteException>(other, 'other'), context: context),
-    'Env' => PathMap<Env>.of(D4.coerceMap<String, Env>(other, 'other'), context: context),
-    'EvalContext' => PathMap<EvalContext>.of(D4.coerceMap<String, EvalContext>(other, 'other'), context: context),
-    'FetchData' => PathMap<FetchData>.of(D4.coerceMap<String, FetchData>(other, 'other'), context: context),
-    'FetchException' => PathMap<FetchException>.of(D4.coerceMap<String, FetchException>(other, 'other'), context: context),
-    'FetchProgress' => PathMap<FetchProgress>.of(D4.coerceMap<String, FetchProgress>(other, 'other'), context: context),
-    'FetchUrl' => PathMap<FetchUrl>.of(D4.coerceMap<String, FetchUrl>(other, 'other'), context: context),
-    'FileNotFoundException' => PathMap<FileNotFoundException>.of(D4.coerceMap<String, FileNotFoundException>(other, 'other'), context: context),
-    'FileSort' => PathMap<FileSort>.of(D4.coerceMap<String, FileSort>(other, 'other'), context: context),
-    'FileSync' => PathMap<FileSync>.of(D4.coerceMap<String, FileSync>(other, 'other'), context: context),
-    'Find' => PathMap<Find>.of(D4.coerceMap<String, Find>(other, 'other'), context: context),
-    'FindItem' => PathMap<FindItem>.of(D4.coerceMap<String, FindItem>(other, 'other'), context: context),
-    'Format' => PathMap<Format>.of(D4.coerceMap<String, Format>(other, 'other'), context: context),
-    'InstallException' => PathMap<InstallException>.of(D4.coerceMap<String, InstallException>(other, 'other'), context: context),
-    'InvalidArgumentException' => PathMap<InvalidArgumentException>.of(D4.coerceMap<String, InvalidArgumentException>(other, 'other'), context: context),
-    'InvalidProjectTemplateException' => PathMap<InvalidProjectTemplateException>.of(D4.coerceMap<String, InvalidProjectTemplateException>(other, 'other'), context: context),
-    'InvalidTemplateException' => PathMap<InvalidTemplateException>.of(D4.coerceMap<String, InvalidTemplateException>(other, 'other'), context: context),
-    'LockException' => PathMap<LockException>.of(D4.coerceMap<String, LockException>(other, 'other'), context: context),
-    'MarkdownCodeBlock' => PathMap<MarkdownCodeBlock>.of(D4.coerceMap<String, MarkdownCodeBlock>(other, 'other'), context: context),
-    'MarkdownHeading' => PathMap<MarkdownHeading>.of(D4.coerceMap<String, MarkdownHeading>(other, 'other'), context: context),
-    'MarkdownLink' => PathMap<MarkdownLink>.of(D4.coerceMap<String, MarkdownLink>(other, 'other'), context: context),
-    'MarkdownOutline' => PathMap<MarkdownOutline>.of(D4.coerceMap<String, MarkdownOutline>(other, 'other'), context: context),
-    'MoveDirException' => PathMap<MoveDirException>.of(D4.coerceMap<String, MoveDirException>(other, 'other'), context: context),
-    'MoveException' => PathMap<MoveException>.of(D4.coerceMap<String, MoveException>(other, 'other'), context: context),
-    'MoveTreeException' => PathMap<MoveTreeException>.of(D4.coerceMap<String, MoveTreeException>(other, 'other'), context: context),
-    'NamedLock' => PathMap<NamedLock>.of(D4.coerceMap<String, NamedLock>(other, 'other'), context: context),
-    'NamedLockObservation' => PathMap<NamedLockObservation>.of(D4.coerceMap<String, NamedLockObservation>(other, 'other'), context: context),
-    'NotAFileException' => PathMap<NotAFileException>.of(D4.coerceMap<String, NotAFileException>(other, 'other'), context: context),
-    'PathException' => PathMap<PathException>.of(D4.coerceMap<String, PathException>(other, 'other'), context: context),
-    'PathSet' => PathMap<PathSet>.of(D4.coerceMap<String, PathSet>(other, 'other'), context: context),
-    'ProcessDetails' => PathMap<ProcessDetails>.of(D4.coerceMap<String, ProcessDetails>(other, 'other'), context: context),
-    'ProcessHelper' => PathMap<ProcessHelper>.of(D4.coerceMap<String, ProcessHelper>(other, 'other'), context: context),
-    'ProcessSyncException' => PathMap<ProcessSyncException>.of(D4.coerceMap<String, ProcessSyncException>(other, 'other'), context: context),
-    'PubCache' => PathMap<PubCache>.of(D4.coerceMap<String, PubCache>(other, 'other'), context: context),
-    'PubGetException' => PathMap<PubGetException>.of(D4.coerceMap<String, PubGetException>(other, 'other'), context: context),
-    'ReadException' => PathMap<ReadException>.of(D4.coerceMap<String, ReadException>(other, 'other'), context: context),
-    'Remote' => PathMap<Remote>.of(D4.coerceMap<String, Remote>(other, 'other'), context: context),
-    'ResourceException' => PathMap<ResourceException>.of(D4.coerceMap<String, ResourceException>(other, 'other'), context: context),
-    'Resources' => PathMap<Resources>.of(D4.coerceMap<String, Resources>(other, 'other'), context: context),
+    'Object' || 'Object?' => PathMap<dynamic>.of(
+      D4.coerceMap<String, dynamic>(other, 'other'),
+      context: context,
+    ),
+    'Ansi' => PathMap<Ansi>.of(
+      D4.coerceMap<String, Ansi>(other, 'other'),
+      context: context,
+    ),
+    'AnsiColor' => PathMap<AnsiColor>.of(
+      D4.coerceMap<String, AnsiColor>(other, 'other'),
+      context: context,
+    ),
+    'Ask' => PathMap<Ask>.of(
+      D4.coerceMap<String, Ask>(other, 'other'),
+      context: context,
+    ),
+    'AskValidatorException' => PathMap<AskValidatorException>.of(
+      D4.coerceMap<String, AskValidatorException>(other, 'other'),
+      context: context,
+    ),
+    'AskValidatorIPAddress' => PathMap<AskValidatorIPAddress>.of(
+      D4.coerceMap<String, AskValidatorIPAddress>(other, 'other'),
+      context: context,
+    ),
+    'BackupFileException' => PathMap<BackupFileException>.of(
+      D4.coerceMap<String, BackupFileException>(other, 'other'),
+      context: context,
+    ),
+    'CatException' => PathMap<CatException>.of(
+      D4.coerceMap<String, CatException>(other, 'other'),
+      context: context,
+    ),
+    'CheckContext' => PathMap<CheckContext>.of(
+      D4.coerceMap<String, CheckContext>(other, 'other'),
+      context: context,
+    ),
+    'Column' => PathMap<Column>.of(
+      D4.coerceMap<String, Column>(other, 'other'),
+      context: context,
+    ),
+    'CompiledExecutable' => PathMap<CompiledExecutable>.of(
+      D4.coerceMap<String, CompiledExecutable>(other, 'other'),
+      context: context,
+    ),
+    'Confirm' => PathMap<Confirm>.of(
+      D4.coerceMap<String, Confirm>(other, 'other'),
+      context: context,
+    ),
+    'Context' => PathMap<Context>.of(
+      D4.coerceMap<String, Context>(other, 'other'),
+      context: context,
+    ),
+    'CopyException' => PathMap<CopyException>.of(
+      D4.coerceMap<String, CopyException>(other, 'other'),
+      context: context,
+    ),
+    'CreateDirException' => PathMap<CreateDirException>.of(
+      D4.coerceMap<String, CreateDirException>(other, 'other'),
+      context: context,
+    ),
+    'DCliException' => PathMap<DCliException>.of(
+      D4.coerceMap<String, DCliException>(other, 'other'),
+      context: context,
+    ),
+    'DCliFunction' => PathMap<DCliFunction>.of(
+      D4.coerceMap<String, DCliFunction>(other, 'other'),
+      context: context,
+    ),
+    'DCliFunctionException' => PathMap<DCliFunctionException>.of(
+      D4.coerceMap<String, DCliFunctionException>(other, 'other'),
+      context: context,
+    ),
+    'DCliPaths' => PathMap<DCliPaths>.of(
+      D4.coerceMap<String, DCliPaths>(other, 'other'),
+      context: context,
+    ),
+    'DartProject' => PathMap<DartProject>.of(
+      D4.coerceMap<String, DartProject>(other, 'other'),
+      context: context,
+    ),
+    'DartProjectException' => PathMap<DartProjectException>.of(
+      D4.coerceMap<String, DartProjectException>(other, 'other'),
+      context: context,
+    ),
+    'DartScript' => PathMap<DartScript>.of(
+      D4.coerceMap<String, DartScript>(other, 'other'),
+      context: context,
+    ),
+    'DartSdk' => PathMap<DartSdk>.of(
+      D4.coerceMap<String, DartSdk>(other, 'other'),
+      context: context,
+    ),
+    'DeleteDirException' => PathMap<DeleteDirException>.of(
+      D4.coerceMap<String, DeleteDirException>(other, 'other'),
+      context: context,
+    ),
+    'DeleteException' => PathMap<DeleteException>.of(
+      D4.coerceMap<String, DeleteException>(other, 'other'),
+      context: context,
+    ),
+    'Env' => PathMap<Env>.of(
+      D4.coerceMap<String, Env>(other, 'other'),
+      context: context,
+    ),
+    'EvalContext' => PathMap<EvalContext>.of(
+      D4.coerceMap<String, EvalContext>(other, 'other'),
+      context: context,
+    ),
+    'FetchData' => PathMap<FetchData>.of(
+      D4.coerceMap<String, FetchData>(other, 'other'),
+      context: context,
+    ),
+    'FetchException' => PathMap<FetchException>.of(
+      D4.coerceMap<String, FetchException>(other, 'other'),
+      context: context,
+    ),
+    'FetchProgress' => PathMap<FetchProgress>.of(
+      D4.coerceMap<String, FetchProgress>(other, 'other'),
+      context: context,
+    ),
+    'FetchUrl' => PathMap<FetchUrl>.of(
+      D4.coerceMap<String, FetchUrl>(other, 'other'),
+      context: context,
+    ),
+    'FileNotFoundException' => PathMap<FileNotFoundException>.of(
+      D4.coerceMap<String, FileNotFoundException>(other, 'other'),
+      context: context,
+    ),
+    'FileSort' => PathMap<FileSort>.of(
+      D4.coerceMap<String, FileSort>(other, 'other'),
+      context: context,
+    ),
+    'FileSync' => PathMap<FileSync>.of(
+      D4.coerceMap<String, FileSync>(other, 'other'),
+      context: context,
+    ),
+    'Find' => PathMap<Find>.of(
+      D4.coerceMap<String, Find>(other, 'other'),
+      context: context,
+    ),
+    'FindItem' => PathMap<FindItem>.of(
+      D4.coerceMap<String, FindItem>(other, 'other'),
+      context: context,
+    ),
+    'Format' => PathMap<Format>.of(
+      D4.coerceMap<String, Format>(other, 'other'),
+      context: context,
+    ),
+    'InstallException' => PathMap<InstallException>.of(
+      D4.coerceMap<String, InstallException>(other, 'other'),
+      context: context,
+    ),
+    'InvalidArgumentException' => PathMap<InvalidArgumentException>.of(
+      D4.coerceMap<String, InvalidArgumentException>(other, 'other'),
+      context: context,
+    ),
+    'InvalidProjectTemplateException' =>
+      PathMap<InvalidProjectTemplateException>.of(
+        D4.coerceMap<String, InvalidProjectTemplateException>(other, 'other'),
+        context: context,
+      ),
+    'InvalidTemplateException' => PathMap<InvalidTemplateException>.of(
+      D4.coerceMap<String, InvalidTemplateException>(other, 'other'),
+      context: context,
+    ),
+    'LockException' => PathMap<LockException>.of(
+      D4.coerceMap<String, LockException>(other, 'other'),
+      context: context,
+    ),
+    'MarkdownCodeBlock' => PathMap<MarkdownCodeBlock>.of(
+      D4.coerceMap<String, MarkdownCodeBlock>(other, 'other'),
+      context: context,
+    ),
+    'MarkdownHeading' => PathMap<MarkdownHeading>.of(
+      D4.coerceMap<String, MarkdownHeading>(other, 'other'),
+      context: context,
+    ),
+    'MarkdownLink' => PathMap<MarkdownLink>.of(
+      D4.coerceMap<String, MarkdownLink>(other, 'other'),
+      context: context,
+    ),
+    'MarkdownOutline' => PathMap<MarkdownOutline>.of(
+      D4.coerceMap<String, MarkdownOutline>(other, 'other'),
+      context: context,
+    ),
+    'MoveDirException' => PathMap<MoveDirException>.of(
+      D4.coerceMap<String, MoveDirException>(other, 'other'),
+      context: context,
+    ),
+    'MoveException' => PathMap<MoveException>.of(
+      D4.coerceMap<String, MoveException>(other, 'other'),
+      context: context,
+    ),
+    'MoveTreeException' => PathMap<MoveTreeException>.of(
+      D4.coerceMap<String, MoveTreeException>(other, 'other'),
+      context: context,
+    ),
+    'NamedLock' => PathMap<NamedLock>.of(
+      D4.coerceMap<String, NamedLock>(other, 'other'),
+      context: context,
+    ),
+    'NamedLockObservation' => PathMap<NamedLockObservation>.of(
+      D4.coerceMap<String, NamedLockObservation>(other, 'other'),
+      context: context,
+    ),
+    'NotAFileException' => PathMap<NotAFileException>.of(
+      D4.coerceMap<String, NotAFileException>(other, 'other'),
+      context: context,
+    ),
+    'PathException' => PathMap<PathException>.of(
+      D4.coerceMap<String, PathException>(other, 'other'),
+      context: context,
+    ),
+    'PathSet' => PathMap<PathSet>.of(
+      D4.coerceMap<String, PathSet>(other, 'other'),
+      context: context,
+    ),
+    'ProcessDetails' => PathMap<ProcessDetails>.of(
+      D4.coerceMap<String, ProcessDetails>(other, 'other'),
+      context: context,
+    ),
+    'ProcessHelper' => PathMap<ProcessHelper>.of(
+      D4.coerceMap<String, ProcessHelper>(other, 'other'),
+      context: context,
+    ),
+    'ProcessSyncException' => PathMap<ProcessSyncException>.of(
+      D4.coerceMap<String, ProcessSyncException>(other, 'other'),
+      context: context,
+    ),
+    'PubCache' => PathMap<PubCache>.of(
+      D4.coerceMap<String, PubCache>(other, 'other'),
+      context: context,
+    ),
+    'PubGetException' => PathMap<PubGetException>.of(
+      D4.coerceMap<String, PubGetException>(other, 'other'),
+      context: context,
+    ),
+    'ReadException' => PathMap<ReadException>.of(
+      D4.coerceMap<String, ReadException>(other, 'other'),
+      context: context,
+    ),
+    'Remote' => PathMap<Remote>.of(
+      D4.coerceMap<String, Remote>(other, 'other'),
+      context: context,
+    ),
+    'ResourceException' => PathMap<ResourceException>.of(
+      D4.coerceMap<String, ResourceException>(other, 'other'),
+      context: context,
+    ),
+    'Resources' => PathMap<Resources>.of(
+      D4.coerceMap<String, Resources>(other, 'other'),
+      context: context,
+    ),
     _ => null,
   };
 }
 
 /// Selectors 'RestoreFileException' to 'num?' of `_rc2PathMap_of` (bounded dispatch, al-the-bear/tom_d4rt#11).
-Object? _rc2PathMap_of$leaf1(String typeName, dynamic visitor, Object? other, Context? context) {
+Object? _rc2PathMap_of$leaf1(
+  String typeName,
+  dynamic visitor,
+  Object? other,
+  Context? context,
+) {
   return switch (typeName) {
-    'dynamic' => PathMap<dynamic>.of(D4.coerceMap<String, dynamic>(other, 'other'), context: context),
-    'String' => PathMap<String>.of(D4.coerceMap<String, String>(other, 'other'), context: context),
-    'int' => PathMap<int>.of(D4.coerceMap<String, int>(other, 'other'), context: context),
-    'double' => PathMap<double>.of(D4.coerceMap<String, double>(other, 'other'), context: context),
-    'bool' => PathMap<bool>.of(D4.coerceMap<String, bool>(other, 'other'), context: context),
-    'num' => PathMap<num>.of(D4.coerceMap<String, num>(other, 'other'), context: context),
-    'String?' => PathMap<String?>.of(D4.coerceMap<String, String?>(other, 'other'), context: context),
-    'int?' => PathMap<int?>.of(D4.coerceMap<String, int?>(other, 'other'), context: context),
-    'double?' => PathMap<double?>.of(D4.coerceMap<String, double?>(other, 'other'), context: context),
-    'bool?' => PathMap<bool?>.of(D4.coerceMap<String, bool?>(other, 'other'), context: context),
-    'num?' => PathMap<num?>.of(D4.coerceMap<String, num?>(other, 'other'), context: context),
-    'RestoreFileException' => PathMap<RestoreFileException>.of(D4.coerceMap<String, RestoreFileException>(other, 'other'), context: context),
-    'RunException' => PathMap<RunException>.of(D4.coerceMap<String, RunException>(other, 'other'), context: context),
-    'ScriptProject' => PathMap<ScriptProject>.of(D4.coerceMap<String, ScriptProject>(other, 'other'), context: context),
-    'ScriptWorkspace' => PathMap<ScriptWorkspace>.of(D4.coerceMap<String, ScriptWorkspace>(other, 'other'), context: context),
-    'Settings' => PathMap<Settings>.of(D4.coerceMap<String, Settings>(other, 'other'), context: context),
-    'ShellDetection' => PathMap<ShellDetection>.of(D4.coerceMap<String, ShellDetection>(other, 'other'), context: context),
-    'ShellException' => PathMap<ShellException>.of(D4.coerceMap<String, ShellException>(other, 'other'), context: context),
-    'StackList' => PathMap<StackList>.of(D4.coerceMap<String, StackList>(other, 'other'), context: context),
-    'StepContext' => PathMap<StepContext>.of(D4.coerceMap<String, StepContext>(other, 'other'), context: context),
-    'TemplateNotFoundException' => PathMap<TemplateNotFoundException>.of(D4.coerceMap<String, TemplateNotFoundException>(other, 'other'), context: context),
-    'Terminal' => PathMap<Terminal>.of(D4.coerceMap<String, Terminal>(other, 'other'), context: context),
-    'UnknownShell' => PathMap<UnknownShell>.of(D4.coerceMap<String, UnknownShell>(other, 'other'), context: context),
+    'dynamic' => PathMap<dynamic>.of(
+      D4.coerceMap<String, dynamic>(other, 'other'),
+      context: context,
+    ),
+    'String' => PathMap<String>.of(
+      D4.coerceMap<String, String>(other, 'other'),
+      context: context,
+    ),
+    'int' => PathMap<int>.of(
+      D4.coerceMap<String, int>(other, 'other'),
+      context: context,
+    ),
+    'double' => PathMap<double>.of(
+      D4.coerceMap<String, double>(other, 'other'),
+      context: context,
+    ),
+    'bool' => PathMap<bool>.of(
+      D4.coerceMap<String, bool>(other, 'other'),
+      context: context,
+    ),
+    'num' => PathMap<num>.of(
+      D4.coerceMap<String, num>(other, 'other'),
+      context: context,
+    ),
+    'String?' => PathMap<String?>.of(
+      D4.coerceMap<String, String?>(other, 'other'),
+      context: context,
+    ),
+    'int?' => PathMap<int?>.of(
+      D4.coerceMap<String, int?>(other, 'other'),
+      context: context,
+    ),
+    'double?' => PathMap<double?>.of(
+      D4.coerceMap<String, double?>(other, 'other'),
+      context: context,
+    ),
+    'bool?' => PathMap<bool?>.of(
+      D4.coerceMap<String, bool?>(other, 'other'),
+      context: context,
+    ),
+    'num?' => PathMap<num?>.of(
+      D4.coerceMap<String, num?>(other, 'other'),
+      context: context,
+    ),
+    'RestoreFileException' => PathMap<RestoreFileException>.of(
+      D4.coerceMap<String, RestoreFileException>(other, 'other'),
+      context: context,
+    ),
+    'RunException' => PathMap<RunException>.of(
+      D4.coerceMap<String, RunException>(other, 'other'),
+      context: context,
+    ),
+    'ScriptProject' => PathMap<ScriptProject>.of(
+      D4.coerceMap<String, ScriptProject>(other, 'other'),
+      context: context,
+    ),
+    'ScriptWorkspace' => PathMap<ScriptWorkspace>.of(
+      D4.coerceMap<String, ScriptWorkspace>(other, 'other'),
+      context: context,
+    ),
+    'Settings' => PathMap<Settings>.of(
+      D4.coerceMap<String, Settings>(other, 'other'),
+      context: context,
+    ),
+    'ShellDetection' => PathMap<ShellDetection>.of(
+      D4.coerceMap<String, ShellDetection>(other, 'other'),
+      context: context,
+    ),
+    'ShellException' => PathMap<ShellException>.of(
+      D4.coerceMap<String, ShellException>(other, 'other'),
+      context: context,
+    ),
+    'StackList' => PathMap<StackList>.of(
+      D4.coerceMap<String, StackList>(other, 'other'),
+      context: context,
+    ),
+    'StepContext' => PathMap<StepContext>.of(
+      D4.coerceMap<String, StepContext>(other, 'other'),
+      context: context,
+    ),
+    'TemplateNotFoundException' => PathMap<TemplateNotFoundException>.of(
+      D4.coerceMap<String, TemplateNotFoundException>(other, 'other'),
+      context: context,
+    ),
+    'Terminal' => PathMap<Terminal>.of(
+      D4.coerceMap<String, Terminal>(other, 'other'),
+      context: context,
+    ),
+    'UnknownShell' => PathMap<UnknownShell>.of(
+      D4.coerceMap<String, UnknownShell>(other, 'other'),
+      context: context,
+    ),
     _ => null,
   };
 }
@@ -287,7 +570,9 @@ Object? _rc2StackList(
   Map<String, Object?> named,
   List<dynamic>? typeArgs,
 ) {
-  final rawTypeName = typeArgs?.isNotEmpty == true ? typeArgs!.first.name as String? : null;
+  final rawTypeName = typeArgs?.isNotEmpty == true
+      ? typeArgs!.first.name as String?
+      : null;
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
   if (typeName.compareTo('Resources') < 0) {
@@ -338,7 +623,8 @@ Object? _rc2StackList$leaf0(String typeName, dynamic visitor) {
     'Format' => StackList<Format>(),
     'InstallException' => StackList<InstallException>(),
     'InvalidArgumentException' => StackList<InvalidArgumentException>(),
-    'InvalidProjectTemplateException' => StackList<InvalidProjectTemplateException>(),
+    'InvalidProjectTemplateException' =>
+      StackList<InvalidProjectTemplateException>(),
     'InvalidTemplateException' => StackList<InvalidTemplateException>(),
     'LockException' => StackList<LockException>(),
     'MarkdownCodeBlock' => StackList<MarkdownCodeBlock>(),
@@ -403,7 +689,9 @@ Object? _rc2StackList_fromList(
   Map<String, Object?> named,
   List<dynamic>? typeArgs,
 ) {
-  final rawTypeName = typeArgs?.isNotEmpty == true ? typeArgs!.first.name as String? : null;
+  final rawTypeName = typeArgs?.isNotEmpty == true
+      ? typeArgs!.first.name as String?
+      : null;
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
   final initialStack = positional.length > 0 ? positional[0] : null;
@@ -414,101 +702,286 @@ Object? _rc2StackList_fromList(
 }
 
 /// Selectors 'Ansi' to 'ResourceException' of `_rc2StackList_fromList` (bounded dispatch, al-the-bear/tom_d4rt#11).
-Object? _rc2StackList_fromList$leaf0(String typeName, dynamic visitor, Object? initialStack) {
+Object? _rc2StackList_fromList$leaf0(
+  String typeName,
+  dynamic visitor,
+  Object? initialStack,
+) {
   return switch (typeName) {
-    'Object' || 'Object?' => StackList<dynamic>.fromList(D4.coerceList<dynamic>(initialStack, 'initialStack')),
-    'Ansi' => StackList<Ansi>.fromList(D4.coerceList<Ansi>(initialStack, 'initialStack')),
-    'AnsiColor' => StackList<AnsiColor>.fromList(D4.coerceList<AnsiColor>(initialStack, 'initialStack')),
-    'Ask' => StackList<Ask>.fromList(D4.coerceList<Ask>(initialStack, 'initialStack')),
-    'AskValidatorException' => StackList<AskValidatorException>.fromList(D4.coerceList<AskValidatorException>(initialStack, 'initialStack')),
-    'AskValidatorIPAddress' => StackList<AskValidatorIPAddress>.fromList(D4.coerceList<AskValidatorIPAddress>(initialStack, 'initialStack')),
-    'BackupFileException' => StackList<BackupFileException>.fromList(D4.coerceList<BackupFileException>(initialStack, 'initialStack')),
-    'CatException' => StackList<CatException>.fromList(D4.coerceList<CatException>(initialStack, 'initialStack')),
-    'CheckContext' => StackList<CheckContext>.fromList(D4.coerceList<CheckContext>(initialStack, 'initialStack')),
-    'Column' => StackList<Column>.fromList(D4.coerceList<Column>(initialStack, 'initialStack')),
-    'CompiledExecutable' => StackList<CompiledExecutable>.fromList(D4.coerceList<CompiledExecutable>(initialStack, 'initialStack')),
-    'Confirm' => StackList<Confirm>.fromList(D4.coerceList<Confirm>(initialStack, 'initialStack')),
-    'Context' => StackList<Context>.fromList(D4.coerceList<Context>(initialStack, 'initialStack')),
-    'CopyException' => StackList<CopyException>.fromList(D4.coerceList<CopyException>(initialStack, 'initialStack')),
-    'CreateDirException' => StackList<CreateDirException>.fromList(D4.coerceList<CreateDirException>(initialStack, 'initialStack')),
-    'DCliException' => StackList<DCliException>.fromList(D4.coerceList<DCliException>(initialStack, 'initialStack')),
-    'DCliFunction' => StackList<DCliFunction>.fromList(D4.coerceList<DCliFunction>(initialStack, 'initialStack')),
-    'DCliFunctionException' => StackList<DCliFunctionException>.fromList(D4.coerceList<DCliFunctionException>(initialStack, 'initialStack')),
-    'DCliPaths' => StackList<DCliPaths>.fromList(D4.coerceList<DCliPaths>(initialStack, 'initialStack')),
-    'DartProject' => StackList<DartProject>.fromList(D4.coerceList<DartProject>(initialStack, 'initialStack')),
-    'DartProjectException' => StackList<DartProjectException>.fromList(D4.coerceList<DartProjectException>(initialStack, 'initialStack')),
-    'DartScript' => StackList<DartScript>.fromList(D4.coerceList<DartScript>(initialStack, 'initialStack')),
-    'DartSdk' => StackList<DartSdk>.fromList(D4.coerceList<DartSdk>(initialStack, 'initialStack')),
-    'DeleteDirException' => StackList<DeleteDirException>.fromList(D4.coerceList<DeleteDirException>(initialStack, 'initialStack')),
-    'DeleteException' => StackList<DeleteException>.fromList(D4.coerceList<DeleteException>(initialStack, 'initialStack')),
-    'Env' => StackList<Env>.fromList(D4.coerceList<Env>(initialStack, 'initialStack')),
-    'EvalContext' => StackList<EvalContext>.fromList(D4.coerceList<EvalContext>(initialStack, 'initialStack')),
-    'FetchData' => StackList<FetchData>.fromList(D4.coerceList<FetchData>(initialStack, 'initialStack')),
-    'FetchException' => StackList<FetchException>.fromList(D4.coerceList<FetchException>(initialStack, 'initialStack')),
-    'FetchProgress' => StackList<FetchProgress>.fromList(D4.coerceList<FetchProgress>(initialStack, 'initialStack')),
-    'FetchUrl' => StackList<FetchUrl>.fromList(D4.coerceList<FetchUrl>(initialStack, 'initialStack')),
-    'FileNotFoundException' => StackList<FileNotFoundException>.fromList(D4.coerceList<FileNotFoundException>(initialStack, 'initialStack')),
-    'FileSort' => StackList<FileSort>.fromList(D4.coerceList<FileSort>(initialStack, 'initialStack')),
-    'FileSync' => StackList<FileSync>.fromList(D4.coerceList<FileSync>(initialStack, 'initialStack')),
-    'Find' => StackList<Find>.fromList(D4.coerceList<Find>(initialStack, 'initialStack')),
-    'FindItem' => StackList<FindItem>.fromList(D4.coerceList<FindItem>(initialStack, 'initialStack')),
-    'Format' => StackList<Format>.fromList(D4.coerceList<Format>(initialStack, 'initialStack')),
-    'InstallException' => StackList<InstallException>.fromList(D4.coerceList<InstallException>(initialStack, 'initialStack')),
-    'InvalidArgumentException' => StackList<InvalidArgumentException>.fromList(D4.coerceList<InvalidArgumentException>(initialStack, 'initialStack')),
-    'InvalidProjectTemplateException' => StackList<InvalidProjectTemplateException>.fromList(D4.coerceList<InvalidProjectTemplateException>(initialStack, 'initialStack')),
-    'InvalidTemplateException' => StackList<InvalidTemplateException>.fromList(D4.coerceList<InvalidTemplateException>(initialStack, 'initialStack')),
-    'LockException' => StackList<LockException>.fromList(D4.coerceList<LockException>(initialStack, 'initialStack')),
-    'MarkdownCodeBlock' => StackList<MarkdownCodeBlock>.fromList(D4.coerceList<MarkdownCodeBlock>(initialStack, 'initialStack')),
-    'MarkdownHeading' => StackList<MarkdownHeading>.fromList(D4.coerceList<MarkdownHeading>(initialStack, 'initialStack')),
-    'MarkdownLink' => StackList<MarkdownLink>.fromList(D4.coerceList<MarkdownLink>(initialStack, 'initialStack')),
-    'MarkdownOutline' => StackList<MarkdownOutline>.fromList(D4.coerceList<MarkdownOutline>(initialStack, 'initialStack')),
-    'MoveDirException' => StackList<MoveDirException>.fromList(D4.coerceList<MoveDirException>(initialStack, 'initialStack')),
-    'MoveException' => StackList<MoveException>.fromList(D4.coerceList<MoveException>(initialStack, 'initialStack')),
-    'MoveTreeException' => StackList<MoveTreeException>.fromList(D4.coerceList<MoveTreeException>(initialStack, 'initialStack')),
-    'NamedLock' => StackList<NamedLock>.fromList(D4.coerceList<NamedLock>(initialStack, 'initialStack')),
-    'NamedLockObservation' => StackList<NamedLockObservation>.fromList(D4.coerceList<NamedLockObservation>(initialStack, 'initialStack')),
-    'NotAFileException' => StackList<NotAFileException>.fromList(D4.coerceList<NotAFileException>(initialStack, 'initialStack')),
-    'PathException' => StackList<PathException>.fromList(D4.coerceList<PathException>(initialStack, 'initialStack')),
-    'PathMap' => StackList<PathMap>.fromList(D4.coerceList<PathMap>(initialStack, 'initialStack')),
-    'PathSet' => StackList<PathSet>.fromList(D4.coerceList<PathSet>(initialStack, 'initialStack')),
-    'ProcessDetails' => StackList<ProcessDetails>.fromList(D4.coerceList<ProcessDetails>(initialStack, 'initialStack')),
-    'ProcessHelper' => StackList<ProcessHelper>.fromList(D4.coerceList<ProcessHelper>(initialStack, 'initialStack')),
-    'ProcessSyncException' => StackList<ProcessSyncException>.fromList(D4.coerceList<ProcessSyncException>(initialStack, 'initialStack')),
-    'PubCache' => StackList<PubCache>.fromList(D4.coerceList<PubCache>(initialStack, 'initialStack')),
-    'PubGetException' => StackList<PubGetException>.fromList(D4.coerceList<PubGetException>(initialStack, 'initialStack')),
-    'ReadException' => StackList<ReadException>.fromList(D4.coerceList<ReadException>(initialStack, 'initialStack')),
-    'Remote' => StackList<Remote>.fromList(D4.coerceList<Remote>(initialStack, 'initialStack')),
-    'ResourceException' => StackList<ResourceException>.fromList(D4.coerceList<ResourceException>(initialStack, 'initialStack')),
+    'Object' || 'Object?' => StackList<dynamic>.fromList(
+      D4.coerceList<dynamic>(initialStack, 'initialStack'),
+    ),
+    'Ansi' => StackList<Ansi>.fromList(
+      D4.coerceList<Ansi>(initialStack, 'initialStack'),
+    ),
+    'AnsiColor' => StackList<AnsiColor>.fromList(
+      D4.coerceList<AnsiColor>(initialStack, 'initialStack'),
+    ),
+    'Ask' => StackList<Ask>.fromList(
+      D4.coerceList<Ask>(initialStack, 'initialStack'),
+    ),
+    'AskValidatorException' => StackList<AskValidatorException>.fromList(
+      D4.coerceList<AskValidatorException>(initialStack, 'initialStack'),
+    ),
+    'AskValidatorIPAddress' => StackList<AskValidatorIPAddress>.fromList(
+      D4.coerceList<AskValidatorIPAddress>(initialStack, 'initialStack'),
+    ),
+    'BackupFileException' => StackList<BackupFileException>.fromList(
+      D4.coerceList<BackupFileException>(initialStack, 'initialStack'),
+    ),
+    'CatException' => StackList<CatException>.fromList(
+      D4.coerceList<CatException>(initialStack, 'initialStack'),
+    ),
+    'CheckContext' => StackList<CheckContext>.fromList(
+      D4.coerceList<CheckContext>(initialStack, 'initialStack'),
+    ),
+    'Column' => StackList<Column>.fromList(
+      D4.coerceList<Column>(initialStack, 'initialStack'),
+    ),
+    'CompiledExecutable' => StackList<CompiledExecutable>.fromList(
+      D4.coerceList<CompiledExecutable>(initialStack, 'initialStack'),
+    ),
+    'Confirm' => StackList<Confirm>.fromList(
+      D4.coerceList<Confirm>(initialStack, 'initialStack'),
+    ),
+    'Context' => StackList<Context>.fromList(
+      D4.coerceList<Context>(initialStack, 'initialStack'),
+    ),
+    'CopyException' => StackList<CopyException>.fromList(
+      D4.coerceList<CopyException>(initialStack, 'initialStack'),
+    ),
+    'CreateDirException' => StackList<CreateDirException>.fromList(
+      D4.coerceList<CreateDirException>(initialStack, 'initialStack'),
+    ),
+    'DCliException' => StackList<DCliException>.fromList(
+      D4.coerceList<DCliException>(initialStack, 'initialStack'),
+    ),
+    'DCliFunction' => StackList<DCliFunction>.fromList(
+      D4.coerceList<DCliFunction>(initialStack, 'initialStack'),
+    ),
+    'DCliFunctionException' => StackList<DCliFunctionException>.fromList(
+      D4.coerceList<DCliFunctionException>(initialStack, 'initialStack'),
+    ),
+    'DCliPaths' => StackList<DCliPaths>.fromList(
+      D4.coerceList<DCliPaths>(initialStack, 'initialStack'),
+    ),
+    'DartProject' => StackList<DartProject>.fromList(
+      D4.coerceList<DartProject>(initialStack, 'initialStack'),
+    ),
+    'DartProjectException' => StackList<DartProjectException>.fromList(
+      D4.coerceList<DartProjectException>(initialStack, 'initialStack'),
+    ),
+    'DartScript' => StackList<DartScript>.fromList(
+      D4.coerceList<DartScript>(initialStack, 'initialStack'),
+    ),
+    'DartSdk' => StackList<DartSdk>.fromList(
+      D4.coerceList<DartSdk>(initialStack, 'initialStack'),
+    ),
+    'DeleteDirException' => StackList<DeleteDirException>.fromList(
+      D4.coerceList<DeleteDirException>(initialStack, 'initialStack'),
+    ),
+    'DeleteException' => StackList<DeleteException>.fromList(
+      D4.coerceList<DeleteException>(initialStack, 'initialStack'),
+    ),
+    'Env' => StackList<Env>.fromList(
+      D4.coerceList<Env>(initialStack, 'initialStack'),
+    ),
+    'EvalContext' => StackList<EvalContext>.fromList(
+      D4.coerceList<EvalContext>(initialStack, 'initialStack'),
+    ),
+    'FetchData' => StackList<FetchData>.fromList(
+      D4.coerceList<FetchData>(initialStack, 'initialStack'),
+    ),
+    'FetchException' => StackList<FetchException>.fromList(
+      D4.coerceList<FetchException>(initialStack, 'initialStack'),
+    ),
+    'FetchProgress' => StackList<FetchProgress>.fromList(
+      D4.coerceList<FetchProgress>(initialStack, 'initialStack'),
+    ),
+    'FetchUrl' => StackList<FetchUrl>.fromList(
+      D4.coerceList<FetchUrl>(initialStack, 'initialStack'),
+    ),
+    'FileNotFoundException' => StackList<FileNotFoundException>.fromList(
+      D4.coerceList<FileNotFoundException>(initialStack, 'initialStack'),
+    ),
+    'FileSort' => StackList<FileSort>.fromList(
+      D4.coerceList<FileSort>(initialStack, 'initialStack'),
+    ),
+    'FileSync' => StackList<FileSync>.fromList(
+      D4.coerceList<FileSync>(initialStack, 'initialStack'),
+    ),
+    'Find' => StackList<Find>.fromList(
+      D4.coerceList<Find>(initialStack, 'initialStack'),
+    ),
+    'FindItem' => StackList<FindItem>.fromList(
+      D4.coerceList<FindItem>(initialStack, 'initialStack'),
+    ),
+    'Format' => StackList<Format>.fromList(
+      D4.coerceList<Format>(initialStack, 'initialStack'),
+    ),
+    'InstallException' => StackList<InstallException>.fromList(
+      D4.coerceList<InstallException>(initialStack, 'initialStack'),
+    ),
+    'InvalidArgumentException' => StackList<InvalidArgumentException>.fromList(
+      D4.coerceList<InvalidArgumentException>(initialStack, 'initialStack'),
+    ),
+    'InvalidProjectTemplateException' =>
+      StackList<InvalidProjectTemplateException>.fromList(
+        D4.coerceList<InvalidProjectTemplateException>(
+          initialStack,
+          'initialStack',
+        ),
+      ),
+    'InvalidTemplateException' => StackList<InvalidTemplateException>.fromList(
+      D4.coerceList<InvalidTemplateException>(initialStack, 'initialStack'),
+    ),
+    'LockException' => StackList<LockException>.fromList(
+      D4.coerceList<LockException>(initialStack, 'initialStack'),
+    ),
+    'MarkdownCodeBlock' => StackList<MarkdownCodeBlock>.fromList(
+      D4.coerceList<MarkdownCodeBlock>(initialStack, 'initialStack'),
+    ),
+    'MarkdownHeading' => StackList<MarkdownHeading>.fromList(
+      D4.coerceList<MarkdownHeading>(initialStack, 'initialStack'),
+    ),
+    'MarkdownLink' => StackList<MarkdownLink>.fromList(
+      D4.coerceList<MarkdownLink>(initialStack, 'initialStack'),
+    ),
+    'MarkdownOutline' => StackList<MarkdownOutline>.fromList(
+      D4.coerceList<MarkdownOutline>(initialStack, 'initialStack'),
+    ),
+    'MoveDirException' => StackList<MoveDirException>.fromList(
+      D4.coerceList<MoveDirException>(initialStack, 'initialStack'),
+    ),
+    'MoveException' => StackList<MoveException>.fromList(
+      D4.coerceList<MoveException>(initialStack, 'initialStack'),
+    ),
+    'MoveTreeException' => StackList<MoveTreeException>.fromList(
+      D4.coerceList<MoveTreeException>(initialStack, 'initialStack'),
+    ),
+    'NamedLock' => StackList<NamedLock>.fromList(
+      D4.coerceList<NamedLock>(initialStack, 'initialStack'),
+    ),
+    'NamedLockObservation' => StackList<NamedLockObservation>.fromList(
+      D4.coerceList<NamedLockObservation>(initialStack, 'initialStack'),
+    ),
+    'NotAFileException' => StackList<NotAFileException>.fromList(
+      D4.coerceList<NotAFileException>(initialStack, 'initialStack'),
+    ),
+    'PathException' => StackList<PathException>.fromList(
+      D4.coerceList<PathException>(initialStack, 'initialStack'),
+    ),
+    'PathMap' => StackList<PathMap>.fromList(
+      D4.coerceList<PathMap>(initialStack, 'initialStack'),
+    ),
+    'PathSet' => StackList<PathSet>.fromList(
+      D4.coerceList<PathSet>(initialStack, 'initialStack'),
+    ),
+    'ProcessDetails' => StackList<ProcessDetails>.fromList(
+      D4.coerceList<ProcessDetails>(initialStack, 'initialStack'),
+    ),
+    'ProcessHelper' => StackList<ProcessHelper>.fromList(
+      D4.coerceList<ProcessHelper>(initialStack, 'initialStack'),
+    ),
+    'ProcessSyncException' => StackList<ProcessSyncException>.fromList(
+      D4.coerceList<ProcessSyncException>(initialStack, 'initialStack'),
+    ),
+    'PubCache' => StackList<PubCache>.fromList(
+      D4.coerceList<PubCache>(initialStack, 'initialStack'),
+    ),
+    'PubGetException' => StackList<PubGetException>.fromList(
+      D4.coerceList<PubGetException>(initialStack, 'initialStack'),
+    ),
+    'ReadException' => StackList<ReadException>.fromList(
+      D4.coerceList<ReadException>(initialStack, 'initialStack'),
+    ),
+    'Remote' => StackList<Remote>.fromList(
+      D4.coerceList<Remote>(initialStack, 'initialStack'),
+    ),
+    'ResourceException' => StackList<ResourceException>.fromList(
+      D4.coerceList<ResourceException>(initialStack, 'initialStack'),
+    ),
     _ => null,
   };
 }
 
 /// Selectors 'Resources' to 'num?' of `_rc2StackList_fromList` (bounded dispatch, al-the-bear/tom_d4rt#11).
-Object? _rc2StackList_fromList$leaf1(String typeName, dynamic visitor, Object? initialStack) {
+Object? _rc2StackList_fromList$leaf1(
+  String typeName,
+  dynamic visitor,
+  Object? initialStack,
+) {
   return switch (typeName) {
-    'dynamic' => StackList<dynamic>.fromList(D4.coerceList<dynamic>(initialStack, 'initialStack')),
-    'String' => StackList<String>.fromList(D4.coerceList<String>(initialStack, 'initialStack')),
-    'int' => StackList<int>.fromList(D4.coerceList<int>(initialStack, 'initialStack')),
-    'double' => StackList<double>.fromList(D4.coerceList<double>(initialStack, 'initialStack')),
-    'bool' => StackList<bool>.fromList(D4.coerceList<bool>(initialStack, 'initialStack')),
-    'num' => StackList<num>.fromList(D4.coerceList<num>(initialStack, 'initialStack')),
-    'String?' => StackList<String?>.fromList(D4.coerceList<String?>(initialStack, 'initialStack')),
-    'int?' => StackList<int?>.fromList(D4.coerceList<int?>(initialStack, 'initialStack')),
-    'double?' => StackList<double?>.fromList(D4.coerceList<double?>(initialStack, 'initialStack')),
-    'bool?' => StackList<bool?>.fromList(D4.coerceList<bool?>(initialStack, 'initialStack')),
-    'num?' => StackList<num?>.fromList(D4.coerceList<num?>(initialStack, 'initialStack')),
-    'Resources' => StackList<Resources>.fromList(D4.coerceList<Resources>(initialStack, 'initialStack')),
-    'RestoreFileException' => StackList<RestoreFileException>.fromList(D4.coerceList<RestoreFileException>(initialStack, 'initialStack')),
-    'RunException' => StackList<RunException>.fromList(D4.coerceList<RunException>(initialStack, 'initialStack')),
-    'ScriptProject' => StackList<ScriptProject>.fromList(D4.coerceList<ScriptProject>(initialStack, 'initialStack')),
-    'ScriptWorkspace' => StackList<ScriptWorkspace>.fromList(D4.coerceList<ScriptWorkspace>(initialStack, 'initialStack')),
-    'Settings' => StackList<Settings>.fromList(D4.coerceList<Settings>(initialStack, 'initialStack')),
-    'ShellDetection' => StackList<ShellDetection>.fromList(D4.coerceList<ShellDetection>(initialStack, 'initialStack')),
-    'ShellException' => StackList<ShellException>.fromList(D4.coerceList<ShellException>(initialStack, 'initialStack')),
-    'StepContext' => StackList<StepContext>.fromList(D4.coerceList<StepContext>(initialStack, 'initialStack')),
-    'TemplateNotFoundException' => StackList<TemplateNotFoundException>.fromList(D4.coerceList<TemplateNotFoundException>(initialStack, 'initialStack')),
-    'Terminal' => StackList<Terminal>.fromList(D4.coerceList<Terminal>(initialStack, 'initialStack')),
-    'UnknownShell' => StackList<UnknownShell>.fromList(D4.coerceList<UnknownShell>(initialStack, 'initialStack')),
+    'dynamic' => StackList<dynamic>.fromList(
+      D4.coerceList<dynamic>(initialStack, 'initialStack'),
+    ),
+    'String' => StackList<String>.fromList(
+      D4.coerceList<String>(initialStack, 'initialStack'),
+    ),
+    'int' => StackList<int>.fromList(
+      D4.coerceList<int>(initialStack, 'initialStack'),
+    ),
+    'double' => StackList<double>.fromList(
+      D4.coerceList<double>(initialStack, 'initialStack'),
+    ),
+    'bool' => StackList<bool>.fromList(
+      D4.coerceList<bool>(initialStack, 'initialStack'),
+    ),
+    'num' => StackList<num>.fromList(
+      D4.coerceList<num>(initialStack, 'initialStack'),
+    ),
+    'String?' => StackList<String?>.fromList(
+      D4.coerceList<String?>(initialStack, 'initialStack'),
+    ),
+    'int?' => StackList<int?>.fromList(
+      D4.coerceList<int?>(initialStack, 'initialStack'),
+    ),
+    'double?' => StackList<double?>.fromList(
+      D4.coerceList<double?>(initialStack, 'initialStack'),
+    ),
+    'bool?' => StackList<bool?>.fromList(
+      D4.coerceList<bool?>(initialStack, 'initialStack'),
+    ),
+    'num?' => StackList<num?>.fromList(
+      D4.coerceList<num?>(initialStack, 'initialStack'),
+    ),
+    'Resources' => StackList<Resources>.fromList(
+      D4.coerceList<Resources>(initialStack, 'initialStack'),
+    ),
+    'RestoreFileException' => StackList<RestoreFileException>.fromList(
+      D4.coerceList<RestoreFileException>(initialStack, 'initialStack'),
+    ),
+    'RunException' => StackList<RunException>.fromList(
+      D4.coerceList<RunException>(initialStack, 'initialStack'),
+    ),
+    'ScriptProject' => StackList<ScriptProject>.fromList(
+      D4.coerceList<ScriptProject>(initialStack, 'initialStack'),
+    ),
+    'ScriptWorkspace' => StackList<ScriptWorkspace>.fromList(
+      D4.coerceList<ScriptWorkspace>(initialStack, 'initialStack'),
+    ),
+    'Settings' => StackList<Settings>.fromList(
+      D4.coerceList<Settings>(initialStack, 'initialStack'),
+    ),
+    'ShellDetection' => StackList<ShellDetection>.fromList(
+      D4.coerceList<ShellDetection>(initialStack, 'initialStack'),
+    ),
+    'ShellException' => StackList<ShellException>.fromList(
+      D4.coerceList<ShellException>(initialStack, 'initialStack'),
+    ),
+    'StepContext' => StackList<StepContext>.fromList(
+      D4.coerceList<StepContext>(initialStack, 'initialStack'),
+    ),
+    'TemplateNotFoundException' =>
+      StackList<TemplateNotFoundException>.fromList(
+        D4.coerceList<TemplateNotFoundException>(initialStack, 'initialStack'),
+      ),
+    'Terminal' => StackList<Terminal>.fromList(
+      D4.coerceList<Terminal>(initialStack, 'initialStack'),
+    ),
+    'UnknownShell' => StackList<UnknownShell>.fromList(
+      D4.coerceList<UnknownShell>(initialStack, 'initialStack'),
+    ),
     _ => null,
   };
 }
@@ -522,6 +995,9 @@ void registerGenericConstructors() {
   D4.registerGenericConstructor('PathMap', '', _rc2PathMap);
   D4.registerGenericConstructor('PathMap', 'of', _rc2PathMap_of);
   D4.registerGenericConstructor('StackList', '', _rc2StackList);
-  D4.registerGenericConstructor('StackList', 'fromList', _rc2StackList_fromList);
+  D4.registerGenericConstructor(
+    'StackList',
+    'fromList',
+    _rc2StackList_fromList,
+  );
 }
-
