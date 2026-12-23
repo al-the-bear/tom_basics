@@ -733,10 +733,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_aibuild_base
-      sha256: "89ba0ade51859cfa4633be204f38a11d8b10f099233bab4b6be00cddc460e56d"
+      sha256: "7d4b406a2b881e12267d532a845e6ab6d0f899543ff05413d29db802feeb991f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.1"
+    version: "0.10.0"
   tom_basics:
     dependency: transitive
     description:
@@ -749,10 +749,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_build_base
-      sha256: "7a332c9555e06537fe630fc544c6a278b7e93156d72e93ce1d4bf3de4d630609"
+      sha256: "19177f27734d958a5c393c0c9b4a10c1491cc0164edd01bcd5bb69d034728186"
       url: "https://pub.dev"
     source: hosted
-    version: "2.74.0"
+    version: "2.75.0"
   tom_core_kernel:
     dependency: "direct main"
     description:
