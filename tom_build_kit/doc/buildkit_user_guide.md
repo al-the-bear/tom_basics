@@ -1202,6 +1202,8 @@ project gets are:
 | `dart.format` | project | the Dart files changed against HEAD are formatted (`dart format` would not change them); never a whole package, never writing; generated kinds left out | `exclude:` globs (default `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
 | `markdown.lint` | workspace | the Markdown files changed against HEAD pass markdownlint with the workspace folder's `.markdownlint-cli2.yaml`: one markdownlint-cli2 call per run | `version:` (`0.25.0`), `executable:` (workspace only) |
 | `generated.fresh` | project | in a `d4rt` or `reflection` package the generated files are what the generator writes now, compared by content (`d4rtgen --dry-run`, `reflectiongenerator --check`); nothing is written | `d4rtgen:`, `reflectiongenerator:` (the executables, workspace only) |
+| `links.dead`, `links.absolute`, `links.guideline`, `links.reference`, `links.anchor` | repository | a repository's tracked Markdown: relative links that open nothing, links starting with `/`, links from outside a guidelines folder into one, bracketed code spans with no definition, and fragments no heading or id of the target defines | `exclude:` globs (default the test fixtures) |
+| `dartdoc.references` | project | a Dart package's doc comments: `package:` URIs naming no library of a package in its resolution, bracketed private names that exist nowhere in their library; `doc-ref: ok — <reason>` exempts a block | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
 `tom_binaries/npm/markdownlint-cli2-<version>/` (the parent folder of `TOM_BINARY_PATH`; npm installs it on the first
@@ -1233,6 +1235,8 @@ bk :check --timings                        # the parts, each batch and the slowe
   exception in a `buildkit.yaml` covers only its project.
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
+- Written-off links are exceptions with a reason, e.g. `checks: exceptions: [{rule: links.dead, path: _restructuring/**,
+  count: 7, reason: "..."}]` in `buildkit_master.yaml`: a `count` holds the area exactly.
 - Every setting example: `checks: settings: dart.analyze: {infos: true}` in `buildkit_master.yaml` (any level the rule
   allows: workspace, a repository's `scopes:` entry, a project's `buildkit.yaml`); `checks: off: {dart.format: "the
   reason"}` switches a rule off.

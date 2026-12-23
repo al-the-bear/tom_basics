@@ -3,7 +3,7 @@
 /// over a workspace, the cache, the selection, the report, `--json`,
 /// `--timings`, and the run's own record in `testlog/results/`.
 ///
-/// Test IDs: BK-CHK-1..7.
+/// Test IDs: BK-CHK-1..8.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -327,5 +327,72 @@ checks:
     expect(codes('dart.analyze', 'b'), [
       'dart.analyze.not-resolved ws/b/pubspec.yaml',
     ]);
+  });
+
+  test('BK-CHK-8: the link and reference rules run in :check; a written-off '
+      'link is an exception with its reason [2026-12-23]', () async {
+    void write(String rel, String text) => File(p.join(ws, rel))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(text);
+    void run(String exe, List<String> args) {
+      final r = Process.runSync(exe, args, workingDirectory: ws);
+      expect(r.exitCode, 0, reason: '$exe $args: ${r.stderr}');
+    }
+
+    File(p.join(root.path, 'repos.yaml')).writeAsStringSync(
+      'version: 2\nroot: {url: "git@example.org:o/root.git", '
+      'branch: main}\nrepos:\n'
+      '  - {path: ws, url: "git@example.org:o/ws.git", kind: code, '
+      'branch: main}\n',
+    );
+    write(
+      'docs/guide.md',
+      '# Guide\n\n## Usage\n\n[ok](#usage) [gone](missing.md) '
+          '[bad](#nothing)\n',
+    );
+    write('old/plan.md', '[draft](draft.md)\n');
+    write(
+      'a/lib/a.dart',
+      '/// Uses [_helper] and [_gone].\nvoid _helper() {}\n',
+    );
+    write('buildkit_master.yaml', '''
+checks:
+  exceptions:
+    - rule: links.dead
+      path: old/**
+      count: 1
+      reason: "plans whose companion documents were never written"
+''');
+    run('git', ['init', '-q']);
+    run('git', ['add', '-A']);
+    final (code, text) = await buildkit([
+      ':check',
+      '--rule',
+      'links',
+      '--rule',
+      'dartdoc',
+      '--jobs',
+      '1',
+      '--json',
+    ]);
+    expect(code, 1);
+    final record = RunRecord.fromJson(jsonDecode(text) as Map<String, Object?>);
+    List<String> found(String rule) => [
+      for (final i in record.items.where((i) => i.id == rule))
+        for (final f in i.findings)
+          '${f.location?.file}:${f.location?.line} ${f.evidence}'
+              '${f.exception == null ? '' : ' (${f.exception!.reason})'}',
+    ];
+    expect(found('links.dead'), [
+      'ws/docs/guide.md:5 missing.md',
+      'ws/old/plan.md:1 draft.md (plans whose companion documents were never '
+          'written)',
+    ]);
+    expect(found('links.anchor'), ['ws/docs/guide.md:5 #nothing']);
+    expect(found('dartdoc.references'), ['ws/a/lib/a.dart:1 _gone']);
+    expect(
+      record.items.firstWhere((i) => i.id == 'links.dead').scope.kind,
+      ResultScopeKind.repository,
+    );
   });
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.73.0
+
+### Added — the link and reference rules in `:check`
+
+- Takes tom_aibuild_base 0.12.0: `links.dead`, `links.absolute`,
+  `links.guideline`, `links.reference` and `links.anchor` hold every
+  repository's tracked Markdown (run class `repository`), and
+  `dartdoc.references` a Dart package's doc comments (`package:` URIs,
+  private names). Written-off links are `checks:` exceptions with a reason;
+  the workspace's are in `buildkit_master.yaml` (BK-CHK-8; the user guide's
+  Check Command).
+
 ## 1.72.0
 
 ### Added — the shared validations in `:check`
