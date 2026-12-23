@@ -102,11 +102,17 @@ class CheckExecutor extends CommandExecutor {
           );
   }
 
-  static List<String> _list(Object? v) => switch (v) {
-    final List<dynamic> l => [for (final e in l) '$e'],
-    final String s => [s],
-    _ => const [],
-  };
+  /// An option's values: repeated, comma-separated, or both
+  /// (`--rule docs.as-is,project`).
+  static List<String> _list(Object? v) => [
+    for (final e in switch (v) {
+      final List<dynamic> l => l,
+      final String s => [s],
+      _ => const [],
+    })
+      for (final part in '$e'.split(','))
+        if (part.trim().isNotEmpty) part.trim(),
+  ];
 
   static String _timings(CheckRun run) {
     final lines = <String>['', '=== Timings ==='];

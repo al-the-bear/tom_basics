@@ -1212,6 +1212,10 @@ project gets are:
 | `docs.figures` | repository | R-FIG: the number after a `<!-- figure: <query> -->` marker in a tracked document is the count of the query's items (`files`, `dirs`, `matches`, `captures`, `distinct`, `todos`, `rows`, `among`, `sum`); never cached | `exclude:` |
 | `docs.index` | repository | R-IDX: the region between `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no more, no fewer (`column`, `multiset`, `words`, `contains`); never cached | `exclude:` |
 | `docs.prerequisites` | repository | R-PRE: an instruction that sets a secret-named variable names one a `prerequisites.yaml` offers; configured instruction rules say what must stand around it | `instructions:`, `exclude:` |
+| `docs.as-is` | project | a package's shipped text (`lib/`, `doc/`, `README.md`) names no work item (quest todo ids, ALL-CAPS and hyphenated plan ids, `Todo 9`) and narrates no history (`used to`, `as before`, `formerly`); packages of `code` and `workspace` repositories | `roots:`, `exclude:`, `knownStems:`, `knownCaps:`, `extraStems:`, `extraCaps:` (every level) |
+| `docs.no-ai-citations` | project | a package's shipped text cites no `_ai` path and no quest document by name; never cached, `cannot-run` without the quest tree | `roots:`, `exclude:`, `aiFolders:`, `runtimePaths:`, `runtimeNames:` (every level) |
+| `project.id` | project | the project has a `project_id` of 2 to 8 upper-case letters and digits starting with a letter, and its custom natures follow their pattern | — |
+| `project.id-unique` | workspace | no `project_id` and no project name is used twice, and no `project_id` is a quest's issue key; never cached | — |
 | `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
@@ -1225,6 +1229,7 @@ unmanaged and tool-owned clones left out), and the cache key of a changed-files 
 ```bash
 bk :check                                  # every rule over the workspace folder
 bk -p tom_core_kernel :check --rule config  # one project, one group of rules
+bk :check --rule docs.as-is,project       # several rules or groups (repeated or comma-separated)
 bk :check --path tom_ai/core --no-cache    # the projects of a path, every item run again
 bk :check --changed                        # the same items, the report narrowed to the change
 bk :check --json                           # the run's record as JSON
@@ -1823,7 +1828,8 @@ natures: [tom-framework, tom-server] # custom natures: lower-case letters, digit
 ```
 
 **`--check-ids`** is the check to run after adding a project (with `--all`:
-every project of the tree). It reports each project without a `project_id`
+every project of the tree); `:check` runs the same rules as `project.id` and
+`project.id-unique`. It reports each project without a `project_id`
 (`missing-id`), each `project_id` that breaks the rule with the reason
 (`invalid-id`), each id and each name used by more than one project with all
 their paths (`duplicate-id`, `duplicate-name`), and each custom nature that

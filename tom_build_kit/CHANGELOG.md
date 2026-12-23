@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.78.0
+
+### Added
+
+- Takes tom_aibuild_base 0.17.0: `:check` runs `docs.as-is` (a package's
+  shipped text names no work item and narrates no history),
+  `docs.no-ai-citations` (it cites no document of `_ai`), `project.id` and
+  `project.id-unique` (the project-id pattern and uniqueness), the user
+  guide's Check Command.
+
+### Changed
+
+- `:projects --check-ids` lists the findings of tom_aibuild_base's
+  `identityFindings`, the code the `project.id` rules run.
+- `:check --rule`, `--path` and `--repo` take comma-separated values as well
+  as repeated ones (`--rule docs.as-is,project`).
+
 ## 1.77.0
 
 ### Added

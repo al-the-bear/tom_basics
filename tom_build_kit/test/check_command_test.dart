@@ -3,7 +3,7 @@
 /// over a workspace, the cache, the selection, the report, `--json`,
 /// `--timings`, and the run's own record in `testlog/results/`.
 ///
-/// Test IDs: BK-CHK-1..8.
+/// Test IDs: BK-CHK-1..9.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -396,5 +396,20 @@ checks:
       record.items.firstWhere((i) => i.id == 'links.dead').scope.kind,
       ResultScopeKind.repository,
     );
+  });
+
+  test('BK-CHK-9: --rule takes comma-separated values as well as repeated '
+      'ones [2026-12-23]', () async {
+    await buildkit([':config-schemas']);
+    final (_, text) = await buildkit([
+      ':check',
+      '--rule',
+      'config,project.id-unique',
+      '--jobs',
+      '1',
+    ]);
+    expect(text, contains('config.schemas-fresh'));
+    expect(text, contains('project.id-unique'));
+    expect(text, isNot(contains('dart.analyze')));
   });
 }

@@ -396,19 +396,21 @@ const checkOptions = <OptionDefinition>[
     name: 'rule',
     description:
         'Only this rule, or a group (`links` selects `links.*`); '
-        'repeatable',
+        'repeatable or comma-separated',
     valueName: 'id',
   ),
   OptionDefinition.multi(
     name: 'path',
-    description: 'Only the projects at, below or above this path; repeatable',
+    description:
+        'Only the projects at, below or above this path; repeatable or '
+        'comma-separated',
     valueName: 'path',
   ),
   OptionDefinition.multi(
     name: 'repo',
     description:
         'Only the projects of this repository (its path); '
-        'repeatable',
+        'repeatable or comma-separated',
     valueName: 'path',
   ),
   OptionDefinition.flag(
