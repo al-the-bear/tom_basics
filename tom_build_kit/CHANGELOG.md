@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.76.0
+
+### Added
+
+- Takes tom_aibuild_base 0.15.1: `:check` runs `docs.config-reference` (rule
+  class R-CFG: a package's configuration reference against the configuration
+  its code reads, both ways) and `docs.api-names` (R-API: the API names a
+  package's documents give exist in the code; vocabulary tables against an
+  enum or a JSON list), on for every Tom library package (the user guide's
+  Check Command).
+
 ## 1.75.0
 
 ### Added — `:locks` and the lock policy rules

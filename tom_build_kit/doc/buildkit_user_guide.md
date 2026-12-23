@@ -1207,6 +1207,8 @@ project gets are:
 | `dartdoc.references` | project | a Dart package's doc comments: `package:` URIs naming no library of a package in its resolution, bracketed private names that exist nowhere in their library; `doc-ref: ok — <reason>` exempts a block | — |
 | `dartdoc.vanished-names` | repository | the doc comments of a repository's Dart packages: bracketed public names and past-framed backticked names that appear nowhere in the repository's code or the packages' dependencies | `ownPrefixes:` (default `[Tom]`) |
 | `locks.tracked` | project | an application package (a tracked `bin/*.dart`, or a Flutter app) tracks its `pubspec.lock`; a library keeps it ignored | — |
+| `docs.config-reference` | project | R-CFG: a Tom library package's configuration reference (`doc/configuration.md`) names every environment variable and setting key its code reads, and every variable it lists is read somewhere; an application once its settings name its reference | `reference:`, `roots:`, `envPrefixes:`, `keySources:`, `ignore:` (every level) |
+| `docs.api-names` | project | R-API: the `Tom*` names and members a package's documents (and configured specifications) give exist in the workspace's code; vocabulary tables match a Dart enum or a JSON list; never cached | `documents:`, `code:`, `ownPrefixes:`, `calls:`, `vocabularies:` (every level) |
 | `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
