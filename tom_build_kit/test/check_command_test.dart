@@ -329,8 +329,9 @@ checks:
     ]);
   });
 
-  test('BK-CHK-8: the link and reference rules run in :check; a written-off '
-      'link is an exception with its reason [2026-12-23]', () async {
+  test('BK-CHK-8: the link and reference rules (dartdoc.vanished-names '
+      'too) run in :check; a written-off link is an exception with its '
+      'reason [2026-12-23]', () async {
     void write(String rel, String text) => File(p.join(ws, rel))
       ..parent.createSync(recursive: true)
       ..writeAsStringSync(text);
@@ -353,7 +354,7 @@ checks:
     write('old/plan.md', '[draft](draft.md)\n');
     write(
       'a/lib/a.dart',
-      '/// Uses [_helper] and [_gone].\nvoid _helper() {}\n',
+      '/// Uses [_helper] and [_gone], once [Gone].\nvoid _helper() {}\n',
     );
     write('buildkit_master.yaml', '''
 checks:
@@ -390,6 +391,7 @@ checks:
     ]);
     expect(found('links.anchor'), ['ws/docs/guide.md:5 #nothing']);
     expect(found('dartdoc.references'), ['ws/a/lib/a.dart:1 _gone']);
+    expect(found('dartdoc.vanished-names'), ['ws/a/lib/a.dart:1 Gone']);
     expect(
       record.items.firstWhere((i) => i.id == 'links.dead').scope.kind,
       ResultScopeKind.repository,

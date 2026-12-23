@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.74.0
+
+### Added
+
+- Takes tom_aibuild_base 0.13.0: `:check` runs `dartdoc.vanished-names`
+  (public and past-framed doc names that exist nowhere in the repository or
+  its packages' dependencies; the user guide's Check Command).
+
 ## 1.73.0
 
 ### Added — the link and reference rules in `:check`
