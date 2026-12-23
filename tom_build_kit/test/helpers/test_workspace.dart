@@ -73,9 +73,8 @@ class TestLogger {
 
   /// Call this in tearDown. Prints PASSED/FAILED and writes log on failure.
   ///
-  /// If the test threw (the `test` package marks it failed), we detect it
-  /// from [Invoker] internals via [_isCurrentTestFailed]. When we can't
-  /// detect it reliably, we fall back to our own [_failed] flag.
+  /// Whether the test failed is our own [_failed] flag, set through
+  /// expectation().
   void finish() {
     if (_testId.isEmpty) return; // start() was never called
 

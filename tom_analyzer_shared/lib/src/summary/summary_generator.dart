@@ -70,7 +70,8 @@ class IncompleteSummaryException implements Exception {
 
   /// What is missing, one entry per problem, e.g. `library
   /// package:yaml/yaml.dart is not in the bundle` or `package:yaml/yaml.dart
-  /// (imported by package:dcli_core/src/util/x.dart) did not resolve`.
+  /// (imported by package:dcli_core/src/util/x.dart) did not resolve`
+  /// (doc-ref: ok — example messages, not pointers).
   final List<String> problems;
 
   const IncompleteSummaryException(
