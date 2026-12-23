@@ -16,7 +16,7 @@ A rule is a constant Dart object extending `CheckRule`:
 | `title`, `rationale` | what it checks and the guideline it enforces |
 | `runClass` | `file`, `project`, `repository` or `workspace` |
 | `target` | the repository kinds, project natures and file globs it applies to |
-| `inputs` | the files it reads (globs relative to its scope, files relative to the Tom root), the external tools it calls, whether it is deterministic |
+| `inputs` | the files it reads (globs relative to its scope, files relative to the Tom root, `scopeFiles` relative to the scope read whatever changed), the external tools it calls, whether it is deterministic, and `changedOnly`: it reads only those files of its globs changed against HEAD |
 | `parameters` | each with its default and the levels (workspace, repository, project) allowed to set it |
 | `severity`, `severityLevels` | its findings' severity and the levels allowed to change it or switch it off |
 | `defaultOn` | on where it applies, or opt-in |
@@ -25,9 +25,40 @@ A rule is a constant Dart object extending `CheckRule`:
 
 Rules written as D4rt scripts are declared in the build files (`checks:
 scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
-`builtinRules` lists the native rules: today `config.schemas-fresh`, which holds the
+`builtinRules` lists the native rules: `config.schemas-fresh`, which holds the
 committed JSON schemas of the build files and of the model's JSON
-(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding).
+(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), and the shared validations every project gets (below).
+
+## The shared validations
+
+| Rule | Run class | Applies to | What it checks | Parameters |
+| --- | --- | --- | --- | --- |
+| `dart.analyze` | `project` | Dart packages (`dart`, `dart_package`, `dart_console`, `flutter`) | `dart analyze --format=machine` once per package: every error and warning a finding at its file and line (code `dart.analyze.error` / `.warning`, the analyzer's code as evidence); a package without `.dart_tool/package_config.json` is `dart.analyze.not-resolved` | `infos` (false): report infos too |
+| `dart.format` | `project` | Dart packages | only the Dart files changed against HEAD (`changedOnly`), with `dart format --output=none --set-exit-if-changed`: each one it would change is `dart.format.unformatted`; never a whole package (DP-part-inventory-7 (c): a publishing step may reformat), never writing | `exclude` (the generated kinds: `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
+| `markdown.lint` | `workspace` | every changed Markdown file of the run's repositories | markdownlint-cli2 called once per run from the workspace folder (its `.markdownlint-cli2.yaml`) with every changed `*.md` as a literal path; each finding `markdown.lint.<md0nn>` at its file and line | `version` (0.25.0, workspace only); `executable` (empty: the pinned installation; workspace only) |
+| `generated.fresh` | `project` | packages with the nature `d4rt` or `reflection` | the generated files are what their generator writes now, by content: `d4rtgen --dry-run` (each bridge it would change or create) and `reflectiongenerator --check` (each reflection file stale or missing); nothing is written | `d4rtgen`, `reflectiongenerator` (the executables, workspace only) |
+
+**One analysis per package per run.** An item is one call of its tool on
+its package; the verdict cache keeps it until a declared input changes:
+`dart.analyze` the package's Dart files, pubspec, lock and analysis options;
+`generated.fresh` those and `buildkit.yaml` / `build.yaml`, and the
+generators' versions; the tools' versions join every key.
+
+**The changed files.** A `changedOnly` rule gets its scope's files changed
+against HEAD (modified, staged or untracked) in the snapshot
+(`ScopeSnapshot.changed`, `changedMatching`): a project scope's among its own
+files, a workspace scope's every changed file of the run's repositories below
+it (an unmanaged or tool-owned clone left out). The runner takes them once per
+run, and the item's cache key covers exactly those files, so a file committed
+since or reformatted runs the item again.
+
+**markdownlint-cli2, pinned (DP-part-speed-4).** It is installed once per host
+at the pinned version beside the binaries: in
+`<binaries>/npm/markdownlint-cli2-<version>/` (`<binaries>` the parent folder of
+`TOM_BINARY_PATH`, the tom_binaries clone, whose `.gitignore` keeps `npm/` out),
+by `npm install` on first use, into a scratch folder moved into place. Without
+`TOM_BINARY_PATH` it runs as `npx --yes markdownlint-cli2@<version>`, still
+pinned. Node is needed on every host for Markdown.
 
 ## A run
 
@@ -94,5 +125,5 @@ committed JSON schemas of the build files and of the model's JSON
 (the projects at, below or above them) and rules (an id, or a group:
 `links` selects `links.*`). `changed: true` runs the full selection, served
 from the cache, and reports only the findings in files changed against HEAD
-(git) and the findings that are new against the last stored run of the
+(git; unmanaged and tool-owned clones left out) and the findings that are new against the last stored run of the
 workspace folder.

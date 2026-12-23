@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.11.0
+
+### Added — the shared validations every project gets
+
+- `dart.analyze` (project): `dart analyze --format=machine` once per Dart
+  package, every error and warning a finding at its file and line (infos
+  with `infos: true`); a package without resolved dependencies is
+  `dart.analyze.not-resolved`.
+- `dart.format` (project): only the Dart files changed against HEAD,
+  generated kinds excluded (`exclude`), checked with `dart format
+  --output=none --set-exit-if-changed`; never a whole package, never
+  writing.
+- `markdown.lint` (workspace): markdownlint-cli2 once per run with every
+  changed Markdown file, from the workspace folder (its
+  `.markdownlint-cli2.yaml`); installed once per host at the pinned
+  `version` (0.25.0) in `<binaries>/npm/markdownlint-cli2-<version>/`, else
+  `npx --yes markdownlint-cli2@<version>`.
+- `generated.fresh` (project, `d4rt` / `reflection` packages): the generated
+  files compared by content with what `d4rtgen --dry-run` and
+  `reflectiongenerator --check` produce now.
+- The runner hands a rule the files changed against HEAD
+  (`RuleInputs.changedOnly`, `ScopeSnapshot.changed`, `changedMatching`),
+  taken once per run, the cache key covering exactly them; `scopeFiles`
+  inputs relative to the scope (AIBBAS-SHR-1..8).
+
+### Changed
+
+- `--changed` and the changed files leave unmanaged and tool-owned clones
+  out (a tool's own checkout is no content of the workspace).
+
 ## 0.10.0
 
 ### Added — declared natures in the workspace file's schema

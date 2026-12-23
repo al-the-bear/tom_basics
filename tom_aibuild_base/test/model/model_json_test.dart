@@ -53,8 +53,9 @@ checks:
         .firstWhere((p) => p['id'] == 'ONE');
     expect(one['config'], 'wa/pkg/one/buildkit.yaml');
     expect(one['governedBy'], 'wa/buildkit_master.yaml');
-    final checks = (one['checks']! as List).single as Map<String, Object?>;
-    expect(checks['rule'], 'config.schemas-fresh');
+    final checks = (one['checks']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere((c) => c['rule'] == 'config.schemas-fresh');
     expect(checks['severity'], {
       'value': 'warning',
       'origin': 'workspace',
@@ -84,9 +85,17 @@ checks:
       files.where((c) => c['kind'] == 'project').map((c) => c['path']),
       contains('wa/pkg/one/buildkit.yaml'),
     );
-    final rule = (json['rules']! as List).single as Map;
-    expect(rule['id'], 'config.schemas-fresh');
-    expect(rule['runClass'], 'workspace');
+    final rules = {
+      for (final r in (json['rules']! as List).cast<Map<String, Object?>>())
+        r['id']: r['runClass'],
+    };
+    expect(rules, {
+      'config.schemas-fresh': 'workspace',
+      'dart.analyze': 'project',
+      'dart.format': 'project',
+      'generated.fresh': 'project',
+      'markdown.lint': 'workspace',
+    });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),
       contains('wa/pkg/one'),

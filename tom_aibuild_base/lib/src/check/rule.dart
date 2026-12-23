@@ -46,9 +46,18 @@ class RuleInputs {
   const RuleInputs({
     this.globs = const [],
     this.rootFiles = const [],
+    this.scopeFiles = const [],
     this.tools = const [],
     this.deterministic = true,
+    this.changedOnly = false,
   });
+
+  /// The rule reads only those files of [globs] that are changed against
+  /// HEAD (modified, staged or untracked, in the run's repositories): its
+  /// cache key covers exactly them, and the snapshot hands them over
+  /// ([ScopeSnapshot.changed]). A `dart format` of the files a change
+  /// touches, a lint of the changed Markdown.
+  final bool changedOnly;
 
   /// Files relative to the scope (`lib/**.dart`, `pubspec.yaml`).
   final List<String> globs;
@@ -56,6 +65,11 @@ class RuleInputs {
   /// Files relative to the Tom root, read whatever the selection is (the
   /// committed schemas under `.tom/`).
   final List<String> rootFiles;
+
+  /// Files relative to the scope read whatever changed (a configuration file
+  /// beside a [changedOnly] rule's files: the workspace folder's
+  /// `.markdownlint-cli2.yaml`).
+  final List<String> scopeFiles;
 
   /// External tools it calls (`dart`, `npx`): their versions join the key.
   final List<String> tools;

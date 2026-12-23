@@ -144,11 +144,20 @@ class _Item {
 
 /// A batch as sent to a worker: plain data and the rules.
 class _BatchJob {
-  _BatchJob(this.tomRoot, this.scopePath, this.files, this.items);
+  _BatchJob(
+    this.tomRoot,
+    this.scopePath,
+    this.files,
+    this.items, {
+    this.changed = const [],
+  });
 
   final String tomRoot;
   final String scopePath;
   final List<String> files;
+
+  /// The scope's files changed against HEAD ([ScopeSnapshot.changed]).
+  final List<String> changed;
   final List<
     ({
       CheckRule rule,
@@ -160,8 +169,13 @@ class _BatchJob {
   items;
 
   /// The same batch from item [from] on.
-  _BatchJob from(int from) =>
-      _BatchJob(tomRoot, scopePath, files, items.sublist(from));
+  _BatchJob from(int from) => _BatchJob(
+    tomRoot,
+    scopePath,
+    files,
+    items.sublist(from),
+    changed: changed,
+  );
 }
 
 /// What an item answers: its findings or error, its duration, and whether
@@ -228,6 +242,7 @@ ScopeSnapshot _snapshotOf(_BatchJob job) => ScopeSnapshot(
   tomRoot: job.tomRoot,
   scopePath: job.scopePath,
   files: job.files,
+  changed: job.changed,
 );
 
 /// Runs a native batch in this isolate: an item past its timeout is
@@ -714,8 +729,24 @@ class CheckRunner {
   /// root.
   List<String> _inputFiles(_Item item, Map<String, List<String>> listings) {
     final declared = item.rule.inputs;
-    final files = <String>[...declared.rootFiles];
-    if (declared.globs.isNotEmpty) {
+    final files = <String>[
+      ...declared.rootFiles,
+      for (final f in declared.scopeFiles)
+        item.scope.path.isEmpty ? f : '${item.scope.path}/$f',
+    ];
+    if (declared.changedOnly) {
+      // Exactly the changed files it reads: a file committed since drops
+      // out of the key, so does one whose change was undone.
+      final snap = ScopeSnapshot(
+        tomRoot: model.root.path,
+        scopePath: item.scope.path,
+        files: const [],
+        changed: _changedOf(item.scope, listings),
+      );
+      for (final g in declared.globs) {
+        files.addAll(snap.changedMatching(g));
+      }
+    } else if (declared.globs.isNotEmpty) {
       final listing = _listing(item.scope.path, listings);
       final snap = ScopeSnapshot(
         tomRoot: model.root.path,
@@ -841,6 +872,7 @@ class CheckRunner {
       final needsFiles = batchItems.any(
         (i) => i.rule.inputs.globs.isNotEmpty || i.rule.usesInterpreter,
       );
+      final changedOnly = batchItems.where((i) => i.rule.inputs.changedOnly);
       final job = _BatchJob(
         model.root.path,
         entry.key,
@@ -854,6 +886,9 @@ class CheckRunner {
               timeout: options.itemTimeout ?? i.rule.timeout,
             ),
         ],
+        changed: changedOnly.isEmpty
+            ? const []
+            : _changedOf(changedOnly.first.scope, listings),
       );
       // A worker ended at an item's timeout: the batch goes on from the
       // next item on a fresh one (whose interpreter warms up again).
@@ -1288,12 +1323,39 @@ class CheckRunner {
   static String _findingKey(Finding f) =>
       '${f.ruleId}|${f.code}|${f.location?.file}|${f.location?.line}|${f.message}';
 
+  /// [changedFiles], taken once per run.
+  late final Set<String> _changed = changedFiles();
+
+  /// The changed files of [scope] (sorted, existing files only): below a
+  /// workspace scope every changed file of the run's repositories, else the
+  /// changed files among the scope's own (its nested projects left out).
+  List<String> _changedOf(RuleScope scope, Map<String, List<String>> listings) {
+    if (scope.runClass == RuleRunClass.workspace) {
+      final prefix = scope.path.isEmpty ? '' : '${scope.path}/';
+      return [
+        for (final f in _changed)
+          if (f.startsWith(prefix) &&
+              File(p.joinAll([model.root.path, ...f.split('/')])).existsSync())
+            f,
+      ]..sort();
+    }
+    return [
+      for (final f in _listing(scope.path, listings))
+        if (_changed.contains(f)) f,
+    ];
+  }
+
   /// The files changed against HEAD in every repository of the project
-  /// scope, relative to the Tom root.
+  /// scope, relative to the Tom root. An unmanaged or tool-owned clone (a
+  /// tool's own checkout) is no content of the workspace and is left out.
   Set<String> changedFiles() {
     final out = <String>{};
     for (final r in model.repositories) {
       if (!r.onDisk || !model.paths.isAtOrBelow(model.projectScope, r.path)) {
+        continue;
+      }
+      if (r.repoClass == RepoClass.unmanaged ||
+          r.repoClass == RepoClass.toolOwned) {
         continue;
       }
       final result = Process.runSync('git', [

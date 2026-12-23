@@ -34,6 +34,19 @@ export 'src/check/rule.dart'
         RuleTarget;
 export 'src/check/rules/schemas_fresh_rule.dart'
     show SchemasFreshRule, schemaFilePaths;
+export 'src/check/rules/dart_analyze_rule.dart'
+    show DartAnalyzeRule, parseMachineLine;
+export 'src/check/rules/dart_format_rule.dart'
+    show DartFormatRule, defaultFormatExcludes;
+export 'src/check/rules/generated_fresh_rule.dart' show GeneratedFreshRule;
+export 'src/check/rules/markdown_lint_rule.dart'
+    show
+        MarkdownLintRule,
+        defaultMarkdownlintVersion,
+        markdownlintCommand,
+        markdownlintInstallDir,
+        parseMarkdownlintLine;
+export 'src/check/rules/rule_process.dart' show dartNatures;
 export 'src/check/markdown.dart'
     show
         MarkdownCodeBlock,
