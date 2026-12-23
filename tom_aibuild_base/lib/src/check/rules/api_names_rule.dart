@@ -1,4 +1,4 @@
-/// `api.names` (rule class R-API, DP-part-inventory-10 (a)): the names,
+/// `docs.api-names` (rule class R-API, DP-part-inventory-10 (a)): the names,
 /// classes, members and enum values a package's documents (and the
 /// specifications its settings name) give exist in the code, and a
 /// vocabulary table matches the code's enum.
@@ -180,7 +180,7 @@ List<(int, String)>? tableColumn(
   return out;
 }
 
-/// `api.names`.
+/// `docs.api-names`.
 class ApiNamesRule extends CheckRule {
   const ApiNamesRule();
 
@@ -193,7 +193,7 @@ class ApiNamesRule extends CheckRule {
   };
 
   @override
-  String get id => 'api.names';
+  String get id => 'docs.api-names';
 
   @override
   int get version => 1;
@@ -324,7 +324,7 @@ class ApiNamesRule extends CheckRule {
           final private = words.contains('_$look');
           out.add(
             RuleFinding(
-              private ? 'api.names.private' : 'api.names.absent',
+              private ? 'docs.api-names.private' : 'docs.api-names.absent',
               private
                   ? '`$subject` is named, but the code has it only as '
                         '`_$look` (private)'
@@ -357,7 +357,7 @@ class ApiNamesRule extends CheckRule {
       if (text == null) {
         out.add(
           RuleFinding(
-            'api.names.vocabulary',
+            'docs.api-names.vocabulary',
             'the vocabulary document $docRel does not exist',
             evidence: docRel,
           ),
@@ -384,7 +384,7 @@ class ApiNamesRule extends CheckRule {
       if (values == null) {
         out.add(
           RuleFinding(
-            'api.names.vocabulary',
+            'docs.api-names.vocabulary',
             'the code has no $what for the vocabulary of $docRel',
             file: doc,
             evidence: what,
@@ -398,7 +398,7 @@ class ApiNamesRule extends CheckRule {
           if (spans.contains(value)) continue;
           out.add(
             RuleFinding(
-              'api.names.vocabulary',
+              'docs.api-names.vocabulary',
               '$docRel does not name `$value` of the $what ($valuesFile)',
               file: doc,
               evidence: value,
@@ -416,7 +416,7 @@ class ApiNamesRule extends CheckRule {
       if (column == null) {
         out.add(
           RuleFinding(
-            'api.names.vocabulary',
+            'docs.api-names.vocabulary',
             'the vocabulary table of $docRel '
                 '(${v['marker'] ?? v['heading']}) is not there',
             file: doc,
@@ -430,7 +430,7 @@ class ApiNamesRule extends CheckRule {
         if (listed.contains(value)) continue;
         out.add(
           RuleFinding(
-            'api.names.vocabulary',
+            'docs.api-names.vocabulary',
             '`$value` of the $what ($valuesFile) is missing from the table '
                 'of $docRel',
             file: doc,
@@ -443,7 +443,7 @@ class ApiNamesRule extends CheckRule {
         if (valueSet.contains(value)) continue;
         out.add(
           RuleFinding(
-            'api.names.vocabulary',
+            'docs.api-names.vocabulary',
             'the table of $docRel names `$value`, which the $what '
                 '(${p.posix.basename(valuesFile!)}) does not have',
             file: doc,

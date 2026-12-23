@@ -1,4 +1,4 @@
-/// `config.reference` (rule class R-CFG, DP-part-inventory-10 (a)): a
+/// `docs.config-reference` (rule class R-CFG, DP-part-inventory-10 (a)): a
 /// component's configuration reference document matches the configuration
 /// names its code reads, both ways.
 ///
@@ -252,7 +252,7 @@ Set<String> _upperWords(String text) => {
 bool _isTestFile(String name) =>
     RegExp(r'(_test\.\w+|\.test\.\w+|Tests?\.\w+)$').hasMatch(name);
 
-/// `config.reference`.
+/// `docs.config-reference`.
 class ConfigReferenceRule extends CheckRule {
   const ConfigReferenceRule();
 
@@ -264,7 +264,7 @@ class ConfigReferenceRule extends CheckRule {
   };
 
   @override
-  String get id => 'config.reference';
+  String get id => 'docs.config-reference';
 
   @override
   int get version => 1;
@@ -453,7 +453,7 @@ class ConfigReferenceRule extends CheckRule {
       if (reference != null && inSpans(n, spans)) continue;
       out.add(
         RuleFinding(
-          'config.reference.undocumented',
+          'docs.config-reference.undocumented',
           reference == null
               ? 'the ${kinds[n]} $n is read (in ${read[n]}) but the package '
                     'has no configuration reference ($referenceRel)'
@@ -477,7 +477,7 @@ class ConfigReferenceRule extends CheckRule {
         }
         out.add(
           RuleFinding(
-            'config.reference.unread',
+            'docs.config-reference.unread',
             '$referenceRel documents the environment variable $n, but no '
                 'code of the roots reads it',
             file: referencePath,

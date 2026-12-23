@@ -1,4 +1,4 @@
-/// The rule classes R-CFG (`config.reference`) and R-API (`api.names`):
+/// The rule classes R-CFG (`docs.config-reference`) and R-API (`docs.api-names`):
 /// the secrets manager's configuration reference check
 /// (`config_lib.mjs` / `config.test.mjs`) ported and made general, the
 /// reverse direction, which packages the rules are on for, names a
@@ -20,72 +20,74 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../model/fixture.dart';
 
 void main() {
-  group('config.reference: what counts as read (config.test.mjs, ported)', () {
-    test('AIBBAS-DOC-1: every language\'s lookup is found; prefixes add the '
-        'quoted and expanded names [2026-12-23]', () {
-      final names = environmentNamesIn(
-        [
-          "final d = Platform.environment['TSM_DATA_DIR'];",
-          "final h = env['HOME'];",
-          "const f = String.fromEnvironment('TOM_FLAVOR');",
-          'const s = process.env.TSM_SERVICE;',
-          'x = os.environ.get("TSM_ONE")',
-          'y := os.Getenv("TSM_TWO")',
-          'let z = std::env::var("TSM_THREE");',
-          'String w = System.getenv("TSM_FOUR");',
-          'const char *v = getenv("TSM_FIVE");',
-          "final variable = os == 'macos' ? 'TMPDIR' : 'XDG_RUNTIME_DIR';",
-          'variable = "TMPDIR" if system == "macos" else "XDG_RUNTIME_DIR"',
-          'DEVELOPMENT_TEAM = "\$(TSM_TEAM_ID)";',
-          'echo "\${TSM_SIX}" \$TSM_SEVEN %TSM_EIGHT% \$env:TSM_NINE',
-        ].join('\n'),
-        prefixes: const ['TSM_'],
-      );
-      for (final n in [
-        'TSM_DATA_DIR',
-        'HOME',
-        'TOM_FLAVOR',
-        'TSM_SERVICE',
-        'TSM_ONE',
-        'TSM_TWO',
-        'TSM_THREE',
-        'TSM_FOUR',
-        'TSM_FIVE',
-        'TMPDIR',
-        'XDG_RUNTIME_DIR',
-        'TSM_TEAM_ID',
-        'TSM_SIX',
-        'TSM_SEVEN',
-        'TSM_EIGHT',
-        'TSM_NINE',
-      ]) {
-        expect(names, contains(n), reason: n);
-      }
-      // A C macro or a Python string that is no variable is not taken.
-      expect(
-        environmentNamesIn(
-          "return TSM_OK;\nstatus = 'OK' if passed else 'FAILED'\n"
-          'if (kind == TSM_ERR_LOCKED) {}',
-        ),
-        isEmpty,
-      );
-    });
+  group(
+    'docs.config-reference: what counts as read (config.test.mjs, ported)',
+    () {
+      test('AIBBAS-DOC-1: every language\'s lookup is found; prefixes add the '
+          'quoted and expanded names [2026-12-23]', () {
+        final names = environmentNamesIn(
+          [
+            "final d = Platform.environment['TSM_DATA_DIR'];",
+            "final h = env['HOME'];",
+            "const f = String.fromEnvironment('TOM_FLAVOR');",
+            'const s = process.env.TSM_SERVICE;',
+            'x = os.environ.get("TSM_ONE")',
+            'y := os.Getenv("TSM_TWO")',
+            'let z = std::env::var("TSM_THREE");',
+            'String w = System.getenv("TSM_FOUR");',
+            'const char *v = getenv("TSM_FIVE");',
+            "final variable = os == 'macos' ? 'TMPDIR' : 'XDG_RUNTIME_DIR';",
+            'variable = "TMPDIR" if system == "macos" else "XDG_RUNTIME_DIR"',
+            'DEVELOPMENT_TEAM = "\$(TSM_TEAM_ID)";',
+            'echo "\${TSM_SIX}" \$TSM_SEVEN %TSM_EIGHT% \$env:TSM_NINE',
+          ].join('\n'),
+          prefixes: const ['TSM_'],
+        );
+        for (final n in [
+          'TSM_DATA_DIR',
+          'HOME',
+          'TOM_FLAVOR',
+          'TSM_SERVICE',
+          'TSM_ONE',
+          'TSM_TWO',
+          'TSM_THREE',
+          'TSM_FOUR',
+          'TSM_FIVE',
+          'TMPDIR',
+          'XDG_RUNTIME_DIR',
+          'TSM_TEAM_ID',
+          'TSM_SIX',
+          'TSM_SEVEN',
+          'TSM_EIGHT',
+          'TSM_NINE',
+        ]) {
+          expect(names, contains(n), reason: n);
+        }
+        // A C macro or a Python string that is no variable is not taken.
+        expect(
+          environmentNamesIn(
+            "return TSM_OK;\nstatus = 'OK' if passed else 'FAILED'\n"
+            'if (kind == TSM_ERR_LOCKED) {}',
+          ),
+          isEmpty,
+        );
+      });
 
-    test('AIBBAS-DOC-2: a name stands in a code span alone or bounded; the '
-        'variables a reference lists are its table and list spans; '
-        'lowerCamel fields as their variables [2026-12-23]', () {
-      const spans = [
-        'tsm.key-file.<id>',
-        'refreshMinutes',
-        'TSM_DATA_DIR=/srv',
-      ];
-      expect(inSpans('tsm.key-file.', spans), isTrue);
-      expect(inSpans('refreshMinutes', spans), isTrue);
-      expect(inSpans('TSM_DATA_DIR', spans), isTrue);
-      expect(inSpans('refresh', spans), isFalse);
-      expect(inSpans('TSM_DATA', spans), isFalse);
-      expect(
-        documentedVariables('''
+      test('AIBBAS-DOC-2: a name stands in a code span alone or bounded; the '
+          'variables a reference lists are its table and list spans; '
+          'lowerCamel fields as their variables [2026-12-23]', () {
+        const spans = [
+          'tsm.key-file.<id>',
+          'refreshMinutes',
+          'TSM_DATA_DIR=/srv',
+        ];
+        expect(inSpans('tsm.key-file.', spans), isTrue);
+        expect(inSpans('refreshMinutes', spans), isTrue);
+        expect(inSpans('TSM_DATA_DIR', spans), isTrue);
+        expect(inSpans('refresh', spans), isFalse);
+        expect(inSpans('TSM_DATA', spans), isFalse);
+        expect(
+          documentedVariables('''
 Prose naming `TOM_PROSE` is no listing.
 
 | Variable | Meaning |
@@ -100,14 +102,15 @@ Prose naming `TOM_PROSE` is no listing.
 | `TOM_IN_FENCE` |
 ```
 '''),
-        [(5, 'TOM_A'), (6, 'TOM_B'), (6, 'TOM_C'), (8, 'TOM_D')],
-      );
-      expect(screamingSnake('jwtAlgorithm'), 'JWT_ALGORITHM');
-      expect(screamingSnake('otlpEndpoint2Url'), 'OTLP_ENDPOINT2_URL');
-    });
-  });
+          [(5, 'TOM_A'), (6, 'TOM_B'), (6, 'TOM_C'), (8, 'TOM_D')],
+        );
+        expect(screamingSnake('jwtAlgorithm'), 'JWT_ALGORITHM');
+        expect(screamingSnake('otlpEndpoint2Url'), 'OTLP_ENDPOINT2_URL');
+      });
+    },
+  );
 
-  group('config.reference on a package', () {
+  group('docs.config-reference on a package', () {
     late Directory tmp;
     late String root;
     setUp(() {
@@ -162,7 +165,7 @@ final runtime = Platform.environment['XDG_RUNTIME_DIR'];
       );
       final rule = const ConfigReferenceRule();
       expect(await run(rule, 'lib_a'), [
-        'config.reference.undocumented TOM_MODE',
+        'docs.config-reference.undocumented TOM_MODE',
       ]);
       // A package of another family is not judged.
       write('other/pubspec.yaml', 'name: other_pkg\n');
@@ -197,8 +200,8 @@ final b = Platform.environment['TOM_B'];
 | `TOM_BUILD_OPTION` | CMake, set by the CI |
 ''');
       expect(await run(const ConfigReferenceRule(), 'lib_b'), [
-        'config.reference.undocumented TOM_B',
-        'config.reference.unread TOM_GONE',
+        'docs.config-reference.undocumented TOM_B',
+        'docs.config-reference.unread TOM_GONE',
       ]);
     });
 
@@ -259,8 +262,8 @@ final xdg = Platform.environment['XDG_DATA_HOME'];
         ],
       };
       expect(await run(rule, 'app', settings), [
-        'config.reference.undocumented XDG_DATA_HOME',
-        'config.reference.undocumented refreshMinutes',
+        'docs.config-reference.undocumented XDG_DATA_HOME',
+        'docs.config-reference.undocumented refreshMinutes',
       ]);
       // A configuration class: its fields are set from their variables.
       write(
@@ -284,14 +287,14 @@ final xdg = Platform.environment['XDG_DATA_HOME'];
           'roots': ['.'],
         }),
         [
-          'config.reference.undocumented TSM_A',
-          'config.reference.unread JWT_ISSUER',
+          'docs.config-reference.undocumented TSM_A',
+          'docs.config-reference.unread JWT_ISSUER',
         ],
       );
     });
   });
 
-  group('api.names', () {
+  group('docs.api-names', () {
     late Directory tmp;
     late String root;
     setUp(() {
@@ -367,9 +370,9 @@ final x = `TomInFence`;
 ```
 ''');
       expect(await run('pkg'), [
-        'api.names.private TomStore.close',
-        'api.names.absent TomPhantom',
-        'api.names.absent TomStore.vanish',
+        'docs.api-names.private TomStore.close',
+        'docs.api-names.absent TomPhantom',
+        'docs.api-names.absent TomStore.vanish',
       ]);
     });
 
@@ -394,7 +397,10 @@ final x = `TomInFence`;
           'ownPrefixes': ['Webwork'],
           'calls': true,
         }),
-        ['api.names.absent WebworkFuture', 'api.names.absent markEdited'],
+        [
+          'docs.api-names.absent WebworkFuture',
+          'docs.api-names.absent markEdited',
+        ],
       );
     });
 
@@ -453,7 +459,10 @@ enum TomKind {
             },
           ],
         }),
-        ['api.names.vocabulary moved', 'api.names.vocabulary renamed'],
+        [
+          'docs.api-names.vocabulary moved',
+          'docs.api-names.vocabulary renamed',
+        ],
       );
     });
 
@@ -484,7 +493,10 @@ enum TomKind {
             },
           ],
         }),
-        ['api.names.vocabulary gone', 'api.names.vocabulary enum TomKind'],
+        [
+          'docs.api-names.vocabulary gone',
+          'docs.api-names.vocabulary enum TomKind',
+        ],
       );
     });
   });
@@ -519,11 +531,11 @@ enum TomKind {
         'reference outside the package (a path parameter) is in the cache '
         'key [2026-12-23]', () async {
       final byId = {for (final r in builtinRules) r.id: r};
-      expect(byId['config.reference']!.runClass, RuleRunClass.project);
-      expect(byId['api.names']!.runClass, RuleRunClass.project);
-      expect(byId['config.reference']!.inputs.deterministic, isTrue);
-      expect(byId['api.names']!.inputs.deterministic, isFalse);
-      expect(byId['config.reference']!.inputs.pathParameters, [
+      expect(byId['docs.config-reference']!.runClass, RuleRunClass.project);
+      expect(byId['docs.api-names']!.runClass, RuleRunClass.project);
+      expect(byId['docs.config-reference']!.inputs.deterministic, isTrue);
+      expect(byId['docs.api-names']!.inputs.deterministic, isFalse);
+      expect(byId['docs.config-reference']!.inputs.pathParameters, [
         'reference',
         'roots',
       ]);
@@ -534,13 +546,13 @@ enum TomKind {
       );
       f.write(
         'wa/pkg/one/buildkit.yaml',
-        'project_id: ONE\nchecks:\n  settings:\n    config.reference:\n'
+        'project_id: ONE\nchecks:\n  settings:\n    docs.config-reference:\n'
             '      reference: ../../docs/one_configuration.md\n',
       );
       f.write('wa/docs/one_configuration.md', '# One\n');
       var run = await check();
       ResultItem item(CheckRun r) => r.record.items.singleWhere(
-        (i) => i.id == 'config.reference' && i.scope.path == 'pkg/one',
+        (i) => i.id == 'docs.config-reference' && i.scope.path == 'pkg/one',
       );
       expect(item(run).status, ResultStatus.fail);
       // Documented outside the package: the changed reference is a new key.
@@ -562,12 +574,12 @@ enum TomKind {
       );
       f.write(
         'wa/pkg/one/buildkit.yaml',
-        'project_id: ONE\nchecks:\n  settings:\n    config.reference:\n'
+        'project_id: ONE\nchecks:\n  settings:\n    docs.config-reference:\n'
             '      roots: [lib, ../../shared/cfg, no/such/folder]\n',
       );
       var run = await check();
       ResultItem item(CheckRun r) => r.record.items.singleWhere(
-        (i) => i.id == 'config.reference' && i.scope.path == 'pkg/one',
+        (i) => i.id == 'docs.config-reference' && i.scope.path == 'pkg/one',
       );
       expect([for (final x in item(run).findings) x.evidence], ['TOM_SHARED']);
       f.write('wa/shared/cfg/a.dart', '');

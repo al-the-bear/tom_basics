@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.1
+
+### Changed
+
+- The document rules are in the `docs` group: `config.reference` is
+  `docs.config-reference`, `api.names` is `docs.api-names` (`--rule config`
+  selected the configuration reference beside `config.schemas-fresh`).
+
 ## 0.15.0
 
 ### Added — the rule classes R-CFG and R-API

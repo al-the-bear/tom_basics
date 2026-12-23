@@ -131,10 +131,10 @@ Both are project rules; their parameters may be set at every level, the project'
 
 | Rule | Class | What it checks |
 | --- | --- | --- |
-| `config.reference` | R-CFG | the configuration reference (`reference`, default `doc/configuration.md`) names every configuration name the code of the `roots` (default `lib`, `bin`) reads (`.undocumented`; without a reference every name read is one), and every environment variable it lists in a table row or a list item is mentioned by some source file of the roots or the package, its tests and build files included (`.unread`) |
-| `api.names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`); and each of `vocabularies` matches the code (`.vocabulary`) |
+| `docs.config-reference` | R-CFG | the configuration reference (`reference`, default `doc/configuration.md`) names every configuration name the code of the `roots` (default `lib`, `bin`) reads (`.undocumented`; without a reference every name read is one), and every environment variable it lists in a table row or a list item is mentioned by some source file of the roots or the package, its tests and build files included (`.unread`) |
+| `docs.api-names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`); and each of `vocabularies` matches the code (`.vocabulary`) |
 
-**What `config.reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
+**What `docs.config-reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
 `String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
 or expanded name with a prefix of `envPrefixes` (`TSM_`: `'TSM_X'`, `$TSM_X`, `%TSM_X%`), and every key a
 `keySources` reader captures (`files`, a glob relative to a root; `patterns`, regular expressions whose group 1 is the
@@ -145,7 +145,7 @@ lists more. A name is documented when it stands in a code span of the reference,
 The secrets manager's configuration reference check is its first configuration (`reference`, three repositories as
 `roots`, `envPrefixes` `TSM_` and `XDG_`, the setting readers as `keySources`).
 
-**What `api.names` counts as existing.** A name exists when the package's code (`code`, default `lib`) or any library
+**What `docs.api-names` counts as existing.** A name exists when the package's code (`code`, default `lib`) or any library
 code of the workspace (`lib/` of every package below the Tom root, generated files and doc comments left out, read once
 per worker) mentions it: a document may name another Tom package's API; a call also when a package the package resolves
 does. That input reaches beyond the package, so the rule is never cached. A vocabulary is `{document, marker |

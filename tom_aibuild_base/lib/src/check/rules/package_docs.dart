@@ -1,5 +1,5 @@
-/// What the document rules of a package share (`config.reference`,
-/// `api.names`): which packages they are on for, the code spans of a
+/// What the document rules of a package share (`docs.config-reference`,
+/// `docs.api-names`): which packages they are on for, the code spans of a
 /// Markdown text outside fenced blocks, and a package's files below a
 /// folder.
 library;

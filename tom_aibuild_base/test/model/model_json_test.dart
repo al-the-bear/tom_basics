@@ -104,8 +104,8 @@ checks:
       'markdown.lint': 'workspace',
       'locks.tracked': 'project',
       'locks.current': 'project',
-      'config.reference': 'project',
-      'api.names': 'project',
+      'docs.config-reference': 'project',
+      'docs.api-names': 'project',
     });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),
