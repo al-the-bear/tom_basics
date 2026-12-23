@@ -3,18 +3,26 @@ library;
 
 import 'rule.dart';
 import 'rules/dart_analyze_rule.dart';
+import 'rules/dartdoc_references_rule.dart';
 import 'rules/dart_format_rule.dart';
 import 'rules/generated_fresh_rule.dart';
+import 'rules/link_rules.dart';
 import 'rules/markdown_lint_rule.dart';
 import 'rules/schemas_fresh_rule.dart';
 
 /// Every rule of the workspace tooling: the shared validations every
-/// project gets (analysis, format, Markdown lint, generated files) and the
-/// workspace's own.
+/// project gets (analysis, format, Markdown lint, generated files), the
+/// link and reference rules, and the workspace's own.
 const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
   DartFormatRule(),
+  DartdocReferencesRule(),
   GeneratedFreshRule(),
+  DeadLinkRule(),
+  AbsoluteLinkRule(),
+  GuidelineLinkRule(),
+  ReferenceLinkRule(),
+  AnchorLinkRule(),
   MarkdownLintRule(),
 ];

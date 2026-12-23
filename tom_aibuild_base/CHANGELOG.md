@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.12.0
+
+### Added — the link and reference rules
+
+- `links.dead`, `links.absolute`, `links.guideline`, `links.reference`
+  (tom_core's four kinds of `check_doc_links.py`) and `links.anchor` (a
+  fragment needs a heading, an HTML id or a DocSpecs heading id), run class
+  `repository`: a repository's tracked Markdown, one scan per batch shared
+  by the five; a link into a repository `repos.yaml` lists but this host has
+  not cloned is not judged; test fixtures excluded (`exclude`).
+- `dartdoc.references` (project): `package:` URIs in doc comments resolved
+  through the package's package config, and bracketed private names judged
+  in their library and its parts; generated files and `doc-ref: ok` blocks
+  skipped (AIBBAS-LNK-1..10).
+
+### Fixed
+
+- The 1 s limit of an eval callback counted the interpreter's cold start:
+  an isolate's first condition (`true` included) failed on a loaded host
+  (1005 ms measured). The first condition now warms the interpreter untimed.
+
+### Changed
+
+- A repository rule's snapshot holds the repository's files, its projects'
+  included, and leaves its nested repositories out (it left the projects out
+  before).
+- `markdownAnchor` follows GitHub on rendered text: a link contributes its
+  label, HTML comments and elements render as nothing, entities are decoded,
+  runs of spaces are not collapsed.
+
 ## 0.11.0
 
 ### Added — the shared validations every project gets

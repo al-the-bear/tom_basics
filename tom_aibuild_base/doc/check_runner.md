@@ -27,7 +27,7 @@ Rules written as D4rt scripts are declared in the build files (`checks:
 scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 `builtinRules` lists the native rules: `config.schemas-fresh`, which holds the
 committed JSON schemas of the build files and of the model's JSON
-(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), and the shared validations every project gets (below).
+(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
 ## The shared validations
 
@@ -51,6 +51,34 @@ files, a workspace scope's every changed file of the run's repositories below
 it (an unmanaged or tool-owned clone left out). The runner takes them once per
 run, and the item's cache key covers exactly those files, so a file committed
 since or reformatted runs the item again.
+
+## The link and reference rules
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `links.dead` | `repository` | a relative link whose target is not on disk; a link into a repository `repos.yaml` lists but this host has not cloned is not judged |
+| `links.absolute` | `repository` | a link starting with `/` (it resolves against the file-system root) |
+| `links.guideline` | `repository` | a document outside a `_agent_guidelines/` folder linking into one (the documentation seam) |
+| `links.reference` | `repository` | a bracketed inline code span (`` [`Name`] ``) with no target and no `[label]: target` definition; a bracket inside a code span is text |
+| `links.anchor` | `repository` | a link to `file.md#section` (or `#section`) whose target defines no such fragment: a heading's anchor as GitHub writes it (a link contributes its label, HTML comments and elements render as nothing, entities decoded, punctuation dropped, a repeated heading numbered `-1`, `-2`), an HTML `id` / `name`, or a DocSpecs heading id `<!--[ID]-->` |
+| `dartdoc.references` | `project` | in a Dart package's doc comments: a `package:<pkg>/<path>.dart` URI naming no library of a package in its `.dart_tool/package_config.json` (`.package`; a package outside its resolution is not judged), and a bracketed private name `[_name]` that exists nowhere in its library, the file and its parts (`.private`) |
+
+The link rules read a repository's tracked Markdown (`git ls-files`: what a
+reader who clones it receives), skip fenced blocks and blank inline code, and
+share one scan per batch; external URLs are never fetched. Their `exclude`
+parameter (default `test/fixtures/**`, `**/test/fixtures/**`, relative to the
+repository) leaves test fixtures out; they apply to repositories of kind
+`code`, `ai` and `workspace` (not forks, upstream checkouts or the binaries).
+They are repository rules because much of the workspace's Markdown lies outside
+every project. A repository item's snapshot holds the repository's files, its
+projects' included, and leaves its nested repositories to their own items.
+`dartdoc.references` skips generated files (by name and banner) and every doc
+block carrying `doc-ref: ok — <reason>`.
+
+Written-off links are `checks:` exceptions with a reason (DP-part-inventory-6
+(a)): an exception with a `count` covers exactly that many findings, so a new
+fault in the area fails the item and a repaired one makes the exception stale
+until its count is lowered.
 
 **markdownlint-cli2, pinned (DP-part-speed-4).** It is installed once per host
 at the pinned version beside the binaries: in

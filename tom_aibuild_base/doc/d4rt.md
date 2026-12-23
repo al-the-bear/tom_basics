@@ -18,7 +18,9 @@ nothing. `tom_aibuild_base.dart` (the model) does not import it.
    with the condition as its reason; one that fails is an error item. A
    callback has one second (`evalTimeLimit`): one that takes longer is an
    error of its configuration file (`took 1500 ms, over the 1 s limit of an
-   eval callback`). A callback that never returns blocks its isolate, so a
+   eval callback`). The second counts the callback's own time: an isolate's
+   first condition warms the interpreter untimed, so a loaded host's cold
+   start is never charged to the configuration. A callback that never returns blocks its isolate, so a
    watchdog isolate ends the process after 10 s (`evalHangLimit`) with exit
    code 70 and the callback named.
 

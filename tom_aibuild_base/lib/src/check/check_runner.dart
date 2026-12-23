@@ -747,7 +747,7 @@ class CheckRunner {
         files.addAll(snap.changedMatching(g));
       }
     } else if (declared.globs.isNotEmpty) {
-      final listing = _listing(item.scope.path, listings);
+      final listing = _listing(item.scope, listings);
       final snap = ScopeSnapshot(
         tomRoot: model.root.path,
         scopePath: item.scope.path,
@@ -760,18 +760,29 @@ class CheckRunner {
     return (files.toSet().toList()..sort());
   }
 
-  /// The scope's files, walked once per run.
-  List<String> _listing(String scope, Map<String, List<String>> listings) =>
-      listings.putIfAbsent(scope, () {
-        final dir = model.paths.join(scope);
-        // A nested project is a scope of its own.
-        final nested = {
-          for (final x in model.projects)
-            if (x.path != scope && model.paths.isAtOrBelow(scope, x.path))
-              p.normalize(x.absolutePath),
-        };
-        return listScopeFiles(model.root.path, dir, exclude: nested);
-      });
+  /// The scope's files, walked once per run. A project's (or the
+  /// workspace's) leave out the nested projects, scopes of their own; a
+  /// repository's hold its projects' files too and leave out the nested
+  /// repositories.
+  List<String> _listing(RuleScope scope, Map<String, List<String>> listings) {
+    final repository = scope.runClass == RuleRunClass.repository;
+    final path = scope.path;
+    return listings.putIfAbsent(repository ? 'repo:$path' : path, () {
+      final dir = model.paths.join(path);
+      final nested = repository
+          ? {
+              for (final r in model.repositories)
+                if (r.path != path && model.paths.isAtOrBelow(path, r.path))
+                  p.normalize(r.absolutePath),
+            }
+          : {
+              for (final x in model.projects)
+                if (x.path != path && model.paths.isAtOrBelow(path, x.path))
+                  p.normalize(x.absolutePath),
+            };
+      return listScopeFiles(model.root.path, dir, exclude: nested);
+    });
+  }
 
   final Map<String, String> _toolVersions = {};
 
@@ -876,7 +887,7 @@ class CheckRunner {
       final job = _BatchJob(
         model.root.path,
         entry.key,
-        needsFiles ? _listing(entry.key, listings) : const [],
+        needsFiles ? _listing(batchItems.first.scope, listings) : const [],
         [
           for (final i in batchItems)
             (
@@ -1340,7 +1351,7 @@ class CheckRunner {
       ]..sort();
     }
     return [
-      for (final f in _listing(scope.path, listings))
+      for (final f in _listing(scope, listings))
         if (_changed.contains(f)) f,
     ];
   }

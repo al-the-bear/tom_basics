@@ -91,7 +91,13 @@ void main() {
       'config.schemas-fresh',
       'dart.analyze',
       'dart.format',
+      'dartdoc.references',
       'generated.fresh',
+      'links.dead',
+      'links.absolute',
+      'links.guideline',
+      'links.reference',
+      'links.anchor',
       'markdown.lint',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);

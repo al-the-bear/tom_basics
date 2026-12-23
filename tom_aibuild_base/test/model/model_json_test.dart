@@ -93,7 +93,13 @@ checks:
       'config.schemas-fresh': 'workspace',
       'dart.analyze': 'project',
       'dart.format': 'project',
+      'dartdoc.references': 'project',
       'generated.fresh': 'project',
+      'links.dead': 'repository',
+      'links.absolute': 'repository',
+      'links.guideline': 'repository',
+      'links.reference': 'repository',
+      'links.anchor': 'repository',
       'markdown.lint': 'workspace',
     });
     expect(

@@ -39,6 +39,30 @@ export 'src/check/rules/dart_analyze_rule.dart'
 export 'src/check/rules/dart_format_rule.dart'
     show DartFormatRule, defaultFormatExcludes;
 export 'src/check/rules/generated_fresh_rule.dart' show GeneratedFreshRule;
+export 'src/check/rules/dartdoc_references_rule.dart'
+    show
+        DartdocReferencesRule,
+        docPackageUris,
+        generatedDartSuffixes,
+        isGeneratedDart,
+        privateCodeIdentifiers,
+        privateDocReferences,
+        suppressedDocLines;
+export 'src/check/rules/link_rules.dart'
+    show
+        AbsoluteLinkRule,
+        AnchorLinkRule,
+        DeadLinkRule,
+        GuidelineLinkRule,
+        LinkFault,
+        LinkKind,
+        LinkRule,
+        ReferenceLinkRule,
+        danglingReferences,
+        defaultLinkExcludes,
+        documentAnchors,
+        linkRules,
+        markdownLinks;
 export 'src/check/rules/markdown_lint_rule.dart'
     show
         MarkdownLintRule,
