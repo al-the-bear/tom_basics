@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.18.0
+
+### Added — the repository, build-file and todo rules of the `_bin` checks
+
+- The fork registry as data: `forks.pins` (workspace) holds the fork entries
+  of `repos.yaml` (`upstream`, `license`, `package`, `consumers`) and the
+  pubspecs that take them to each other, both ways; `forks.names` (workspace)
+  asks GitHub that each fork's name resolves to itself. Ported from
+  `check_fork_pins.py` and `check_fork_names.py`.
+- `buildfile.schema` (project) and `buildfile.master-schema` (workspace):
+  `buildkit.yaml` and `buildkit_master.yaml` name and validate against their
+  schemas (`check_buildkit_schemas.py`).
+- `tests.clone-root` (project): build-tool tests take the workspace clone
+  (`check_build_tool_test_roots.py`).
+- `retired.build-references` (repository): nothing names or is a file of
+  the retired build stack (`check_build_cleanup_references.py`; its allowlist
+  is `checks:` exceptions).
+- `versions.stamp` (project): a version stamp states the pubspec's version
+  (`check_version_stamps.py`).
+- `quests.records` and `quests.short-descriptions` (repository, `ai`): a
+  quest's progress and documentation-update records, its short description
+  and its repositories line, the names read from the composed `repos.yaml`
+  view (`check_quest_records.py`).
+- `todos.model-schema` (project) and `todos.blocks` (repository, `ai`,
+  warnings): the todo model against the todo schema, and blocked todos whose
+  conditions are met (`check_todo_model.py`, `check_todo_blocks.py`;
+  suggested todos are no live todos).
+- A repository rule's `repositoryKinds` names the Tom root's own repository
+  `root`.
+- Tests AIBBAS-FRK-1..9, AIBBAS-REP-1..12, AIBBAS-QTD-1..12, AIBBAS-CRN-15.
+
+### Fixed
+
+- A repository scope's exceptions are relative to the scope's folder even
+  when the same `buildkit_master.yaml` holds workspace-level exceptions too
+  (the first level read decided the folder for both).
+
 ## 0.17.0
 
 ### Added — the current-state rules and the project-id rules

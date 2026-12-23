@@ -111,6 +111,17 @@ void main() {
       'docs.no-ai-citations',
       'project.id',
       'project.id-unique',
+      'forks.pins',
+      'forks.names',
+      'buildfile.schema',
+      'buildfile.master-schema',
+      'tests.clone-root',
+      'retired.build-references',
+      'versions.stamp',
+      'quests.records',
+      'quests.short-descriptions',
+      'todos.model-schema',
+      'todos.blocks',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);

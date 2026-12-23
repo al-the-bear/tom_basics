@@ -113,6 +113,17 @@ checks:
       'docs.no-ai-citations': 'project',
       'project.id': 'project',
       'project.id-unique': 'workspace',
+      'forks.pins': 'workspace',
+      'forks.names': 'workspace',
+      'buildfile.schema': 'project',
+      'buildfile.master-schema': 'workspace',
+      'tests.clone-root': 'project',
+      'retired.build-references': 'repository',
+      'versions.stamp': 'project',
+      'quests.records': 'repository',
+      'quests.short-descriptions': 'repository',
+      'todos.model-schema': 'project',
+      'todos.blocks': 'repository',
     });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),

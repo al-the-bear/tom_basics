@@ -29,7 +29,7 @@ scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->23 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->34 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -59,6 +59,17 @@ committed JSON schemas of the build files and of the model's JSON
 | `DocsNoAiCitationsRule` | `docs.no-ai-citations` | [The current-state rules](#the-current-state-rules) |
 | `ProjectIdRule` | `project.id` | [The project-id rules](#the-project-id-rules) |
 | `ProjectIdUniqueRule` | `project.id-unique` | [The project-id rules](#the-project-id-rules) |
+| `ForkPinsRule` | `forks.pins` | [The fork registry](#the-fork-registry) |
+| `ForkNamesRule` | `forks.names` | [The fork registry](#the-fork-registry) |
+| `BuildFileSchemaRule` | `buildfile.schema` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `BuildMasterSchemaRule` | `buildfile.master-schema` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `CloneRootRule` | `tests.clone-root` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `RetiredBuildReferencesRule` | `retired.build-references` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `VersionStampRule` | `versions.stamp` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `QuestRecordsRule` | `quests.records` | [Quests and todos](#quests-and-todos) |
+| `QuestShortDescriptionsRule` | `quests.short-descriptions` | [Quests and todos](#quests-and-todos) |
+| `TodoModelSchemaRule` | `todos.model-schema` | [Quests and todos](#quests-and-todos) |
+| `TodoBlocksRule` | `todos.blocks` | [Quests and todos](#quests-and-todos) |
 
 <!-- /index -->
 
@@ -272,6 +283,42 @@ letter, unique in its workspace folder (DP-part-rules-7 (a)). The pattern is wri
 | `project.id-unique` | `workspace` | no `project_id` (`.duplicate-id`) and no project name (`.duplicate-name`) is used by two projects, and no `project_id` is a quest's issue key (`.quest-key`: project ids and quest keys are one namespace); it reads the projects the model discovered (`RuleScope.projects`), never cached |
 
 `buildkit :projects --all --check-ids` lists the same findings (`identityFindings`) for the projects it lists.
+
+## The fork registry
+
+The fork registry is data: the `kind: fork` entries of a workspace's `repos.yaml`, each with `upstream:` (the project it
+forks), `license:`, `package:` (the Dart package it publishes, when that is not its folder's name) and `consumers:`, the
+pubspecs that take it, relative to the workspace folder — `<pubspec>@<ref>` a git dependency on the fork at that ref,
+`<pubspec>` a dependency on its package by version or by path (DP-part-rules-3). A fork consumed only as a git
+dependency has an entry too, cloned on demand (`hosts: []`).
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `forks.pins` | `workspace` | every consumer an entry lists exists (`.missing-consumer`), pins the fork at the recorded ref (`.not-pinned`, `.ref-mismatch`) or takes its package (`.not-consumed`), at the branch the fork follows (`.branch-mismatch`); every tracked pubspec of the workspace's repositories that takes a fork — git, path or version — is listed (`.unrecorded`), and a git dependency on the forks' owner names a fork entry (`.unknown-fork`); never cached |
+| `forks.names` | `workspace` | GitHub answers each fork's recorded `owner/name` with itself: a rename leaves a redirect behind (`.renamed`), a name answering nothing is `.missing`; a token in `GITHUB_TEST_TOKEN` or `GITHUB_TOKEN` buys rate limit; unreachable is `cannotRun`, never a pass |
+
+## Build files, stamps and test roots
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `buildfile.schema` | `project` | the project's `buildkit.yaml` names its schema on its first line (`# yaml-language-server: $schema=<relative path>`, `.schema-line`) and validates against the Dart declaration the schema is written from (`.invalid`, `.parse`) |
+| `buildfile.master-schema` | `workspace` | the same for every `buildkit_master.yaml` of the workspace listing (`exclude` globs) |
+| `tests.clone-root` | `project` | a test of the build-tool packages (`packages`) takes the workspace clone (tom_test_support `TomWorkspaceClone`), never the live tree: no test-local walk to a live root (`.walker`), no root finder from the current directory (`.finder`), no climb out of the package (`.climb`), no `ToolContext.load()` without a workspace path (`.context`), no live root without the clone (`.live`); comments and fixture projects below `test/` are left out, `live-root: ok -- <reason>` on the line or above lifts one, `exclude` names whole files |
+| `retired.build-references` | `repository` | no tracked file names a build file or tool of the retired stack, and none is one (one code per family: `.metadata-files`, `.build-state`, `.analyzer`, `.tom-cli`, `.tom-build-package`, `.code-workspace`, `.build-folder-natures`, `.groups`); `include` and `exclude` choose the files (the root's own repository reads `.claude/` and its top-level documents, `_ai` the documents of the current state); never cached |
+| `versions.stamp` | `project` | every `lib/**/version.versioner.dart` states the pubspec's version (`.stale`, noting a package without a `versioner:` section; `.unreadable`) |
+
+## Quests and todos
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `quests.records` | `repository` (`ai`) | every archived todo of the quests named (`quests`, default webwork) has a progress heading covering its completion date and, from `since` on, a documentation-update section dated on or after it that names it (`.no-progress`, `.no-doc-update`, `.lag`, `.status`) |
+| `quests.short-descriptions` | `repository` (`ai`) | every active quest has its `short_description.<id>.md` (`.missing`), and its `**Repositories:**` line names the repositories of its `quest.yaml` in order, by the names of the composed `repos.yaml` view (`.repositories`); never cached |
+| `todos.model-schema` | `project` | the shared todo model (`tom_todo_model`) and the workspace todo schema agree: status and priority enums, the item fields, the optional fields, the id patterns, the published copies of the schema (`.status`, `.priority`, `.fields`, `.optional`, `.id`, `.copy`); never cached |
+| `todos.blocks` | `repository` (`ai`) | a blocked todo whose conditions are all met (`.ready`), a met entry left in `blocked_by` / `blocked_until` (`.stale`), an unknown blocker (`.unknown-blocker`), an unreadable condition (`.unparseable`), an `on_done` target that exists nowhere or a retired action (`.on-done`); warnings, pub.dev read for `blocked_until` (unknown when unreachable, never met); suggested todos are no live todos |
+
+A repository rule's `repositoryKinds` names the root's own repository `root`. The exceptions of a repository scope (a
+`checks: exceptions:` under an entry of `scopes:`) are relative to the scope's folder, the file's own exceptions to the
+file's folder.
 
 ## A run
 

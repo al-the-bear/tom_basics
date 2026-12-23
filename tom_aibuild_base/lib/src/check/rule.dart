@@ -32,8 +32,9 @@ class RuleTarget {
   /// repository.
   final Set<String> scopes;
 
-  /// `code`, `fork`, `ai`, ...: a repository rule's repositories, a project
-  /// rule's projects' repositories.
+  /// `code`, `fork`, `ai`, ... (`root`: the Tom root's own repository): a
+  /// repository rule's repositories, a project rule's projects'
+  /// repositories.
   final Set<String> repositoryKinds;
 
   /// `dart_package`, `flutter`, ... (a project rule's; any of them).

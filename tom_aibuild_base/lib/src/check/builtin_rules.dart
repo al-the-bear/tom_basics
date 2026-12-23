@@ -3,11 +3,13 @@ library;
 
 import 'rule.dart';
 import 'rules/api_names_rule.dart';
+import 'rules/build_file_rules.dart';
 import 'rules/config_reference_rule.dart';
 import 'rules/current_state_rules.dart';
 import 'rules/dart_analyze_rule.dart';
 import 'rules/dartdoc_references_rule.dart';
 import 'rules/dart_format_rule.dart';
+import 'rules/fork_rules.dart';
 import 'rules/generated_fresh_rule.dart';
 import 'rules/link_rules.dart';
 import 'rules/lock_rules.dart';
@@ -15,14 +17,21 @@ import 'rules/markdown_lint_rule.dart';
 import 'rules/marker_rules.dart';
 import 'rules/prerequisites_rule.dart';
 import 'rules/project_identity.dart';
+import 'rules/quest_record_rules.dart';
+import 'rules/retired_references_rule.dart';
 import 'rules/schemas_fresh_rule.dart';
+import 'rules/test_roots_rule.dart';
+import 'rules/todo_rules.dart';
 import 'rules/vanished_names_rule.dart';
+import 'rules/version_stamp_rule.dart';
 
 /// Every rule of the workspace tooling: the shared validations every
 /// project gets (analysis, format, Markdown lint, generated files), the
 /// link and reference rules, the lock policy, the document rules
 /// (configuration reference, API names, figures, indexes, prerequisites),
-/// the current-state rules, the project-id rules, and the workspace's own.
+/// the current-state rules, the project-id rules, the repository,
+/// build-file and todo rules of the agent container's `_bin` checks, and the
+/// workspace's own.
 const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
@@ -47,4 +56,15 @@ const List<CheckRule> builtinRules = [
   DocsNoAiCitationsRule(),
   ProjectIdRule(),
   ProjectIdUniqueRule(),
+  ForkPinsRule(),
+  ForkNamesRule(),
+  BuildFileSchemaRule(),
+  BuildMasterSchemaRule(),
+  CloneRootRule(),
+  RetiredBuildReferencesRule(),
+  VersionStampRule(),
+  QuestRecordsRule(),
+  QuestShortDescriptionsRule(),
+  TodoModelSchemaRule(),
+  TodoBlocksRule(),
 ];

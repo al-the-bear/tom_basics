@@ -130,7 +130,8 @@ class _Item {
   final RuleScope scope;
   final RuleSettings settings;
 
-  /// The folder exceptions of each level are relative to, by file.
+  /// The folder exceptions of each level are relative to, by level and file
+  /// ([_baseKey]).
   final Map<String, String> base;
   late Map<String, Object?> parameters;
   late CheckSeverity severity;
@@ -577,7 +578,7 @@ class CheckRunner {
         case RuleRunClass.repository:
           for (final repo in _selectedRepositories(projects)) {
             if (rule.target.repositoryKinds.isNotEmpty &&
-                !rule.target.repositoryKinds.contains(repo.kind?.name)) {
+                !rule.target.repositoryKinds.contains(_kindOf(repo))) {
               continue;
             }
             if (!_inScopes(rule, repo.path)) continue;
@@ -619,10 +620,15 @@ class CheckRunner {
     if (path == null) return null;
     final key = model.paths.key(model.paths.relative(path) ?? path);
     for (final r in model.repositories) {
-      if (model.paths.key(r.path) == key) return r.kind?.name;
+      if (model.paths.key(r.path) == key) return _kindOf(r);
     }
     return null;
   }
+
+  /// A repository's kind for [RuleTarget.repositoryKinds]: its entry's
+  /// (`code`, `fork`, ...), `root` for the Tom root's own repository.
+  static String? _kindOf(Repository r) =>
+      r.kind?.name ?? (r.isRoot ? 'root' : null);
 
   bool _inScopes(CheckRule rule, String path) =>
       rule.target.scopes.isEmpty ||
@@ -692,7 +698,10 @@ class CheckRunner {
     );
     final base = <String, String>{};
     for (final e in settings.exceptions) {
-      base.putIfAbsent(e.file, () => _baseOf(e.origin, e.file, scope));
+      base.putIfAbsent(
+        _baseKey(e.origin, e.file),
+        () => _baseOf(e.origin, e.file, scope),
+      );
     }
     final item = _Item(rule, scope, settings, base);
     // Values set at a level the rule does not allow are findings, never
@@ -757,6 +766,11 @@ class CheckRunner {
     }
     return item;
   }
+
+  /// The key of [_Item.base]: a file's workspace-level exceptions and those
+  /// of its repository scopes are relative to different folders.
+  static String _baseKey(ConfigOrigin origin, String file) =>
+      '${origin.name}|$file';
 
   /// The folder an exception of [file] (at [origin]) is relative to.
   String _baseOf(ConfigOrigin origin, String file, RuleScope scope) {
@@ -1155,7 +1169,10 @@ class CheckRunner {
           );
           used.add(x);
         } else {
-          live.add((exception: x, base: item.base[e.file] ?? ''));
+          live.add((
+            exception: x,
+            base: item.base[_baseKey(e.origin, e.file)] ?? '',
+          ));
         }
       }
       final severity = _severity(item.severity);

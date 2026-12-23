@@ -123,6 +123,57 @@ export 'src/check/rules/project_identity.dart'
         ownIdentityFindings,
         questKeys,
         sharedIdentityFindings;
+export 'src/check/rules/fork_rules.dart'
+    show
+        ForkEntry,
+        ForkNamesRule,
+        ForkPinsRule,
+        GithubResolver,
+        PubspecDependency,
+        askGithub,
+        forkPinFindings,
+        githubRepository,
+        pubspecDependencies,
+        readRepos;
+export 'src/check/rules/build_file_rules.dart'
+    show
+        BuildFileSchemaRule,
+        BuildMasterSchemaRule,
+        buildFileFindings,
+        schemaLine;
+export 'src/check/rules/test_roots_rule.dart'
+    show
+        CloneRootRule,
+        cloneRootFindings,
+        defaultCloneRootPackages,
+        stripDartComments;
+export 'src/check/rules/retired_references_rule.dart'
+    show
+        RetiredBuildReferencesRule,
+        RetiredFamily,
+        retiredFamilies,
+        retiredReferences;
+export 'src/check/rules/version_stamp_rule.dart' show VersionStampRule;
+export 'src/check/rules/quest_record_rules.dart'
+    show
+        QuestRecordsRule,
+        QuestShortDescriptionsRule,
+        datedSections,
+        namedIds,
+        questRecordGaps,
+        repositoriesLine,
+        repositoryNames,
+        todoBaseId;
+export 'src/check/rules/todo_rules.dart'
+    show
+        TodoBlocksRule,
+        TodoModelSchemaRule,
+        additiveOptionalFields,
+        dartPatternConstant,
+        enumWires,
+        itemFields,
+        schemaTodoIdPattern,
+        todoModelFindings;
 export 'src/check/rules/lock_rules.dart'
     show LocksCurrentRule, LocksTrackedRule;
 export 'src/check/rules/markdown_lint_rule.dart'
