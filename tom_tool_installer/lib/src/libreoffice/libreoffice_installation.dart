@@ -36,6 +36,65 @@ enum LibreOfficeState {
   quarantined,
 }
 
+/// Why a LibreOffice copy is not usable, as a closed code: whoever shows it
+/// words it from the code and [LibreOfficeInstallation.reasonParams]
+/// (`tom_tool_installer_ui` has an entry per code). The parameters each code
+/// carries are named on it.
+enum LibreOfficeReason {
+  /// No `LibreOffice.app` in the installation folders or Spotlight (macOS).
+  noBundleFound,
+
+  /// No program folder in the searched places, the registry (Windows) or on
+  /// `PATH` (Linux, Windows). `folders`: the searched patterns, joined with
+  /// `, `; `registry`: whether the registry was searched.
+  noProgramFolderFound,
+
+  /// Nothing at the path checked. `path`.
+  nothingAtPath,
+
+  /// The bundle has no `Contents/Info.plist`. `path`: the bundle.
+  infoPlistMissing,
+
+  /// `Info.plist` has no `CFBundleShortVersionString`. `path`: the bundle.
+  noVersion,
+
+  /// The bundle's identifier is no LibreOffice's. `path`: the bundle;
+  /// `identifier`.
+  notLibreOffice,
+
+  /// The bundle lacks some of its parts. `path`: the bundle; `missing`: the
+  /// parts, joined with `, `.
+  incomplete,
+
+  /// The folder holds no LibreOffice program files (a leftover). `path`: the
+  /// program folder; `missing`: the files, joined with `, `.
+  notProgramFolder,
+
+  /// An Intel build on an Apple Silicon Mac.
+  intelOnAppleSilicon,
+
+  /// The library is built for other architectures. `architectures`: those
+  /// it is built for, joined with `, `; `machine`: this Mac's.
+  wrongArchitecture,
+
+  /// `codesign --verify` failed. `output`: its output.
+  codesignFailed,
+
+  /// `soffice --version` did not answer in time. `seconds`: the timeout.
+  versionTimedOut,
+
+  /// `soffice --version` failed. `exitCode`; `output`.
+  versionFailed,
+
+  /// `soffice --version` reported no version. `output`.
+  noReportedVersion,
+
+  /// `soffice --version` reports another version than the bundle's
+  /// `Info.plist` (macOS) or `program/version.ini` (Windows). `reported`;
+  /// `expected`; `source`: `Info.plist` or `version.ini`; `output`.
+  versionMismatch,
+}
+
 /// One answer of detection: a copy (or none) and its state.
 @immutable
 final class LibreOfficeInstallation {
@@ -46,6 +105,8 @@ final class LibreOfficeInstallation {
     this.version,
     this.bundleId,
     this.reason,
+    this.reasonCode,
+    this.reasonParams = const {},
     this.source = '',
     this.programFolder,
     this.sofficeExecutable,
@@ -65,8 +126,20 @@ final class LibreOfficeInstallation {
   /// `CFBundleIdentifier`, e.g. `org.libreoffice.script`.
   final String? bundleId;
 
-  /// Why the copy is not usable: the output of the failing check.
+  /// Why the copy is not usable, as the developer's English message for
+  /// logs and diagnostics (with the failing check's output): not for the
+  /// user. The user reads [reasonCode] with [reasonParams], worded where it
+  /// is shown.
   final String? reason;
+
+  /// Why the copy is not usable, as a closed code; `null` when the state says
+  /// it all (found, too old, quarantined) or an older caller set only
+  /// [reason].
+  final LibreOfficeReason? reasonCode;
+
+  /// The values the wording of [reasonCode] takes (named on each
+  /// [LibreOfficeReason]): paths, versions, a check's output.
+  final Map<String, Object?> reasonParams;
 
   /// Where it was found: `setting`, `applications`, `home`, `spotlight`,
   /// `path`, `homebrew`, `macports`; on Linux `tdf`, `distribution`; on
@@ -113,22 +186,43 @@ final class LibreOfficeInstallation {
       other.bundlePath == bundlePath &&
       other.version == version &&
       other.reason == reason &&
+      other.reasonCode == reasonCode &&
+      _sameParams(other.reasonParams, reasonParams) &&
       other.programFolder == programFolder;
 
   @override
-  int get hashCode =>
-      Object.hash(state, bundlePath, version, reason, programFolder);
+  int get hashCode => Object.hash(
+    state,
+    bundlePath,
+    version,
+    reason,
+    reasonCode,
+    Object.hashAllUnordered(
+      reasonParams.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    programFolder,
+  );
+
+  static bool _sameParams(Map<String, Object?> a, Map<String, Object?> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (final MapEntry(:key, :value) in a.entries) {
+      if (!b.containsKey(key) || b[key] != value) return false;
+    }
+    return true;
+  }
 
   @override
   String toString() =>
       'LibreOfficeInstallation(${state.name}'
       '${bundlePath == null ? '' : ', $bundlePath'}'
       '${version == null ? '' : ', $version'}'
+      '${reasonCode == null ? '' : ', ${reasonCode!.name}'}'
       '${reason == null ? '' : ', $reason'})';
 }
 
-/// What detection's state says in the tab
-/// (`part-libreoffice-detection`, *The states*).
+/// What detection's state says, in English, for logs (the user's wording is
+/// `tom_tool_installer_ui`'s and `tom_office_editor`'s).
 String libreOfficeStateMessage(LibreOfficeInstallation installation) =>
     switch (installation.state) {
       LibreOfficeState.found =>
