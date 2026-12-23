@@ -445,6 +445,91 @@ const checkOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the locks command.
+const locksOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'check',
+    description:
+        'The default: every application tracks its lock, and no tracked '
+        'lock is behind pub.dev',
+  ),
+  OptionDefinition.flag(
+    name: 'all',
+    description:
+        'With --check: judge the currency of every lock below the walk, '
+        'not only the tracked application locks',
+  ),
+  OptionDefinition.flag(
+    name: 'apply',
+    description:
+        'Write the anchored `!/pubspec.lock` re-include where an '
+        'application\'s lock is ignored (commits nothing)',
+  ),
+  OptionDefinition.flag(
+    name: 'enforce',
+    description:
+        '`pub get --enforce-lockfile` in every application with a tracked '
+        'lock; exit 1 naming each that does not match its pubspec',
+  ),
+  OptionDefinition.flag(
+    name: 'refresh',
+    description:
+        'Where --enforce-lockfile fails, `pub get` (never upgrades) and name '
+        'the lock it rewrote',
+  ),
+  OptionDefinition.option(
+    name: 'upgrade-for',
+    description:
+        '`pub upgrade` in this Dart package and every application that '
+        'depends on it; list each tracked lock it changed',
+    valueName: 'package path',
+  ),
+  OptionDefinition.option(
+    name: 'consumers-of',
+    description:
+        'After a release: move every lock resolving an older hosted version '
+        'of this package onto the newest one',
+    valueName: 'package',
+  ),
+  OptionDefinition.option(
+    name: 'target-version',
+    description:
+        'With --consumers-of: the version to move to (default: pub.dev\'s '
+        'latest)',
+    valueName: 'version',
+  ),
+  OptionDefinition.flag(
+    name: 'test',
+    description: 'With --consumers-of: testkit in every upgraded package',
+  ),
+  OptionDefinition.flag(
+    name: 'upgrade',
+    description:
+        '`pub upgrade` every lock with a stale tom_* resolution, then the '
+        'packages that reach an upgraded one by path',
+  ),
+  OptionDefinition.flag(
+    name: 'commit-dirty',
+    description:
+        'Commit each modified tracked application lock that resolves '
+        '(the safety net of push and reconcile)',
+  ),
+  OptionDefinition.option(
+    name: 'host',
+    description:
+        'With --commit-dirty: the host named in the commit message '
+        '(default: this machine\'s name)',
+    valueName: 'host',
+  ),
+  OptionDefinition.option(
+    name: 'path',
+    description:
+        'Only the packages at or below this folder (relative to here, else '
+        'to the Tom root)',
+    valueName: 'path',
+  ),
+];
+
 /// Options for the stats command.
 const statsOptions = <OptionDefinition>[
   OptionDefinition.option(
@@ -1453,6 +1538,70 @@ record (the one result format) is stored in `testlog/results/`.
     'buildkit :check --rule config --timings',
     'buildkit -p tom_core_kernel :check --no-cache',
     'buildkit :check --changed --json',
+  ],
+);
+
+const locksCommand = CommandDefinition(
+  name: 'locks',
+  description:
+      'The lock policy: application locks tracked and current; upgrades for '
+      'a package, after a release, of stale locks; refresh',
+  details: '''
+`buildkit :locks [--check [--all] | --apply | --enforce | --refresh |
+--upgrade-for <package path> | --consumers-of <package> [--target-version <v>]
+[--test] | --upgrade | --commit-dirty [--host <h>]] [--path <folder>]
+[--dry-run]`
+
+Application packages (a tracked `bin/*.dart`, or a Flutter app with a tracked
+`lib/main.dart`) track their `pubspec.lock`; libraries keep it ignored. The
+walk is the Tom root and its cloned repositories of kind code, fork and
+workspace; the
+forks under `tom_ai/xternal`, `zom_` fixtures, templates and packages in a
+test or example folder are left out, and so is a library with a convenience
+executable (named with its reason).
+
+A lock is stale when a hosted `tom_*` resolution is behind the newest version
+on pub.dev that its constraint allows (read once per run, kept for the day in
+`~/.tom/cache/pub_dev/`); a newer version that needs something the lock does
+not resolve holds it (HELD, with the constraint), and is no finding. The rules
+`locks.tracked` and `locks.current` of `:check` judge the same way.
+
+- `--check` (the default): every application tracks its lock (FAIL), and no
+  tracked lock is stale (STALE); `--all` judges every lock below the walk.
+  Offline the currency is NOT MEASURED (exit 2 when nothing else failed).
+- `--apply`: the anchored re-include in each application's `.gitignore`.
+- `--enforce` / `--refresh`: `pub get --enforce-lockfile` in each application
+  with a tracked lock; `--refresh` runs `pub get` where it fails.
+- `--upgrade-for <package path>`: the step a todo that modified a Dart package
+  runs before its checks: `pub upgrade` (never `--major-versions`) in it and in
+  every application that depends on it, then `LOCK <repository> TAB <lock>`
+  for each tracked lock it changed, to commit with the todo.
+- `--consumers-of <package>`: after a release, `pub upgrade --unlock-transitive
+  <package>` in every package whose lock resolves an older hosted version;
+  `upgraded`, `held` (tried twice) or `failed` per package; `--test` runs
+  testkit in each upgraded one.
+- `--upgrade`: `pub upgrade` in every package with a stale lock, then in the
+  packages that reach an upgraded one by `path:`; LOCK lines as above.
+- `--commit-dirty`: each modified tracked application lock whose
+  `pub get --enforce-lockfile` passes is committed by path as
+  `Locks: refresh (<host>)` (LOCKCOMMIT / LOCKFAIL lines).
+''',
+  exitCodes: {
+    0: 'nothing to report',
+    1: 'a problem, a stale lock, a held or failed upgrade',
+    2: 'not measured (pub.dev unreachable), a usage error or a refusal',
+  },
+  options: locksOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :locks',
+    'buildkit :locks --check --all --path tom_ai/d4rt',
+    'buildkit :locks --upgrade-for tom_ai/basics/tom_build_base',
+    'buildkit :locks --consumers-of tom_build_base --dry-run',
+    'buildkit :locks --upgrade --path tom_ai/d4rt --dry-run',
   ],
 );
 
@@ -2808,6 +2957,7 @@ final buildkitTool = ToolDefinition(
     configSchemasCommand,
     statsCommand,
     checkCommand,
+    locksCommand,
     modelCommand,
     toolCommand,
     configSetCommand,

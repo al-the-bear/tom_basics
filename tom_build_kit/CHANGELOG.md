@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.75.0
+
+### Added — `:locks` and the lock policy rules
+
+- `:locks` (`--check`, `--apply`, `--enforce`, `--refresh`, `--upgrade-for`,
+  `--consumers-of`, `--upgrade`, `--commit-dirty`): what `tom_app_locks` /
+  `app_locks.py`, `upgrade_consumer_locks.py`, `check_frozen_locks.py` and
+  tom_d4rt_ast's `stale_locks.dart` / `upgrade_stale_locks.dart` did, on
+  tom_aibuild_base 0.14.1's lock library; a stale lock is behind the newest
+  pub.dev version its constraint allows (BK-LCK-1..11).
+- `:check` runs `locks.tracked` and `locks.current` (project rules).
+
 ## 1.74.0
 
 ### Added

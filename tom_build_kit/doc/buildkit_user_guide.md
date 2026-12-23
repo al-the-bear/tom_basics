@@ -637,6 +637,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
 | `pubupdate` | Run `dart pub upgrade` on projects |
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
+| `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
 | `publisher` | Show publishing status for all projects |
 | `git` | Run git commands across all workspace repositories |
 | `gitstatus` | Show each repository: branch, changes, ahead / behind `origin/<expected branch>`, detached, off branch, upstream off its pin (`--json`) |
@@ -1205,6 +1206,8 @@ project gets are:
 | `links.dead`, `links.absolute`, `links.guideline`, `links.reference`, `links.anchor` | repository | a repository's tracked Markdown: relative links that open nothing, links starting with `/`, links from outside a guidelines folder into one, bracketed code spans with no definition, and fragments no heading or id of the target defines | `exclude:` globs (default the test fixtures) |
 | `dartdoc.references` | project | a Dart package's doc comments: `package:` URIs naming no library of a package in its resolution, bracketed private names that exist nowhere in their library; `doc-ref: ok — <reason>` exempts a block | — |
 | `dartdoc.vanished-names` | repository | the doc comments of a repository's Dart packages: bracketed public names and past-framed backticked names that appear nowhere in the repository's code or the packages' dependencies | `ownPrefixes:` (default `[Tom]`) |
+| `locks.tracked` | project | an application package (a tracked `bin/*.dart`, or a Flutter app) tracks its `pubspec.lock`; a library keeps it ignored | — |
+| `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
 `tom_binaries/npm/markdownlint-cli2-<version>/` (the parent folder of `TOM_BINARY_PATH`; npm installs it on the first
@@ -1294,6 +1297,35 @@ Measured on mbp (2026-12-22, quiet, compiled): the pilot `tom-core.tooling-table
 warm (native Dart 4.4 ms, the Python script it ports 30 ms as a process). Each worker isolate keeps its interpreter for
 the run and warms it at its first D4rt item in about 2 ms; three D4rt project rules over 385 projects run their batches
 in about 1.2 s with 4 or 8 D4rt workers against 2.0 s with one.
+
+### Locks Command
+
+The `locks` command keeps the application locks to the lock policy, on the same lock library as the rules
+`locks.tracked` and `locks.current` (tom_aibuild_base): application packages (a tracked `bin/*.dart`, or a Flutter app
+with a tracked `lib/main.dart`) track their `pubspec.lock`, libraries keep it ignored, and a tracked lock is not behind
+the newest pub.dev version of a `tom_*` package that its constraint allows. It walks the Tom root and its cloned
+repositories of kind code, fork and workspace (not the forks under `tom_ai/xternal`); `--path <folder>` narrows every
+mode to the packages at or below a folder (relative to the current folder, else to the Tom root).
+
+| Mode | What it does |
+| --- | --- |
+| `--check` (default) | FAIL for an application whose lock is ignored or not tracked; STALE for each hosted `tom_*` resolution behind pub.dev, HELD for one whose newer versions need something the lock does not resolve (no failure). `--all` judges every lock below the walk. Offline: NOT MEASURED, exit 2 |
+| `--apply` | write the anchored `!/pubspec.lock` re-include into each application's `.gitignore`; commits nothing |
+| `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
+| `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
+| `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; `--test` runs testkit in each upgraded package |
+| `--upgrade` | `pub upgrade` in every package with a stale lock, then in the packages reaching an upgraded one by `path:`; LOCK lines for tracked locks |
+| `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
+
+`--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
+lock, a held or failed upgrade, 2 not measured or a usage error.
+
+```bash
+bk :locks                                              # tracked and current, every application
+bk :locks --check --all --path tom_ai/d4rt             # every lock of a repository
+bk :locks --upgrade-for tom_ai/basics/tom_build_base   # the lock step of a todo
+bk :locks --consumers-of tom_build_base --dry-run      # after a release
+```
 
 ### Stats Command
 
