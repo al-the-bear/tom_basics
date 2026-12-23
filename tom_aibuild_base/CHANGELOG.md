@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1
+
+### Fixed
+
+- The generated D4rt bridges (`lib/src/d4rt/bridges/*.b.dart`) are back in
+  their generator's layout; 0.16.0 shipped them reformatted (the same code).
+
 ## 0.16.0
 
 ### Added — the marker rules R-FIG, R-IDX and the instruction rule R-PRE

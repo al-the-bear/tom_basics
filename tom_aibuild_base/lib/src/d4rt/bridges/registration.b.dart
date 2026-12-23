@@ -22,31 +22,24 @@ class AibuildD4rtBridges {
       'package:tom_aibuild_base/scripting.dart',
     );
     // Register under sub-package barrels for direct imports
-    for (final barrel
-        in scripting_bridges.ScriptingBridge.subPackageBarrels()) {
-      scripting_bridges.ScriptingBridge.registerBridges(
-        d4rt,
-        barrel,
-        onlyOwnPackage: true,
-      );
+    for (final barrel in scripting_bridges.ScriptingBridge.subPackageBarrels()) {
+      scripting_bridges.ScriptingBridge.registerBridges(d4rt, barrel, onlyOwnPackage: true);
     }
-    dcli_bridges.DcliBridge.registerBridges(d4rt, 'package:tom_dcli/dcli.dart');
+    dcli_bridges.DcliBridge.registerBridges(
+      d4rt,
+      'package:tom_dcli/dcli.dart',
+    );
     // Register under sub-package barrels for direct imports
     for (final barrel in dcli_bridges.DcliBridge.subPackageBarrels()) {
-      dcli_bridges.DcliBridge.registerBridges(
-        d4rt,
-        barrel,
-        onlyOwnPackage: true,
-      );
+      dcli_bridges.DcliBridge.registerBridges(d4rt, barrel, onlyOwnPackage: true);
     }
-    path_bridges.PathBridge.registerBridges(d4rt, 'package:path/path.dart');
+    path_bridges.PathBridge.registerBridges(
+      d4rt,
+      'package:path/path.dart',
+    );
     // Register under sub-package barrels for direct imports
     for (final barrel in path_bridges.PathBridge.subPackageBarrels()) {
-      path_bridges.PathBridge.registerBridges(
-        d4rt,
-        barrel,
-        onlyOwnPackage: true,
-      );
+      path_bridges.PathBridge.registerBridges(d4rt, barrel, onlyOwnPackage: true);
     }
 
     // RC-2: Register generic constructor factories
