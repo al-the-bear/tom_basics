@@ -93,7 +93,9 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 78 | [Result Format](#78-result-format) | 6 | 6✅ | `v2/results/result_format_test.dart` | [→](#78-result-format) |
 | 79 | [Result Store](#79-result-store) | 4 | 4✅ | `v2/results/result_store_test.dart` | [→](#79-result-store) |
 | 80 | [Run Recorder](#80-run-recorder) | 5 | 5✅ | `v2/results/run_recorder_test.dart` | [→](#80-run-recorder) |
-| — | **Total** | **1331** | **1331✅** | | |
+| 81 | [Executors That Apply](#81-executors-that-apply) | 3 | 3✅ | `v2/core/applies_to_test.dart` | [→](#81-executors-that-apply) |
+| 82 | [Declared Natures](#82-declared-natures) | 10 | 10✅ | `v2/traversal/declared_natures_test.dart` | [→](#82-declared-natures) |
+| — | **Total** | **1344** | **1344✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1635,6 +1637,40 @@ independent clones).
 
 ---
 
+## 81. Executors That Apply
+
+**Test file:** `test/v2/core/applies_to_test.dart`
+
+`CommandExecutor.appliesTo`: a project the executor has no work in is passed
+over quietly, as one without the command's natures is.
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-APL-1 | A multi-command run | ✅ | The executor runs only where it applies; no line and no summary entry for the other project; the other command still runs there. |
+| BLDBAS-APL-2 | `--list` | ✅ | The other project is not listed. |
+| BLDBAS-APL-3 | A single-command tool | ✅ | The same, with no result for the other project. |
+
+---
+
+## 82. Declared Natures
+
+**Test file:** `test/v2/traversal/declared_natures_test.dart` (temporary workspaces with a `buildkit_master.yaml` declaring natures, and Dart, Python and Go projects)
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-DNAT-1 | Parsing | ✅ | A declaration with its tests and `toMap`; refused, naming where and what: a standard or malformed name, an unknown test or key, `key:` without `in:`, `in:` alone, `pattern:` without a file, `**`, a bad regular expression, no entries, an empty entry, `when:` not a list, `natures:` not a map. |
+| BLDBAS-DNAT-2 | The tests | ✅ | `buildkit:` key paths, `key:` in YAML / JSON / TOML (tables, dotted keys, multi-line arrays), `file:` globs in a subfolder and `pattern:`; all tests of an entry, any entry. |
+| BLDBAS-DNAT-3 | `dependency:` | ✅ | `projectDependencies` of pubspec.yaml, package.json, pyproject.toml (PEP 621, extras, optional, Poetry), requirements.txt, Cargo.toml (inline and table forms, per target), go.mod, pom.xml, build.gradle.kts, build.sbt, CMakeLists.txt; Python names normalised. |
+| BLDBAS-DNAT-4 | The generator natures | ✅ | `d4rt` and `reflection` are the built-in declarations, detected as `D4rtGeneratorFolder` / `ReflectionGeneratorFolder`; `configuredIn`. |
+| BLDBAS-DNAT-5 | `NatureRegistry` | ✅ | Built-in, tool definitions, the nearest `buildkit_master.yaml` (`nested_tools:`, then its own `natures:`), a later one replacing a name; a nested workspace's own file; a changed file read again; a malformed one an error naming the file. |
+| BLDBAS-DNAT-6 | The listing | ✅ | A nature a chained tool declares in `nested_tools:` is listed for a Dart, a Python and a Go project (not as a custom nature), and in the JSON. |
+| BLDBAS-DNAT-7 | `--nature` | ✅ | Selects the projects with the declared nature. |
+| BLDBAS-DNAT-8 | `worksWithNatureNames` | ✅ | A command restricted by name runs only where the nature holds, in a multi-command and a single-command tool. |
+| BLDBAS-DNAT-9 | Tool definitions | ✅ | `natures:` and lower-case `works_with_natures` names through `--dump-definitions`; an unknown type name still ignored; the tool's run registers its declarations. |
+| BLDBAS-DNAT-10 | One name once | ✅ | A declared nature a project also lists in `buildkit.yaml` is named once. |
+
+---
+
 ## Test Gaps & Potential Additions
 
 The current test suite is comprehensive. Areas where additional tests could be valuable:
@@ -1647,4 +1683,4 @@ The current test suite is comprehensive. Areas where additional tests could be v
 | `--dump-definitions` output format | Tested in ToolRunner | Validate complete YAML structure | Low |
 | ConfigLoader with nested `@{...}` in `@[...]` | ✅ Recursive test exists | Additional nesting depth scenarios | Low |
 
-Overall coverage assessment: **Excellent — 1190 tests covering all features.**
+Overall coverage assessment: **Excellent — 1344 tests covering all features.**

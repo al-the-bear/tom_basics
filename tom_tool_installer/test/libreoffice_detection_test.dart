@@ -150,6 +150,8 @@ void main() {
     test('TTI-LO-DETECT-2: missing when no copy is anywhere', () async {
       final r = await detector(ScriptedRunner()).detect();
       expect(r.state, LibreOfficeState.missing);
+      expect(r.reasonCode, LibreOfficeReason.noBundleFound);
+      expect(r.reasonParams, isEmpty);
     });
 
     test('TTI-LO-DETECT-3: too old below the minimum version', () async {
@@ -168,11 +170,19 @@ void main() {
         expect(r.state, LibreOfficeState.damaged);
         // A macOS bundle's parts are named with `/`, whatever the host is.
         expect(r.reason, contains('Contents/Frameworks/libmergedlo.dylib'));
+        expect(r.reasonCode, LibreOfficeReason.incomplete);
+        expect(r.reasonParams['path'], incomplete);
+        expect(
+          r.reasonParams['missing'],
+          'Contents/Frameworks/libmergedlo.dylib',
+        );
 
         final noPlist = makeBundle(apps, name: 'B.app', plist: false);
         r = await detector(ScriptedRunner()).check(noPlist);
         expect(r.state, LibreOfficeState.damaged);
         expect(r.reason, contains('Info.plist'));
+        expect(r.reasonCode, LibreOfficeReason.infoPlistMissing);
+        expect(r.reasonParams, {'path': noPlist});
 
         final intel = makeBundle(apps, name: 'Intel.app');
         r = await detector(
@@ -180,6 +190,7 @@ void main() {
         ).check(intel);
         expect(r.state, LibreOfficeState.damaged);
         expect(r.reason, 'Intel build on an Apple Silicon Mac.');
+        expect(r.reasonCode, LibreOfficeReason.intelOnAppleSilicon);
 
         r = await detector(
           ScriptedRunner({
@@ -188,6 +199,8 @@ void main() {
         ).check(intel);
         expect(r.state, LibreOfficeState.damaged);
         expect(r.reason, contains('invalid signature'));
+        expect(r.reasonCode, LibreOfficeReason.codesignFailed);
+        expect(r.reasonParams['output'], contains('invalid signature'));
 
         r = await detector(
           ScriptedRunner({
@@ -196,6 +209,9 @@ void main() {
         ).check(intel);
         expect(r.state, LibreOfficeState.damaged);
         expect(r.reason, contains('soffice reports 26.2.1.0'));
+        expect(r.reasonCode, LibreOfficeReason.versionMismatch);
+        expect(r.reasonParams['reported'], '26.2.1.0');
+        expect(r.reasonParams['source'], 'Info.plist');
 
         r = await detector(
           ScriptedRunner({
@@ -204,6 +220,8 @@ void main() {
         ).check(intel);
         expect(r.state, LibreOfficeState.damaged);
         expect(r.reason, contains('did not answer'));
+        expect(r.reasonCode, LibreOfficeReason.versionTimedOut);
+        expect(r.reasonParams['seconds'], isA<int>());
       },
     );
 
@@ -228,15 +246,18 @@ void main() {
   });
 
   group('TTI-LO-DETECT search', () {
-    test('TTI-LO-DETECT-6: the user\'s path wins, without falling back', () async {
-      makeBundle(apps);
-      final r = await detector(
-        ScriptedRunner(),
-        userPath: p.join(root.path, 'elsewhere', 'LibreOffice.app'),
-      ).detect();
-      expect(r.state, LibreOfficeState.missing);
-      expect(r.source, 'setting');
-    });
+    test(
+      'TTI-LO-DETECT-6: the user\'s path wins, without falling back',
+      () async {
+        makeBundle(apps);
+        final r = await detector(
+          ScriptedRunner(),
+          userPath: p.join(root.path, 'elsewhere', 'LibreOffice.app'),
+        ).detect();
+        expect(r.state, LibreOfficeState.missing);
+        expect(r.source, 'setting');
+      },
+    );
 
     test('TTI-LO-DETECT-7: a path inside a bundle names the bundle', () async {
       final bundle = makeBundle(p.join(root.path, 'opt'));
@@ -266,40 +287,44 @@ void main() {
       expect(r.source, 'spotlight');
     });
 
-    test('TTI-LO-DETECT-9: Auto-detect lists every copy, usable first', () async {
-      makeBundle(apps);
-      makeBundle(
-        p.join(apps, 'Office'),
-        name: 'LibreOfficeDev.app',
-        version: '26.9.0.0',
-        id: 'org.libreoffice.script.dev',
-      );
-      makeBundle(
-        home,
-        name: 'Collabora Office.app',
-        version: '24.4.1.1',
-        id: 'com.collabora.office',
-      );
-      final cask = makeBundle(
-        p.join(root.path, 'Caskroom', 'libreoffice', '26.8.3'),
-      );
-      final bin = Directory(p.join(root.path, 'bin'))..createSync();
-      Link(
-        p.join(bin.path, 'soffice'),
-      ).createSync(p.join(cask, 'Contents', 'MacOS', 'soffice'));
-      final all = await detector(
-        ScriptedRunner(),
-        searchPath: bin.path,
-        spotlight: false,
-      ).autoDetect();
-      expect(all.map((c) => (p.basename(c.bundlePath!), c.state)), [
-        ('LibreOfficeDev.app', LibreOfficeState.found),
-        ('LibreOffice.app', LibreOfficeState.found),
-        ('LibreOffice.app', LibreOfficeState.found),
-        ('Collabora Office.app', LibreOfficeState.tooOld),
-      ]);
-      expect(all.map((c) => c.source), containsAll(['path', 'applications']));
-    }, testOn: posixPathSearch);
+    test(
+      'TTI-LO-DETECT-9: Auto-detect lists every copy, usable first',
+      () async {
+        makeBundle(apps);
+        makeBundle(
+          p.join(apps, 'Office'),
+          name: 'LibreOfficeDev.app',
+          version: '26.9.0.0',
+          id: 'org.libreoffice.script.dev',
+        );
+        makeBundle(
+          home,
+          name: 'Collabora Office.app',
+          version: '24.4.1.1',
+          id: 'com.collabora.office',
+        );
+        final cask = makeBundle(
+          p.join(root.path, 'Caskroom', 'libreoffice', '26.8.3'),
+        );
+        final bin = Directory(p.join(root.path, 'bin'))..createSync();
+        Link(
+          p.join(bin.path, 'soffice'),
+        ).createSync(p.join(cask, 'Contents', 'MacOS', 'soffice'));
+        final all = await detector(
+          ScriptedRunner(),
+          searchPath: bin.path,
+          spotlight: false,
+        ).autoDetect();
+        expect(all.map((c) => (p.basename(c.bundlePath!), c.state)), [
+          ('LibreOfficeDev.app', LibreOfficeState.found),
+          ('LibreOffice.app', LibreOfficeState.found),
+          ('LibreOffice.app', LibreOfficeState.found),
+          ('Collabora Office.app', LibreOfficeState.tooOld),
+        ]);
+        expect(all.map((c) => c.source), containsAll(['path', 'applications']));
+      },
+      testOn: posixPathSearch,
+    );
   });
 
   test('TTI-LO-DETECT-10: versions compare numerically', () {
@@ -342,22 +367,28 @@ void main() {
     TomDetectionRun reports(String version) =>
         TomDetectionRun(0, 'LibreOffice $version 861effc\n', '');
 
-    test('TTI-LO-DETECT-12: Linux: TDF\'s /opt folder, newest usable', () async {
-      final tdf = makeProgram(
-        ['opt', 'libreoffice26.8'],
-        ['soffice', 'libmergedlo.so'],
-      );
-      makeProgram(['usr', 'lib', 'libreoffice'], ['soffice', 'libmergedlo.so']);
-      final run = ScriptedRunner({'soffice': reports('26.8.3.1')});
-      final r = await onPlatform(TomToolPlatform.linux, run).detect();
-      expect(r.state, LibreOfficeState.found);
-      expect(r.programPath, tdf);
-      expect(r.sofficePath, p.join(tdf, 'soffice'));
-      expect(r.bundlePath, p.join(root.path, 'opt', 'libreoffice26.8'));
-      expect(r.source, 'folder');
-      final soffice = run.calls.firstWhere((c) => c.startsWith('soffice'));
-      expect(soffice, contains('-env:UserInstallation=file://'));
-    });
+    test(
+      'TTI-LO-DETECT-12: Linux: TDF\'s /opt folder, newest usable',
+      () async {
+        final tdf = makeProgram(
+          ['opt', 'libreoffice26.8'],
+          ['soffice', 'libmergedlo.so'],
+        );
+        makeProgram(
+          ['usr', 'lib', 'libreoffice'],
+          ['soffice', 'libmergedlo.so'],
+        );
+        final run = ScriptedRunner({'soffice': reports('26.8.3.1')});
+        final r = await onPlatform(TomToolPlatform.linux, run).detect();
+        expect(r.state, LibreOfficeState.found);
+        expect(r.programPath, tdf);
+        expect(r.sofficePath, p.join(tdf, 'soffice'));
+        expect(r.bundlePath, p.join(root.path, 'opt', 'libreoffice26.8'));
+        expect(r.source, 'folder');
+        final soffice = run.calls.firstWhere((c) => c.startsWith('soffice'));
+        expect(soffice, contains('-env:UserInstallation=file://'));
+      },
+    );
 
     test('TTI-LO-DETECT-13: Linux\'s minimum 26.8.0: 26.8.2.2 is found there, '
         'too old on macOS', () async {
@@ -393,6 +424,8 @@ void main() {
       final run = ScriptedRunner({'soffice': reports('26.8.3.1')});
       final r = await onPlatform(TomToolPlatform.linux, run).detect();
       expect(r.state, LibreOfficeState.missing);
+      expect(r.reasonCode, LibreOfficeReason.noProgramFolderFound);
+      expect(r.reasonParams['registry'], isFalse);
       final notLo = Directory(p.join(root.path, 'tools'))..createSync();
       final s = await onPlatform(
         TomToolPlatform.linux,
@@ -403,6 +436,8 @@ void main() {
       expect(s.isUnusableSetting, isTrue);
       expect(s.reason, contains('is not a LibreOffice program folder'));
       expect(s.reason, contains('soffice, libmergedlo.so missing'));
+      expect(s.reasonCode, LibreOfficeReason.notProgramFolder);
+      expect(s.reasonParams['missing'], 'soffice, libmergedlo.so');
     });
 
     test(
@@ -450,6 +485,9 @@ void main() {
         ).detect();
         expect(r.state, LibreOfficeState.damaged);
         expect(r.reason, contains('version.ini says 26.8.3.1'));
+        expect(r.reasonCode, LibreOfficeReason.versionMismatch);
+        expect(r.reasonParams['expected'], '26.8.3.1');
+        expect(r.reasonParams['source'], 'version.ini');
         // The leftover seen on legiondary01: only program\logs.
         final leftover = makeProgram(['usr', 'lib', 'libreoffice'], []);
         r = await onPlatform(
@@ -521,31 +559,34 @@ void main() {
       );
     });
 
-    test('TTI-LO-DETECT-20: Windows: reg query\'s values name program folders', () {
-      // `reg query HKLM\SOFTWARE\LibreOffice\UNO\InstallPath` after TDF's
-      // MSI (winget, Chocolatey) on legiondary01, a German Windows.
-      const installed = '''
+    test(
+      'TTI-LO-DETECT-20: Windows: reg query\'s values name program folders',
+      () {
+        // `reg query HKLM\SOFTWARE\LibreOffice\UNO\InstallPath` after TDF's
+        // MSI (winget, Chocolatey) on legiondary01, a German Windows.
+        const installed = '''
 
 HKEY_LOCAL_MACHINE\\SOFTWARE\\LibreOffice\\UNO\\InstallPath
     (Standard)    REG_SZ    C:\\Program Files\\LibreOffice\\program
     LibreOffice 26.8    REG_SZ    C:\\Program Files\\LibreOffice\\program
 
 ''';
-      expect(TomLibreOfficeDetector.programFoldersInRegQuery(installed), [
-        r'C:\Program Files\LibreOffice\program',
-      ]);
-      expect(
-        TomLibreOfficeDetector.programFoldersInRegQuery(
-          '    Path    REG_SZ    D:\\LO\\program\\soffice.exe\r\n'
-          '    (Default)    REG_EXPAND_SZ    E:\\Office\\program\\\r\n'
-          '    Count    REG_DWORD    0x1\r\n',
-        ),
-        [r'D:\LO\program', r'E:\Office\program'],
-      );
-      // A missing key (the leftover's MaintenanceService only): an error on
-      // stderr, nothing on stdout.
-      expect(TomLibreOfficeDetector.programFoldersInRegQuery(''), isEmpty);
-    });
+        expect(TomLibreOfficeDetector.programFoldersInRegQuery(installed), [
+          r'C:\Program Files\LibreOffice\program',
+        ]);
+        expect(
+          TomLibreOfficeDetector.programFoldersInRegQuery(
+            '    Path    REG_SZ    D:\\LO\\program\\soffice.exe\r\n'
+            '    (Default)    REG_EXPAND_SZ    E:\\Office\\program\\\r\n'
+            '    Count    REG_DWORD    0x1\r\n',
+          ),
+          [r'D:\LO\program', r'E:\Office\program'],
+        );
+        // A missing key (the leftover's MaintenanceService only): an error on
+        // stderr, nothing on stdout.
+        expect(TomLibreOfficeDetector.programFoldersInRegQuery(''), isEmpty);
+      },
+    );
 
     test('TTI-LO-DETECT-21: Windows: a program folder the registry names is '
         'found there', () async {
@@ -597,17 +638,54 @@ HKEY_LOCAL_MACHINE\\SOFTWARE\\LibreOffice\\UNO\\InstallPath
     );
   });
 
-  test('TTI-LO-DETECT-11: the real copy on this Mac, when there is one', () async {
-    const real = '/Applications/LibreOffice.app';
-    if (!Directory(real).existsSync()) {
-      markTestSkipped('no LibreOffice in /Applications');
-      return;
-    }
-    final r = await TomLibreOfficeDetector(
-      scratch: p.join(root.path, 'scratch'),
-      useSpotlight: false,
-    ).detect();
-    expect(r.state, LibreOfficeState.found, reason: '$r');
-    expect(r.version, kLibreOfficeMinimumVersion);
-  }, tags: ['libreoffice']);
+  test(
+    'TTI-LO-DETECT-11: the real copy on this Mac, when there is one',
+    () async {
+      const real = '/Applications/LibreOffice.app';
+      if (!Directory(real).existsSync()) {
+        markTestSkipped('no LibreOffice in /Applications');
+        return;
+      }
+      final r = await TomLibreOfficeDetector(
+        scratch: p.join(root.path, 'scratch'),
+        useSpotlight: false,
+      ).detect();
+      expect(r.state, LibreOfficeState.found, reason: '$r');
+      expect(r.version, kLibreOfficeMinimumVersion);
+    },
+    tags: ['libreoffice'],
+  );
+
+  test('TTI-LO-DETECT-REASON: the reason code and its parameters count in '
+      'equality and the hash', () {
+    const a = LibreOfficeInstallation(
+      state: LibreOfficeState.damaged,
+      reason: 'Nothing at /x.',
+      reasonCode: LibreOfficeReason.nothingAtPath,
+      reasonParams: {'path': '/x'},
+    );
+    const same = LibreOfficeInstallation(
+      state: LibreOfficeState.damaged,
+      reason: 'Nothing at /x.',
+      reasonCode: LibreOfficeReason.nothingAtPath,
+      reasonParams: {'path': '/x'},
+    );
+    const otherPath = LibreOfficeInstallation(
+      state: LibreOfficeState.damaged,
+      reason: 'Nothing at /x.',
+      reasonCode: LibreOfficeReason.nothingAtPath,
+      reasonParams: {'path': '/y'},
+    );
+    const otherCode = LibreOfficeInstallation(
+      state: LibreOfficeState.damaged,
+      reason: 'Nothing at /x.',
+      reasonCode: LibreOfficeReason.noVersion,
+      reasonParams: {'path': '/x'},
+    );
+    expect(a, same);
+    expect(a.hashCode, same.hashCode);
+    expect(a, isNot(otherPath));
+    expect(a, isNot(otherCode));
+    expect(a.toString(), contains('nothingAtPath'));
+  });
 }

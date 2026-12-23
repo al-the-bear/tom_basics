@@ -5,7 +5,7 @@
 /// entry of buildkit_master.yaml does not stop it (the extension runs it from
 /// a process without TOM_BINARY_PATH or dart on PATH).
 ///
-/// Test IDs: BK-PRJ-1..13.
+/// Test IDs: BK-PRJ-1..14.
 @Timeout(Duration(minutes: 2))
 library;
 
@@ -260,10 +260,13 @@ required-environment:
           .cast<Map<String, dynamic>>()
           .where((f) => f['kind'] == 'quest-key')
           .toList();
-      expect({for (final f in findings) f['id']: f['paths']}, {
-        'PY': ['rt/py'],
-        'CX': ['pkgs/core'],
-      });
+      expect(
+        {for (final f in findings) f['id']: f['paths']},
+        {
+          'PY': ['rt/py'],
+          'CX': ['pkgs/core'],
+        },
+      );
       expect(
         findings.firstWhere((f) => f['id'] == 'PY')['reason'],
         contains('quest alpha'),
@@ -327,6 +330,55 @@ required-environment:
         );
       },
     );
+
+    test('BK-PRJ-14: a nature a chained tool declares in nested_tools: is '
+        'listed, counted with who declared it and selected by --nature, in a '
+        'Dart and a Python project [2026-12-23]', () async {
+      write('buildkit_master.yaml', '''
+nested_tools:
+  ormgen:
+    binary: ormgen
+    natures:
+      orm:
+        when:
+          - dependency: drift
+          - dependency: sqlalchemy
+''');
+      write(
+        'pkgs/core/pubspec.yaml',
+        'name: core_x\ndependencies:\n  drift: any\n',
+      );
+      write(
+        'rt/py/pyproject.toml',
+        '[project]\nname = "pyrt"\ndependencies = ["SQLAlchemy>=2"]\n',
+      );
+      final (_, listed) = await buildkit([':projects', '--json']);
+      final natures = {
+        for (final e in jsonDecode(listed)['projects']) e['path']: e['natures'],
+      };
+      expect(natures['pkgs/core'], contains('orm'));
+      expect(natures['rt/py'], contains('orm'));
+      final (_, counted) = await buildkit([':projects', '--natures', '--json']);
+      final orm = (jsonDecode(counted)['natures'] as List)
+          .cast<Map<String, dynamic>>()
+          .singleWhere((n) => n['name'] == 'orm');
+      expect(orm['count'], 2);
+      expect(orm['custom'], isFalse);
+      expect(orm['declaredBy'], 'ormgen');
+      final (_, text) = await buildkit([':projects', '--natures']);
+      expect(text, contains('(declared by ormgen)'));
+      final (result, selected) = await buildkit([
+        '--nature',
+        'orm',
+        ':projects',
+        '--json',
+      ]);
+      expect(result.success, isTrue, reason: selected);
+      expect(
+        [for (final e in jsonDecode(selected)['projects']) e['path']]..sort(),
+        ['pkgs/core', 'rt/py'],
+      );
+    });
   });
 
   test('BK-PRJ-13: --all lists the projects of the workspace model, the same '

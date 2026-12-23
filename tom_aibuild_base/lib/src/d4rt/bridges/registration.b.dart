@@ -1,6 +1,6 @@
 // D4rt Bridge - Generated file, do not edit
 // Dartscript registration for tom_aibuild_base
-// Generated: 2026-12-22T01:20:15.622490 by tom_d4rt_generator 1.80.0
+// Generated: 2026-12-22T23:11:02.959674 by tom_d4rt_generator 1.81.0
 
 /// D4rt Bridge Registration for tom_aibuild_base
 library;

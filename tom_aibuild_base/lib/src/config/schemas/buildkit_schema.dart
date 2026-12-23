@@ -5,6 +5,7 @@ library;
 
 import '../schema_node.dart';
 import '../project_tools.dart' show toolNamePattern, toolsKey;
+import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
 import 'checks_schema.dart';
 
 /// `buildkit.yaml`.
@@ -59,7 +60,7 @@ const buildkitSchema = SchemaDocument(
       'test': SchemaNode(
         ref: '#/definitions/actionStep',
         description:
-            '`buildkit :test` for this project; testkit runs it for a non-Dart project without a `testkit:` section.',
+            '`testkit :test` for this project: the test command testkit runs for a non-Dart project without a `testkit:` section.',
       ),
       'clean': SchemaNode(
         ref: '#/definitions/actionStep',
@@ -99,6 +100,137 @@ const buildkitSchema = SchemaDocument(
                   'The arguments that make it check, writing nothing, whether its outputs are current (exit 0 when they are): `buildkit :tool <name> --fresh`.',
               type: 'array',
               items: SchemaNode(type: 'string'),
+            ),
+          },
+        ),
+      ),
+      testProfilesKey: SchemaNode(
+        description:
+            'Named test runs with what they need around them: `testkit :test --profile <name>` starts the services, runs the tests with the profile\'s environment, tags, time zones and PATH, records every test, and removes the services. A host without Docker, a missing token or a false `when:` skips the profile with the reason, counted apart from pass and fail.',
+        type: 'object',
+        propertyNames: SchemaNode(pattern: profileNamePattern),
+        additionalProperties: SchemaNode(
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            'description': SchemaNode(type: 'string'),
+            'services': SchemaNode(
+              description:
+                  'Services started before the tests and removed after them (also on a stop); a container left by a crashed run is removed by the next run of the same profile.',
+              type: 'array',
+              items: SchemaNode(
+                oneOf: [
+                  SchemaNode(
+                    description: 'A container started from a Docker image.',
+                    type: 'object',
+                    additionalProperties: false,
+                    required: ['image'],
+                    properties: {
+                      'image': SchemaNode(type: 'string', minLength: 1),
+                      'name': SchemaNode(
+                        description:
+                            'A short name for messages; default the image name.',
+                        type: 'string',
+                      ),
+                      'args': SchemaNode(
+                        description: 'The container\'s command arguments.',
+                        type: 'array',
+                        items: SchemaNode(type: 'string'),
+                      ),
+                      'ports': SchemaNode(
+                        description:
+                            'Container port to host port, published on 127.0.0.1.',
+                        type: 'object',
+                        additionalProperties: SchemaNode(type: 'integer'),
+                      ),
+                      'env': SchemaNode(
+                        description: 'The container\'s environment.',
+                        type: 'object',
+                        additionalProperties: SchemaNode(
+                          type: ['string', 'number', 'boolean'],
+                        ),
+                      ),
+                      'ready': SchemaNode(ref: '#/definitions/serviceReady'),
+                    },
+                  ),
+                  SchemaNode(
+                    description:
+                        'The services of a Docker Compose file of the project, started with `docker compose up --wait` (their health checks are the readiness).',
+                    type: 'object',
+                    additionalProperties: false,
+                    required: ['compose'],
+                    properties: {
+                      'compose': SchemaNode(
+                        description:
+                            'The Compose file, relative to the project.',
+                        type: 'string',
+                        minLength: 1,
+                      ),
+                      'services': SchemaNode(
+                        description:
+                            'The file\'s services to start; default all of them.',
+                        type: 'array',
+                        items: SchemaNode(type: 'string'),
+                      ),
+                      'ready': SchemaNode(ref: '#/definitions/serviceReady'),
+                    },
+                  ),
+                ],
+              ),
+            ),
+            'env': SchemaNode(
+              description: 'The tests\' environment, added to the process\'s.',
+              type: 'object',
+              additionalProperties: SchemaNode(
+                type: ['string', 'number', 'boolean'],
+              ),
+            ),
+            'tags': SchemaNode(
+              description: 'Test tags the run selects (`dart test --tags`).',
+              ref: '#/definitions/stringOrList',
+            ),
+            'exclude-tags': SchemaNode(
+              description:
+                  'Test tags the run leaves out (`dart test --exclude-tags`).',
+              ref: '#/definitions/stringOrList',
+            ),
+            'zones': SchemaNode(
+              description:
+                  'Time zones (IANA names): the suite runs once per zone with `TZ` set; each test is recorded per zone (`<zone> > <test>`).',
+              type: 'array',
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'path': SchemaNode(
+              description:
+                  'The PATH the tests see: `prepend:` folders before it; `exclude:` executable names (globs, `git*`) made unreachable — the tests get a PATH of one folder linking every other executable.',
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                'prepend': SchemaNode(
+                  type: 'array',
+                  items: SchemaNode(type: 'string'),
+                ),
+                'exclude': SchemaNode(
+                  type: 'array',
+                  items: SchemaNode(type: 'string'),
+                ),
+              },
+            ),
+            'needs-token': SchemaNode(
+              description:
+                  'Environment variables holding tokens the tests need; without one the profile is skipped, never failed.',
+              ref: '#/definitions/stringOrList',
+            ),
+            'all-skipped': SchemaNode(
+              description:
+                  '`fail`: a run in which every test skipped fails (the services never answered).',
+              type: 'string',
+              enumValues: ['fail', 'pass'],
+            ),
+            'when': SchemaNode(
+              description:
+                  'A D4rt eval callback: the profile runs only when it answers true, else it is skipped (`project`, `env`, `tool(name)`, `exists(path)`, `succeeds(command, args)` in scope).',
+              type: 'string',
             ),
           },
         ),
@@ -855,6 +987,20 @@ const buildkitSchema = SchemaDocument(
       description: 'Test-runner templates by name.',
       type: 'object',
       additionalProperties: SchemaNode(ref: '#/definitions/runnerTemplate'),
+    ),
+    'serviceReady': SchemaNode(
+      description:
+          'When a service is ready: `http:` a URL answering 2xx, `eval:` a D4rt eval callback answering true (both polled), within `timeout:` (`60s`, `2m` or seconds; default 60 s).',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        'http': SchemaNode(type: 'string', minLength: 1),
+        'eval': SchemaNode(type: 'string', minLength: 1),
+        'timeout': SchemaNode(
+          type: ['string', 'integer'],
+          pattern: r'^\s*\d+\s*(ms|s|m|h)?\s*$',
+        ),
+      },
     ),
     'stringOrList': SchemaNode(
       oneOf: [

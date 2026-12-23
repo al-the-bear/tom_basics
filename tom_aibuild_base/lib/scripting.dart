@@ -6,5 +6,7 @@
 /// import.
 library;
 
+export 'src/check/markdown.dart'
+    show MarkdownCodeBlock, MarkdownOutline, MarkdownHeading, MarkdownLink;
 export 'src/d4rt/facade.dart'
     show CheckContext, EvalContext, ScriptProject, ScriptWorkspace, StepContext;

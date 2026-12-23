@@ -26,6 +26,8 @@ import 'command_executor.dart';
 import 'wiring_loader.dart';
 import '../execute_placeholder.dart';
 import '../folder/fs_folder.dart';
+import '../folder/natures/declared_natures.dart' show NatureRegistry;
+import '../traversal/project_listing.dart' show natureNamesOf;
 import '../traversal/command_context.dart';
 import '../traversal/traversal_info.dart';
 import '../traversal/build_base.dart';
@@ -736,6 +738,8 @@ class ToolRunner {
     // Ensure non-ASCII tool/subprocess output renders correctly on Windows
     // (UTF-8 console + sinks). No-op on other platforms; idempotent.
     enableUtf8Console();
+    // The natures the tool declares are detected in its own runs.
+    NatureRegistry.instance.register(tool.natureDeclarations);
 
     final startupWatch = Stopwatch()..start();
     var lastCheckpoint = Duration.zero;
@@ -1163,6 +1167,10 @@ class ToolRunner {
           if (!_contextMatchesCommandNatures(context, entry.cmd)) {
             continue;
           }
+          if (!_hasNatureName(context, entry.cmd.worksWithNatureNames)) {
+            continue;
+          }
+          if (!entry.executor.appliesTo(context, cliArgs)) continue;
           if (!_contextPassesPerCommandFilters(
             context,
             traversalInfo,
@@ -1354,6 +1362,11 @@ class ToolRunner {
     return true;
   }
 
+  /// Whether the folder of [context] has one of the nature [names]
+  /// ([natureNamesOf]); true when [names] is empty.
+  static bool _hasNatureName(CommandContext context, Set<String> names) =>
+      names.isEmpty || natureNamesOf(context.natures).any(names.contains);
+
   bool _contextMatchesCommandNatures(
     CommandContext context,
     CommandDefinition cmd,
@@ -1362,7 +1375,10 @@ class ToolRunner {
     final workNatures = cmd.worksWithNatures;
     final hasRequired = reqNatures != null && reqNatures.isNotEmpty;
     final hasWorksWith = workNatures.isNotEmpty;
-    if (!hasRequired && !hasWorksWith) return false;
+    if (!hasRequired && !hasWorksWith) {
+      // Restricted by nature names only: every folder, the names decide.
+      return cmd.worksWithNatureNames.isNotEmpty;
+    }
 
     if (hasRequired) {
       return reqNatures.every(
@@ -1672,9 +1688,16 @@ class ToolRunner {
     // its nature requirements. Use FsFolder to traverse all folders.
     // For singleCommand tools (cmd == null), fall back to tool-level natures.
     final reqNatures = cmd?.requiredNatures ?? _effectiveTool.requiredNatures;
-    final workNatures =
+    final natureNames =
+        cmd?.worksWithNatureNames ??
+        (cmd == null ? _effectiveTool.worksWithNatureNames : const <String>{});
+    var workNatures =
         cmd?.worksWithNatures ??
         (cmd == null ? _effectiveTool.worksWithNatures : const <Type>{});
+    // Restricted by nature names only: visit every folder, the names decide.
+    if (workNatures.isEmpty && natureNames.isNotEmpty) {
+      workNatures = const {FsFolder};
+    }
     final hasRequired = reqNatures != null && reqNatures.isNotEmpty;
     final hasWorksWith = workNatures.isNotEmpty;
     if (!hasRequired && !hasWorksWith) {
@@ -1737,6 +1760,9 @@ class ToolRunner {
             }
           }
         }
+
+        if (!_hasNatureName(context, natureNames)) return true;
+        if (!executor.appliesTo(context, cliArgs)) return true;
 
         final header = verbose ? '>>> ${context.relativePath}' : null;
         // Show progress for folder being processed.
@@ -2047,7 +2073,7 @@ class ToolRunner {
     if (executor == null || !_listOnly || executor.handlesListMode) {
       return executor;
     }
-    return _ListingExecutor(_listingLabel(commandName), output);
+    return _ListingExecutor(_listingLabel(commandName), output, executor);
   }
 
   /// How a `--list` line names what would run: `:<command>` for a command;
@@ -3226,7 +3252,15 @@ class _ListingExecutor extends CommandExecutor {
   final String label;
   final StringSink output;
 
-  _ListingExecutor(this.label, this.output);
+  /// The executor it stands in for: a project that one passes over is not
+  /// listed.
+  final CommandExecutor? replaced;
+
+  _ListingExecutor(this.label, this.output, [this.replaced]);
+
+  @override
+  bool appliesTo(CommandContext context, CliArgs args) =>
+      replaced?.appliesTo(context, args) ?? true;
 
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {

@@ -87,6 +87,10 @@ class RuleParameter {
 ///
 /// A rule is a plain, constant object: the runner sends it to a worker
 /// isolate with its batch, so it holds no state and no open resources.
+/// How long an item of a rule may run unless the rule or the run says
+/// otherwise (as the gates of tom_core).
+const defaultRuleTimeout = Duration(seconds: 900);
+
 abstract class CheckRule {
   const CheckRule();
 
@@ -129,6 +133,11 @@ abstract class CheckRule {
   /// An eval callback (a D4rt expression) that says where it applies; null
   /// for everywhere its target allows.
   String? get condition => null;
+
+  /// How long one item of the rule may run: past it the item is stopped
+  /// and reported `timed-out` (the worker isolate running it is ended, so a
+  /// script that never returns is stopped too).
+  Duration get timeout => defaultRuleTimeout;
 
   /// What the rule depends on besides its declared files and its version
   /// (e.g. the declarations it compares files with); part of the cache key.

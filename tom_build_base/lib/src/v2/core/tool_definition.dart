@@ -1,3 +1,4 @@
+import '../folder/natures/declared_natures.dart';
 import 'command_definition.dart';
 import 'help_topic.dart';
 import 'option_definition.dart';
@@ -180,6 +181,15 @@ class ToolDefinition {
   /// Only used when [requiredNatures] is null or empty.
   final Set<Type> worksWithNatures;
 
+  /// Natures by name a folder must have one of for the tool to run there
+  /// (singleCommand tools; see [CommandDefinition.worksWithNatureNames]).
+  final Set<String> worksWithNatureNames;
+
+  /// The natures the tool declares (declared_natures.dart): registered with
+  /// [NatureRegistry.instance] when the tool runs and when a host loads its
+  /// wiring, written to and read from its `--dump-definitions` (`natures:`).
+  final List<NatureDeclaration> natureDeclarations;
+
   /// File that contains nested tool wiring configuration.
   ///
   /// - `null` (default): Tool does not host nested tools.
@@ -253,6 +263,8 @@ class ToolDefinition {
     this.helpTopics = const [],
     this.requiredNatures,
     this.worksWithNatures = const {},
+    this.worksWithNatureNames = const {},
+    this.natureDeclarations = const [],
     this.wiringFile,
     this.defaultIncludes,
     this.prefixlessCommands = false,
@@ -433,6 +445,8 @@ class ToolDefinition {
     List<HelpTopic>? helpTopics,
     Set<Type>? requiredNatures,
     Set<Type>? worksWithNatures,
+    Set<String>? worksWithNatureNames,
+    List<NatureDeclaration>? natureDeclarations,
     String? wiringFile,
     List<ToolWiringEntry>? defaultIncludes,
     bool? prefixlessCommands,
@@ -455,6 +469,8 @@ class ToolDefinition {
       helpTopics: helpTopics ?? this.helpTopics,
       requiredNatures: requiredNatures ?? this.requiredNatures,
       worksWithNatures: worksWithNatures ?? this.worksWithNatures,
+      worksWithNatureNames: worksWithNatureNames ?? this.worksWithNatureNames,
+      natureDeclarations: natureDeclarations ?? this.natureDeclarations,
       wiringFile: wiringFile ?? this.wiringFile,
       defaultIncludes: defaultIncludes ?? this.defaultIncludes,
       prefixlessCommands: prefixlessCommands ?? this.prefixlessCommands,

@@ -1016,8 +1016,8 @@ const cleanupCommand = CommandDefinition(
   ],
 );
 
-/// The natures `:build`, `:test` and `:clean` work on: Dart projects and
-/// every other SOM runtime language.
+/// The natures `:build` and `:clean` work on: Dart projects and every other
+/// SOM runtime language. (Tests are testkit's: `testkit :test`.)
 const _projectActionNatures = {DartProjectFolder, LanguageProjectFolder};
 
 const buildCommand = CommandDefinition(
@@ -1032,17 +1032,6 @@ const buildCommand = CommandDefinition(
     'buildkit -s tom_ai/ai_build -r --project "tom_som_*_runtime" :build',
     'buildkit :build --dry-run',
   ],
-);
-
-const testCommand = CommandDefinition(
-  name: 'test',
-  description: 'Run each project\'s tests with its language\'s tool',
-  worksWithNatures: _projectActionNatures,
-  supportsProjectTraversal: true,
-  supportsGitTraversal: false,
-  requiresTraversal: true,
-  canRunStandalone: true,
-  examples: ['buildkit --group ai_build :test', 'buildkit :test --list'],
 );
 
 const cleanCommand = CommandDefinition(
@@ -2728,7 +2717,7 @@ const wssetupCommand = CommandDefinition(
 
 const dcliCommand = CommandDefinition(
   name: 'dcli',
-  description: 'Execute Dart scripts via dcli',
+  description: 'Run a DCli script or expression in-process (embedded D4rt)',
   aliases: [],
   options: dcliOptions,
   worksWithNatures: {FsFolder},
@@ -2802,7 +2791,6 @@ final buildkitTool = ToolDefinition(
   commands: [
     // Build tools
     buildCommand,
-    testCommand,
     cleanCommand,
     versionerCommand,
     bumpversionCommand,

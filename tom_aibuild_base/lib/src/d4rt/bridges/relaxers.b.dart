@@ -1,4 +1,4 @@
-// Generated: 2026-12-22T01:20:15.666952 by tom_d4rt_generator 1.80.0
+// Generated: 2026-12-22T23:11:03.004039 by tom_d4rt_generator 1.81.0
 /// D4rt GEN-079 Relaxer Wrappers for tom_aibuild_base
 ///
 /// Auto-generated wrapper classes and factory functions for generic
@@ -9,6 +9,7 @@
 library;
 
 // ignore_for_file: unused_import, invalid_implementation_override, deprecated_member_use, sort_child_properties_last, invalid_use_of_protected_member, unnecessary_non_null_assertion, invalid_use_of_visible_for_testing_member, unused_local_variable, unintended_html_in_doc_comment, non_constant_identifier_names, unreachable_switch_case, must_call_super, no_logic_in_create_state, unused_field, unused_element, unnecessary_cast, no_leading_underscores_for_local_identifiers, prefer_is_empty, unnecessary_question_mark, empty_constructor_bodies, prefer_const_constructors_in_immutables, prefer_final_fields, use_key_in_widget_constructors, annotate_overrides, unnecessary_import
+// ignore_for_file: type=lint, strict_raw_type, inference_failure_on_instance_creation, inference_failure_on_function_invocation
 
 import 'package:tom_d4rt/d4rt.dart' show D4;
 
@@ -55,13 +56,13 @@ Object? _rc2PathMap(
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
   final context = named.containsKey('context') ? D4.extractBridgedArg<Context?>(named['context'], 'context') : null;
-  if (typeName.compareTo('Settings') < 0) {
+  if (typeName.compareTo('RestoreFileException') < 0) {
     return _rc2PathMap$leaf0(typeName, visitor, context);
   }
   return _rc2PathMap$leaf1(typeName, visitor, context);
 }
 
-/// Selectors 'Ansi' to 'ScriptWorkspace' of `_rc2PathMap` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'Ansi' to 'Resources' of `_rc2PathMap` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2PathMap$leaf0(String typeName, dynamic visitor, Context? context) {
   return switch (typeName) {
     'Object' || 'Object?' => PathMap<dynamic>(context: context),
@@ -106,6 +107,10 @@ Object? _rc2PathMap$leaf0(String typeName, dynamic visitor, Context? context) {
     'InvalidProjectTemplateException' => PathMap<InvalidProjectTemplateException>(context: context),
     'InvalidTemplateException' => PathMap<InvalidTemplateException>(context: context),
     'LockException' => PathMap<LockException>(context: context),
+    'MarkdownCodeBlock' => PathMap<MarkdownCodeBlock>(context: context),
+    'MarkdownHeading' => PathMap<MarkdownHeading>(context: context),
+    'MarkdownLink' => PathMap<MarkdownLink>(context: context),
+    'MarkdownOutline' => PathMap<MarkdownOutline>(context: context),
     'MoveDirException' => PathMap<MoveDirException>(context: context),
     'MoveException' => PathMap<MoveException>(context: context),
     'MoveTreeException' => PathMap<MoveTreeException>(context: context),
@@ -123,15 +128,11 @@ Object? _rc2PathMap$leaf0(String typeName, dynamic visitor, Context? context) {
     'Remote' => PathMap<Remote>(context: context),
     'ResourceException' => PathMap<ResourceException>(context: context),
     'Resources' => PathMap<Resources>(context: context),
-    'RestoreFileException' => PathMap<RestoreFileException>(context: context),
-    'RunException' => PathMap<RunException>(context: context),
-    'ScriptProject' => PathMap<ScriptProject>(context: context),
-    'ScriptWorkspace' => PathMap<ScriptWorkspace>(context: context),
     _ => null,
   };
 }
 
-/// Selectors 'Settings' to 'num?' of `_rc2PathMap` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'RestoreFileException' to 'num?' of `_rc2PathMap` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2PathMap$leaf1(String typeName, dynamic visitor, Context? context) {
   return switch (typeName) {
     'dynamic' => PathMap<dynamic>(context: context),
@@ -145,6 +146,10 @@ Object? _rc2PathMap$leaf1(String typeName, dynamic visitor, Context? context) {
     'double?' => PathMap<double?>(context: context),
     'bool?' => PathMap<bool?>(context: context),
     'num?' => PathMap<num?>(context: context),
+    'RestoreFileException' => PathMap<RestoreFileException>(context: context),
+    'RunException' => PathMap<RunException>(context: context),
+    'ScriptProject' => PathMap<ScriptProject>(context: context),
+    'ScriptWorkspace' => PathMap<ScriptWorkspace>(context: context),
     'Settings' => PathMap<Settings>(context: context),
     'ShellDetection' => PathMap<ShellDetection>(context: context),
     'ShellException' => PathMap<ShellException>(context: context),
@@ -169,13 +174,13 @@ Object? _rc2PathMap_of(
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
   final other = positional.length > 0 ? positional[0] : null;
   final context = named.containsKey('context') ? D4.extractBridgedArg<Context?>(named['context'], 'context') : null;
-  if (typeName.compareTo('Settings') < 0) {
+  if (typeName.compareTo('RestoreFileException') < 0) {
     return _rc2PathMap_of$leaf0(typeName, visitor, other, context);
   }
   return _rc2PathMap_of$leaf1(typeName, visitor, other, context);
 }
 
-/// Selectors 'Ansi' to 'ScriptWorkspace' of `_rc2PathMap_of` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'Ansi' to 'Resources' of `_rc2PathMap_of` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2PathMap_of$leaf0(String typeName, dynamic visitor, Object? other, Context? context) {
   return switch (typeName) {
     'Object' || 'Object?' => PathMap<dynamic>.of(D4.coerceMap<String, dynamic>(other, 'other'), context: context),
@@ -220,6 +225,10 @@ Object? _rc2PathMap_of$leaf0(String typeName, dynamic visitor, Object? other, Co
     'InvalidProjectTemplateException' => PathMap<InvalidProjectTemplateException>.of(D4.coerceMap<String, InvalidProjectTemplateException>(other, 'other'), context: context),
     'InvalidTemplateException' => PathMap<InvalidTemplateException>.of(D4.coerceMap<String, InvalidTemplateException>(other, 'other'), context: context),
     'LockException' => PathMap<LockException>.of(D4.coerceMap<String, LockException>(other, 'other'), context: context),
+    'MarkdownCodeBlock' => PathMap<MarkdownCodeBlock>.of(D4.coerceMap<String, MarkdownCodeBlock>(other, 'other'), context: context),
+    'MarkdownHeading' => PathMap<MarkdownHeading>.of(D4.coerceMap<String, MarkdownHeading>(other, 'other'), context: context),
+    'MarkdownLink' => PathMap<MarkdownLink>.of(D4.coerceMap<String, MarkdownLink>(other, 'other'), context: context),
+    'MarkdownOutline' => PathMap<MarkdownOutline>.of(D4.coerceMap<String, MarkdownOutline>(other, 'other'), context: context),
     'MoveDirException' => PathMap<MoveDirException>.of(D4.coerceMap<String, MoveDirException>(other, 'other'), context: context),
     'MoveException' => PathMap<MoveException>.of(D4.coerceMap<String, MoveException>(other, 'other'), context: context),
     'MoveTreeException' => PathMap<MoveTreeException>.of(D4.coerceMap<String, MoveTreeException>(other, 'other'), context: context),
@@ -237,15 +246,11 @@ Object? _rc2PathMap_of$leaf0(String typeName, dynamic visitor, Object? other, Co
     'Remote' => PathMap<Remote>.of(D4.coerceMap<String, Remote>(other, 'other'), context: context),
     'ResourceException' => PathMap<ResourceException>.of(D4.coerceMap<String, ResourceException>(other, 'other'), context: context),
     'Resources' => PathMap<Resources>.of(D4.coerceMap<String, Resources>(other, 'other'), context: context),
-    'RestoreFileException' => PathMap<RestoreFileException>.of(D4.coerceMap<String, RestoreFileException>(other, 'other'), context: context),
-    'RunException' => PathMap<RunException>.of(D4.coerceMap<String, RunException>(other, 'other'), context: context),
-    'ScriptProject' => PathMap<ScriptProject>.of(D4.coerceMap<String, ScriptProject>(other, 'other'), context: context),
-    'ScriptWorkspace' => PathMap<ScriptWorkspace>.of(D4.coerceMap<String, ScriptWorkspace>(other, 'other'), context: context),
     _ => null,
   };
 }
 
-/// Selectors 'Settings' to 'num?' of `_rc2PathMap_of` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'RestoreFileException' to 'num?' of `_rc2PathMap_of` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2PathMap_of$leaf1(String typeName, dynamic visitor, Object? other, Context? context) {
   return switch (typeName) {
     'dynamic' => PathMap<dynamic>.of(D4.coerceMap<String, dynamic>(other, 'other'), context: context),
@@ -259,6 +264,10 @@ Object? _rc2PathMap_of$leaf1(String typeName, dynamic visitor, Object? other, Co
     'double?' => PathMap<double?>.of(D4.coerceMap<String, double?>(other, 'other'), context: context),
     'bool?' => PathMap<bool?>.of(D4.coerceMap<String, bool?>(other, 'other'), context: context),
     'num?' => PathMap<num?>.of(D4.coerceMap<String, num?>(other, 'other'), context: context),
+    'RestoreFileException' => PathMap<RestoreFileException>.of(D4.coerceMap<String, RestoreFileException>(other, 'other'), context: context),
+    'RunException' => PathMap<RunException>.of(D4.coerceMap<String, RunException>(other, 'other'), context: context),
+    'ScriptProject' => PathMap<ScriptProject>.of(D4.coerceMap<String, ScriptProject>(other, 'other'), context: context),
+    'ScriptWorkspace' => PathMap<ScriptWorkspace>.of(D4.coerceMap<String, ScriptWorkspace>(other, 'other'), context: context),
     'Settings' => PathMap<Settings>.of(D4.coerceMap<String, Settings>(other, 'other'), context: context),
     'ShellDetection' => PathMap<ShellDetection>.of(D4.coerceMap<String, ShellDetection>(other, 'other'), context: context),
     'ShellException' => PathMap<ShellException>.of(D4.coerceMap<String, ShellException>(other, 'other'), context: context),
@@ -281,13 +290,13 @@ Object? _rc2StackList(
   final rawTypeName = typeArgs?.isNotEmpty == true ? typeArgs!.first.name as String? : null;
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
-  if (typeName.compareTo('ScriptWorkspace') < 0) {
+  if (typeName.compareTo('Resources') < 0) {
     return _rc2StackList$leaf0(typeName, visitor);
   }
   return _rc2StackList$leaf1(typeName, visitor);
 }
 
-/// Selectors 'Ansi' to 'ScriptProject' of `_rc2StackList` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'Ansi' to 'ResourceException' of `_rc2StackList` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2StackList$leaf0(String typeName, dynamic visitor) {
   return switch (typeName) {
     'Object' || 'Object?' => StackList<dynamic>(),
@@ -332,6 +341,10 @@ Object? _rc2StackList$leaf0(String typeName, dynamic visitor) {
     'InvalidProjectTemplateException' => StackList<InvalidProjectTemplateException>(),
     'InvalidTemplateException' => StackList<InvalidTemplateException>(),
     'LockException' => StackList<LockException>(),
+    'MarkdownCodeBlock' => StackList<MarkdownCodeBlock>(),
+    'MarkdownHeading' => StackList<MarkdownHeading>(),
+    'MarkdownLink' => StackList<MarkdownLink>(),
+    'MarkdownOutline' => StackList<MarkdownOutline>(),
     'MoveDirException' => StackList<MoveDirException>(),
     'MoveException' => StackList<MoveException>(),
     'MoveTreeException' => StackList<MoveTreeException>(),
@@ -349,15 +362,11 @@ Object? _rc2StackList$leaf0(String typeName, dynamic visitor) {
     'ReadException' => StackList<ReadException>(),
     'Remote' => StackList<Remote>(),
     'ResourceException' => StackList<ResourceException>(),
-    'Resources' => StackList<Resources>(),
-    'RestoreFileException' => StackList<RestoreFileException>(),
-    'RunException' => StackList<RunException>(),
-    'ScriptProject' => StackList<ScriptProject>(),
     _ => null,
   };
 }
 
-/// Selectors 'ScriptWorkspace' to 'num?' of `_rc2StackList` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'Resources' to 'num?' of `_rc2StackList` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2StackList$leaf1(String typeName, dynamic visitor) {
   return switch (typeName) {
     'dynamic' => StackList<dynamic>(),
@@ -371,6 +380,10 @@ Object? _rc2StackList$leaf1(String typeName, dynamic visitor) {
     'double?' => StackList<double?>(),
     'bool?' => StackList<bool?>(),
     'num?' => StackList<num?>(),
+    'Resources' => StackList<Resources>(),
+    'RestoreFileException' => StackList<RestoreFileException>(),
+    'RunException' => StackList<RunException>(),
+    'ScriptProject' => StackList<ScriptProject>(),
     'ScriptWorkspace' => StackList<ScriptWorkspace>(),
     'Settings' => StackList<Settings>(),
     'ShellDetection' => StackList<ShellDetection>(),
@@ -394,13 +407,13 @@ Object? _rc2StackList_fromList(
   if (rawTypeName == null) return null;
   final typeName = rawTypeName.replaceFirst(RegExp(r'<.*>'), '');
   final initialStack = positional.length > 0 ? positional[0] : null;
-  if (typeName.compareTo('ScriptWorkspace') < 0) {
+  if (typeName.compareTo('Resources') < 0) {
     return _rc2StackList_fromList$leaf0(typeName, visitor, initialStack);
   }
   return _rc2StackList_fromList$leaf1(typeName, visitor, initialStack);
 }
 
-/// Selectors 'Ansi' to 'ScriptProject' of `_rc2StackList_fromList` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'Ansi' to 'ResourceException' of `_rc2StackList_fromList` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2StackList_fromList$leaf0(String typeName, dynamic visitor, Object? initialStack) {
   return switch (typeName) {
     'Object' || 'Object?' => StackList<dynamic>.fromList(D4.coerceList<dynamic>(initialStack, 'initialStack')),
@@ -445,6 +458,10 @@ Object? _rc2StackList_fromList$leaf0(String typeName, dynamic visitor, Object? i
     'InvalidProjectTemplateException' => StackList<InvalidProjectTemplateException>.fromList(D4.coerceList<InvalidProjectTemplateException>(initialStack, 'initialStack')),
     'InvalidTemplateException' => StackList<InvalidTemplateException>.fromList(D4.coerceList<InvalidTemplateException>(initialStack, 'initialStack')),
     'LockException' => StackList<LockException>.fromList(D4.coerceList<LockException>(initialStack, 'initialStack')),
+    'MarkdownCodeBlock' => StackList<MarkdownCodeBlock>.fromList(D4.coerceList<MarkdownCodeBlock>(initialStack, 'initialStack')),
+    'MarkdownHeading' => StackList<MarkdownHeading>.fromList(D4.coerceList<MarkdownHeading>(initialStack, 'initialStack')),
+    'MarkdownLink' => StackList<MarkdownLink>.fromList(D4.coerceList<MarkdownLink>(initialStack, 'initialStack')),
+    'MarkdownOutline' => StackList<MarkdownOutline>.fromList(D4.coerceList<MarkdownOutline>(initialStack, 'initialStack')),
     'MoveDirException' => StackList<MoveDirException>.fromList(D4.coerceList<MoveDirException>(initialStack, 'initialStack')),
     'MoveException' => StackList<MoveException>.fromList(D4.coerceList<MoveException>(initialStack, 'initialStack')),
     'MoveTreeException' => StackList<MoveTreeException>.fromList(D4.coerceList<MoveTreeException>(initialStack, 'initialStack')),
@@ -462,15 +479,11 @@ Object? _rc2StackList_fromList$leaf0(String typeName, dynamic visitor, Object? i
     'ReadException' => StackList<ReadException>.fromList(D4.coerceList<ReadException>(initialStack, 'initialStack')),
     'Remote' => StackList<Remote>.fromList(D4.coerceList<Remote>(initialStack, 'initialStack')),
     'ResourceException' => StackList<ResourceException>.fromList(D4.coerceList<ResourceException>(initialStack, 'initialStack')),
-    'Resources' => StackList<Resources>.fromList(D4.coerceList<Resources>(initialStack, 'initialStack')),
-    'RestoreFileException' => StackList<RestoreFileException>.fromList(D4.coerceList<RestoreFileException>(initialStack, 'initialStack')),
-    'RunException' => StackList<RunException>.fromList(D4.coerceList<RunException>(initialStack, 'initialStack')),
-    'ScriptProject' => StackList<ScriptProject>.fromList(D4.coerceList<ScriptProject>(initialStack, 'initialStack')),
     _ => null,
   };
 }
 
-/// Selectors 'ScriptWorkspace' to 'num?' of `_rc2StackList_fromList` (bounded dispatch, al-the-bear/tom_d4rt#11).
+/// Selectors 'Resources' to 'num?' of `_rc2StackList_fromList` (bounded dispatch, al-the-bear/tom_d4rt#11).
 Object? _rc2StackList_fromList$leaf1(String typeName, dynamic visitor, Object? initialStack) {
   return switch (typeName) {
     'dynamic' => StackList<dynamic>.fromList(D4.coerceList<dynamic>(initialStack, 'initialStack')),
@@ -484,6 +497,10 @@ Object? _rc2StackList_fromList$leaf1(String typeName, dynamic visitor, Object? i
     'double?' => StackList<double?>.fromList(D4.coerceList<double?>(initialStack, 'initialStack')),
     'bool?' => StackList<bool?>.fromList(D4.coerceList<bool?>(initialStack, 'initialStack')),
     'num?' => StackList<num?>.fromList(D4.coerceList<num?>(initialStack, 'initialStack')),
+    'Resources' => StackList<Resources>.fromList(D4.coerceList<Resources>(initialStack, 'initialStack')),
+    'RestoreFileException' => StackList<RestoreFileException>.fromList(D4.coerceList<RestoreFileException>(initialStack, 'initialStack')),
+    'RunException' => StackList<RunException>.fromList(D4.coerceList<RunException>(initialStack, 'initialStack')),
+    'ScriptProject' => StackList<ScriptProject>.fromList(D4.coerceList<ScriptProject>(initialStack, 'initialStack')),
     'ScriptWorkspace' => StackList<ScriptWorkspace>.fromList(D4.coerceList<ScriptWorkspace>(initialStack, 'initialStack')),
     'Settings' => StackList<Settings>.fromList(D4.coerceList<Settings>(initialStack, 'initialStack')),
     'ShellDetection' => StackList<ShellDetection>.fromList(D4.coerceList<ShellDetection>(initialStack, 'initialStack')),

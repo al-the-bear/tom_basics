@@ -171,6 +171,10 @@ class ProjectsExecutor extends CommandExecutor {
       custom.addAll(project.customNatures);
     }
     final names = counts.keys.toList()..sort();
+    // Who declared each declared nature, as the root sees the declarations.
+    final declaredBy = {
+      for (final d in NatureRegistry.instance.forFolder(root)) d.name: d.source,
+    };
     if (json) {
       out.writeln(
         const JsonEncoder.withIndent('  ').convert({
@@ -181,7 +185,12 @@ class ProjectsExecutor extends CommandExecutor {
           'count': projects.length,
           'natures': [
             for (final n in names)
-              {'name': n, 'count': counts[n], 'custom': custom.contains(n)},
+              {
+                'name': n,
+                'count': counts[n],
+                'custom': custom.contains(n),
+                if (declaredBy[n] != null) 'declaredBy': declaredBy[n],
+              },
           ],
         }),
       );
@@ -189,7 +198,8 @@ class ProjectsExecutor extends CommandExecutor {
       for (final n in names) {
         out.writeln(
           '${n.padRight(28)} ${'${counts[n]}'.padLeft(5)}'
-          '${custom.contains(n) ? '  (custom)' : ''}',
+          '${custom.contains(n) ? '  (custom)' : ''}'
+          '${declaredBy[n] != null ? '  (declared by ${declaredBy[n]})' : ''}',
         );
       }
       out.writeln('${names.length} nature(s) in ${projects.length} project(s)');

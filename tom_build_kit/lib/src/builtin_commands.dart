@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/d4rt.dart' show ScriptEngine, ScriptException;
 import 'package:tom_build_base/tom_build_base.dart';
+import 'package:tom_dcli/dcli.dart' show withEnvironmentAsync;
 
 import 'pubget_command.dart';
 import 'pubupdate_command.dart';
@@ -65,7 +67,8 @@ List<String> parseCommandArgs(String command) {
 /// Registry of built-in commands that can be executed within pipelines.
 ///
 /// Most commands run the respective tools directly using their Dart
-/// implementation. The `dcli` command spawns an external process.
+/// implementation. The `dcli` command runs its script on the D4rt
+/// interpreter embedded in buildkit (tom_aibuild_base), in this process.
 class BuiltinCommands {
   final String projectPath;
   final String rootPath;
@@ -218,7 +221,7 @@ class BuiltinCommands {
       case 'status':
         return _runStatus(args);
       case 'dcli':
-        return _runDcli(args);
+        return runDcli(args);
       default:
         print('  Unknown built-in command: $cmd');
         return false;
@@ -381,10 +384,13 @@ class BuiltinCommands {
   }
 
   // ---------------------------------------------------------------------------
-  // dcli command — external process with path resolution
+  // dcli command — in-process, with path resolution
   // ---------------------------------------------------------------------------
 
-  /// Execute `dcli` with path resolution and conditional file existence.
+  /// Run a DCli script or expression with path resolution and conditional
+  /// file existence, in this process on the embedded D4rt interpreter
+  /// (DP-part-d4rt-2): the separate `dcli` binary is only for interactive
+  /// use.
   ///
   /// Syntax: `dcli <file|expression> [-init-source <file>] [-no-init-source]`
   ///
@@ -397,7 +403,11 @@ class BuiltinCommands {
   /// If wrapped in double quotes, it's treated as an expression (always runs).
   /// For file targets, the command is only executed if the file exists (silent
   /// skip otherwise). This allows optional per-project build scripts.
-  Future<bool> _runDcli(List<String> args) async {
+  ///
+  /// With [command] (the `buildkit :dcli` command) a target that is no path
+  /// (it holds a parenthesis, a quote, a semicolon or white space) is an
+  /// expression whose double quotes the shell took off.
+  Future<bool> runDcli(List<String> args, {bool command = false}) async {
     if (args.isEmpty) {
       print('  Error: dcli requires a file, script, or expression argument.');
       return false;
@@ -445,6 +455,7 @@ class BuiltinCommands {
     }
 
     // Detect expression mode: wrapped in double quotes.
+    if (command && !_dcliTargetIsPath(target)) target = '"$target"';
     final isExpression =
         target.startsWith('"') && target.endsWith('"') && target.length > 1;
 
@@ -460,7 +471,11 @@ class BuiltinCommands {
         );
         return true;
       }
-      return _executeDcliProcess([expression, ...dcliArgs]);
+      return _runDcliInProcess(
+        dcliExpressionSource(expression),
+        'dcli expression',
+        dcliArgs,
+      );
     }
 
     // File mode — resolve path and check existence.
@@ -492,8 +507,15 @@ class BuiltinCommands {
       return true;
     }
 
-    return _executeDcliProcess([resolvedPath, ...dcliArgs]);
+    return _runDcliInProcess(
+      File(absolutePath).readAsStringSync(),
+      resolvedPath,
+      dcliArgs,
+    );
   }
+
+  static bool _dcliTargetIsPath(String target) =>
+      !RegExp(r'''[()'";\s]''').hasMatch(target);
 
   /// Resolve dcli path notations.
   ///
@@ -520,40 +542,71 @@ class BuiltinCommands {
     return resolved;
   }
 
-  /// Spawn the `dcli` process with the given arguments.
-  Future<bool> _executeDcliProcess(List<String> args) async {
-    final dcliArgs = args.join(' ');
-    if (verbose) print('  Executing: dcli $dcliArgs');
-
+  /// Run [source] (a DCli script, read from [path]) in this process: its
+  /// `main` in the project folder, with `BUILDKIT_PROJECT` and
+  /// `BUILDKIT_ROOT` in DCli's `env`. `-init-source <file>` in [dcliArgs]
+  /// puts that file's declarations before the script; without it none is
+  /// read (the REPL's own init source is the interactive `dcli`'s).
+  Future<bool> _runDcliInProcess(
+    String source,
+    String path,
+    List<String> dcliArgs,
+  ) async {
+    String? initSource;
+    final at = dcliArgs.indexOf('-init-source');
+    if (at >= 0) {
+      final file = File(
+        p.isAbsolute(dcliArgs[at + 1])
+            ? dcliArgs[at + 1]
+            : p.join(projectPath, dcliArgs[at + 1]),
+      );
+      if (!file.existsSync()) {
+        print(
+          '  Error: the init source ${consoleLiteral(file.path)} does not exist.',
+        );
+        return false;
+      }
+      initSource = file.readAsStringSync();
+    }
+    if (verbose) print('  Running dcli ${consoleLiteral(path)} in process');
+    final previous = Directory.current;
     try {
-      final result = await ProcessRunner.run(
-        'dcli',
-        args,
-        workingDirectory: projectPath,
+      Directory.current = projectPath;
+      await withEnvironmentAsync(
+        () => ScriptEngine.instance.runScript(
+          source,
+          path,
+          initSource: initSource,
+        ),
         environment: {
-          ...Platform.environment,
           'BUILDKIT_PROJECT': projectPath,
           'BUILDKIT_ROOT': rootPath,
         },
       );
-
-      if (result.stdout.isNotEmpty) {
-        stdout.write(result.stdout);
-      }
-      if (result.stderr.isNotEmpty) {
-        stderr.write(result.stderr);
-      }
-
-      if (result.exitCode != 0) {
-        print('  dcli command failed with exit code ${result.exitCode}');
-        return false;
-      }
-
       return true;
-    } catch (e) {
-      print('  Error executing dcli: $e');
-      print('  Make sure dcli is installed and on your PATH.');
+    } on ScriptException catch (e) {
+      print('  dcli: $e');
       return false;
+    } finally {
+      Directory.current = previous;
     }
   }
+}
+
+/// The script `buildkit :dcli "<expression>"` runs: the expression (one or
+/// more statements) in an async `main`, with DCli, path and `dart:io` /
+/// `dart:convert` imported.
+String dcliExpressionSource(String expression) {
+  final body = expression.trim();
+  final statement = body.endsWith(';') || body.endsWith('}') ? body : '$body;';
+  return """import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart';
+import 'package:tom_dcli/dcli.dart';
+
+Future<void> main() async {
+  $statement
+}
+""";
 }

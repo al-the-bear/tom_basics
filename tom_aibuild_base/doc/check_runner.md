@@ -60,8 +60,18 @@ committed JSON schemas of the build files and of the model's JSON
    long-lived worker isolates, one batch per worker at a time; a batch's
    D4rt rules run after its native ones, one after the other, and D4rt
    batches go only to the first `interpreterJobs` workers, which keep their
-   interpreter warm for the run ([d4rt.md](d4rt.md)). A batch whose items
-   all come from the cache builds no snapshot.
+   interpreter warm for the run ([d4rt.md](d4rt.md)). With one job the
+   native batches run in the runner's isolate and the D4rt batches in one
+   worker isolate. A batch whose items all come from the cache builds no
+   snapshot.
+
+   **Timeouts.** An item may run for its rule's `timeout` (900 s unless the
+   rule says otherwise; `CheckOptions.itemTimeout` sets it for a whole run).
+   An item in a worker that does not answer within it is stopped: the worker
+   isolate is ended, the item reported `timed-out` (`stopped after its
+   timeout of 900 s`, never cached, failing the run), and the batch goes on
+   from its next item on a fresh worker. A native item in the runner's own
+   isolate is reported `timed-out` once it yields past its timeout.
 5. **Exceptions.** A finding an exception covers (its rule, its path glob
    relative to the file's folder, its `match` against the finding's subject)
    is reported excepted and does not fail its item. An exception in a

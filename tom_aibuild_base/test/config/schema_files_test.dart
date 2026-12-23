@@ -1,7 +1,7 @@
 /// The JSON schemas (the build files', the model's) written from their
 /// Dart declarations.
 ///
-/// Test IDs: AIBBAS-SCH-1..4.
+/// Test IDs: AIBBAS-SCH-1..5.
 library;
 
 import 'dart:convert';
@@ -67,5 +67,41 @@ void main() {
     for (final d in buildkitSchemaDocuments) {
       expect(renderSchema(d), renderSchema(d));
     }
+  });
+
+  test('AIBBAS-SCH-5: the workspace file declares natures at its top level '
+      'and per nested tool, as tom_build_base reads them [2026-12-23]', () {
+    final json =
+        jsonDecode(renderSchema(buildkitSchemaDocuments.first))
+            as Map<String, Object?>;
+    final props = json['properties']! as Map<String, Object?>;
+    expect(
+      (props['natures']! as Map)[r'$ref'],
+      '#/definitions/natureDeclarations',
+    );
+    final tool =
+        ((props['nested_tools']! as Map)['additionalProperties']!
+                as Map)['properties']!
+            as Map;
+    expect(
+      (tool['natures']! as Map)[r'$ref'],
+      '#/definitions/natureDeclarations',
+    );
+    final decl = ((json['definitions']! as Map)['natureDeclarations']! as Map);
+    final entry =
+        ((((decl['additionalProperties']! as Map)['properties']!
+                    as Map)['when']!
+                as Map)['items']!
+            as Map);
+    expect((entry['properties']! as Map).keys, [
+      'buildkit',
+      'file',
+      'pattern',
+      'key',
+      'in',
+      'dependency',
+    ]);
+    expect(entry['additionalProperties'], isFalse);
+    expect((decl['propertyNames']! as Map)['pattern'], r'^[a-z][a-z0-9-]*$');
   });
 }

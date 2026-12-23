@@ -21,13 +21,16 @@ const verdictCacheLimit = 5000;
 /// A cached verdict: the rule's findings on its scope (before exceptions,
 /// which are applied on every run).
 class CachedVerdict {
-  const CachedVerdict(this.findings, {this.error});
+  const CachedVerdict(this.findings, {this.error, this.timedOut = false});
 
   final List<RuleFinding> findings;
 
   /// The rule threw: its message (an error verdict is cached too, the same
   /// inputs give the same error).
   final String? error;
+
+  /// The item was stopped at its timeout ([error] says when); never cached.
+  final bool timedOut;
 
   Map<String, Object?> toJson() => {
     'findings': [for (final f in findings) f.toJson()],
