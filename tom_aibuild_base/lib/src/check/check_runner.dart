@@ -593,6 +593,10 @@ class CheckRunner {
                 rule.runClass,
                 model.projectScope,
                 projects: _projectIdEntries,
+                entries: [
+                  for (final e in model.entries)
+                    if (e.present) e,
+                ],
               ),
             ),
           );

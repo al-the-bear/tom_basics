@@ -134,7 +134,7 @@ export 'src/check/rules/fork_rules.dart'
         forkPinFindings,
         githubRepository,
         pubspecDependencies,
-        readRepos;
+        scopeRepos;
 export 'src/check/rules/build_file_rules.dart'
     show
         BuildFileSchemaRule,

@@ -4,7 +4,7 @@
 library;
 
 import 'package:tom_build_base/tom_build_base_v2.dart'
-    show Finding, FindingLocation, FindingSeverity;
+    show Finding, FindingLocation, FindingSeverity, RepoEntry;
 
 import '../config/checks_config.dart' show CheckSeverity;
 import '../config/typed_config.dart' show ConfigOrigin;
@@ -274,6 +274,7 @@ class RuleScope {
     this.projectId,
     this.natures = const [],
     this.projects = const [],
+    this.entries = const [],
   });
 
   final RuleRunClass runClass;
@@ -289,6 +290,11 @@ class RuleScope {
   /// workspace folder, as the model discovered them (a rule that compares
   /// projects reads them here instead of walking the tree again).
   final List<ProjectIdEntry> projects;
+
+  /// For a workspace rule's scope: the entries of the model's composed
+  /// `repos.yaml` view that are in it (each with [RepoEntry.workspace], the
+  /// file listing it) — the fork registry among them.
+  final List<RepoEntry> entries;
 
   @override
   String toString() => path.isEmpty ? 'workspace' : path;

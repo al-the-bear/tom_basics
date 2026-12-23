@@ -1,5 +1,6 @@
 /// The fork rules (workspace_tooling DP-part-rules-3): the fork registry is the
-/// `kind: fork` entries of a workspace's `repos.yaml`, each with its
+/// `kind: fork` entries of a workspace's `repos.yaml` (read by the model:
+/// tom_build_base's [RepoEntry], [RuleScope.entries]), each with its
 /// `upstream:` (the project it forks), `license:`, `package:` (the Dart
 /// package it publishes, when that is not its folder's name) and `consumers:`
 /// — the pubspecs that take it, relative to the workspace folder:
@@ -18,11 +19,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_build_base/tom_build_base_v2.dart' show RepoEntry, RepoKind;
 import 'package:yaml/yaml.dart';
 
 import '../rule.dart';
 
-/// One fork entry of a `repos.yaml`.
+/// One fork entry of a workspace's `repos.yaml`, its path relative to the
+/// workspace folder (the model's [RepoEntry] rebased).
 class ForkEntry {
   ForkEntry({
     required this.path,
@@ -33,6 +36,20 @@ class ForkEntry {
     this.license,
     this.consumers = const [],
   });
+
+  /// The fork entry [e] of the composed view, relative to the folder of the
+  /// `repos.yaml` listing it.
+  factory ForkEntry.fromEntry(RepoEntry e) => ForkEntry(
+    path: e.workspace.isEmpty
+        ? e.path
+        : e.path.substring(e.workspace.length + 1),
+    url: e.url,
+    branch: e.branch,
+    package: e.package,
+    upstream: e.upstream,
+    license: e.license,
+    consumers: e.consumers,
+  );
 
   /// Relative to the workspace folder.
   final String path;
@@ -61,32 +78,23 @@ String? githubRepository(String url) {
   return m == null ? null : '${m.group(1)}/${m.group(2)}';
 }
 
-/// The fork entries and the other repository paths of the `repos.yaml`
-/// [text] (the latter: every entry's path, for listing the tracked files).
-({List<ForkEntry> forks, List<String> repositories}) readRepos(String text) {
-  final doc = loadYaml(text);
-  final forks = <ForkEntry>[];
-  final repositories = <String>[];
-  if (doc is! Map) return (forks: forks, repositories: repositories);
-  for (final e in (doc['repos'] as List?) ?? const []) {
-    if (e is! Map || e['path'] == null) continue;
-    repositories.add('${e['path']}');
-    if (e['kind'] != 'fork') continue;
-    forks.add(
-      ForkEntry(
-        path: '${e['path']}',
-        url: '${e['url'] ?? ''}',
-        branch: e['branch'] as String?,
-        package: e['package'] as String?,
-        upstream: e['upstream'] as String?,
-        license: e['license'] as String?,
-        consumers: [
-          for (final c in (e['consumers'] as List?) ?? const []) '$c',
-        ],
-      ),
-    );
-  }
-  return (forks: forks, repositories: repositories);
+/// The fork entries and the other repository paths the workspace [scope]'s
+/// own `repos.yaml` lists ([RuleScope.entries], the model's view), relative
+/// to the workspace folder.
+({List<ForkEntry> forks, List<String> repositories}) scopeRepos(
+  RuleScope scope,
+) {
+  final mine = [
+    for (final e in scope.entries)
+      if (e.workspace == scope.path) e,
+  ];
+  return (
+    forks: [
+      for (final e in mine)
+        if (e.kind == RepoKind.fork) ForkEntry.fromEntry(e),
+    ],
+    repositories: [for (final e in mine) ForkEntry.fromEntry(e).path],
+  );
 }
 
 /// A dependency of a pubspec: its name, section and source.
@@ -335,9 +343,7 @@ class ForkPinsRule extends CheckRule {
     final reposFile = context.scope.path.isEmpty
         ? 'repos.yaml'
         : '${context.scope.path}/repos.yaml';
-    final text = s.text(reposFile);
-    if (text == null) return const [];
-    final repos = readRepos(text);
+    final repos = scopeRepos(context.scope);
     if (repos.forks.isEmpty) return const [];
     final workspace = s.absolute(context.scope.path);
     final pubspecs = trackedPubspecs(workspace, repos.repositories)
@@ -436,10 +442,8 @@ class ForkNamesRule extends CheckRule {
     final reposFile = context.scope.path.isEmpty
         ? 'repos.yaml'
         : '${context.scope.path}/repos.yaml';
-    final text = context.snapshot.text(reposFile);
-    if (text == null) return const [];
     final out = <RuleFinding>[];
-    for (final fork in readRepos(text).forks) {
+    for (final fork in scopeRepos(context.scope).forks) {
       final repo = fork.repository;
       if (repo == null) continue;
       final live = await resolve(repo);

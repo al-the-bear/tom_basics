@@ -2,7 +2,7 @@
 /// workspace's `repos.yaml`: check_fork_pins.py's and check_fork_names.py's
 /// tests ported to the registry as data.
 ///
-/// Test IDs: AIBBAS-FRK-1..9.
+/// Test IDs: AIBBAS-FRK-1..10.
 library;
 
 import 'dart:io';
@@ -10,6 +10,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_base/tom_build_base_v2.dart'
+    show ReposManifest, RepoKind;
 
 const _repos = '''
 version: 2
@@ -30,6 +32,13 @@ dependencies:
       url: https://github.com/al-the-bear/$repo.git
       ref: $ref
 ''';
+
+/// The fork entries of a workspace's `repos.yaml` [text], as the model
+/// reads them.
+List<ForkEntry> forksOf(String text) => [
+  for (final e in ReposManifest.parse(text, workspaceFile: true).entries)
+    if (e.kind == RepoKind.fork) ForkEntry.fromEntry(e),
+];
 
 void main() {
   late Map<String, String> pubspecs;
@@ -52,7 +61,7 @@ void main() {
 
   List<String> findings() => [
     for (final (code, _, file, subject) in forkPinFindings(
-      readRepos(_repos).forks,
+      forksOf(_repos),
       pubspecs,
     ))
       '$code $file $subject',
@@ -60,7 +69,7 @@ void main() {
 
   test('AIBBAS-FRK-1: the fork entries read with their registry keys; '
       'GitHub urls in both spellings [2026-12-23]', () {
-    final forks = readRepos(_repos).forks;
+    final forks = forksOf(_repos);
     expect(
       [for (final f in forks) f.packageName],
       ['xterm', 'pluto_grid', 'tom_kpasslib'],
@@ -133,7 +142,7 @@ void main() {
       'tom/8.0.0-old',
     );
     expect(
-      [for (final f in forkPinFindings(readRepos(repos).forks, pubspecs)) f.$1],
+      [for (final f in forkPinFindings(forksOf(repos), pubspecs)) f.$1],
       ['branch-mismatch'],
     );
   });
@@ -149,7 +158,11 @@ void main() {
     tearDown(() => tmp.deleteSync(recursive: true));
 
     RuleContext ctx(CheckRule rule) => RuleContext(
-      scope: const RuleScope(RuleRunClass.workspace, ''),
+      scope: RuleScope(
+        RuleRunClass.workspace,
+        '',
+        entries: ReposManifest.parse(_repos, workspaceFile: true).entries,
+      ),
       parameters: const {},
       snapshot: ScopeSnapshot(
         tomRoot: root,
@@ -204,5 +217,27 @@ void main() {
       final rule = ForkNamesRule(resolve: resolve);
       expect(() => rule.check(ctx(rule)), throwsA(isA<RuleCannotRun>()));
     });
+  });
+
+  test('AIBBAS-FRK-10: the rules read the forks the scope\'s own repos.yaml '
+      'lists, rebased to its folder [2026-12-24]', () {
+    final view = [
+      for (final e in ReposManifest.parse(_repos, workspaceFile: true).entries)
+        e,
+    ];
+    final scope = RuleScope(RuleRunClass.workspace, '', entries: view);
+    final repos = scopeRepos(scope);
+    expect(
+      [for (final f in repos.forks) f.path],
+      ['xternal/tom_xterm', 'xternal/tom_pluto_grid', 'xternal/tom_kpasslib'],
+    );
+    expect(repos.repositories, contains('pkg'));
+    // A workspace scope elsewhere sees none of these entries.
+    expect(
+      scopeRepos(
+        RuleScope(RuleRunClass.workspace, 'other', entries: view),
+      ).forks,
+      isEmpty,
+    );
   });
 }

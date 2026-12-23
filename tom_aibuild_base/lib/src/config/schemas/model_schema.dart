@@ -181,6 +181,23 @@ final buildkitModelSchema = SchemaDocument(
       'description': _optString,
       'present': _bool,
       'onDisk': _bool,
+      'fork': const SchemaNode(
+        description:
+            'A fork\'s record in the fork registry (null for another kind): '
+            'its upstream, licence, package (else the folder\'s name) and '
+            'consumers, the pubspecs that take it (`<pubspec>@<ref>` a git '
+            'pin, `<pubspec>` its package), relative to the folder of the '
+            'repos.yaml listing it.',
+        type: ['object', 'null'],
+        properties: {
+          'upstream': _optString,
+          'license': _optString,
+          'package': _string,
+          'consumers': _strings,
+        },
+        required: ['upstream', 'license', 'package', 'consumers'],
+        additionalProperties: false,
+      ),
       'worktrees': SchemaNode(
         type: 'array',
         items: _object('A worktree of the repository.', {

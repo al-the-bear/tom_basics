@@ -286,7 +286,7 @@ letter, unique in its workspace folder (DP-part-rules-7 (a)). The pattern is wri
 
 ## The fork registry
 
-The fork registry is data: the `kind: fork` entries of a workspace's `repos.yaml`, each with `upstream:` (the project it
+The fork registry is data: the `kind: fork` entries of a workspace's `repos.yaml` (read by the model, tom_build_base's `RepoEntry`; a workspace rule's scope carries the entries, `RuleScope.entries`), each with `upstream:` (the project it
 forks), `license:`, `package:` (the Dart package it publishes, when that is not its folder's name) and `consumers:`, the
 pubspecs that take it, relative to the workspace folder — `<pubspec>@<ref>` a git dependency on the fork at that ref,
 `<pubspec>` a dependency on its package by version or by path (DP-part-rules-3). A fork consumed only as a git

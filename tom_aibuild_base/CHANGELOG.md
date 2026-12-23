@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.0
+
+### Changed
+
+- The fork rules read the fork registry through the model: tom_build_base
+  2.76.0's `RepoEntry` carries a fork's `upstream`, `license`, `package` and
+  `consumers`, a workspace rule's scope its view's entries
+  (`RuleScope.entries`), and `ForkEntry.fromEntry` rebases one to its
+  workspace folder (`scopeRepos`); `readRepos` is gone. The fork keys are no
+  unknown-key notes any more.
+
+### Added
+
+- `WorkspaceModel.forks`; the model JSON gives a fork repository its `fork`
+  record (upstream, licence, package, consumers; AIBBAS-MJS-4).
+
 ## 0.18.0
 
 ### Added — the repository, build-file and todo rules of the `_bin` checks

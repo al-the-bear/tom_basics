@@ -1,7 +1,7 @@
 /// The model as JSON (`buildkit :model --json`) on the fixture tree, held
 /// to its own schema.
 ///
-/// Test IDs: AIBBAS-MJS-1..3.
+/// Test IDs: AIBBAS-MJS-1..4.
 library;
 
 import 'dart:convert';
@@ -133,5 +133,45 @@ checks:
       (json['quests']! as List).map((q) => (q as Map)['id']),
       contains('q1'),
     );
+  });
+
+  test('AIBBAS-MJS-4: the model carries the fork registry: model.forks, and a '
+      'fork repository\'s record in the JSON [2026-12-24]', () async {
+    final g = ModelFixture.create(
+      rootRepos: rootReposFile.replaceFirst(
+        '  - {path: gone,',
+        '  - {path: fk, url: "git@example.org:o/tom_fk.git", kind: fork, '
+            'branch: tom/1.0, upstream: https://github.com/u/fk, '
+            'license: MIT, package: fk, '
+            'consumers: ["tools/pubspec.yaml@tom/1.0"]}\n'
+            '  - {path: gone,',
+      ),
+    );
+    addTearDown(g.delete);
+    g.gitInit('fk');
+    final model = await WorkspaceModel.discover(g.root, host: 'h1');
+    expect(model.notes, isEmpty, reason: 'the fork keys are no unknown keys');
+    final fork = model.forks.single;
+    expect(fork.path, 'fk');
+    expect(fork.consumers, ['tools/pubspec.yaml@tom/1.0']);
+    final out =
+        jsonDecode(
+              jsonEncode(
+                modelToJson(model, rules: builtinRules, toolVersion: '9.9.9'),
+              ),
+            )
+            as Map<String, Object?>;
+    expect(validateSchema(buildkitModelSchema, out), isEmpty);
+    final repos = {
+      for (final r in out['repositories']! as List)
+        (r as Map)['path']: r['fork'],
+    };
+    expect(repos['fk'], {
+      'upstream': 'https://github.com/u/fk',
+      'license': 'MIT',
+      'package': 'fk',
+      'consumers': ['tools/pubspec.yaml@tom/1.0'],
+    });
+    expect(repos['tools'], isNull);
   });
 }
