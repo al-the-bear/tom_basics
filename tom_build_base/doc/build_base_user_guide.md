@@ -288,6 +288,15 @@ class BuildExecutor extends CommandExecutor {
 }
 ```
 
+**Projects an executor has no work in.** An executor whose work depends on
+the project's configuration (a generator that runs only where the project
+configures it) overrides `appliesTo(context, args)`: a project it answers
+false for is passed over quietly, as one without the command's natures is —
+no `>>>` header, no result line, no entry in the run's summary, not listed
+under `--list`. Where the user named the project (`-p`, or the folder the run
+starts in) it should answer true and let `execute` return
+`ItemResult.skipped` with the reason.
+
 **Built-in executor types:**
 
 | Executor | Description |
@@ -381,6 +390,73 @@ Natures are auto-detected for each folder during traversal:
 | `CppFolder` | the same build files with C++ sources (`.cpp`, `.cc`, `.hpp`, ...) | `buildSystem` (make / cmake / meson / bazel / ceedling) |
 | `BuildkitFolder` | `buildkit.yaml` exists | `projectId`, `projectName`, `description`, `license`, `config` |
 | `BuildRunnerFolder` | `build.yaml` exists | `config` |
+| `DeclaredNatureFolder` (its declared name) | a declared nature holds ([Declared natures](#declared-natures)) | `natureName`, `declaration` |
+| `D4rtGeneratorFolder` (`d4rt`) | the declared nature `d4rt`: `buildkit.yaml` has a `d4rtgen:` section | — |
+| `ReflectionGeneratorFolder` (`reflection`) | the declared nature `reflection`: `buildkit.yaml` has a `tom_reflection_generator:` or `tom_reflector:` section, or `build.yaml` configures the `tom_reflection` builder | — |
+
+The two generator natures stand beside a project's language nature (a D4rt or reflection package is a Dart package too): `--nature d4rt` selects the projects that generate D4rt bridges, the project listing names them, and the Tom AI extension's package-type guidelines choose the D4rt and reflection rules by them. They are declared natures, which tom_build_base declares on behalf of `d4rtgen` and `reflectiongenerator`; the detector gives them these two types, and `D4rtGeneratorFolder.configuredIn(dir)` and `ReflectionGeneratorFolder.configuredIn(dir)` answer the same for a folder.
+
+### Declared natures
+
+A chained tool (a tool wired in `nested_tools:`, such as testkit, a generator or a project's own tool) or the workspace declares the natures it recognises in YAML: a name and the tests that detect it in a project folder. tom_build_base detects a declared nature like a standard one: `--nature <name>` selects by it, `natureName` and the project listing (`ListedProject.natures`, `buildkit :projects --json`) name it, and a command restricts its runs to it (`works_with_natures`, below). No code change in tom_build_base is needed for a new one.
+
+```yaml
+natures:
+  orm:
+    description: An ORM is configured
+    when:
+      - dependency: drift              # pubspec.yaml
+      - dependency: sqlalchemy         # pyproject.toml, requirements.txt
+      - buildkit: ormgen               # a section of buildkit.yaml
+      - key: tool.orm
+        in: pyproject.toml
+      - file: 'schema/*.orm.yaml'
+        pattern: '^entities:'
+```
+
+A nature holds when **any** entry of `when:` holds; an entry holds when **all** its tests hold. The name is a custom nature's (`^[a-z][a-z0-9-]*$`) and no standard nature's (`detectedNatureNames`). The tests:
+
+| Test | Holds when |
+| --- | --- |
+| `buildkit: <key path>` | the folder's `buildkit.yaml` has the key (`a.b.c` for a nested key) |
+| `file: <glob>` | a file matching the glob is in the folder; wildcards (`*`, `?`) in the last path segment only (`*.csproj`, `lib/*.g.dart`, no `**`) |
+| `pattern: <regex>` | with `file:`: one of the matching files' content matches (multi-line); with `in:`: that file's content matches |
+| `key: <key path>` + `in: <file>` | the file has the key: YAML (`pubspec.yaml`, `build.yaml`, `.yaml` / `.yml`), JSON (`package.json`, `.json`) or TOML (`pyproject.toml`, `Cargo.toml`, `.toml`), by its extension; a TOML table (`[tool.orm]`) and its keys count |
+| `dependency: <name>` | the project declares the dependency in a manifest of its languages (`projectDependencies`): `pubspec.yaml` (`dependencies`, `dev_dependencies`), `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`), `pyproject.toml` (`[project]` and its optional dependencies, `[dependency-groups]`, Poetry's tables) and `requirements.txt` (names compared as Python normalises them), `Cargo.toml` (`[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, per target too), `go.mod` (the module path or its last segment), `pom.xml`, `build.gradle(.kts)` and `build.sbt` (the artifact, or `group:artifact`), `CMakeLists.txt` (`find_package`, `FetchContent_Declare`) |
+
+Files without a test of their own (`go.mod`, `pom.xml`, `build.gradle`, `build.sbt`, `CMakeLists.txt`) are tested with `file:` and `pattern:`.
+
+**Where natures are declared**, a later declaration of a name replacing an earlier one:
+
+1. tom_build_base's built-in declarations (`builtinNatureDeclarationsYaml`): `d4rt` and `reflection`, on behalf of `d4rtgen` and `reflectiongenerator`.
+2. A tool's own definition: `ToolDefinition.natureDeclarations` (`NatureDeclaration.parseAll(loadYaml(...), source: name)`), written to its `--dump-definitions` as `natures:`. They are detected in the tool's own runs, and in a host's runs once it loads the tool's wiring (a run using one of its wired commands).
+3. The nearest `buildkit_master.yaml` at or above the folder: `natures:` in a `nested_tools:` entry (declared by that tool, for the workspace), then its own top-level `natures:` (declared by the workspace). These are always detected, also by `buildkit :projects` and in runs that load no wiring; the file is read again when it changes.
+
+```yaml
+nested_tools:
+  ormgen:
+    binary: ormgen
+    natures:
+      orm:
+        when:
+          - dependency: drift
+          - dependency: sqlalchemy
+natures:
+  web:
+    when:
+      - file: index.html
+```
+
+A declaration that does not read (an unknown test, `key:` without `in:`, a standard nature's name, ...) is an error naming the file and the entry (`NatureDeclarationException`). `NatureRegistry.instance` holds the declarations (`forFolder(dir)`: those in effect for a folder; `register` for a tool's own); `hasDeclaredNature(dir, name)` tests one.
+
+**Restricting a command to a nature by name.** `CommandDefinition.worksWithNatureNames` and `ToolDefinition.worksWithNatureNames` (in a YAML tool definition: lower-case names in `works_with_natures`, beside the type names) run the command only in folders with one of the names (`natureNamesOf`: declared, detected or `buildkit.yaml` custom natures); others are passed over quietly. With no nature types the command visits every folder and the names decide. A wired command takes them from the tool's `--dump-definitions`:
+
+```yaml
+commands:
+  gen:
+    description: Generate the ORM layer
+    works_with_natures: [orm]
+```
 
 Every non-Dart language nature is a `LanguageProjectFolder` (`language`,
 `projectName`, `version`, `projectFile`), and `CFolder` / `CppFolder` are
@@ -418,7 +494,7 @@ the folder name), `path` (relative to the root, `/` separators),
 Flutter, Dart, then TypeScript, JavaScript, Python, Java, Go, Rust, C++, C),
 `natures` (every nature's `natureName`: `flutter`, `dart_console`,
 `dart_package`, `dart`, the language of a language project, `git`, `buildkit`,
-`build_runner`, `vscode_extension`, `workspace_root`), `version` and
+`build_runner`, `vscode_extension`, `workspace_root`, and every declared nature by its name, `d4rt` and `reflection` among them; each name once), `version` and
 `description`; `toJson()` leaves absent fields out. `buildkit :projects --json`
 prints it for callers outside Dart. `idFromBuildkit` says whether `id` is a
 `project_id` (false: the name stands in for it), and `customNatures` lists the
@@ -592,6 +668,8 @@ nested_tools:
       buildkittest: test
       buildkitbaseline: baseline
 ```
+
+An entry may declare the natures the tool recognises (`natures:`, [Declared natures](#declared-natures)).
 
 See [Tool Inheritance and Nesting](tool_inheritance_and_nesting.md) for the complete wiring reference.
 
@@ -818,6 +896,9 @@ if (config.hasProjectOptions) {
 | `LanguageProjectFolder` and its subtypes (`JavaScriptFolder`, `PythonFolder`, `JavaFolder`, `GoFolder`, `RustFolder`, `CFolder`, `CppFolder`) | folder/natures | the language's project file |
 | `BuildkitFolder` | folder/natures | `buildkit.yaml` |
 | `BuildRunnerFolder` | folder/natures | `build.yaml` |
+| `DeclaredNatureFolder` | folder/natures | a declared nature (`NatureDeclaration`, `NatureRegistry`) |
+| `D4rtGeneratorFolder` | folder/natures | the declared nature `d4rt` (a `d4rtgen:` section in `buildkit.yaml`) |
+| `ReflectionGeneratorFolder` | folder/natures | the declared nature `reflection` (a `tom_reflection_generator:` / `tom_reflector:` section, or the `tom_reflection` builder in `build.yaml`) |
 
 ### Utility Classes
 

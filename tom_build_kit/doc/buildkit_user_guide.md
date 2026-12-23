@@ -246,9 +246,13 @@ the second run runs `:runner` again (and `:versioner` skips), and from the third
 project as the run leaves it, so a generator that rewrites files after `:versioner` does not make the next run stamp
 a new build number.
 
-A generator is tracked in a project with its section in `buildkit.yaml` (`d4rtgen:`, `tom_reflection_generator:`,
-`tom_reflector:`; for `:reflectiongenerator` also a `build.yaml`); elsewhere it runs as before and decides itself.
-A skipped generator is not started at all.
+A generator runs only on the projects with its nature (tom_build_base's generator natures, listed by
+`buildkit :projects`): `:d4rtgen` on `d4rt` (a `d4rtgen:` section in `buildkit.yaml`), `:reflectiongenerator` on
+`reflection` (a `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml` configuring the
+`tom_reflection` builder), `:reflector` on a project with its `tom_reflector:` section. In a run over many projects
+the others are passed over quietly (no line, nothing in the summary); a project you name (`-p`, or the folder you run
+buildkit in) is skipped with the nature it lacks. On its nature's projects a generator is tracked as above, and a
+skipped generator is not started at all.
 
 - `--force` (`-f`) runs the step in every project anyway and records the new state. It is also `:cleanup`'s flag;
   given anywhere on the command line it applies to all of them.
@@ -606,11 +610,11 @@ runBefore pipelines → precore → core → postcore → runAfter pipelines
 
 ## Built-in Commands
 
-Built-in commands run the respective tools directly via their Dart implementation — no external process is spawned. The `dcli` and `git` commands are exceptions that spawn external processes.
+Built-in commands run the respective tools directly via their Dart implementation — no external process is spawned. `dcli` runs its script on the D4rt interpreter embedded in buildkit, in the buildkit process; `git` is the exception that spawns an external process.
 
 | Command | Description |
 | --- | --- |
-| `build` | Build each project with its language's tool (see [Build, Test, Clean](#build-test-clean)) |
+| `build` | Build each project with its language's tool (see [Build, Clean](#build-clean)) |
 | `test` | Run each project's tests with its language's tool |
 | `clean` | Remove each project's build outputs with its language's tool |
 | `versioner` | Generate `version.versioner.dart` files with build metadata |
@@ -660,7 +664,7 @@ core:
       - buildkit :runner --command build
 ```
 
-Options the pipeline sets (e.g. `--project`) are passed to each `buildkit` step unless the step gives the option itself. A `dcli` script runs as a `shell dcli ...` step, in the workspace directory.
+Options the pipeline sets (e.g. `--project`) are passed to each `buildkit` step unless the step gives the option itself. A `buildkit :dcli ...` step runs its script in the buildkit process; a `shell dcli ...` step starts the separate `dcli` binary in the workspace directory.
 
 **Get help for a specific command:**
 
@@ -670,36 +674,42 @@ buildkit help :versioner
 buildkit help :dcli
 ```
 
-### Build, Test, Clean
+### Build, Clean
 
-`:build`, `:test` and `:clean` do the same step in every selected project, each
-with its language's own tool, chosen by the project's nature:
+`:build` and `:clean` do the same step in every selected project, each with
+its language's own tool, chosen by the project's nature:
 
-| Nature | Detected by | `:build` | `:test` | `:clean` |
-| --- | --- | --- | --- | --- |
-| Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter test` | `flutter clean` |
-| Dart | `pubspec.yaml` | `dart analyze` | `dart test` | delete `build/` |
-| TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm test` (if there is a test script) | `npm run clean`, else delete `dist/` |
-| JavaScript | `package.json` without `tsconfig.json` | `npm run build` (if there is one) | `npm test`, else `node --test` | `npm run clean` (if there is one) |
-| Python | `pyproject.toml`, `setup.py`, `setup.cfg` | `python3 -m compileall` | `python3 -m pytest -q` | delete `build/`, `dist/`, `*.egg-info`, `__pycache__/` |
-| Java | `pom.xml` / `build.gradle(.kts)` | `mvn package -DskipTests` / `gradle build -x test` | `mvn test` / `gradle test` | `mvn clean` / `gradle clean` |
-| Go | `go.mod` | `go build ./...` | `go test ./...` | `go clean ./...` |
-| Rust | `Cargo.toml` | `cargo build` | `cargo test` | `cargo clean` |
-| Scala | `build.sbt` | `sbt -batch compile` | `sbt -batch test` | `sbt -batch clean` |
-| C / C++ | `Makefile` / `CMakeLists.txt` / `meson.build` / `MODULE.bazel` (`WORKSPACE`) / Ceedling's `project.yml` beside C or C++ sources | `make` / `cmake --build build` / `meson compile -C build` / `bazel build //...` / `ceedling release` (when `project.yml` has `:release_build:`) | `make test` / `ctest` / `meson test -C build` / `bazel test //...` / `ceedling test:all` | `make clean` / delete `build/` / delete `build/` / `bazel clean` / `ceedling clobber` |
+| Nature | Detected by | `:build` | `:clean` |
+| --- | --- | --- | --- |
+| Flutter | `pubspec.yaml` + Flutter SDK | `flutter analyze` | `flutter clean` |
+| Dart | `pubspec.yaml` | `dart analyze` | delete `build/` |
+| TypeScript | `tsconfig.json` | `npm run build`, else `npx tsc -p .` | `npm run clean`, else delete `dist/` |
+| JavaScript | `package.json` without `tsconfig.json` | `npm run build` (if there is one) | `npm run clean` (if there is one) |
+| Python | `pyproject.toml`, `setup.py`, `setup.cfg` | `python3 -m compileall` | delete `build/`, `dist/`, `*.egg-info`, `__pycache__/` |
+| Java | `pom.xml` / `build.gradle(.kts)` | `mvn package -DskipTests` / `gradle build -x test` | `mvn clean` / `gradle clean` |
+| Go | `go.mod` | `go build ./...` | `go clean ./...` |
+| Rust | `Cargo.toml` | `cargo build` | `cargo clean` |
+| Scala | `build.sbt` | `sbt -batch compile` | `sbt -batch clean` |
+| C / C++ | `Makefile` / `CMakeLists.txt` / `meson.build` / `MODULE.bazel` (`WORKSPACE`) / Ceedling's `project.yml` beside C or C++ sources | `make` / `cmake --build build` / `meson compile -C build` / `bazel build //...` / `ceedling release` (when `project.yml` has `:release_build:`) | `make clean` / delete `build/` / delete `build/` / `bazel clean` / `ceedling clobber` |
 
 TypeScript and JavaScript run `npm install` first when the project declares
 dependencies and has no `node_modules/`. A project with several natures (a
 Dart package with a `package.json`) takes the first in the table.
 
-A `build:`, `test:` or `clean:` entry in the project's `buildkit.yaml` replaces
-the default: one command, a list run in order, or `false` for nothing to do.
+**Tests are testkit's.** buildkit has no `:test`: `testkit :test` runs every
+project's tests in its language, records them in its tracking file and in the
+one result format, and reads the project's `test:` entry of `buildkit.yaml`
+(testkit `doc/test_tracking.md`, *Which runner*). In a pipeline, testkit is a
+chained tool (`nested_tools:` of `buildkit_master.yaml`): `buildkit :testkit`
+runs `testkit :test` in each project of buildkit's traversal.
+
+A `build:` or `clean:` entry in the project's `buildkit.yaml` replaces the
+default: one command, a list run in order, or `false` for nothing to do.
 The commands run with `sh -c` in the project folder (`cmd /c` on Windows):
 
 ```yaml
 # tom_som_java_runtime/buildkit.yaml
 build: ./build_jar.sh
-test: ./run_tests.sh
 clean: rm -rf build target
 ```
 
@@ -738,13 +748,17 @@ Other per-language steps (run, watch, publish) are pipelines in
 `buildkit_master.yaml`, selected with `--project` or `--group`.
 
 ```bash
-buildkit -s tom_ai/ai_build --project 'tom_som_*_runtime,tom_som_*_v0' :test
+buildkit -s tom_ai/ai_build --project 'tom_som_*_runtime,tom_som_*_v0' :testkit
 buildkit --group basics :build --dry-run
 ```
 
 ### DCli Command
 
-The `dcli` command executes Dart scripts or expressions via the dcli runtime in each project directory.
+The `dcli` command runs Dart scripts or expressions in each project directory, in the buildkit process on its embedded
+D4rt interpreter (the same one as the rule and step scripts): no `dcli` binary is started, which stays for interactive
+use. The script's `main` runs with the project folder as the working directory, and DCli's `env` has `BUILDKIT_PROJECT`
+and `BUILDKIT_ROOT`. A script imports DCli (`package:tom_dcli/dcli.dart`), `package:path/path.dart` and `dart:`
+libraries; another import is refused before it runs (a script needing more runs as `shell dcli <file>`).
 
 **Syntax:**
 
@@ -753,7 +767,9 @@ buildkit :dcli <file|expression> [-init-source <file>] [-no-init-source]
 bk :dcli <file|expression> [-init-source <file>] [-no-init-source]
 ```
 
-Only `-init-source <file>` and `-no-init-source` are allowed in the buildkit context. All other dcli options are rejected.
+Only `-init-source <file>` and `-no-init-source` are allowed in the buildkit context. All other dcli options are
+rejected. `-init-source <file>` puts that file's declarations before the script; without it no init source is read (the
+REPL's own init source is the interactive `dcli`'s), so `-no-init-source` changes nothing.
 
 #### Path Notations
 
@@ -767,7 +783,10 @@ If the filename has no extension, `.dart` is automatically appended.
 
 #### Expression Mode
 
-If the argument is wrapped in double quotes, it is treated as a Dart expression and always executed (no file existence check):
+If the argument is wrapped in double quotes, it is treated as Dart statements and always executed (no file existence
+check), in an async `main` with DCli, path, `dart:io` and `dart:convert` imported. On the command line the shell takes
+the quotes off: `buildkit :dcli` takes an argument holding a parenthesis, a quote, a semicolon or white space as
+statements too:
 
 ```bash
 bk :dcli "print(DateTime.now())"
@@ -1210,8 +1229,9 @@ bk :check --timings                        # the parts, each batch and the slowe
 buildkit embeds the D4rt interpreter with the DCli bridges and the scripting facade of tom_aibuild_base
 (`doc/d4rt.md` there). It starts the first time a script or a condition runs; a run without one pays nothing. Two levels:
 
-- **Conditions** (eval callbacks): one Dart expression with `project`, `env`, `tool(name)` and `exists(path)` in scope.
-  `checks: when: {<rule id>: <expression>}` at any level (the deepest wins) skips the rule where the expression is false.
+- **Conditions** (eval callbacks): one Dart expression with `project`, `env`, `tool(name)`, `exists(path)` and
+  `succeeds(command, args)` in scope. `checks: when: {<rule id>: <expression>}` at any level (the deepest wins) skips the
+  rule where the expression is false.
 - **Scripts:** a rule script `void check(CheckContext c)` under a project's `tool/checks/`, declared under
   `checks: scripts:` with its title and inputs (in `buildkit.yaml` a rule of the project, in a `scopes:` entry of
   `buildkit_master.yaml` of that repository); a step script `Future<void> step(StepContext c)` run by a pipeline command
@@ -1234,6 +1254,19 @@ pipelines:
       - commands:
           - d4rt tool/steps/stamp.dart --fast
 ```
+
+**Guards.**
+
+- A condition has one second; one that takes longer is an error of its configuration file. One that never returns is
+  ended after 10 s: buildkit exits 70 naming it.
+- A rule script is read-only: calling a DCli operation that writes files or runs a process (`touch`, `copy`, `delete`,
+  `run`, `'cmd'.run`, `'f'.write(...)`, `FileSync`, ...) fails with the call named, and its `dart:io` may only read; a
+  step script and a `:dcli` script may write.
+- A rule script still running at its item's timeout (900 s) is stopped and reported `timed-out`, like any item.
+- `CheckContext.markdown(path)` gives a rule a document's headings, links and fenced code blocks, parsed once per batch.
+- A script written for a newer buildkit says so in a comment line, `// requires: buildkit >= 1.70.0`: an older buildkit
+  refuses it with `needs buildkit >= 1.70.0 (this is buildkit 1.69.1)`. A facade member an older buildkit lacks reads
+  `needs a newer buildkit than 1.69.1: ...` instead of a missing-member error.
 
 Measured on mbp (2026-12-22, quiet, compiled): the pilot `tom-core.tooling-table` runs in about 10 ms cold and 5.5 ms
 warm (native Dart 4.4 ms, the Python script it ports 30 ms as a process). Each worker isolate keeps its interpreter for
@@ -1716,8 +1749,9 @@ project's `buildkit.yaml` (`project_id`, `name`), else the name its project
 file states, else the folder name (`idFromBuildkit` says whether `id` is a
 `project_id`); `path` relative to the root with `/`; `type` the primary nature
 (e.g. `flutter`, `dart_package`, `python`); `natures` every nature (e.g. `git`,
-`buildkit`), then the custom natures of `buildkit.yaml`'s `natures:`, which
-`customNatures` lists on their own. Messages of the walk (skipped folders) go
+`buildkit`, a declared nature such as `d4rt`), then the custom natures of
+`buildkit.yaml`'s `natures:`, which `customNatures` lists on their own; each
+name once. Messages of the walk (skipped folders) go
 to stderr, so stdout holds the document alone. `formatVersion` is raised only
 for a change that is not backwards compatible.
 
@@ -1745,11 +1779,36 @@ all, count, findings: [{kind, paths, id?, name?, nature?, reason?}]}`.
 "Unique" is measured among the projects buildkit lists, the projects of one
 workspace folder.
 
-**`--natures`** prints every nature in use, detected and custom, with the
-number of projects that have it; with `--json`, `{..., natures: [{name, count,
-custom}]}`. A custom nature selects nothing in buildkit's commands unless a
-selector names it: `--nature=<name>` (a traversal option of every tool)
-selects the projects with one of the named natures, detected or custom.
+**`--natures`** prints every nature in use, detected, declared and custom, with
+the number of projects that have it and who declared a declared one; with
+`--json`, `{..., natures: [{name, count, custom, declaredBy?}]}`. A custom
+nature selects nothing in buildkit's commands unless a selector names it:
+`--nature=<name>` (a traversal option of every tool) selects the projects with
+one of the named natures, detected, declared or custom.
+
+**Declared natures.** A chained tool wired in `nested_tools:` (or the
+workspace, at the top level) declares the natures it recognises in
+`buildkit_master.yaml`: a name and the tests that detect it — a key of
+`buildkit.yaml`, a file or glob with a pattern, a key in a YAML, JSON or TOML
+file, or a dependency in the manifest of any language. buildkit then lists,
+counts and selects them like detected ones, and the tool's commands may run
+only on them (`works_with_natures` in its definition). The generator natures
+`d4rt` and `reflection` are declared that way, by tom_build_base on behalf of
+`d4rtgen` and `reflectiongenerator`. The format is tom_build_base's (its user
+guide, *Declared natures*):
+
+```yaml
+nested_tools:
+  ormgen:
+    binary: ormgen
+    natures:
+      orm:
+        description: An ORM is configured
+        when:
+          - dependency: drift          # pubspec.yaml
+          - dependency: sqlalchemy     # pyproject.toml, requirements.txt
+          - buildkit: ormgen           # a section of buildkit.yaml
+```
 
 ### Status Command
 
@@ -2051,47 +2110,55 @@ Help topics are automatically injected from `buildkit_master.yaml` configuration
 
 ## Nested Tool Wiring
 
-BuildKit supports embedding other Tom tools as nested steps within pipelines. This is configured in the `nested_tools:` section of `buildkit_master.yaml`.
+BuildKit runs other Tom tools as its own commands: each entry of the `nested_tools:` section of
+`buildkit_master.yaml` becomes a buildkit command that runs in buildkit's traversal and in pipelines.
 
 ### Configuration
 
 ```yaml
 # buildkit_master.yaml
 nested_tools:
+  d4rtgen:
+    binary: d4rtgen
+    mode: standalone          # :d4rtgen runs d4rtgen in each project
   testkit:
-    tool: tom_test_kit:testkit
     binary: testkit
-    inherit:
-      options: [verbose, dry-run, exclude]
-      commands: [test, baseline]
+    mode: multi_command
+    commands:
+      testkit: test           # :testkit runs testkit :test
+      testkit-baseline: baseline  # :testkit-baseline runs testkit :baseline
 ```
+
+| Field | Purpose |
+| --- | --- |
+| (key) | A standalone tool's command name (`:<key>`); for a multi-command tool only a label |
+| `binary` | The program run: a name looked up on the PATH, or a path (default: the key) |
+| `mode` | `standalone` (one command) or `multi_command` (the tool's commands, mapped by `commands:`) |
+| `commands` | For `multi_command`: buildkit command name → the nested tool's command |
 
 ### How It Works
 
-1. When BuildKit encounters a `tool:testkit` step in a pipeline, it looks up the wiring configuration
-2. The tool is loaded lazily on first use (no overhead if the step isn't reached)
-3. Options listed in `inherit.options` are passed through from the parent tool
-4. Commands listed in `inherit.commands` are available as `:testkit:test`, `:testkit:baseline`, etc.
-5. If a `binary` is specified, BuildKit prefers the compiled binary over `dart run`
+1. BuildKit wires a nested tool only when the invocation names one of its commands: it reads the tool's commands,
+   options and natures with `<binary> --dump-definitions`.
+2. In each project of buildkit's traversal whose natures the command works with, buildkit runs the binary in that
+   project with `--nested`, the command and its options.
+3. `buildkit --help` lists the wired commands under *Nested Commands*; `buildkit :testkit --help` shows the nested
+   command's options.
 
 ### Usage in Pipelines
+
+A pipeline runs a nested command like any other buildkit command:
 
 ```yaml
 pipelines:
   test:
-    steps:
-      - tool:testkit :test
-      - shell: echo "Tests complete"
+    core:
+      - commands:
+          - buildkit :testkit
+          - 'shell echo "Tests complete"'
 ```
 
-Running `buildkit test` will execute testkit's `:test` command as a nested tool, then run the shell echo command.
-
-Options from the parent are forwarded automatically:
-
-```bash
-# --verbose and --dry-run are forwarded to testkit
-buildkit -v -n test
-```
+Running `buildkit test` runs `testkit :test` in each project, then the shell echo command.
 
 > For complete details on the design and implementation of tool wiring, see
 > [Tool Inheritance and Nesting](../../tom_build_base/doc/tool_inheritance_and_nesting.md).
@@ -2319,7 +2386,7 @@ A pipeline step runs another tool in one of two ways:
 
 - as a **nested tool**: listed under `nested_tools:` in `buildkit_master.yaml`
   (see [Nested Tool Wiring](#nested-tool-wiring)), so its commands run inside
-  buildkit's traversal, e.g. `:d4rtgen`, `:astgen`, `:testkit:test`;
+  buildkit's traversal, e.g. `:d4rtgen`, `:astgen`, `:testkit`;
 - as a **shell step**: `shell <command>`, run once per project with
   placeholders resolved (e.g. `shell dart compile exe %{file} -o ...`).
 

@@ -4,7 +4,7 @@
 /// and repository scope, conditions, cache, interpreter workers), and the
 /// pipeline step `d4rt <script>`.
 ///
-/// Test IDs: AIBBAS-D4R-1..9.
+/// Test IDs: AIBBAS-D4R-1..10.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -296,6 +296,27 @@ checks:
       run.record.parts.map((x) => x.name),
       containsAll(['d4rt first item, worker 0', 'd4rt warm items (1)']),
     );
+  });
+
+  test('AIBBAS-D4R-10: every script and eval callback of the process runs '
+      'in one interpreter; succeeds() runs a command [2026-12-22]', () async {
+    final engine = ScriptEngine.instance;
+    final context = EvalContext(folder: f.abs('wa'));
+    expect(await engine.condition("succeeds('true')", context), isTrue);
+    expect(await engine.condition("succeeds('false')", context), isFalse);
+    expect(
+      await engine.condition("succeeds('no-such-command-tk')", context),
+      isFalse,
+    );
+    expect(
+      await engine.condition("succeeds('sh', ['-c', 'exit 0'])", context),
+      isTrue,
+    );
+    expect(await engine.condition("exists('pkg')", context), isTrue);
+    // Different expressions, one after the other and again: one
+    // interpreter for the whole process.
+    expect(await engine.condition("succeeds('true')", context), isTrue);
+    expect(engine.interpreters, 1);
   });
 
   test('AIBBAS-D4R-9: the pipeline step `d4rt <script> <args>` runs the '

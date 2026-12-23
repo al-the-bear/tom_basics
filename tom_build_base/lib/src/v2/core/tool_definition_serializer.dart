@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import '../folder/fs_folder.dart';
+import '../folder/natures/declared_natures.dart';
 import '../folder/natures/dart_project_folder.dart';
 import '../folder/natures/buildkit_folder.dart';
 import '../folder/natures/extension_folder.dart';
@@ -50,9 +53,15 @@ class ToolDefinitionSerializer {
         'required_natures: [${tool.requiredNatures!.map(_typeToString).join(', ')}]',
       );
     }
-    if (tool.worksWithNatures.isNotEmpty) {
+    final toolWorksWith = _naturesList(
+      tool.worksWithNatures,
+      tool.worksWithNatureNames,
+    );
+    if (toolWorksWith != null) buf.writeln('works_with_natures: $toolWorksWith');
+    if (tool.natureDeclarations.isNotEmpty) {
+      // JSON is YAML: the declarations in one line, read back as they are.
       buf.writeln(
-        'works_with_natures: [${tool.worksWithNatures.map(_typeToString).join(', ')}]',
+        'natures: ${jsonEncode({for (final d in tool.natureDeclarations) d.name: d.toMap()})}',
       );
     }
 
@@ -134,6 +143,10 @@ class ToolDefinitionSerializer {
     // Parse natures
     final worksWithNatures = _parseNaturesList(map['works_with_natures']);
     final requiredNatures = _parseNaturesList(map['required_natures']);
+    final natureDeclarations = NatureDeclaration.parseAll(
+      map['natures'],
+      source: name,
+    );
 
     // Parse commands
     final commandsMap = map['commands'];
@@ -158,11 +171,20 @@ class ToolDefinitionSerializer {
       globalOptions: globalOptions,
       commands: commands,
       worksWithNatures: worksWithNatures,
+      worksWithNatureNames: _parseNatureNames(map['works_with_natures']),
+      natureDeclarations: natureDeclarations,
       requiredNatures: requiredNatures.isEmpty ? null : requiredNatures,
     );
   }
 
   // --- Private helpers ---
+
+  /// `works_with_natures` as written: nature types, then nature names; null
+  /// when both are empty.
+  static String? _naturesList(Set<Type> types, Set<String> names) {
+    if (types.isEmpty && names.isEmpty) return null;
+    return '[${[...types.map(_typeToString), ...names].join(', ')}]';
+  }
 
   static void _writeCommand(StringBuffer buf, CommandDefinition cmd) {
     buf.writeln('  ${cmd.name}:');
@@ -184,11 +206,11 @@ class ToolDefinitionSerializer {
         '    required_natures: [${cmd.requiredNatures!.map(_typeToString).join(', ')}]',
       );
     }
-    if (cmd.worksWithNatures.isNotEmpty) {
-      buf.writeln(
-        '    works_with_natures: [${cmd.worksWithNatures.map(_typeToString).join(', ')}]',
-      );
-    }
+    final worksWith = _naturesList(
+      cmd.worksWithNatures,
+      cmd.worksWithNatureNames,
+    );
+    if (worksWith != null) buf.writeln('    works_with_natures: $worksWith');
 
     if (cmd.hidden) {
       buf.writeln('    hidden: true');
@@ -265,6 +287,7 @@ class ToolDefinitionSerializer {
       aliases: aliases,
       options: options,
       worksWithNatures: _parseNaturesList(map['works_with_natures']),
+      worksWithNatureNames: _parseNatureNames(map['works_with_natures']),
       requiredNatures: requiredNatures.isEmpty ? null : requiredNatures,
       hidden: hidden,
     );
@@ -362,6 +385,18 @@ class ToolDefinitionSerializer {
         return DartProjectFolder;
       case 'FlutterProjectFolder':
         return FlutterProjectFolder;
+      case 'DartConsoleFolder':
+        return DartConsoleFolder;
+      case 'DartPackageFolder':
+        return DartPackageFolder;
+      case 'VsCodeExtensionFolder':
+        return VsCodeExtensionFolder;
+      case 'BuildRunnerFolder':
+        return BuildRunnerFolder;
+      case 'BuildkitMasterFolder':
+        return BuildkitMasterFolder;
+      case 'DeclaredNatureFolder':
+        return DeclaredNatureFolder;
       case 'GitFolder':
         return GitFolder;
       case 'BuildkitFolder':
@@ -402,6 +437,17 @@ class ToolDefinitionSerializer {
       if (type != null) result.add(type);
     }
     return result;
+  }
+
+  /// The entries of a `works_with_natures` list written as nature names
+  /// (lower case, as [natureName] and declarations write them; a type name
+  /// starts upper case): [CommandDefinition.worksWithNatureNames].
+  static Set<String> _parseNatureNames(dynamic list) {
+    if (list is! List) return {};
+    return {
+      for (final item in list)
+        if (RegExp(r'^[a-z][a-z0-9_-]*$').hasMatch('$item')) '$item',
+    };
   }
 
   /// Escape a string for YAML output.

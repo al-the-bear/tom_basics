@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../check/markdown.dart';
 import '../check/rule.dart';
 import '../check/snapshot.dart';
 import '../model/layout.dart';
@@ -167,6 +168,11 @@ class CheckContext {
     return out.join('\n');
   }
 
+  /// The headings, links and fenced code blocks of the Markdown file
+  /// [path], parsed once per batch and shared with the batch's other rules;
+  /// null when there is no such file.
+  MarkdownOutline? markdown(String path) => _snapshot.markdown(_rooted(path));
+
   /// The 1-based line of [path] that holds [needle], or null.
   int? lineOf(String path, String needle) {
     final i = lines(path).indexWhere((l) => l.contains(needle));
@@ -198,7 +204,7 @@ class CheckContext {
 
 /// What an eval callback (a condition in a build file) sees: the project it
 /// is evaluated for, the environment, whether a tool is on the PATH, whether
-/// a file exists.
+/// a file exists, whether a command succeeds.
 class EvalContext {
   EvalContext({required this.folder, this.project, Map<String, String>? env})
     : env = env ?? Platform.environment;
@@ -215,6 +221,24 @@ class EvalContext {
   bool exists(String path) {
     final abs = p.isAbsolute(path) ? path : p.join(folder, path);
     return FileSystemEntity.typeSync(abs) != FileSystemEntityType.notFound;
+  }
+
+  /// Whether [command] with [args] exits 0, run in [folder] with [env]
+  /// (a readiness check: `succeeds('docker', ['exec', 'db', 'pg_isready'])`);
+  /// false when it cannot start.
+  bool succeeds(String command, [List<String> args = const []]) {
+    try {
+      return Process.runSync(
+            command,
+            args,
+            workingDirectory: folder,
+            environment: env,
+            runInShell: Platform.isWindows,
+          ).exitCode ==
+          0;
+    } on ProcessException {
+      return false;
+    }
   }
 }
 

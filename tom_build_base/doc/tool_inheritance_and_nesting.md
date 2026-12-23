@@ -205,7 +205,7 @@ class ToolDefinition {
 **Semantics:**
 
 | `wiringFile` value | Meaning | Example tool |
-|---|---|---|
+| --- | --- | --- |
 | `null` (default) | No nested tool hosting | d4rtgen, astgen, findproject |
 | `''` (`kAutoWiringFile`) | Convention: `{toolname}_master.yaml` | buildkit |
 | `'testkit_master.yaml'` | Explicit custom file | testkit (if it hosts d4rtgen) |
@@ -341,6 +341,7 @@ Future<ToolResult> run(List<String> args) async {
 ```
 
 When `--nested` is active:
+
 - ToolRunner skips its own traversal
 - ToolRunner skips all wiring (both `defaultIncludes` and YAML)
 - The tool executes its command directly in the current working directory
@@ -507,16 +508,33 @@ nested_tools:
 **YAML structure per entry:**
 
 | Field | Required | Values | Purpose |
-|-------|----------|--------|---------|
+| --- | --- | --- | --- |
 | (key) | Yes | String | A standalone tool's host command (`:<key>`); for a multi-command tool only a label |
 | `binary` | No (default: the key) | String | What is run: a name looked up on the PATH, or a path (no `.exe` — added automatically on Windows) |
 | `mode` | No (default `standalone`) | `multi_command` / `standalone` | Whether tool has sub-commands |
 | `commands` | If multi_command | Map of `host_name: nested_name` | Command mapping with renames |
+| `natures` | No | Map of nature name to declaration | The natures the tool recognises, detected in every project folder of the workspace ([Declared natures](build_base_user_guide.md#declared-natures)) |
 
 **A standalone tool's host command is its key, not its binary:** `buildkitAstgen: {binary: astgen}` is
 `:buildkitAstgen`, and `d4rtgen: {binary: /opt/tools/d4rtgen}` is `:d4rtgen`, run from that path. A code-level
 `defaultIncludes` entry (`ToolWiringEntry(binary: 'astgen', mode: WiringMode.standalone)`) has no key: its command is
 the base name of its binary (`:astgen`), unless it gives `name:`. That's it. Everything else is auto-discovered.
+
+**Natures a tool brings.** A tool recognises its own projects through declared natures: in its `nested_tools:` entry
+(`natures:`, always detected) or in its own definition (`ToolDefinition.natureDeclarations`, written to its
+`--dump-definitions` as `natures:`, detected once the host loads its wiring), and its commands run only on them with
+lower-case nature names in `works_with_natures`:
+
+```yaml
+nested_tools:
+  ormgen:
+    binary: ormgen
+    natures:
+      orm:
+        when:
+          - dependency: drift
+          - dependency: sqlalchemy
+```
 
 ---
 
@@ -542,7 +560,7 @@ binary): `d4rtgen: {binary: /opt/tools/d4rtgen}` replaces the code default `Tool
 
 #### Flow
 
-```
+```text
 ToolRunner.run()
   1. Parse CLI args → determine requested commands
   2. If --nested: skip wiring, run single-project → return
@@ -573,7 +591,7 @@ ToolRunner.run()
 
 **Only native commands — no nested tools queried:**
 
-```
+```text
 $ buildkit :compiler
 
 [startup] Merging wiring: 3 code defaults + 0 YAML overrides → 4 wired commands
@@ -584,7 +602,7 @@ $ buildkit :compiler
 
 **Mixed native + nested — only the needed tool is queried:**
 
-```
+```text
 $ buildkit -r :cleanup :buildkittest --test-args="--name parser"
 
 [startup] Merging wiring: 3 code defaults + 0 YAML overrides → 4 wired commands
@@ -600,7 +618,7 @@ $ buildkit -r :cleanup :buildkittest --test-args="--name parser"
 
 **Help mode — all tools queried, missing binaries tolerated:**
 
-```
+```text
 $ buildkit --help
 
 [startup] Merging wiring: 3 code defaults + 0 YAML overrides → 4 wired commands
@@ -699,7 +717,7 @@ to the nested tool.
 The general help output includes wired commands with descriptions obtained
 from `--dump-definitions`. Commands are grouped by source:
 
-```
+```text
 Available commands:
   :cleanup          Cleanup build artifacts
   :versioner        Manage project versions
@@ -714,7 +732,7 @@ Available commands:
 
 If a binary is not found during help (lazy wiring tolerates this):
 
-```
+```text
   :buildkitAstgen   [binary astgen not found]
 ```
 
@@ -741,7 +759,7 @@ buildkit help buildkitAstgen
 
 If the nested binary is not available:
 
-```
+```text
 Command :buildkitAstgen — binary astgen not found.
 ```
 
@@ -902,7 +920,7 @@ nested_tools:
 
 #### Startup (lazy — only needed tools queried)
 
-```
+```text
 $ buildkit -s . -r :buildkittest --test-args="--name parser"
 
 [startup] Merging wiring: 3 code defaults + 1 YAML override → 5 wired commands
@@ -920,7 +938,7 @@ $ buildkit -s . -r :buildkittest --test-args="--name parser"
 
 #### Per-Project Execution
 
-```
+```text
 [tom_build_base] testkit --nested --verbose :test --test-args="--name parser"
   → testkit sees --nested, runs :test in tom_build_base/
   → Tests run, results tracked
@@ -932,7 +950,7 @@ $ buildkit -s . -r :buildkittest --test-args="--name parser"
 
 #### Error: Missing Binary
 
-```
+```text
 $ buildkit :buildkittest :cleanup
 
 Error: Missing required tool binaries:
@@ -941,7 +959,7 @@ Error: Missing required tool binaries:
 
 #### Native-Only Invocation (no nested tools needed)
 
-```
+```text
 $ buildkit :compiler
 
 [startup] Merging wiring: 3 code defaults + 0 YAML overrides → 4 wired commands
@@ -955,7 +973,7 @@ astgen and d4rtgen haven't been compiled yet.
 
 #### Help Display
 
-```
+```text
 $ buildkit --help
 
 [startup] Help requested — wiring all tools
@@ -1089,6 +1107,7 @@ bool _isBinaryOnPath(String binary) {
 ```
 
 **Resolution points** (all use `_resolveBinary`):
+
 - `validateNestedBinaries` — existence check via `which`/`where`
 - `_runBinary` — actual process execution
 - `--dump-definitions` calls during lazy wiring
@@ -1100,7 +1119,7 @@ all use platform-neutral names (`testkit`, not `testkit.exe`).
 
 ## Architecture Summary
 
-```
+```text
                     ┌──────────────────────────────────────┐
                     │            tom_build_base             │
                     │                                      │

@@ -831,5 +831,80 @@ environment:
         }
       },
     );
+
+    group('BLDBAS-NAT-42: the generator natures d4rt and reflection [2026-12-22]', () {
+      late Directory dir;
+      setUp(
+        () => dir = Directory.systemTemp.createTempSync('generator_natures_'),
+      );
+      tearDown(() => dir.deleteSync(recursive: true));
+
+      List<RunFolder> detect(String buildkit, {String? buildYaml}) {
+        File(
+          p.join(dir.path, 'pubspec.yaml'),
+        ).writeAsStringSync('name: g\nversion: 1.0.0\n');
+        File(p.join(dir.path, 'buildkit.yaml')).writeAsStringSync(buildkit);
+        if (buildYaml != null) {
+          File(p.join(dir.path, 'build.yaml')).writeAsStringSync(buildYaml);
+        }
+        return NatureDetector().detectNatures(FsFolder(path: dir.path));
+      }
+
+      test('a d4rtgen: section gives d4rt, nothing else', () {
+        final natures = detect('project_id: G\nd4rtgen:\n  modules: []\n');
+        expect(natures.whereType<D4rtGeneratorFolder>(), hasLength(1));
+        expect(natures.whereType<ReflectionGeneratorFolder>(), isEmpty);
+        expect(natureNamesOf(natures), contains('d4rt'));
+      });
+
+      test(
+        'a tom_reflection_generator: or tom_reflector: section gives reflection',
+        () {
+          for (final key in ['tom_reflection_generator', 'tom_reflector']) {
+            final natures = detect(
+              'project_id: G\n$key:\n  entry_points: []\n',
+            );
+            expect(
+              natures.whereType<ReflectionGeneratorFolder>(),
+              hasLength(1),
+              reason: key,
+            );
+            expect(natureNamesOf(natures), contains('reflection'), reason: key);
+            expect(
+              natures.whereType<D4rtGeneratorFolder>(),
+              isEmpty,
+              reason: key,
+            );
+          }
+        },
+      );
+
+      test(
+        'a build.yaml configuring the tom_reflection builder gives reflection; another build.yaml does not',
+        () {
+          final reflecting = detect(
+            'project_id: G\n',
+            buildYaml:
+                'targets:\n  \$default:\n    builders:\n      tom_reflection_generator:\n        enabled: true\n',
+          );
+          expect(
+            reflecting.whereType<ReflectionGeneratorFolder>(),
+            hasLength(1),
+          );
+          final other = detect(
+            'project_id: G\n',
+            buildYaml:
+                'targets:\n  \$default:\n    builders:\n      json_serializable:\n        enabled: true\n',
+          );
+          expect(other.whereType<ReflectionGeneratorFolder>(), isEmpty);
+        },
+      );
+
+      test('no generator section: neither nature', () {
+        final natures = detect('project_id: G\nnatures: [tom-framework]\n');
+        expect(natures.whereType<D4rtGeneratorFolder>(), isEmpty);
+        expect(natures.whereType<ReflectionGeneratorFolder>(), isEmpty);
+      });
+    });
   });
 }

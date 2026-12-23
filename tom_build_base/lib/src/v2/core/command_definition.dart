@@ -36,6 +36,13 @@ class CommandDefinition {
   /// Used for documentation and filtering guidance.
   final Set<Type> worksWithNatures;
 
+  /// Natures by name (declared natures, `buildkit.yaml` custom natures, or
+  /// any name [natureNamesOf] gives) of which a folder must have one for the
+  /// command to run there; empty: no restriction by name. With no
+  /// [worksWithNatures] the command visits every folder ([FsFolder]) and
+  /// runs only where one of these names holds.
+  final Set<String> worksWithNatureNames;
+
   // Traversal Support
 
   /// Whether command supports project traversal (--project, --exclude-projects, etc.).
@@ -97,6 +104,7 @@ class CommandDefinition {
     this.options = const [],
     this.requiredNatures,
     this.worksWithNatures = const {},
+    this.worksWithNatureNames = const {},
     this.supportsProjectTraversal = true,
     this.supportsGitTraversal = false,
     this.requiresGitTraversal = false,

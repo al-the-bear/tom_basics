@@ -697,6 +697,9 @@ const _wiringContent = r'''
     binary         Binary name to execute (resolved via PATH)
     mode           multi_command or standalone
     commands       Command name mapping (host-name: nested-name)
+    natures        Natures the tool recognises: a name and its tests
+                   (buildkit, file, pattern, key + in, dependency); every
+                   tool then detects, lists and selects them (--nature)
 
 <green>**Multi-Command Wiring**</green>
 

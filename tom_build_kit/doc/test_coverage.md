@@ -28,7 +28,7 @@ This document lists all testable features across buildkit tools and tracks test 
 | 13 | [Script Utilities — Multi-Line & Stdin](#13-script-utilities--multi-line--stdin) | 12 | 12✅ | `script_utils_test.dart` | [→](#13-script-utilities--multi-line--stdin) |
 | 14 | [Built-in Commands — Parsing & Resolution](#14-built-in-commands--parsing--resolution) | 19 | 19✅ | `builtin_commands_test.dart` | [→](#14-built-in-commands--parsing--resolution) |
 | 15 | [Unreferenced — Export Audit](#15-unreferenced--export-audit) | 9 | 9✅ | `unreferenced_exports_test.dart` | [→](#15-unreferenced--export-audit) |
-| 16 | [Build, Test, Clean — Per Nature](#16-build-test-clean--per-nature) | 7 | 7✅ | `project_action_test.dart` | [→](#16-build-test-clean--per-nature) |
+| 16 | [Build, Clean — Per Nature](#16-build-clean--per-nature) | 7 | 7✅ | `project_action_test.dart` | [→](#16-build-clean--per-nature) |
 | 17 | [Projects — The Project Listing](#17-projects--the-project-listing) | 12 | 12✅ | `projects_command_test.dart` | [→](#17-projects--the-project-listing) |
 | 18 | [Versioner — Build Number](#2-versioner--version-file-generation) | 5 | 5✅ | `versioner_build_number_test.dart` | [→](#2-versioner--version-file-generation) |
 | 19 | [Help Footer](#19-help-footer) | 1 | 1✅ | `help_footer_test.dart` | [→](#19-help-footer) |
@@ -651,6 +651,16 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-OUT-1 | Output paths of compile commands | ✅ | `test/output_records_test.dart`: `-o`, `--output=`, a quoted path; `mkdir`, `cp` and `echo` name none. |
 | BK-OUT-2 | The record and the check | ✅ | A written record holds format, version, project, buildkit, fingerprint, time, size; the check names another fingerprint, a replaced binary, an unreadable or missing record and a missing binary. |
 
+### Generators on their natures
+
+**Test file:** `test/generator_natures_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool` whose `nested_tools:` wires a fake `d4rtgen` and `reflectiongenerator` by path; each logs the project it runs in)
+
+| ID | Feature | Status | How to Test |
+| --- | --- | --- | --- |
+| BK-GNAT-1 | Only their natures' projects | ✅ | `:d4rtgen :reflectiongenerator` over the workspace run `d4rtgen` in the project with `d4rtgen:` and `reflectiongenerator` in it and in the one whose `build.yaml` configures the `tom_reflection` builder; the project with neither (a `build.yaml` without the builder) gets no line and no summary entry. |
+| BK-GNAT-2 | A named project | ✅ | With `-p plain`, and run inside `plain`, the generators are not started and the project is skipped naming the nature it lacks. |
+| BK-GNAT-3 | `generatorApplies` | ✅ | `d4rtgen` by its section, `reflectiongenerator` by its sections or the builder in `build.yaml`, `reflector` by its section. |
+
 ### Skipping what another host built
 
 **Test file:** `test/binary_fingerprint_test.dart` (runs `bin/buildkit.dart` on a fixture workspace under `.dart_tool`, a git repository of its own whose `buildkit_master.yaml` names the binaries layer; a second clone of it stands for another host, and the binaries folder is moved before it builds; a fake `d4rtgen`, named by its path in `nested_tools:`, stands for the generator)
@@ -745,16 +755,16 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 
 ---
 
-## 16. Build, Test, Clean — Per Nature
+## 16. Build, Clean — Per Nature
 
 **Test file:** `test/project_action_test.dart`
 
 | ID | Feature | Status | Description |
 | --- | --- | --- | --- |
-| BK-ACT-1 | Defaults | ✅ | Each language's default build / test / clean step. |
+| BK-ACT-1 | Defaults | ✅ | Each language's default build / clean step. |
 | BK-ACT-2 | buildkit.yaml | ✅ | A command, a list or `false` replaces the default; a map is refused. |
 | BK-ACT-3 | Primary nature | ✅ | Dart before the other languages; no nature, no step. |
-| BK-ACT-4 | Run / dry run | ✅ | `:test` runs the step in the project; `--dry-run` runs nothing. |
+| BK-ACT-4 | Run / dry run; no `:test` | ✅ | `:build` runs the step in the project; `--dry-run` runs nothing; `:test` is no buildkit command (testkit runs the tests). |
 | BK-ACT-5 | Failure | ✅ | A failing command fails the run and is named. |
 | BK-ACT-6 | Clean | ✅ | Default paths and globs deleted, sources kept. |
 | BK-ACT-7 | Bump | ✅ | `:bumpversion` in package.json, pyproject.toml, Cargo.toml, pom.xml; Go skipped. |

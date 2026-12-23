@@ -5,7 +5,7 @@ description: >-
   terms, exact version and install routes per operating system, detection,
   running a route with progress and a log, and the check after the install.
   Pure Dart; the install help is tom_tool_installer_ui.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/al-the-bear/tom_basics
 
 environment:

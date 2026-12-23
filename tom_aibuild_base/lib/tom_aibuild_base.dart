@@ -34,6 +34,13 @@ export 'src/check/rule.dart'
         RuleTarget;
 export 'src/check/rules/schemas_fresh_rule.dart'
     show SchemasFreshRule, schemaFilePaths;
+export 'src/check/markdown.dart'
+    show
+        MarkdownCodeBlock,
+        MarkdownHeading,
+        MarkdownLink,
+        MarkdownOutline,
+        markdownAnchor;
 export 'src/check/snapshot.dart' show HashCache, ScopeSnapshot, listScopeFiles;
 export 'src/check/verdict_cache.dart'
     show CachedVerdict, VerdictCache, verdictCacheFolder, verdictKey;
@@ -64,6 +71,18 @@ export 'src/config/schema_files.dart'
         writeSchemaFiles;
 export 'src/config/project_tools.dart'
     show ProjectTool, toolNamePattern, toolsKey;
+export 'src/config/test_profiles.dart'
+    show
+        ComposeService,
+        ImageService,
+        PathSetting,
+        ServiceReadiness,
+        TestProfile,
+        TestService,
+        defaultReadyTimeout,
+        parseDuration,
+        profileNamePattern,
+        testProfilesKey;
 export 'src/config/schema_node.dart' show SchemaDocument, SchemaNode;
 export 'src/config/schema_validator.dart'
     show SchemaViolation, plainJson, pointerSegment, validateSchema;

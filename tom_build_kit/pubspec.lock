@@ -21,10 +21,10 @@ packages:
     dependency: transitive
     description:
       name: archive
-      sha256: "2fda90592c0afd219c5e285618a98da835cd10df38372666093d25dfe457a2d0"
+      sha256: "57670d6054bd89d25a1ad52c56ffb8e126e2bef28302e0d36c9a1368a7e74cce"
       url: "https://pub.dev"
     source: hosted
-    version: "4.7.1"
+    version: "4.8.0"
   args:
     dependency: "direct main"
     description:
@@ -733,10 +733,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_aibuild_base
-      sha256: "8b1017cb1058015a02bff407f356c7c5337db0b2d38d06eba9b2e9502a243133"
+      sha256: "7d4b406a2b881e12267d532a845e6ab6d0f899543ff05413d29db802feeb991f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "0.10.0"
   tom_basics:
     dependency: transitive
     description:
@@ -749,26 +749,26 @@ packages:
     dependency: "direct main"
     description:
       name: tom_build_base
-      sha256: "7baec2ad8f4002f6bd9112baf6ad69c9fdb9c9797ec36a29734e1f0233c0063c"
+      sha256: "19177f27734d958a5c393c0c9b4a10c1491cc0164edd01bcd5bb69d034728186"
       url: "https://pub.dev"
     source: hosted
-    version: "2.72.0"
+    version: "2.75.0"
   tom_core_kernel:
     dependency: "direct main"
     description:
       name: tom_core_kernel
-      sha256: "18c571327443bd95a6e54d307dbc88920ecec0f48b994fe079af5e86b2538070"
+      sha256: ff5fd93ba1f869e1d481afbaeb90e37917186444fbd174a9bce970247d71e7f7
       url: "https://pub.dev"
     source: hosted
-    version: "1.23.0"
+    version: "1.25.0"
   tom_core_kernel_base:
     dependency: transitive
     description:
       name: tom_core_kernel_base
-      sha256: abdcb2507a8b131024c62c44637f20929f974bd78d59fca004d3c97e6474fe0a
+      sha256: "827d9242961eaa8a5ae97b8b420298c565aa6dc3a10192dfd51671abd62a0272"
       url: "https://pub.dev"
     source: hosted
-    version: "1.3.0"
+    version: "1.4.0"
   tom_crypto:
     dependency: transitive
     description:
@@ -827,10 +827,10 @@ packages:
     dependency: transitive
     description:
       name: tom_todo_model
-      sha256: "1596b3e131cc7e26499c7286b32f79b41a9183743191e10416ef14efd8cdac99"
+      sha256: "4f4d7a31aeb765e866881d4964e16f443c4284c3eef78116bb33d397f9563c44"
       url: "https://pub.dev"
     source: hosted
-    version: "7.9.0"
+    version: "8.0.0"
   typed_data:
     dependency: transitive
     description:

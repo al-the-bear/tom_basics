@@ -1,4 +1,5 @@
-/// `:build`, `:test`, `:clean` per nature, and `:bumpversion` in every
+/// `:build`, `:clean` per nature (tests are testkit's: buildkit has no
+/// `:test`), and `:bumpversion` in every
 /// language's version file (build_tom build_cleanup6).
 ///
 /// Test IDs: BK-ACT-1..7.
@@ -53,51 +54,37 @@ void main() {
     }
   }
 
-  test('BK-ACT-1: each language\'s default build / test / clean', () {
+  test('BK-ACT-1: each language\'s default build / clean', () {
     final cases = <String, (Map<String, String>, List<String>)>{
       'rust': (
         {'Cargo.toml': '[package]\nname = "r"\n'},
-        ['cargo build', 'cargo test', 'cargo clean'],
+        ['cargo build', 'cargo clean'],
       ),
       'scala': (
         {'build.sbt': 'name := "s"\n'},
-        ['sbt -batch compile', 'sbt -batch test', 'sbt -batch clean'],
+        ['sbt -batch compile', 'sbt -batch clean'],
       ),
-      'go': (
-        {'go.mod': 'module a/b\n'},
-        ['go build ./...', 'go test ./...', 'go clean ./...'],
-      ),
-      'c': (
-        {'Makefile': 'all:\n', 'src/a.c': ''},
-        ['make', 'make test', 'make clean'],
-      ),
-      'cpp': (
-        {'Makefile': 'all:\n', 'src/a.cpp': ''},
-        ['make', 'make test', 'make clean'],
-      ),
+      'go': ({'go.mod': 'module a/b\n'}, ['go build ./...', 'go clean ./...']),
+      'c': ({'Makefile': 'all:\n', 'src/a.c': ''}, ['make', 'make clean']),
+      'cpp': ({'Makefile': 'all:\n', 'src/a.cpp': ''}, ['make', 'make clean']),
       'cmake': (
         {'CMakeLists.txt': '', 'src/a.cpp': ''},
-        [
-          'cmake -S . -B build && cmake --build build',
-          'ctest --test-dir build',
-          'delete build',
-        ],
+        ['cmake -S . -B build && cmake --build build', 'delete build'],
       ),
       'meson': (
         {'meson.build': "project('m', 'c')\n", 'src/a.c': ''},
         [
           'meson setup --reconfigure build && meson compile -C build',
-          'meson test -C build',
           'delete build',
         ],
       ),
       'bazel': (
         {'MODULE.bazel': '', 'BUILD.bazel': '', 'src/a.cc': ''},
-        ['bazel build //...', 'bazel test //...', 'bazel clean'],
+        ['bazel build //...', 'bazel clean'],
       ),
       'ceedling': (
         {'project.yml': ':project:\n  :build_root: build\n', 'src/a.c': ''},
-        ['', 'ceedling test:all', 'ceedling clobber'],
+        ['', 'ceedling clobber'],
       ),
       'ceedling_release': (
         {
@@ -106,23 +93,17 @@ void main() {
               ':release_build:\n  :output: calc.out\n',
           'src/a.c': '',
         },
-        ['ceedling release', 'ceedling test:all', 'ceedling clobber'],
+        ['ceedling release', 'ceedling clobber'],
       ),
       'java': (
         {'pom.xml': '<project/>'},
-        ['mvn -q -B package -DskipTests', 'mvn -q -B test', 'mvn -q -B clean'],
+        ['mvn -q -B package -DskipTests', 'mvn -q -B clean'],
       ),
-      'dart': (
-        {'pubspec.yaml': 'name: d\n'},
-        ['dart analyze', 'dart test', 'delete build'],
-      ),
-      'js': (
-        {'package.json': '{"scripts": {"test": "node t.js"}}'},
-        ['', 'npm test', ''],
-      ),
+      'dart': ({'pubspec.yaml': 'name: d\n'}, ['dart analyze', 'delete build']),
+      'js': ({'package.json': '{"scripts": {"test": "node t.js"}}'}, ['', '']),
       'ts': (
         {'package.json': '{}', 'tsconfig.json': '{}'},
-        ['npx tsc -p .', '', 'delete dist'],
+        ['npx tsc -p .', 'delete dist'],
       ),
     };
     cases.forEach((name, c) {
@@ -133,27 +114,29 @@ void main() {
       expect(got, c.$2, reason: name);
     });
     final py = project('py', {'pyproject.toml': '[project]\nname = "p"\n'});
-    expect(step(ProjectAction.test, py)!.describe(), 'python3 -m pytest -q');
+    expect(
+      step(ProjectAction.build, py)!.describe(),
+      startsWith('python3 -m compileall'),
+    );
     expect(
       step(ProjectAction.clean, py)!.deletes,
       containsAll(['build', '**/__pycache__']),
     );
   });
 
-  test('BK-ACT-2: a build: / test: / clean: entry in buildkit.yaml replaces '
-      'the default: a command, a list, or false', () {
+  test('BK-ACT-2: a build: / clean: entry in buildkit.yaml replaces the '
+      'default: a command, a list, or false', () {
     final dir = project('rt', {
       'Cargo.toml': '[package]\nname = "r"\n',
       'buildkit.yaml':
           'project_id: RT\ntest: ./run_tests.sh\nbuild:\n  - echo a\n  - echo b\n'
           'clean: false\n',
     });
-    expect(step(ProjectAction.test, dir)!.commands, ['./run_tests.sh']);
-    expect(step(ProjectAction.test, dir)!.origin, 'buildkit.yaml');
     expect(step(ProjectAction.build, dir)!.commands, ['echo a', 'echo b']);
+    expect(step(ProjectAction.build, dir)!.origin, 'buildkit.yaml');
     expect(step(ProjectAction.clean, dir)!.isEmpty, isTrue);
-    final bad = project('bad', {'buildkit.yaml': 'test:\n  command: x\n'});
-    expect(() => step(ProjectAction.test, bad), throwsFormatException);
+    final bad = project('bad', {'buildkit.yaml': 'build:\n  command: x\n'});
+    expect(() => step(ProjectAction.build, bad), throwsFormatException);
   });
 
   test('BK-ACT-3: the primary nature: Dart before the other languages; no '
@@ -162,27 +145,33 @@ void main() {
       'pubspec.yaml': 'name: both\n',
       'package.json': '{}',
     });
-    expect(step(ProjectAction.test, both)!.commands, ['dart test']);
+    expect(step(ProjectAction.build, both)!.commands, ['dart analyze']);
     expect(
-      step(ProjectAction.test, project('none', {'README.md': ''})),
+      step(ProjectAction.build, project('none', {'README.md': ''})),
       isNull,
     );
   });
 
-  test('BK-ACT-4: :test runs the step in each project; :test --dry-run '
-      'shows it and runs nothing', () async {
+  test('BK-ACT-4: :build runs the step in each project; :build --dry-run '
+      'shows it and runs nothing; buildkit has no :test (testkit runs the '
+      'tests) [2026-12-22]', () async {
     final a = project('a_go', {
       'go.mod': 'module a\n',
-      'buildkit.yaml': 'test: echo ran > ran.txt\n',
+      'buildkit.yaml': 'build: echo ran > ran.txt\ntest: echo no > no.txt\n',
     });
-    final (dry, _) = await buildkit(['-s', '.', '--dry-run', ':test']);
+    final (dry, _) = await buildkit(['-s', '.', '--dry-run', ':build']);
     expect(dry.success, isTrue);
     expect(dry.itemResults.single.message, 'dry run');
     expect(File(p.join(a, 'ran.txt')).existsSync(), isFalse);
 
-    final (run, _) = await buildkit(['-s', '.', ':test']);
+    final (run, _) = await buildkit(['-s', '.', ':build']);
     expect(run.success, isTrue);
     expect(File(p.join(a, 'ran.txt')).readAsStringSync().trim(), 'ran');
+
+    expect(buildkitTool.commands.map((c) => c.name), isNot(contains('test')));
+    final (test, _) = await buildkit(['-s', '.', ':test']);
+    expect(test.success, isFalse);
+    expect(File(p.join(a, 'no.txt')).existsSync(), isFalse);
   });
 
   test('BK-ACT-5: a failing step fails the run, naming the command', () async {

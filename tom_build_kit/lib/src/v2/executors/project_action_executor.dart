@@ -1,12 +1,12 @@
-/// `:build`, `:test` and `:clean`: one action, run in every selected project
-/// with the language's own tool.
+/// `:build` and `:clean`: one action, run in every selected project with the
+/// language's own tool. Tests are testkit's (`testkit :test`), which reads the
+/// same `test:` entry of `buildkit.yaml`.
 ///
 /// Each project's primary nature picks the default (cargo, go, make, npm /
 /// tsc, python, mvn / gradle, dart / flutter); an entry of the action's name
 /// in the project's `buildkit.yaml` replaces it:
 ///
 /// ```yaml
-/// test: ./run_tests.sh               # one command
 /// build:                             # several, in order
 ///   - npm install
 ///   - npx tsc -p .
@@ -32,10 +32,7 @@ enum ProjectAction {
   /// that it compiles).
   build,
 
-  /// Run the project's tests.
-  test,
-
-  /// Remove what [build] and [test] produced.
+  /// Remove what [build] produced.
   clean,
 }
 
@@ -83,7 +80,7 @@ ActionStep? actionStepFor(
   return _defaultStep(action, nature, projectPath);
 }
 
-/// The `build:` / `test:` / `clean:` entry of the project's buildkit.yaml.
+/// The `build:` / `clean:` entry of the project's buildkit.yaml.
 ActionStep? _configuredStep(ProjectAction action, String projectPath) {
   final file = File(p.join(projectPath, TomBuildConfig.projectFilename));
   if (!file.existsSync()) return null;
@@ -122,13 +119,11 @@ ActionStep _defaultStep(
     case FlutterProjectFolder():
       return switch (action) {
         ProjectAction.build => run(['flutter analyze']),
-        ProjectAction.test => run(['flutter test']),
         ProjectAction.clean => run(['flutter clean']),
       };
     case DartProjectFolder():
       return switch (action) {
         ProjectAction.build => run(['dart analyze']),
-        ProjectAction.test => run(['dart test']),
         ProjectAction.clean => run(const [], ['build']),
       };
     case TypeScriptFolder(:final scripts):
@@ -137,10 +132,6 @@ ActionStep _defaultStep(
         ProjectAction.build => run([
           ...install,
           scripts.containsKey('build') ? 'npm run build' : 'npx tsc -p .',
-        ]),
-        ProjectAction.test => run([
-          ...install,
-          if (scripts.containsKey('test')) 'npm test',
         ]),
         ProjectAction.clean =>
           scripts.containsKey('clean')
@@ -153,10 +144,6 @@ ActionStep _defaultStep(
         ProjectAction.build => run([
           if (scripts.containsKey('build')) ...[...install, 'npm run build'],
         ]),
-        ProjectAction.test => run([
-          ...install,
-          scripts.containsKey('test') ? 'npm test' : 'node --test',
-        ]),
         ProjectAction.clean => run([
           if (scripts.containsKey('clean')) 'npm run clean',
         ]),
@@ -166,7 +153,6 @@ ActionStep _defaultStep(
         ProjectAction.build => run([
           'python3 -m compileall -q -x "(^|/)(\\.|build|dist)" .',
         ]),
-        ProjectAction.test => run(['python3 -m pytest -q']),
         ProjectAction.clean => run(const [], [
           'build',
           'dist',
@@ -178,7 +164,6 @@ ActionStep _defaultStep(
       if (buildTool == JavaBuildTool.maven) {
         return switch (action) {
           ProjectAction.build => run(['mvn -q -B package -DskipTests']),
-          ProjectAction.test => run(['mvn -q -B test']),
           ProjectAction.clean => run(['mvn -q -B clean']),
         };
       }
@@ -187,32 +172,27 @@ ActionStep _defaultStep(
           : 'gradle';
       return switch (action) {
         ProjectAction.build => run(['$gradle build -x test']),
-        ProjectAction.test => run(['$gradle test']),
         ProjectAction.clean => run(['$gradle clean']),
       };
     case GoFolder():
       return switch (action) {
         ProjectAction.build => run(['go build ./...']),
-        ProjectAction.test => run(['go test ./...']),
         ProjectAction.clean => run(['go clean ./...']),
       };
     case RustFolder():
       return switch (action) {
         ProjectAction.build => run(['cargo build']),
-        ProjectAction.test => run(['cargo test']),
         ProjectAction.clean => run(['cargo clean']),
       };
     case ScalaFolder():
       return switch (action) {
         ProjectAction.build => run(['sbt -batch compile']),
-        ProjectAction.test => run(['sbt -batch test']),
         ProjectAction.clean => run(['sbt -batch clean']),
       };
     case NativeProjectFolder(:final buildSystem):
       return switch (buildSystem) {
         NativeBuildSystem.make => switch (action) {
           ProjectAction.build => run(['make']),
-          ProjectAction.test => run(['make test']),
           ProjectAction.clean => run(['make clean']),
         },
         NativeBuildSystem.cmake => switch (action) {
@@ -220,7 +200,6 @@ ActionStep _defaultStep(
             'cmake -S . -B build',
             'cmake --build build',
           ]),
-          ProjectAction.test => run(['ctest --test-dir build']),
           ProjectAction.clean => run(const [], ['build']),
         },
         // --reconfigure sets up a new build folder too (Meson 1.1+).
@@ -229,12 +208,10 @@ ActionStep _defaultStep(
             'meson setup --reconfigure build',
             'meson compile -C build',
           ]),
-          ProjectAction.test => run(['meson test -C build']),
           ProjectAction.clean => run(const [], ['build']),
         },
         NativeBuildSystem.bazel => switch (action) {
           ProjectAction.build => run(['bazel build //...']),
-          ProjectAction.test => run(['bazel test //...']),
           ProjectAction.clean => run(['bazel clean']),
         },
         // A Ceedling project builds a release only when it configures one.
@@ -242,7 +219,6 @@ ActionStep _defaultStep(
           ProjectAction.build => run([
             if (_ceedlingHasRelease(projectPath)) 'ceedling release',
           ]),
-          ProjectAction.test => run(['ceedling test:all']),
           ProjectAction.clean => run(['ceedling clobber']),
         },
       };

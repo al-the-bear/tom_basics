@@ -1,5 +1,90 @@
 # Changelog
 
+## 1.71.0
+
+### Added — declared natures
+
+- Takes tom_build_base 2.75.0 and tom_aibuild_base 0.10.0: a chained tool
+  wired in `nested_tools:` (or the workspace) declares natures in
+  `buildkit_master.yaml` (`natures:`: a name and tests on `buildkit.yaml`
+  keys, files and globs, keys of YAML / JSON / TOML files, dependencies in
+  every language's manifest); `:projects` lists them, `--nature` selects by
+  them, and the generator natures `d4rt` and `reflection` are declared that
+  way with the same results. `buildkit :config-schemas` writes `natures:`
+  into the workspace file's schema.
+- `:projects --natures` names who declared a declared nature (`declaredBy`
+  in the JSON, `(declared by <tool>)` in the table; BK-PRJ-14).
+
+## 1.70.0
+
+### Changed — `:dcli` runs in the buildkit process
+
+- `buildkit :dcli` and the pipelines' `dcli` built-in run their script on the
+  D4rt interpreter embedded in buildkit (tom_aibuild_base
+  `ScriptEngine.runScript`) instead of starting the `dcli` binary: the
+  project folder is the working directory, DCli's `env` has
+  `BUILDKIT_PROJECT` and `BUILDKIT_ROOT`, `-init-source <file>` puts its
+  declarations before the script. A script imports DCli, `path` and `dart:`
+  libraries; another import is refused before it runs. A bare argument
+  holding a parenthesis, a quote, a semicolon or white space is taken as
+  statements (the shell took its quotes off).
+
+### Added — D4rt guards (tom_aibuild_base 0.9.1)
+
+- buildkit is the scripts' host: `// requires: buildkit >= x.y` in a script
+  is checked against its version, and a facade member it lacks reads
+  `needs a newer buildkit than ...`.
+- A condition has one second, and one that never returns ends buildkit with
+  exit code 70 after 10 s; rule scripts are read-only (DCli writes and
+  `dart:io` writes fail with the call named); a rule script still running at
+  its item's timeout is reported `timed-out`; `CheckContext.markdown(path)`.
+
+## 1.69.1
+
+### Changed
+
+- Takes tom_aibuild_base 0.8.2 (its strict analysis back on, and
+  tom_todo_model 8, whose AI-state reading has no `scope.project` any more;
+  no change in buildkit's behaviour).
+
+## 1.69.0
+
+### Changed — the generators run only on their natures' projects
+
+- `:d4rtgen` runs only on the projects with the `d4rt` nature (a `d4rtgen:`
+  section), `:reflectiongenerator` only on `reflection` (a
+  `tom_reflection_generator:` or `tom_reflector:` section, or a `build.yaml`
+  configuring the `tom_reflection` builder; a `build.yaml` without it no
+  longer counts), `:reflector` only where `tom_reflector:` is set
+  (tom_build_base 2.74.0's natures and `CommandExecutor.appliesTo`). In a run
+  over many projects the others are passed over quietly; a project named
+  with `-p`, or the folder buildkit runs in, is skipped with the nature it
+  lacks. Before, a generator ran everywhere and decided itself (BK-GNAT-1..3).
+- `buildkit :projects` lists the natures `d4rt` and `reflection`.
+
+## 1.68.0
+
+### Changed — tom_aibuild_base 0.8.0
+
+- One D4rt interpreter per process: the eval callbacks, rule scripts and
+  step scripts of a buildkit process (and of each check-runner worker) run
+  in one interpreter, created on first use (DP-part-runner-6).
+- `:config-schemas` writes the schema of `buildkit.yaml` with its
+  `test-profiles:` section (`testkit :test --profile <name>`).
+
+## 1.67.0
+
+### Removed — `:test`
+
+- buildkit has no `:test` any more: testkit owns all test running and runs
+  every language's tests buildkit ran (`testkit :test`, tom_test_kit
+  1.26.0), from the same `test:` entry of `buildkit.yaml`. In a pipeline,
+  testkit is a chained tool: the workspace's `nested_tools:` wires it as
+  `:testkit` (`testkit :test`) and `:testkit-baseline`.
+- `:build` and `:clean` are the per-nature project actions (BK-ACT-1..4).
+- The user guide's Nested Tool Wiring describes the `nested_tools:` format
+  as it is read (`binary`, `mode`, `commands`).
+
 ## 1.66.0
 
 ### Added — `:tool`, the projects' own programs

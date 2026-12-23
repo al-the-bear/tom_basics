@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:yaml/yaml.dart';
 
+import '../folder/natures/declared_natures.dart' show NatureRegistry;
 import 'binary_helpers.dart';
 import 'command_definition.dart';
 import 'nested_tool_executor.dart';
@@ -149,6 +150,9 @@ class WiringLoader {
           continue;
         }
       }
+
+      // The natures the tool declares are detected from now on in this run.
+      NatureRegistry.instance.register(dumpResult.natureDeclarations);
 
       // Build commands and executors from dump
       _buildFromDump(wiring, dumpResult, commands, executors);
@@ -298,6 +302,7 @@ class WiringLoader {
           description: '${dumpResult.description} (via ${wiring.binary})',
           options: dumpResult.globalOptions,
           worksWithNatures: dumpResult.worksWithNatures,
+          worksWithNatureNames: dumpResult.worksWithNatureNames,
           requiredNatures: dumpResult.requiredNatures,
         ),
       );
@@ -331,6 +336,7 @@ class WiringLoader {
             description: description,
             options: options,
             worksWithNatures: nestedCmd?.worksWithNatures ?? {},
+            worksWithNatureNames: nestedCmd?.worksWithNatureNames ?? {},
             requiredNatures: nestedCmd?.requiredNatures,
           ),
         );

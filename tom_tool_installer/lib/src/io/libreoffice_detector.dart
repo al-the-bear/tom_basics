@@ -153,13 +153,15 @@ class TomLibreOfficeDetector {
     if (platform != TomToolPlatform.macos) {
       final copies = await autoDetect();
       if (copies.isNotEmpty) return copies.first;
+      final folders = programFolderPatterns.map((e) => e.$1).join(', ');
+      final registry = platform == TomToolPlatform.windows;
       return LibreOfficeInstallation(
         state: LibreOfficeState.missing,
         reason:
-            'No LibreOffice program folder in '
-            '${programFolderPatterns.map((e) => e.$1).join(', ')}'
-            '${platform == TomToolPlatform.windows ? ', the registry' : ''}'
-            ' or on PATH.',
+            'No LibreOffice program folder in $folders'
+            '${registry ? ', the registry' : ''} or on PATH.',
+        reasonCode: LibreOfficeReason.noProgramFolderFound,
+        reasonParams: {'folders': folders, 'registry': registry},
       );
     }
     for (final (i, folder) in applicationFolders.indexed) {
@@ -180,6 +182,7 @@ class TomLibreOfficeDetector {
     return const LibreOfficeInstallation(
       state: LibreOfficeState.missing,
       reason: 'No LibreOffice.app in the installation folders or Spotlight.',
+      reasonCode: LibreOfficeReason.noBundleFound,
     );
   }
 
@@ -300,10 +303,7 @@ class TomLibreOfficeDetector {
 
   LibreOfficeInstallation _best(List<LibreOfficeInstallation> copies) {
     final usable = copies.where((c) => c.isUsable).toList()
-      ..sort(
-        (a, b) =>
-            compareToolVersions(b.version ?? '0', a.version ?? '0'),
-      );
+      ..sort((a, b) => compareToolVersions(b.version ?? '0', a.version ?? '0'));
     if (usable.isNotEmpty) return usable.first;
     return copies.first;
   }
@@ -327,12 +327,16 @@ class TomLibreOfficeDetector {
       String? version,
       String? id,
       String? reason,
+      LibreOfficeReason? code,
+      Map<String, Object?> params = const {},
     }) => LibreOfficeInstallation(
       state: state,
       bundlePath: bundle,
       version: version,
       bundleId: id,
       reason: reason,
+      reasonCode: code,
+      reasonParams: params,
       source: source,
     );
 
@@ -341,6 +345,8 @@ class TomLibreOfficeDetector {
         state: LibreOfficeState.missing,
         bundlePath: bundle,
         reason: 'Nothing at $bundle.',
+        reasonCode: LibreOfficeReason.nothingAtPath,
+        reasonParams: {'path': bundle},
         source: source,
       );
     }
@@ -349,6 +355,8 @@ class TomLibreOfficeDetector {
       return answer(
         LibreOfficeState.damaged,
         reason: 'Contents/Info.plist is missing.',
+        code: LibreOfficeReason.infoPlistMissing,
+        params: {'path': bundle},
       );
     }
     final info = readPlistStrings(plist.readAsStringSync());
@@ -359,6 +367,8 @@ class TomLibreOfficeDetector {
         LibreOfficeState.damaged,
         id: id,
         reason: 'Info.plist has no CFBundleShortVersionString.',
+        code: LibreOfficeReason.noVersion,
+        params: {'path': bundle},
       );
     }
     if (source != 'setting' && id != bundleId && !_knownOtherId(id)) {
@@ -367,6 +377,8 @@ class TomLibreOfficeDetector {
         version: version,
         id: id,
         reason: '$bundle is not a LibreOffice bundle (identifier $id).',
+        code: LibreOfficeReason.notLibreOffice,
+        params: {'path': bundle, 'identifier': id},
       );
     }
     final missing = [
@@ -385,6 +397,8 @@ class TomLibreOfficeDetector {
         version: version,
         id: id,
         reason: 'The bundle is incomplete: ${missing.join(', ')} missing.',
+        code: LibreOfficeReason.incomplete,
+        params: {'path': bundle, 'missing': missing.join(', ')},
       );
     }
     if (compareToolVersions(version, minimumVersion) < 0) {
@@ -407,14 +421,21 @@ class TomLibreOfficeDetector {
     if (lipo.ok && arch.isNotEmpty) {
       final archs = lipo.stdout.trim().split(RegExp(r'\s+'));
       if (!archs.contains(arch)) {
+        final intel = arch == 'arm64' && archs.contains('x86_64');
         return answer(
           LibreOfficeState.damaged,
           version: version,
           id: id,
-          reason: arch == 'arm64' && archs.contains('x86_64')
+          reason: intel
               ? 'Intel build on an Apple Silicon Mac.'
               : 'libmergedlo.dylib is built for ${archs.join(', ')}, '
                     'this Mac is $arch.',
+          code: intel
+              ? LibreOfficeReason.intelOnAppleSilicon
+              : LibreOfficeReason.wrongArchitecture,
+          params: intel
+              ? const {}
+              : {'architectures': archs.join(', '), 'machine': arch},
         );
       }
     }
@@ -425,6 +446,8 @@ class TomLibreOfficeDetector {
         version: version,
         id: id,
         reason: 'codesign --verify failed: ${codesign.output}',
+        code: LibreOfficeReason.codesignFailed,
+        params: {'output': codesign.output},
       );
     }
     final quarantine = await _run('xattr', [
@@ -454,13 +477,18 @@ class TomLibreOfficeDetector {
                   '${crossCheckTimeout.inSeconds} s.'
             : 'soffice --version failed (exit ${cross.exitCode}): '
                   '${cross.output}',
+        code: cross.timedOut
+            ? LibreOfficeReason.versionTimedOut
+            : LibreOfficeReason.versionFailed,
+        params: cross.timedOut
+            ? {'seconds': crossCheckTimeout.inSeconds}
+            : {'exitCode': cross.exitCode, 'output': cross.output},
       );
     }
     final reported = RegExp(
       r'(\d+(?:\.\d+)+)',
     ).firstMatch(cross.stdout)?.group(1);
-    if (reported == null ||
-        compareToolVersions(reported, version) != 0) {
+    if (reported == null || compareToolVersions(reported, version) != 0) {
       return answer(
         LibreOfficeState.damaged,
         version: version,
@@ -468,6 +496,17 @@ class TomLibreOfficeDetector {
         reason:
             'soffice reports ${reported ?? 'no version'}, Info.plist says '
             '$version: ${cross.output}',
+        code: reported == null
+            ? LibreOfficeReason.noReportedVersion
+            : LibreOfficeReason.versionMismatch,
+        params: {
+          if (reported != null) ...{
+            'reported': reported,
+            'expected': version,
+            'source': 'Info.plist',
+          },
+          'output': cross.output,
+        },
       );
     }
     return answer(LibreOfficeState.found, version: version, id: id);
@@ -492,12 +531,16 @@ class TomLibreOfficeDetector {
       LibreOfficeState state, {
       String? version,
       String? reason,
+      LibreOfficeReason? code,
+      Map<String, Object?> params = const {},
       String? minimum,
     }) => LibreOfficeInstallation(
       state: state,
       bundlePath: root,
       version: version,
       reason: reason,
+      reasonCode: code,
+      reasonParams: params,
       source: source,
       programFolder: folder,
       sofficeExecutable: soffice,
@@ -509,6 +552,8 @@ class TomLibreOfficeDetector {
         state: LibreOfficeState.missing,
         bundlePath: path,
         reason: 'Nothing at $path.',
+        reasonCode: LibreOfficeReason.nothingAtPath,
+        reasonParams: {'path': path},
         source: source,
       );
     }
@@ -528,6 +573,8 @@ class TomLibreOfficeDetector {
         reason:
             '$folder is not a LibreOffice program folder: '
             '${missing.join(', ')} missing.',
+        code: LibreOfficeReason.notProgramFolder,
+        params: {'path': folder, 'missing': missing.join(', ')},
       );
     }
     String? version;
@@ -554,6 +601,12 @@ class TomLibreOfficeDetector {
                   '${crossCheckTimeout.inSeconds} s.'
             : 'soffice --version failed (exit ${cross.exitCode}): '
                   '${cross.output}',
+        code: cross.timedOut
+            ? LibreOfficeReason.versionTimedOut
+            : LibreOfficeReason.versionFailed,
+        params: cross.timedOut
+            ? {'seconds': crossCheckTimeout.inSeconds}
+            : {'exitCode': cross.exitCode, 'output': cross.output},
       );
     }
     final reported = RegExp(
@@ -564,6 +617,8 @@ class TomLibreOfficeDetector {
         LibreOfficeState.damaged,
         version: version,
         reason: 'soffice reports no version: ${cross.output}',
+        code: LibreOfficeReason.noReportedVersion,
+        params: {'output': cross.output},
       );
     }
     if (version != null && compareToolVersions(reported, version) != 0) {
@@ -573,6 +628,13 @@ class TomLibreOfficeDetector {
         reason:
             'soffice reports $reported, version.ini says $version: '
             '${cross.output}',
+        code: LibreOfficeReason.versionMismatch,
+        params: {
+          'reported': reported,
+          'expected': version,
+          'source': 'version.ini',
+          'output': cross.output,
+        },
       );
     }
     version = reported;
@@ -647,8 +709,7 @@ class TomLibreOfficeDetector {
       (c) =>
           c.state == LibreOfficeState.missing ||
           (c.state == LibreOfficeState.damaged &&
-              (c.reason?.contains('is not a LibreOffice program folder') ??
-                  false)),
+              c.reasonCode == LibreOfficeReason.notProgramFolder),
     );
     checked.sort((a, b) {
       final byState = (a.isUsable ? 0 : 1).compareTo(b.isUsable ? 0 : 1);

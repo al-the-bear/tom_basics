@@ -120,7 +120,7 @@ everywhere else, so no file loses anything:
 | Type | File | Typed | Raw |
 | --- | --- | --- | --- |
 | `WorkspaceConfig` | `buildkit_master.yaml` | `navigation`, `checks`, `scopes` | every other section (`rawSections`) |
-| `ProjectConfig` | `buildkit.yaml` | `project_id`, `name`, `natures`, `description`, `license`, `recursive`, `navigation`, `checks` | every other section (`rawSections`) |
+| `ProjectConfig` | `buildkit.yaml` | `project_id`, `name`, `natures`, `description`, `license`, `recursive`, `navigation`, `checks`, `tools` (`ProjectTool`), `test-profiles` (`TestProfile`) | every other section (`rawSections`) |
 
 `model.workspaceConfigs` are the root's `buildkit_master.yaml` (read for the
 AI state and the root's own repository) and every present workspace

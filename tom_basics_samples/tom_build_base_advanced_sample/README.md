@@ -71,7 +71,7 @@ Six concepts, each isolated in one runnable example file:
 
 2. **Running one command prints a folder-by-folder tree.** `relkit :report`
    walks the workspace and the *framework* renders `>>> folder` headers and
-   `  -> :command <message>` lines from the `ItemResult`s your executor returns —
+   `-> :command <message>` lines from the `ItemResult`s your executor returns —
    the executor itself prints nothing.
 
 3. **Options attach to the command they follow.** `:report --with-path` flips a
@@ -134,7 +134,7 @@ lives in `bin/`; the examples import and exercise the *same* tool the entrypoint
 ships.
 
 | Path | Role |
-| ---- | ---- |
+| --- | --- |
 | [`lib/relkit.dart`](lib/relkit.dart) | **The tool.** The `ToolDefinition` with its three `CommandDefinition`s, the three executors, the shared `PackageFacts` value, and a `relkitRunner()` helper. This is the file you would publish. |
 | [`bin/relkit.dart`](bin/relkit.dart) | **The entrypoint.** A ~10-line `main` that builds the runner, prints the summary, and sets the exit code. Identical in shape to the introduction's — multi-command changes nothing here. |
 | [`example/fixture.dart`](example/fixture.dart) | **Support code.** Builds a throwaway, deliberately *nested* workspace of five mini packages in a temp directory so every example is hermetic. |
@@ -329,7 +329,7 @@ Map<String, CommandExecutor> relkitExecutors() {
 
 Each executor reads its own per-command option and returns an `ItemResult`
 describing the outcome — and **prints nothing**. In multi-command traversal the
-framework renders the per-folder tree (`>>> folder`, then `  -> :command
+framework renders the per-folder tree (`>>> folder`, then `-> :command
 <message>`) from those results, so an executor that also wrote to the sink would
 double the output. The report command is representative:
 
@@ -365,7 +365,7 @@ self-contained `main()` with its expected output pasted in as a trailing
 `// expected output` comment, so every snippet below is provably runnable.
 
 | # | File | Concept |
-| - | ---- | ------- |
+| --- | --- | --- |
 | 1 | [`01_a_multi_command_tool_example.dart`](example/01_a_multi_command_tool_example.dart) | A multi-command `ToolDefinition` is a value with a list of commands; inspect each command and its options |
 | 2 | [`02_running_a_command_example.dart`](example/02_running_a_command_example.dart) | Running one command; the framework's folder-by-folder tree |
 | 3 | [`03_per_command_options_example.dart`](example/03_per_command_options_example.dart) | Flag and value options that attach to the command they follow |
@@ -451,7 +451,7 @@ print(out.toString().trimRight());
 
 This is the **multi-command rendering**, and it is the framework's, not the
 tool's. For each folder it walks, it prints a `>>> <relativePath>` header, then a
-`  -> :<command> <message>` line per command — the message being whatever the
+`-> :<command> <message>` line per command — the message being whatever the
 executor returned in its `ItemResult`. The `_report` executor returned strings
 like `app_tools v0.1.0 — 0 deps`; the tree structure around them is free.
 
@@ -493,7 +493,7 @@ await relkitRunner(output: report).run([':report', '--with-path', ...base]);
 
 `--with-path` is the boolean flag declared on the report command. The executor
 read it with `args.commandArgs['report']?.options['with-path'] == true` and
-appended `  [<path>]` to each line.
+appended `[<path>]` to each line.
 
 A **value option** with allowed values and a default, on `:bump`:
 
@@ -656,7 +656,7 @@ failure (exit `1`), and `processedCount` is `9` — eight command-executions tha
 ran (four folders × `:audit` + four folders × `:report`, with `draft`'s report
 skipped giving 5 + 4 = 9 counted executions).
 
-This is the pipeline pattern real tools use: `buildkit :clean :compile :test`
+This is the pipeline pattern real tools use: `buildkit :clean :compile :testkit`
 runs each stage per project and stops a project's pipeline the moment a stage
 fails, without abandoning the other projects.
 
@@ -745,14 +745,14 @@ where they live in `tom_build_base`. The
 [module manual](../../tom_build_base/README.md) documents each in full.
 
 | Name | Kind | What it is here |
-| ---- | ---- | --------------- |
+| --- | --- | --- |
 | `ToolMode.multiCommand` | enum value | Multi-verb calling convention; executors keyed by command name. |
 | `CommandDefinition` | class (`const`) | One command's identity: name, description, `requiredNatures`, options, examples. |
 | `defaultCommand` | field (`String?`) | Which command runs when the user names none. |
 | `OptionDefinition.flag` | named constructor | A boolean presence option (`--with-path`). |
 | `OptionDefinition.option` | named constructor | A value option with optional `defaultValue` and `allowedValues` (`--part`). |
 | `args.commandArgs['<cmd>']` | parsed value | A command's own option bag; `.options['<name>']` reads one option. |
-| per-folder tree | rendering | `>>> folder` + `  -> :command <message>`, rendered by the framework from `ItemResult`s. |
+| per-folder tree | rendering | `>>> folder` + `-> :command <message>`, rendered by the framework from `ItemResult`s. |
 | command sequencing | run behaviour | `:a :b` runs both per folder in order; a failure short-circuits that folder. |
 | `--nested` | run mode | Skip traversal; run one command against the current directory, no natures attached. |
 | `tryGetNature<T>()` | `CommandContext` method | Returns the detected nature or `null` — used to support the nature-less nested path. |
@@ -775,9 +775,9 @@ For the foundational names (`ToolDefinition`, `CommandExecutor`,
   documents the full API: every nature, every flag, the navigation features, and
   the complete multi-command model.
 - **The real tools** — `buildkit`, `testkit`, and `issuekit` in
-  `tom_ai/xternal/tom_module_basics/` are production multi-command
+  `tom_ai/basics/` and `tom_ai/devops/` are production multi-command
   `tom_build_base` tools. `buildkit` in particular is `relkit` at scale: many
-  commands, real per-project work, and pipelines like `:clean :compile :test`
+  commands, real per-project work, and pipelines like `:clean :compile :testkit`
   built on exactly the sequencing model in example 5.
 
 ---

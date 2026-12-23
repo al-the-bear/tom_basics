@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- `LlmTrailNoticeEntry.event`: the event a notice line reports (a session opening or closing, a retry, a stall, a notice, an error), so a view words the line in its reader's language from the event's values; `message` stays the English line `plainText` copies.
+
 ## 0.1.2
 
 - The live trail writes streamed thinking and text in the VS Code

@@ -28,7 +28,12 @@ class ScriptRule extends CheckRule {
     required this.scriptPath,
     required this.runClass,
     this.project,
+    this.host,
   });
+
+  /// The tool the run is part of: its worker isolate's engine takes it, so
+  /// the script's requirements are checked there too.
+  final ScriptHost? host;
 
   final ScriptRuleDeclaration declaration;
 
@@ -87,6 +92,7 @@ class ScriptRule extends CheckRule {
     if (!file.existsSync()) {
       throw ScriptException(scriptPath, 'the script does not exist');
     }
+    ScriptEngine.host ??= host;
     final c = CheckContext(
       context.scope,
       context.snapshot,
@@ -98,13 +104,14 @@ class ScriptRule extends CheckRule {
       scriptPath,
       'check',
       c,
+      readOnly: true,
     );
     return c.takeFindings();
   }
 }
 
 /// The rules [model]'s build files declare as D4rt scripts.
-List<CheckRule> scriptRulesOf(WorkspaceModel model) => [
+List<CheckRule> scriptRulesOf(WorkspaceModel model, {ScriptHost? host}) => [
   for (final s in model.scriptRules)
     ScriptRule(
       declaration: s.declaration,
@@ -116,6 +123,7 @@ List<CheckRule> scriptRulesOf(WorkspaceModel model) => [
         _ => RuleRunClass.workspace,
       },
       project: s.project == null ? null : ScriptProject.of(s.project!),
+      host: host ?? ScriptEngine.host,
     ),
 ];
 

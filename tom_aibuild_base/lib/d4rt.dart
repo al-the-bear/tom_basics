@@ -14,8 +14,22 @@ export 'src/d4rt/script_engine.dart'
     show
         ScriptEngine,
         ScriptException,
+        ScriptHost,
         allowedScriptImports,
         checkScriptImports,
-        scriptingLibrary;
+        checkScriptRequirements,
+        combineScriptSources,
+        compareVersions,
+        evalHangLimit,
+        evalTimeLimit,
+        facadeTypes,
+        scriptingLibrary,
+        skewMessage;
+export 'src/d4rt/script_guard.dart'
+    show
+        ReadOnlyScriptError,
+        dcliWriteClasses,
+        dcliWriteExtensionMembers,
+        dcliWriteFunctions;
 export 'src/d4rt/script_rules.dart'
     show ScriptRule, d4rtStepHandler, scriptConditions, scriptRulesOf;
