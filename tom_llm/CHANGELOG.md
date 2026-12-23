@@ -13,6 +13,10 @@
   values: `LlmNodeFoundAt`, `LlmNodePathEmpty`, `LlmNodeNotOnPath`,
   `LlmNodeNvmEmpty`, `LlmNodeFixedPlacesEmpty`, `LlmNodeGiven`,
   `LlmNodeNothingLooked`).
+- **Breaking:** `llmNotConfiguredReason` is gone (webwork 05d_woneb22). A
+  build that wired no model is told apart by `LlmProvider.isConfigured`
+  (false), not by comparing a sentence; `LlmUnavailableProvider()` has no
+  `unavailableReason` and is not configured, one given a far end's reason is.
 - The registry refuses with a reason (`LlmSessionException.refused`,
   `LlmSessionRefusal`, `subject`); `LlmSessionException(message)` stays for a
   caller with its own words. A failed run or request that stated no error

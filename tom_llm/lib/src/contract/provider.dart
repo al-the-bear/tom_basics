@@ -60,8 +60,11 @@ final class LlmCapabilities {
 ///
 /// **Availability is a gate, the reason an answer.** [isAvailable] is read on
 /// every rebuild of every surface that offers a model, so it costs nothing;
-/// [unavailableReason] says why it is false, in one sentence with no
-/// credential and no content.
+/// [unavailableReason] says why it is false, in the far end's own words with
+/// no credential and no content. [isConfigured] tells a build that wired no
+/// model apart from one whose model is unreachable: a value, worded "not
+/// configured" by the view that shows it, never "could not be reached",
+/// which would accuse a backend nobody asked for.
 abstract class LlmProvider {
   const LlmProvider();
 
@@ -74,8 +77,13 @@ abstract class LlmProvider {
   /// Whether any request can be served now.
   bool get isAvailable => true;
 
-  /// Why [isAvailable] is false, or null when it is true.
+  /// Why [isAvailable] is false, in the far end's words, or null when it is
+  /// true or when there is no far end to speak of (see [isConfigured]).
   String? get unavailableReason => null;
+
+  /// Whether the build wired a model at all. False means [isAvailable] is
+  /// false because nothing was configured; the caller words that itself.
+  bool get isConfigured => true;
 
   /// The trails of the sessions this provider runs, or null for one that
   /// keeps none.
@@ -96,16 +104,15 @@ abstract class LlmProvider {
       throw UnsupportedError('$id offers no embeddings.');
 }
 
-/// What a build that wired no model at all says for itself — "not
-/// configured", never "could not be reached", which would accuse a backend
-/// nobody asked for.
-const llmNotConfiguredReason = 'AI is not configured in this build.';
-
 /// A provider that is never available.
+///
+/// By default it stands for a build that wired no model: [isConfigured] is
+/// false and there is no [unavailableReason]. A provider standing for a far
+/// end that cannot serve passes the far end's reason, and is configured.
 class LlmUnavailableProvider extends LlmProvider {
   const LlmUnavailableProvider({
     this.id = 'unavailable',
-    this.unavailableReason = llmNotConfiguredReason,
+    this.unavailableReason,
   });
 
   @override
@@ -113,6 +120,9 @@ class LlmUnavailableProvider extends LlmProvider {
 
   @override
   final String? unavailableReason;
+
+  @override
+  bool get isConfigured => unavailableReason != null;
 
   @override
   bool get isAvailable => false;
