@@ -63,6 +63,16 @@ since or reformatted runs the item again.
 | `links.anchor` | `repository` | a link to `file.md#section` (or `#section`) whose target defines no such fragment: a heading's anchor as GitHub writes it (a link contributes its label, HTML comments and elements render as nothing, entities decoded, punctuation dropped, a repeated heading numbered `-1`, `-2`), an HTML `id` / `name`, or a DocSpecs heading id `<!--[ID]-->` |
 | `dartdoc.references` | `project` | in a Dart package's doc comments: a `package:<pkg>/<path>.dart` URI naming no library of a package in its `.dart_tool/package_config.json` (`.package`; a package outside its resolution is not judged), and a bracketed private name `[_name]` that exists nowhere in its library, the file and its parts (`.private`) |
 
+| `dartdoc.vanished-names` | `repository` | in the doc comments of the repository's Dart packages: a bracketed public name `[name]` (or `[Head.member]`, `Head` a type the repository declares or one with an own prefix, `ownPrefixes`, default `Tom`) that appears nowhere in the repository's code or its packages' dependencies (`.public`), and a capitalised name in backticks on a line framed as past (`legacy`, `formerly`, `replaced by`, `no longer`, ...) that appears nowhere (`.superseded`) |
+
+`dartdoc.vanished-names` is a repository rule because its vocabulary is the
+whole repository's code, built once per batch; which files it judges is
+decided by nature: the Dart packages' (a `.dart` file below a `pubspec.yaml`).
+A candidate the repository's code lacks is looked up in the `lib/` of every
+package the judged package resolves (`.dart_tool/package_config.json`): a
+name a dependency defines is importable and no finding. Switch it off or tune
+it in a `checks:` section (`checks: off:`, `ownPrefixes`).
+
 The link rules read a repository's tracked Markdown (`git ls-files`: what a
 reader who clones it receives), skip fenced blocks and blank inline code, and
 share one scan per batch; external URLs are never fetched. Their `exclude`

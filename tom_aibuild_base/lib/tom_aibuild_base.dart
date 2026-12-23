@@ -48,6 +48,15 @@ export 'src/check/rules/dartdoc_references_rule.dart'
         privateCodeIdentifiers,
         privateDocReferences,
         suppressedDocLines;
+export 'src/check/rules/vanished_names_rule.dart'
+    show
+        VanishedNamesRule,
+        codeNames,
+        codeWords,
+        declaredTypes,
+        judgePublic,
+        pastFramedNames,
+        publicReferences;
 export 'src/check/rules/link_rules.dart'
     show
         AbsoluteLinkRule,

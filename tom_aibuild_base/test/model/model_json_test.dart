@@ -94,6 +94,7 @@ checks:
       'dart.analyze': 'project',
       'dart.format': 'project',
       'dartdoc.references': 'project',
+      'dartdoc.vanished-names': 'repository',
       'generated.fresh': 'project',
       'links.dead': 'repository',
       'links.absolute': 'repository',

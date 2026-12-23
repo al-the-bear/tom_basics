@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0
+
+### Added — `dartdoc.vanished-names`
+
+- The repository-wide half of tom_core's `check_dartdoc_refs.py`, run class
+  `repository`: in the doc comments of the repository's Dart packages, a
+  bracketed public name (or `[Head.member]` of a declared or own-prefixed
+  type, `ownPrefixes`) and a past-framed backticked name that appear nowhere
+  in the repository's code or the packages' dependencies (looked up in the
+  resolved packages' `lib/`, only for candidates). Which files it judges is
+  driven by nature (Dart packages); `checks:` switches it off or tunes it
+  (AIBBAS-VAN-1..6).
+
 ## 0.12.0
 
 ### Added — the link and reference rules

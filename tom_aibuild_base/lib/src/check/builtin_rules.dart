@@ -9,6 +9,7 @@ import 'rules/generated_fresh_rule.dart';
 import 'rules/link_rules.dart';
 import 'rules/markdown_lint_rule.dart';
 import 'rules/schemas_fresh_rule.dart';
+import 'rules/vanished_names_rule.dart';
 
 /// Every rule of the workspace tooling: the shared validations every
 /// project gets (analysis, format, Markdown lint, generated files), the
@@ -18,6 +19,7 @@ const List<CheckRule> builtinRules = [
   DartAnalyzeRule(),
   DartFormatRule(),
   DartdocReferencesRule(),
+  VanishedNamesRule(),
   GeneratedFreshRule(),
   DeadLinkRule(),
   AbsoluteLinkRule(),

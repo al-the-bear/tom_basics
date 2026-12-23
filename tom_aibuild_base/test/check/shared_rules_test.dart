@@ -92,6 +92,7 @@ void main() {
       'dart.analyze',
       'dart.format',
       'dartdoc.references',
+      'dartdoc.vanished-names',
       'generated.fresh',
       'links.dead',
       'links.absolute',
