@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.14.0
+
+### Added — the lock policy
+
+- `locks.tracked` (project): an application package (a tracked `bin/*.dart`,
+  or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`
+  (`.ignored`, `.untracked`); libraries, `zom_` fixtures, templates, test and
+  example packages, the `tom_ai/xternal` forks and a library with a
+  convenience executable are not judged.
+- `locks.current` (project): no hosted `tom_*` resolution of an application's
+  tracked lock is behind the newest pub.dev version its constraint allows
+  (DP-part-rules-4); a newer version that needs something the lock does not
+  resolve, or that another locked `tom_*` package excludes for good, holds
+  it and is no finding. pub.dev is read once per run and kept
+  for the day (`~/.tom/cache/pub_dev/`); offline the rule cannot run.
+- The lock library both rules and `buildkit :locks` share: `parseLock`,
+  `directConstraints`, `allows`, `comparePubVersions`, `assessLock`
+  (stale and held, check_frozen_locks.py's discrimination on pub.dev's
+  data), `PubDevIndex` (`HttpPubDevIndex`, `MapPubDevIndex`),
+  `applicationsOf`, `walkLocks` (AIBBAS-LCK-1..15).
+- `RuleCannotRun`: a rule that cannot judge its scope throws it; its item is
+  reported `skip`, `cannot-run`, with the reason, and never cached.
+
 ## 0.13.0
 
 ### Added — `dartdoc.vanished-names`

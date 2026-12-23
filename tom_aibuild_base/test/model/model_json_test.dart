@@ -102,6 +102,8 @@ checks:
       'links.reference': 'repository',
       'links.anchor': 'repository',
       'markdown.lint': 'workspace',
+      'locks.tracked': 'project',
+      'locks.current': 'project',
     });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),

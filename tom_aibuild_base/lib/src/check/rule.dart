@@ -223,6 +223,18 @@ class RuleFinding {
   );
 }
 
+/// Thrown by a rule's [CheckRule.check] when it cannot judge its scope (a
+/// service it reads is unreachable, pub.dev offline): the item is reported
+/// `skip`, `cannot-run`, with [reason]; it is never cached.
+class RuleCannotRun implements Exception {
+  const RuleCannotRun(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
 /// What a rule sees of its scope: the scope's files (from the snapshot), the
 /// Tom root's files it declared, its effective parameters.
 class RuleContext {

@@ -185,6 +185,7 @@ typedef _ItemOutcome = ({
   String? error,
   int micros,
   bool timedOut,
+  bool cannotRun,
 });
 
 /// What a batch answers: per item its outcome, and the batch's own time.
@@ -196,6 +197,7 @@ _ItemOutcome _timedOut(Duration timeout, Duration elapsed) => (
   error: 'stopped after its timeout of ${_seconds(timeout)}',
   micros: elapsed.inMicroseconds,
   timedOut: true,
+  cannotRun: false,
 );
 
 String _seconds(Duration d) => d.inMilliseconds % 1000 == 0
@@ -227,6 +229,15 @@ Future<_ItemOutcome> _runItem(
       error: null,
       micros: itemWatch.elapsedMicroseconds,
       timedOut: false,
+      cannotRun: false,
+    );
+  } on RuleCannotRun catch (e) {
+    return (
+      findings: const <RuleFinding>[],
+      error: e.reason,
+      micros: itemWatch.elapsedMicroseconds,
+      timedOut: false,
+      cannotRun: true,
     );
   } catch (e) {
     return (
@@ -234,6 +245,7 @@ Future<_ItemOutcome> _runItem(
       error: '$e',
       micros: itemWatch.elapsedMicroseconds,
       timedOut: false,
+      cannotRun: false,
     );
   }
 }
@@ -425,6 +437,7 @@ class CheckRunner {
       if (!item.fromCache &&
           item.verdict != null &&
           !item.verdict!.timedOut &&
+          !item.verdict!.cannotRun &&
           item.rule.inputs.deterministic &&
           item.key != null) {
         cache.write(item.key!, item.verdict!);
@@ -916,6 +929,7 @@ class CheckRunner {
               r.findings,
               error: r.error,
               timedOut: r.timedOut,
+              cannotRun: r.cannotRun,
             )
             ..duration = Duration(microseconds: r.micros);
           if (item.rule.usesInterpreter && !r.timedOut) {
@@ -1139,9 +1153,12 @@ class CheckRunner {
           scope: scope,
           status: verdict.timedOut
               ? ResultStatus.timedOut
+              : verdict.cannotRun
+              ? ResultStatus.skip
               : verdict.error != null
               ? ResultStatus.error
               : (failing ? ResultStatus.fail : ResultStatus.pass),
+          subStatus: verdict.cannotRun ? ResultSubStatus.cannotRun : null,
           reason: verdict.error,
           duration: item.fromCache ? Duration.zero : item.duration,
           fromCache: item.fromCache,

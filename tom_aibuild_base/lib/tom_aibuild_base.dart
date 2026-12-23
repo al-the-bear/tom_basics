@@ -72,6 +72,8 @@ export 'src/check/rules/link_rules.dart'
         documentAnchors,
         linkRules,
         markdownLinks;
+export 'src/check/rules/lock_rules.dart'
+    show LocksCurrentRule, LocksTrackedRule;
 export 'src/check/rules/markdown_lint_rule.dart'
     show
         MarkdownLintRule,
@@ -149,6 +151,10 @@ export 'src/config/typed_config.dart'
         Setting,
         WorkspaceConfig,
         schemaDefault;
+export 'src/locks/applications.dart';
+export 'src/locks/lock_currency.dart';
+export 'src/locks/pub_dev.dart';
+export 'src/locks/pub_lock.dart';
 export 'src/model/config_file.dart'
     show
         ConfigFile,

@@ -21,7 +21,12 @@ const verdictCacheLimit = 5000;
 /// A cached verdict: the rule's findings on its scope (before exceptions,
 /// which are applied on every run).
 class CachedVerdict {
-  const CachedVerdict(this.findings, {this.error, this.timedOut = false});
+  const CachedVerdict(
+    this.findings, {
+    this.error,
+    this.timedOut = false,
+    this.cannotRun = false,
+  });
 
   final List<RuleFinding> findings;
 
@@ -31,6 +36,10 @@ class CachedVerdict {
 
   /// The item was stopped at its timeout ([error] says when); never cached.
   final bool timedOut;
+
+  /// The rule could not judge its scope ([RuleCannotRun]; [error] says
+  /// why): reported `skip`, `cannot-run`; never cached.
+  final bool cannotRun;
 
   Map<String, Object?> toJson() => {
     'findings': [for (final f in findings) f.toJson()],

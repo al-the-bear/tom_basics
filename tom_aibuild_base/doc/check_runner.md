@@ -52,6 +52,14 @@ it (an unmanaged or tool-owned clone left out). The runner takes them once per
 run, and the item's cache key covers exactly those files, so a file committed
 since or reformatted runs the item again.
 
+**markdownlint-cli2, pinned (DP-part-speed-4).** It is installed once per host
+at the pinned version beside the binaries: in
+`<binaries>/npm/markdownlint-cli2-<version>/` (`<binaries>` the parent folder of
+`TOM_BINARY_PATH`, the tom_binaries clone, whose `.gitignore` keeps `npm/` out),
+by `npm install` on first use, into a scratch folder moved into place. Without
+`TOM_BINARY_PATH` it runs as `npx --yes markdownlint-cli2@<version>`, still
+pinned. Node is needed on every host for Markdown.
+
 ## The link and reference rules
 
 | Rule | Run class | What it checks |
@@ -62,7 +70,6 @@ since or reformatted runs the item again.
 | `links.reference` | `repository` | a bracketed inline code span (`` [`Name`] ``) with no target and no `[label]: target` definition; a bracket inside a code span is text |
 | `links.anchor` | `repository` | a link to `file.md#section` (or `#section`) whose target defines no such fragment: a heading's anchor as GitHub writes it (a link contributes its label, HTML comments and elements render as nothing, entities decoded, punctuation dropped, a repeated heading numbered `-1`, `-2`), an HTML `id` / `name`, or a DocSpecs heading id `<!--[ID]-->` |
 | `dartdoc.references` | `project` | in a Dart package's doc comments: a `package:<pkg>/<path>.dart` URI naming no library of a package in its `.dart_tool/package_config.json` (`.package`; a package outside its resolution is not judged), and a bracketed private name `[_name]` that exists nowhere in its library, the file and its parts (`.private`) |
-
 | `dartdoc.vanished-names` | `repository` | in the doc comments of the repository's Dart packages: a bracketed public name `[name]` (or `[Head.member]`, `Head` a type the repository declares or one with an own prefix, `ownPrefixes`, default `Tom`) that appears nowhere in the repository's code or its packages' dependencies (`.public`), and a capitalised name in backticks on a line framed as past (`legacy`, `formerly`, `replaced by`, `no longer`, ...) that appears nowhere (`.superseded`) |
 
 `dartdoc.vanished-names` is a repository rule because its vocabulary is the
@@ -90,13 +97,31 @@ Written-off links are `checks:` exceptions with a reason (DP-part-inventory-6
 fault in the area fails the item and a repaired one makes the exception stale
 until its count is lowered.
 
-**markdownlint-cli2, pinned (DP-part-speed-4).** It is installed once per host
-at the pinned version beside the binaries: in
-`<binaries>/npm/markdownlint-cli2-<version>/` (`<binaries>` the parent folder of
-`TOM_BINARY_PATH`, the tom_binaries clone, whose `.gitignore` keeps `npm/` out),
-by `npm install` on first use, into a scratch folder moved into place. Without
-`TOM_BINARY_PATH` it runs as `npx --yes markdownlint-cli2@<version>`, still
-pinned. Node is needed on every host for Markdown.
+## The lock policy
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
+| `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
+
+Which packages are applications is derived from the tracked files, so the set
+follows the packages; `zom_` fixtures, templates, packages in a test or example
+folder, the forks under `tom_ai/xternal` and a library with a convenience
+executable (`libraryWithExecutable`, with its reason) are not judged. A library
+keeps its lock ignored: its consumers resolve its dependencies.
+
+`locks.current` reads pub.dev once per run, every package's answer kept for the
+day in `~/.tom/cache/pub_dev/`, so the verdict is the same on every host
+whatever its pub cache holds. A newer version that needs something the lock does
+not resolve (a dependency's constraint excluding the locked version, or a
+`tom_*` dependency whose every allowed version is held in turn, or another
+locked `tom_*` package that excludes it with no published version admitting
+it) holds the
+resolution: `pub upgrade` cannot move it, so it is no finding (`buildkit :locks
+--check` lists it as HELD with the constraint). Both rules read git's index and
+are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
+is reported `skip`, `cannot-run`, with the reason, never cached and not failing
+the run.
 
 ## A run
 

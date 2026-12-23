@@ -100,12 +100,19 @@ void main() {
       'links.reference',
       'links.anchor',
       'markdown.lint',
+      'locks.tracked',
+      'locks.current',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.inputs.changedOnly, isTrue);
     expect(byId['generated.fresh']!.runClass, RuleRunClass.project);
     expect(byId['generated.fresh']!.target.natures, {'d4rt', 'reflection'});
+    for (final id in ['locks.tracked', 'locks.current']) {
+      expect(byId[id]!.runClass, RuleRunClass.project);
+      expect(byId[id]!.target.natures, dartNatures);
+      expect(byId[id]!.inputs.deterministic, isFalse);
+    }
     expect(byId['markdown.lint']!.runClass, RuleRunClass.workspace);
     expect(byId['markdown.lint']!.inputs.changedOnly, isTrue);
     expect(byId['markdown.lint']!.inputs.scopeFiles, [
