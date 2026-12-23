@@ -2,11 +2,22 @@
 /// XChaCha20 AEADs, with five 26-bit limbs in 64-bit integers: several times
 /// faster than package:cryptography's general implementation on large
 /// messages, with the same output byte for byte (the tests compare the two).
+///
+/// On the web integers are JavaScript numbers: 53 exact bits, bit operations
+/// on 32. The 64-bit limb arithmetic is not exact there, so a computation in
+/// a browser runs on package:cryptography's 13-bit-limb implementation
+/// instead (the same tag); the code below never runs there.
 library;
 
 import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart' show SecretKeyData;
+import 'package:cryptography/dart.dart' show DartPoly1305, DartPoly1305Sink;
+
 const int _mask = 0x3ffffff;
+
+/// Whether integers are JavaScript numbers (code compiled to JavaScript).
+const bool _jsNumbers = identical(0, 0.0);
 
 /// A Poly1305 computation under one one-time key: feed the message with
 /// [add], in parts of any length, and read the 16-byte tag with [finish].
@@ -25,6 +36,14 @@ final class TomPoly1305 {
       throw ArgumentError.value(key.length, 'key', 'must be 32 bytes');
     }
     final bytes = Uint8List.fromList(key);
+    if (_jsNumbers) {
+      _web = const DartPoly1305().newMacSinkSync(
+        secretKeyData: SecretKeyData(bytes),
+      );
+      // Kept for the empty message, whose tag is s (see [finish]).
+      _s = Uint8List.fromList(bytes.sublist(16));
+      return;
+    }
     final k = ByteData.sublistView(bytes);
     // r, clamped (RFC 8439 2.5.1), as five 26-bit limbs.
     _r0 = k.getUint32(0, Endian.little) & 0x3ffffff;
@@ -55,9 +74,12 @@ final class TomPoly1305 {
   /// one-time [key]: over [aad] and [ciphertext], each padded with zeros to
   /// 16 bytes, then their lengths as 8 bytes little-endian each.
   static Uint8List aeadTag(List<int> key, List<int> aad, List<int> ciphertext) {
+    // Each length as two 32-bit halves: dart2js has no 64-bit accessor.
     final lengths = ByteData(16)
-      ..setUint64(0, aad.length, Endian.little)
-      ..setUint64(8, ciphertext.length, Endian.little);
+      ..setUint32(0, aad.length & 0xffffffff, Endian.little)
+      ..setUint32(4, aad.length ~/ 0x100000000, Endian.little)
+      ..setUint32(8, ciphertext.length & 0xffffffff, Endian.little)
+      ..setUint32(12, ciphertext.length ~/ 0x100000000, Endian.little);
     return compute(key, [
       aad,
       Uint8List((16 - aad.length % 16) % 16),
@@ -66,6 +88,9 @@ final class TomPoly1305 {
       lengths.buffer.asUint8List(),
     ]);
   }
+
+  // The computation on the web (see the library comment); null natively.
+  DartPoly1305Sink? _web;
 
   late final int _r0, _r1, _r2, _r3, _r4;
   late final Uint8List _s;
@@ -79,6 +104,10 @@ final class TomPoly1305 {
   /// Adds [data] to the message. Throws [StateError] after [finish].
   void add(List<int> data) {
     if (_finished) throw StateError('Poly1305 computation already finished');
+    if (_web case final web?) {
+      web.add(data);
+      return;
+    }
     final bytes = data is Uint8List ? data : Uint8List.fromList(data);
     var at = 0;
     if (_buffered > 0) {
@@ -150,6 +179,16 @@ final class TomPoly1305 {
   Uint8List finish() {
     if (_finished) throw StateError('Poly1305 computation already finished');
     _finished = true;
+    if (_web case final web?) {
+      web.close();
+      // RFC 8439 2.5: with no block the tag is s; package:cryptography
+      // answers another tag for the empty message only.
+      final tag = web.length == 0
+          ? Uint8List.fromList(_s)
+          : Uint8List.fromList(web.macSync().bytes);
+      _s.fillRange(0, 16, 0);
+      return tag;
+    }
     if (_buffered > 0) {
       // The last block: a 1 after its bytes, zeros to 16.
       _buffer[_buffered] = 1;
@@ -187,8 +226,10 @@ final class TomPoly1305 {
     c = g3 >>> 26;
     g3 &= _mask;
     final g4 = h4 + c - (1 << 26);
-    // All ones when g is not negative (h >= p), else zero; no branch.
-    final take = ((g4 >>> 63) - 1) & 0xffffffffffffffff;
+    // All ones when g is not negative (h >= p), else zero; no branch: the
+    // sign bit is 0 or 1, and one less is -1 (all 64 bits) or 0. No 64-bit
+    // literal: dart2js refuses one even in code the web never runs.
+    final take = (g4 >>> 63) - 1;
     final keep = ~take;
     h0 = (h0 & keep) | (g0 & take);
     h1 = (h1 & keep) | (g1 & take);

@@ -161,7 +161,7 @@ key — the raw signatures of a server's device-key sign-in, not JWTs.
 | A refused message | `TomAeadException` | `crypto.aead.authentication_failed`, `crypto.aead.malformed`; nothing is decrypted |
 | Derive keys | `TomHkdf.sha256`, `TomHkdf.sha512` (`extract`, `expand`, `derive`) | RFC 5869 |
 | Compare secrets | `tomConstantTimeBytesEquals(a, b)` | Time independent of where they differ |
-| Poly1305 | `TomPoly1305` (`compute`, `aeadTag`, `add`, `finish`) | RFC 8439 2.5; about 20 times faster than package:cryptography's on 16 MiB |
+| Poly1305 | `TomPoly1305` (`compute`, `aeadTag`, `add`, `finish`) | RFC 8439 2.5; about 20 times faster than package:cryptography's on 16 MiB (on the VM; compiled to JavaScript it computes on package:cryptography's) |
 
 All synchronous and pure Dart: AES-GCM and the ChaCha20 key streams are
 package:cryptography's, the ChaCha tags this package's `TomPoly1305`.
