@@ -9,7 +9,7 @@ class BuildkitVersionInfo {
   BuildkitVersionInfo._();
 
   /// Package version from pubspec.yaml
-  static const String version = '1.76.0';
+  static const String version = '1.77.0';
 
   /// Build timestamp (ISO 8601 UTC format)
   static const String buildTime = '2026-12-23T16:26:08.845403Z';

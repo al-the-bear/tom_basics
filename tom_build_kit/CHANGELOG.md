@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.77.0
+
+### Added
+
+- Takes tom_aibuild_base 0.16.1: `:check` runs `docs.figures` (R-FIG: a
+  figure bound to a query by a marker matches it), `docs.index` (R-IDX: an
+  index bound to a query lists its items, no more, no fewer) and
+  `docs.prerequisites` (R-PRE: secret instructions agree with the
+  `prerequisites.yaml` files; instruction rules), the user guide's Check
+  Command.
+
 ## 1.76.0
 
 ### Added
