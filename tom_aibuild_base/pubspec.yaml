@@ -3,7 +3,7 @@ description: >-
   The workspace model of the Tom build tools: the root, workspace folders,
   repositories, projects and AI state of a Tom workspace, discovered in one
   pass on tom_build_base.
-version: 0.9.1
+version: 0.10.0
 repository: https://github.com/al-the-bear/tom_basics
 homepage: https://github.com/al-the-bear/tom_basics/tree/main/tom_aibuild_base
 topics:
@@ -23,7 +23,7 @@ dependencies:
   path: ^1.9.0
   # The command-line framework, the traversal and the repos.yaml readers the
   # model is discovered with; pipeline step handlers (the D4rt step).
-  tom_build_base: ^2.72.0
+  tom_build_base: ^2.75.0
   # The D4rt part (library d4rt.dart): the source-based interpreter, DCli and
   # the packages its generated bridges import.
   tom_d4rt: ^1.295.0

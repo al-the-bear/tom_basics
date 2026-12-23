@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0
+
+### Added — declared natures in the workspace file's schema
+
+- `buildkit_master.schema.json` accepts `natures:` at the top level and in a
+  `nested_tools:` entry (`natureDeclarations`: a name and its `when:`
+  entries of `buildkit`, `file`, `pattern`, `key`, `in`, `dependency`), the
+  declared natures of tom_build_base 2.75.0, which this release takes
+  (AIBBAS-SCH-5). The project listing of the workspace model names them.
+
 ## 0.9.1
 
 ### Fixed — dart:io in scripts

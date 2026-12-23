@@ -38,6 +38,11 @@ const buildkitMasterSchema = SchemaDocument(
         additionalProperties: SchemaNode(type: 'string'),
       ),
       'pipelines': SchemaNode(ref: '#/definitions/pipelines'),
+      'natures': SchemaNode(
+        description:
+            'Natures the workspace declares, detected in every project folder below it (tom_build_base declared natures); they replace a tool\'s of the same name.',
+        ref: '#/definitions/natureDeclarations',
+      ),
       'required-environment': SchemaNode(
         description:
             'Checked before every run of the tool (not for help, version, --nested, the setup pipeline, or a run of commands that need no environment such as :projects; not with TOM_BOOTSTRAP_ALLOW_MISSING_SETUP set): an error stops the run and the output says how to fix it; warnings show with -v and in `doctor`. Version tests run in `doctor` only.',
@@ -174,6 +179,11 @@ const buildkitMasterSchema = SchemaDocument(
                   'multi_command only: host command name -> the tool\'s command.',
               type: 'object',
               additionalProperties: SchemaNode(type: 'string'),
+            ),
+            'natures': SchemaNode(
+              description:
+                  'The natures the tool recognises, detected in every project folder of the workspace (tom_build_base declared natures).',
+              ref: '#/definitions/natureDeclarations',
             ),
           },
           additionalProperties: false,
@@ -379,6 +389,7 @@ const buildkitMasterSchema = SchemaDocument(
     additionalProperties: false,
   ),
   definitions: {
+    'natureDeclarations': natureDeclarationsSchema,
     'checks': checksSchema,
     'checkException': checkExceptionSchema,
     'scriptRule': scriptRuleSchema,
@@ -683,4 +694,64 @@ const buildkitMasterSchema = SchemaDocument(
       additionalProperties: SchemaNode(ref: '#/definitions/runnerTemplate'),
     ),
   },
+);
+
+/// A `natures:` map of declared natures (tom_build_base
+/// `NatureDeclaration.parseAll`): a name and the tests that detect it.
+const natureDeclarationsSchema = SchemaNode(
+  type: 'object',
+  propertyNames: SchemaNode(pattern: r'^[a-z][a-z0-9-]*$'),
+  additionalProperties: SchemaNode(
+    type: 'object',
+    properties: {
+      'description': SchemaNode(
+        description: 'What the nature means, one line.',
+        type: 'string',
+      ),
+      'when': SchemaNode(
+        description:
+            'The nature holds when any entry holds; an entry holds when all its tests hold.',
+        type: 'array',
+        minItems: 1,
+        items: SchemaNode(
+          type: 'object',
+          properties: {
+            'buildkit': SchemaNode(
+              description:
+                  'A key or key path (a.b) of the folder\'s buildkit.yaml.',
+              type: 'string',
+            ),
+            'file': SchemaNode(
+              description:
+                  'A file or glob in the folder; wildcards in the last segment only.',
+              type: 'string',
+            ),
+            'pattern': SchemaNode(
+              description:
+                  'A regular expression (multi-line) the file of file: or in: matches.',
+              type: 'string',
+            ),
+            'key': SchemaNode(
+              description:
+                  'A key path present in the in: file (YAML, JSON, TOML).',
+              type: 'string',
+            ),
+            'in': SchemaNode(
+              description: 'The file key: (and pattern:) is read in.',
+              type: 'string',
+            ),
+            'dependency': SchemaNode(
+              description:
+                  'A dependency the project declares in a manifest of its languages.',
+              type: 'string',
+            ),
+          },
+          minProperties: 1,
+          additionalProperties: false,
+        ),
+      ),
+    },
+    required: ['when'],
+    additionalProperties: false,
+  ),
 );
