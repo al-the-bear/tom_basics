@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- `agentSdkNodeSearchReport`: where a Node search looked and what it found,
+  said from the findings `tom_llm` 0.2.0 hands out (`LlmNodeResolution.findings`,
+  which replace its English `report`); `agentSdkNodeMissingReason` puts it in
+  its sentence (webwork 05d_woneb17). Still English, as every sentence of
+  `agent_sdk_server.dart` (webwork agentsdkreasons1).
+
 ## 0.2.0
 
 - `LibreOfficeInstallation.reasonCode` (`LibreOfficeReason`, one code per

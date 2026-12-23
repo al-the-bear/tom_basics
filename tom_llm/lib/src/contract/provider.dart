@@ -155,11 +155,9 @@ Future<LlmCallReport> llmReportOf(
           LlmRunOutcome.timeout => LlmErrorKind.timeout,
           _ => LlmErrorKind.remote,
         },
-    error?.message ??
-        failure?.message ??
-        (ended == null
-            ? 'The run ended without an answer.'
-            : 'The run ended ${ended.outcome.name} without a report.'),
+    // The far end's own sentence when it stated one; else none, and a view
+    // words the failure from its kind.
+    error?.message ?? failure?.message ?? '',
     transportId: providerId,
     cause: failure?.cause,
   );

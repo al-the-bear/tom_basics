@@ -81,9 +81,43 @@ const requiredNodeMajorVersion = llmRequiredNodeMajorVersion;
 /// v16.17.0, below 20" says to upgrade or to point the setting at the one
 /// that is new enough.
 String agentSdkNodeMissingReason(LlmNodeResolution node) =>
-    'no Node.js ${node.floor} or newer was found — ${node.report}. Install '
+    'no Node.js ${node.floor} or newer was found — '
+    '${agentSdkNodeSearchReport(node)}. Install '
     'Node.js ${node.floor} or newer, or point the setting (Settings › AI › '
     'Node.js) at an existing installation';
+
+/// Where a Node search looked and what it found, said from its findings
+/// (`LlmNodeResolution.findings`, which `tom_llm` hands out as values): the
+/// account [agentSdkNodeMissingReason] puts after "no Node.js 20 or newer was
+/// found", and what the installer prints. Still English here, as every
+/// sentence of this file (webwork agentsdkreasons1 moves them to texts).
+String agentSdkNodeSearchReport(LlmNodeResolution node) => [
+  for (final finding in node.findings)
+    switch (finding) {
+      LlmNodeFoundAt(:final candidate) => _foundAt(candidate, node.floor),
+      LlmNodePathEmpty() => 'PATH is empty',
+      LlmNodeNotOnPath(:final path) => 'no node on PATH (${path.join(':')})',
+      LlmNodeNvmEmpty() => 'nothing under ~/.nvm/versions/node',
+      LlmNodeFixedPlacesEmpty(:final places) => 'no ${places.join(' or ')}',
+      LlmNodeGiven(:final path) => '"$path", as given',
+      LlmNodeNothingLooked() => 'nothing was looked at',
+    },
+].join('; ');
+
+String _foundAt(LlmNodeCandidate c, int floor) {
+  final clause = switch (c.outcome) {
+    LlmNodeLookOutcome.absent => '"${c.path}" does not exist',
+    LlmNodeLookOutcome.notRunnable => '"${c.path}" could not be run',
+    LlmNodeLookOutcome.tooOld => '"${c.path}" is ${c.version}, below $floor',
+    LlmNodeLookOutcome.accepted =>
+      c.version == null
+          ? '"${c.path}" runs, version unknown'
+          : '"${c.path}" is ${c.version}',
+  };
+  return c.source == LlmNodeSource.setting
+      ? '$clause (the Node.js path setting)'
+      : clause;
+}
 
 /// The sentence for a Node that cannot be run at all.
 String agentSdkNodeNotRunnableReason(String nodeExecutable) =>

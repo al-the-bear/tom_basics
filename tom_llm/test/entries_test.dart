@@ -94,10 +94,31 @@ void main() {
     expect(tool.argumentsJson, '{\n  "id": "a"\n}');
     expect((entries[4] as LlmTrailTextEntry).text, 'Done.');
     final summary = entries[5] as LlmTrailSummaryEntry;
-    expect(
-      summary.line,
-      'completed · 1.5 s · 1 tool call · m1 · 10 in · 5 out · \$0.0012',
-    );
+    // The values a view words the line from.
+    expect(summary.outcome, LlmRunOutcome.completed);
+    expect(summary.duration, const Duration(milliseconds: 1500));
+    expect(summary.toolCalls, 1);
+    expect(summary.model, 'm1');
+    expect(summary.usage?.inputTokens, 10);
+    expect(summary.usage?.outputTokens, 5);
+    expect(summary.usage?.costUsd, 0.0012);
+  });
+
+  test('a result whose call was trimmed away has no name, which a view '
+      'says', () {
+    final entries = llmTrailEntries([
+      rec(
+        'chat',
+        'r',
+        const LlmToolResult(
+          callId: 'gone',
+          isError: false,
+          text: 'v',
+          fullLength: 1,
+        ),
+      ),
+    ]);
+    expect((entries.single as LlmTrailToolEntry).name, isEmpty);
   });
 
   test('two sessions interleaved keep each run\'s text in one '
@@ -186,12 +207,23 @@ void main() {
         LlmTrailNoticeKind.session,
       ],
     );
-    expect(notices[1].message, 'Retrying (attempt 2) in 3 s: overloaded.');
+    // A notice carries the event a view words it from.
+    expect(
+      notices[1].event,
+      isA<LlmRetry>()
+          .having((e) => e.attempt, 'attempt', 2)
+          .having((e) => e.cause, 'cause', 'overloaded'),
+    );
     expect(
       [for (final n in notices) n.isError],
       [false, false, true, true, true],
     );
-    expect(entries.last.plainText, 'Session chat failed: stopped.');
+    expect(
+      (entries.last as LlmTrailNoticeEntry).event,
+      isA<LlmSessionClosed>()
+          .having((e) => e.reason, 'reason', LlmSessionCloseReason.failed)
+          .having((e) => e.message, 'message', 'stopped'),
+    );
   });
 
   test('every entry has plain text for Copy', () {
@@ -219,10 +251,16 @@ void main() {
         ),
       ),
     ]);
-    expect(entries[0].plainText, startsWith('summarize via hosted — '));
-    expect(entries[0].plainText, endsWith('User: Sum up'));
-    expect(entries[1].plainText, 'Thinking:\nhmm');
-    expect(entries[2].plainText, 'Tool n {\n  "k": 1\n}\nResult: v');
+    // What a trail copy is worded from (tom_ai_trail_ui words it).
+    final run = entries[0] as LlmTrailRunEntry;
+    expect(run.purpose, 'summarize');
+    expect(run.providerId, 'hosted');
+    expect(run.instruction, 'Sum up');
+    expect((entries[1] as LlmTrailThinkingEntry).text, 'hmm');
+    final tool = entries[2] as LlmTrailToolEntry;
+    expect(tool.name, 'n');
+    expect(tool.argumentsJson, '{\n  "k": 1\n}');
+    expect(tool.result?.text, 'v');
   });
 }
 

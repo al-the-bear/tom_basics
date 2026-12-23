@@ -88,17 +88,7 @@ enum LlmNodeSource {
   usrLocal,
 
   /// `C:\Program Files\nodejs\node.exe`.
-  programFiles;
-
-  /// How the report names the place.
-  String get label => switch (this) {
-    LlmNodeSource.setting => 'the Node.js path setting',
-    LlmNodeSource.path => 'PATH',
-    LlmNodeSource.nvm => 'nvm',
-    LlmNodeSource.homebrew => 'Homebrew',
-    LlmNodeSource.usrLocal => '/usr/local',
-    LlmNodeSource.programFiles => 'Program Files',
-  };
+  programFiles,
 }
 
 /// What was found at one place.
@@ -143,15 +133,6 @@ class LlmNodeCandidate {
     this.version,
     this.major,
   });
-
-  /// One clause of the report, for a place that held something.
-  String describe(int floor) => switch (outcome) {
-    LlmNodeLookOutcome.absent => '"$path" does not exist',
-    LlmNodeLookOutcome.notRunnable => '"$path" could not be run',
-    LlmNodeLookOutcome.tooOld => '"$path" is $version, below $floor',
-    LlmNodeLookOutcome.accepted =>
-      version == null ? '"$path" runs, version unknown' : '"$path" is $version',
-  };
 
   @override
   String toString() =>
@@ -205,31 +186,30 @@ class LlmNodeResolution {
   /// Whether there is a Node to run.
   bool get found => executable != null;
 
-  /// Where the search looked and what it found, as one sentence fragment —
-  /// the account the availability gate puts after "no Node.js 20 or newer was found".
+  /// Where the search looked and what it found, as values a view words — the
+  /// account the availability gate puts after "no Node.js 20 or newer was
+  /// found".
   ///
   /// A found Node is named with its version and nothing else: the places
   /// passed over on the way to it are in [looked] for the log, not in the
-  /// sentence. For a search that found nothing, places that held something
+  /// account. For a search that found nothing, places that held something
   /// are named one by one with their version, and places that held nothing
   /// are summarised by source, so a `PATH` of six entries with no Node on any
-  /// of them is one clause, not six.
-  String get report {
+  /// of them is one finding, not six.
+  List<LlmNodeFinding> get findings {
     if (looked.isEmpty) {
-      return executable == null
-          ? 'nothing was looked at'
-          : '"$executable", as given';
+      return [
+        if (executable == null)
+          const LlmNodeNothingLooked()
+        else
+          LlmNodeGiven(executable!),
+      ];
     }
     final accepted = looked
         .where((c) => c.outcome == LlmNodeLookOutcome.accepted)
         .firstOrNull;
-    if (accepted != null) {
-      final clause = accepted.describe(floor);
-      return accepted.source == LlmNodeSource.setting
-          ? '$clause (${accepted.source.label})'
-          : clause;
-    }
-    final clauses = <String>[];
+    if (accepted != null) return [LlmNodeFoundAt(accepted)];
+    final findings = <LlmNodeFinding>[];
     final absentBySource = <LlmNodeSource, List<String>>{};
     for (final candidate in looked) {
       if (candidate.outcome == LlmNodeLookOutcome.absent &&
@@ -239,24 +219,19 @@ class LlmNodeResolution {
             .add(candidate.path);
         continue;
       }
-      final clause = candidate.describe(floor);
-      clauses.add(
-        candidate.source == LlmNodeSource.setting
-            ? '$clause (${candidate.source.label})'
-            : clause,
-      );
+      findings.add(LlmNodeFoundAt(candidate));
     }
     if (absentBySource.containsKey(LlmNodeSource.path)) {
-      clauses.add(
+      findings.add(
         pathEntries.isEmpty
-            ? 'PATH is empty'
-            : 'no node on PATH (${pathEntries.join(':')})',
+            ? const LlmNodePathEmpty()
+            : LlmNodeNotOnPath(pathEntries),
       );
     } else if (setting == null && pathEntries.isEmpty) {
-      clauses.add('PATH is empty');
+      findings.add(const LlmNodePathEmpty());
     }
     if (absentBySource.containsKey(LlmNodeSource.nvm)) {
-      clauses.add('nothing under ~/.nvm/versions/node');
+      findings.add(const LlmNodeNvmEmpty());
     }
     final fixed = [
       for (final source in const [
@@ -266,14 +241,88 @@ class LlmNodeResolution {
       ])
         ...?absentBySource[source],
     ];
-    if (fixed.isNotEmpty) clauses.add('no ${fixed.join(' or ')}');
-    return clauses.join('; ');
+    if (fixed.isNotEmpty) findings.add(LlmNodeFixedPlacesEmpty(fixed));
+    return findings;
   }
 
   @override
   String toString() => found
       ? 'LlmNodeResolution($executable${version == null ? '' : ' $version'})'
-      : 'LlmNodeResolution(none: $report)';
+      : 'LlmNodeResolution(none: $findings)';
+}
+
+/// One finding of a Node search's account ([LlmNodeResolution.findings]),
+/// as values: the view that shows the account words it.
+sealed class LlmNodeFinding {
+  const LlmNodeFinding();
+}
+
+/// A place that held something — or the setting's place, whatever it held:
+/// what was there ([LlmNodeCandidate.outcome], its version) and whether it
+/// came from the setting ([LlmNodeCandidate.source]).
+final class LlmNodeFoundAt extends LlmNodeFinding {
+  final LlmNodeCandidate candidate;
+
+  const LlmNodeFoundAt(this.candidate);
+
+  @override
+  String toString() => 'LlmNodeFoundAt($candidate)';
+}
+
+/// The search looked at `PATH`, and it was empty.
+final class LlmNodePathEmpty extends LlmNodeFinding {
+  const LlmNodePathEmpty();
+
+  @override
+  String toString() => 'LlmNodePathEmpty()';
+}
+
+/// No `PATH` entry held a Node; [path] is the `PATH` that was searched.
+final class LlmNodeNotOnPath extends LlmNodeFinding {
+  final List<String> path;
+
+  const LlmNodeNotOnPath(this.path);
+
+  @override
+  String toString() => 'LlmNodeNotOnPath(${path.join(':')})';
+}
+
+/// Nothing under `~/.nvm/versions/node`.
+final class LlmNodeNvmEmpty extends LlmNodeFinding {
+  const LlmNodeNvmEmpty();
+
+  @override
+  String toString() => 'LlmNodeNvmEmpty()';
+}
+
+/// The fixed places the search knows ([places]: Homebrew's, `/usr/local`'s,
+/// `Program Files`') held no Node.
+final class LlmNodeFixedPlacesEmpty extends LlmNodeFinding {
+  final List<String> places;
+
+  const LlmNodeFixedPlacesEmpty(this.places);
+
+  @override
+  String toString() => 'LlmNodeFixedPlacesEmpty(${places.join(', ')})';
+}
+
+/// A path the caller vouched for, with no search behind it
+/// ([LlmNodeResolution.explicit]).
+final class LlmNodeGiven extends LlmNodeFinding {
+  final String path;
+
+  const LlmNodeGiven(this.path);
+
+  @override
+  String toString() => 'LlmNodeGiven($path)';
+}
+
+/// Nothing was looked at.
+final class LlmNodeNothingLooked extends LlmNodeFinding {
+  const LlmNodeNothingLooked();
+
+  @override
+  String toString() => 'LlmNodeNothingLooked()';
 }
 
 /// Produces the Node resolution a transport runs on, when it is asked for —

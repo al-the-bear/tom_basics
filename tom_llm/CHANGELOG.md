@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0
+
+- **Breaking:** the package says nothing to a user; it hands out values, and
+  the view that shows them words them (webwork 05d_woneb17). Gone: the
+  entries' `plainText` (what a trail copy puts on the clipboard — now
+  `tom_ai_trail_ui`'s), `LlmTrailNoticeEntry.message` (the notice's `event`
+  carries its values), `LlmTrailSummaryEntry.line`,
+  `LlmSessionBusyException.message` (its `sessionId` stays),
+  `LlmNodeSource.label`, `LlmNodeCandidate.describe` and
+  `LlmNodeResolution.report` (now `findings`, a list of `LlmNodeFinding`
+  values: `LlmNodeFoundAt`, `LlmNodePathEmpty`, `LlmNodeNotOnPath`,
+  `LlmNodeNvmEmpty`, `LlmNodeFixedPlacesEmpty`, `LlmNodeGiven`,
+  `LlmNodeNothingLooked`).
+- The registry refuses with a reason (`LlmSessionException.refused`,
+  `LlmSessionRefusal`, `subject`); `LlmSessionException(message)` stays for a
+  caller with its own words. A failed run or request that stated no error
+  carries an empty message, worded by a view from its class code or kind.
+  A tool result whose call was trimmed has an empty `name`.
+- The trail files (live trail, summary trail, answer file) keep the VS Code
+  extension's format.
+
 ## 0.1.3
 
 - `LlmTrailNoticeEntry.event`: the event a notice line reports (a session opening or closing, a retry, a stall, a notice, an error), so a view words the line in its reader's language from the event's values; `message` stays the English line `plainText` copies.
