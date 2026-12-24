@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0
+
+- **Breaking:** the Agent SDK server's installer, its checks and its Node
+  probe say nothing to a user; every reason, problem and progress step is an
+  `AgentSdkMessage` (an `AgentSdkMessageCode` and the parameters its wording
+  takes; value equality; `toString` is the developer's form
+  `agentSdk.<code> (k: v, ...)`), worded by `tom_tool_installer_ui`
+  (`agentSdkMessageText`). Web-safe, exported by `tom_tool_installer.dart`
+  and `agent_sdk.dart` (webwork agentsdkreasons1).
+- **Breaking:** `agentSdkNodeMissingReason`, `agentSdkNodeNotRunnableReason`
+  and `agentSdkNodeTooOldReason` are `agentSdkNodeMissing` (the floor and the
+  search's `LlmNodeFinding` values), `agentSdkNodeNotRunnable` and
+  `agentSdkNodeTooOld`, answering an `AgentSdkMessage`;
+  `agentSdkNodeSearchReport` is gone (the findings are worded by
+  `tom_tool_installer_ui`, `agentSdkNodeFindingsText`).
+- **Breaking:** `AgentSdkPlatformChoice.refusal`,
+  `AgentSdkServerInstallResult.failure`, `AgentSdkStagingException.problem`
+  (was `message`) and the `problems` of `AgentSdkSourceVerification` and
+  `AgentSdkPayloadVerification` are messages; `AgentSdkServerInstaller.install`
+  reports its progress as messages (`onProgress`), npm's own lines as
+  `AgentSdkMessageCode.npmOutput`.
+
 ## 0.2.1
 
 - `agentSdkNodeSearchReport`: where a Node search looked and what it found,

@@ -226,7 +226,12 @@ void main() {
       );
       expect(result.ok, isFalse);
       expect(result.problems, hasLength(1));
-      expect(result.problems.single, contains('package_app.dart'));
+      expect(
+        result.problems.single,
+        AgentSdkMessage(AgentSdkMessageCode.sourceMissing, {
+          'dir': '${exeDir.path}${_sep}ai',
+        }),
+      );
     });
 
     test('the release gate refuses a build that carries the SDK '
@@ -235,8 +240,14 @@ void main() {
       _writeInstalledTree(withModules, 'darwin-arm64');
       final refused = verifyAgentSdkServerSource(sourceDir: withModules);
       expect(refused.ok, isFalse);
-      expect(refused.problems.join(' | '), contains('node_modules'));
-      expect(refused.problems.join(' | '), contains("Anthropic's terms"));
+      expect(
+        refused.problems,
+        contains(
+          AgentSdkMessage(AgentSdkMessageCode.sourceCarriesNodeModules, {
+            'dir': withModules,
+          }),
+        ),
+      );
 
       final stray = _source();
       Directory(
@@ -244,7 +255,10 @@ void main() {
       ).createSync(recursive: true);
       final strayResult = verifyAgentSdkServerSource(sourceDir: stray);
       expect(strayResult.ok, isFalse);
-      expect(strayResult.problems.join(' | '), contains('Agent SDK'));
+      expect(
+        strayResult.problems.map((p) => p.code),
+        contains(AgentSdkMessageCode.sourceCarriesSdk),
+      );
     });
 
     test('every source file is required, and the lockfile must '
@@ -254,12 +268,23 @@ void main() {
         File('$source$_sep$name').deleteSync();
         final result = verifyAgentSdkServerSource(sourceDir: source);
         expect(result.ok, isFalse, reason: 'removing $name was ignored');
-        expect(result.problems.join(' | '), contains(name));
+        expect(
+          result.problems,
+          contains(
+            AgentSdkMessage(AgentSdkMessageCode.sourceFileMissing, {
+              'name': name,
+              'path': '$source$_sep$name',
+            }),
+          ),
+        );
       }
       final noSdk = _source(lockfile: jsonEncode({'packages': {}}));
       final result = verifyAgentSdkServerSource(sourceDir: noSdk);
       expect(result.ok, isFalse);
-      expect(result.problems.join(' | '), contains('does not lock'));
+      expect(
+        result.problems.map((p) => p.code),
+        contains(AgentSdkMessageCode.lockfileWithoutSdk),
+      );
     });
   });
 
@@ -274,11 +299,26 @@ void main() {
         commands: _FakeCommands(npmExit: 1),
       );
 
-      final result = await installer.install(node: _node);
+      final progress = <AgentSdkMessage>[];
+      final result = await installer.install(
+        node: _node,
+        onProgress: progress.add,
+      );
 
       expect(result.ok, isFalse);
-      expect(result.failure, contains('exit code 1'));
-      expect(result.failure, contains('ECONNREFUSED'));
+      expect(result.failure!.code, AgentSdkMessageCode.npmFailed);
+      expect(result.failure!.params['exitCode'], 1);
+      expect(
+        (result.failure!.params['tail']! as List).join(' | '),
+        contains('ECONNREFUSED'),
+      );
+      expect(progress.map((p) => p.code), [
+        AgentSdkMessageCode.checkingNode,
+        AgentSdkMessageCode.installing,
+        AgentSdkMessageCode.runningNpm,
+        for (final _ in result.failure!.params['tail']! as List)
+          AgentSdkMessageCode.npmOutput,
+      ]);
       expect(Directory(installDir).existsSync(), isFalse);
       expect(Directory('$installDir.installing').existsSync(), isFalse);
       expect(installer.state, AgentSdkServerInstallState.notInstalled);
@@ -320,7 +360,13 @@ void main() {
       final result = await installer.install(node: _node);
 
       expect(result.ok, isFalse);
-      expect(result.failure, contains('no Claude Code CLI'));
+      expect(result.failure!.code, AgentSdkMessageCode.installCheckFailed);
+      expect(
+        (result.failure!.params['problems']! as List<AgentSdkMessage>).map(
+          (p) => p.code,
+        ),
+        contains(AgentSdkMessageCode.cliNone),
+      );
       expect(installer.state, AgentSdkServerInstallState.notInstalled);
     });
 
@@ -334,7 +380,14 @@ void main() {
         commands: missing,
       ).install(node: _node);
       expect(result.ok, isFalse);
-      expect(result.failure, agentSdkNodeNotRunnableReason('node'));
+      expect(result.failure, agentSdkNodeNotRunnable('node'));
+      expect(
+        result.failure,
+        const AgentSdkMessage(AgentSdkMessageCode.nodeNotRunnable, {
+          'path': 'node',
+          'floor': requiredNodeMajorVersion,
+        }),
+      );
       expect(missing.ranNpm, isFalse);
 
       final old = _FakeCommands(nodeVersion: '18.20.0');
@@ -343,7 +396,14 @@ void main() {
         installDir: AgentSdkServerInstaller.installDirFor(appData),
         commands: old,
       ).install(node: _node);
-      expect(tooOld.failure, agentSdkNodeTooOldReason('node', 18));
+      expect(
+        tooOld.failure,
+        const AgentSdkMessage(AgentSdkMessageCode.nodeTooOld, {
+          'path': 'node',
+          'major': 18,
+          'floor': requiredNodeMajorVersion,
+        }),
+      );
       expect(old.ranNpm, isFalse);
     });
 
@@ -357,7 +417,8 @@ void main() {
         commands: commands,
       ).install(node: _node);
       expect(result.ok, isFalse);
-      expect(result.failure, contains('package_app.dart'));
+      expect(result.failure!.code, AgentSdkMessageCode.installSourceMissing);
+      expect(result.failure!.params['files'], agentSdkServerSourceFiles);
       expect(commands.calls, isEmpty);
     });
   });
@@ -384,9 +445,13 @@ void main() {
       );
       expect(choice.ok, isFalse);
       expect(choice.platform, isNull);
-      expect(choice.refusal, contains('Windows on ARM'));
-      expect(choice.refusal, contains('x64 build of Node.js'));
-      expect(choice.refusal, contains('0.3.1'));
+      expect(
+        choice.refusal,
+        const AgentSdkMessage(AgentSdkMessageCode.platformWindowsOnArm, {
+          'sdkVersion': '0.3.1',
+          'floor': requiredNodeMajorVersion,
+        }),
+      );
     });
 
     test('an arch or OS the SDK has no CLI for refuses rather '
@@ -402,7 +467,13 @@ void main() {
           shipped: _sdk0_3_286,
         );
         expect(choice.ok, isFalse, reason: '$os-$arch');
-        expect(choice.refusal, contains('$os-$arch'));
+        expect(
+          choice.refusal,
+          AgentSdkMessage(AgentSdkMessageCode.platformUnsupported, {
+            'sdkVersion': null,
+            'platform': '$os-$arch',
+          }),
+        );
       }
       // Linux accepts the musl build alone: the SDK picks by libc.
       expect(
@@ -429,7 +500,7 @@ void main() {
         commands: commands,
       ).install(node: _node);
       expect(result.ok, isFalse);
-      expect(result.failure, contains('x64 build of Node.js'));
+      expect(result.failure!.code, AgentSdkMessageCode.platformWindowsOnArm);
       expect(commands.ranNpm, isFalse);
     });
   });
@@ -443,15 +514,17 @@ void main() {
         installDir: AgentSdkServerInstaller.installDirFor(appData),
         commands: commands,
       ).install(node: _node);
-      expect(result.ok, isTrue, reason: result.failure);
+      expect(result.ok, isTrue, reason: '${result.failure}');
       return commands.calls.singleWhere((c) => c.arguments.contains('ci'));
     }
 
     test('the npm-cli.js beside the Windows node.exe, run by that '
         'Node', () async {
       final bin = _tempDir('agent_sdk_node_win').path;
-      final cli = File('$bin${_sep}node_modules${_sep}npm${_sep}bin$_sep'
-          'npm-cli.js')..createSync(recursive: true);
+      final cli = File(
+        '$bin${_sep}node_modules${_sep}npm${_sep}bin$_sep'
+        'npm-cli.js',
+      )..createSync(recursive: true);
       final node = '$bin${_sep}node.exe';
       final npm = await npmCall(_FakeCommands(execPath: node));
       expect(npm.executable, node);
@@ -462,8 +535,10 @@ void main() {
     test('the npm-cli.js of a POSIX prefix (bin/node beside '
         'lib/node_modules/npm), run by that Node', () async {
       final prefix = _tempDir('agent_sdk_node_posix').path;
-      final cli = File('$prefix${_sep}lib${_sep}node_modules${_sep}npm$_sep'
-          'bin${_sep}npm-cli.js')..createSync(recursive: true);
+      final cli = File(
+        '$prefix${_sep}lib${_sep}node_modules${_sep}npm$_sep'
+        'bin${_sep}npm-cli.js',
+      )..createSync(recursive: true);
       final node = '$prefix${_sep}bin${_sep}node';
       final npm = await npmCall(_FakeCommands(execPath: node));
       expect(npm.executable, node);
@@ -479,15 +554,12 @@ void main() {
     });
 
     test('the production runner starts a .cmd through the shell, with '
-        'its arguments, output and exit code (the npm.cmd fallback)',
-        () async {
+        'its arguments, output and exit code (the npm.cmd fallback)', () async {
       final dir = _tempDir('agent_sdk_npm_cmd').path;
       // `%*` as npm.cmd forwards its arguments: cmd splits `%1`, `%2` at
       // `=` too (`--omit=dev` would read as `--omit` and `dev`).
       final script = File('$dir${_sep}npm.cmd')
-        ..writeAsStringSync(
-          '@echo off\r\necho npm-stub %*\r\nexit /b 7\r\n',
-        );
+        ..writeAsStringSync('@echo off\r\necho npm-stub %*\r\nexit /b 7\r\n');
       final lines = <String>[];
       final code = await runAgentSdkCommand(
         script.path,
@@ -499,5 +571,80 @@ void main() {
       expect(code, 7);
       expect(lines, contains('npm-stub ci --omit=dev'));
     }, testOn: 'windows');
+  });
+
+  group('the messages are values', () {
+    test('AGENTSDKREASONS1-T1: equality counts the code and the parameters, '
+        'lists by content', () {
+      const a = AgentSdkMessage(AgentSdkMessageCode.platformNotShipped, {
+        'sdkVersion': '0.3.1',
+        'platform': 'linux-ppc64',
+        'shipped': ['darwin-arm64', 'linux-x64'],
+      });
+      final b = AgentSdkMessage(AgentSdkMessageCode.platformNotShipped, {
+        'sdkVersion': '0.3.1',
+        'platform': 'linux-ppc64',
+        'shipped': ['darwin-arm64', 'linux-x64'].toList(),
+      });
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(
+        a,
+        isNot(
+          const AgentSdkMessage(AgentSdkMessageCode.platformNotShipped, {
+            'sdkVersion': '0.3.1',
+            'platform': 'linux-ppc64',
+            'shipped': ['darwin-arm64'],
+          }),
+        ),
+      );
+    });
+
+    test('AGENTSDKREASONS1-T2: toString is the developer form, not a '
+        'sentence', () {
+      expect(
+        agentSdkNodeTooOld('/usr/local/bin/node', 16).toString(),
+        'agentSdk.nodeTooOld (path: /usr/local/bin/node, major: 16, '
+        'floor: $requiredNodeMajorVersion)',
+      );
+      expect(
+        const AgentSdkMessage(AgentSdkMessageCode.checkingInstall).toString(),
+        'agentSdk.checkingInstall',
+      );
+    });
+
+    test('AGENTSDKREASONS1-T3: a missing Node carries the floor and the '
+        'search\'s findings', () {
+      const node = LlmNodeResolution(
+        executable: null,
+        version: null,
+        looked: [],
+        setting: null,
+        pathEntries: [],
+      );
+      final message = agentSdkNodeMissing(node);
+      expect(message.code, AgentSdkMessageCode.nodeMissing);
+      expect(message.params['floor'], requiredNodeMajorVersion);
+      expect(message.params['findings'], [isA<LlmNodeNothingLooked>()]);
+    });
+
+    test('AGENTSDKREASONS1-T4: a staging failure carries its problem', () {
+      final missing = '${_tempDir('agent_sdk_staging_missing').path}${_sep}x';
+      expect(
+        () => stageAgentSdkServer(
+          nodeSourceDir: missing,
+          destination: '${_tempDir('agent_sdk_staging_dest').path}${_sep}ai',
+        ),
+        throwsA(
+          isA<AgentSdkStagingException>().having(
+            (e) => e.problem,
+            'problem',
+            AgentSdkMessage(AgentSdkMessageCode.stagingSourceMissing, {
+              'dir': missing,
+            }),
+          ),
+        ),
+      );
+    });
   });
 }

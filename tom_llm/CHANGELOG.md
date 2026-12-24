@@ -24,6 +24,12 @@
   A tool result whose call was trimmed has an empty `name`.
 - The trail files (live trail, summary trail, answer file) keep the VS Code
   extension's format.
+- `LlmProvider.unavailability`: why a provider is unavailable as values the
+  shell words (`LlmUnavailability`, one `LlmUnavailableTransport` per
+  transport tried: its id, a `cause` value its view words, and a `reason`
+  where the transport has only its own sentence); null by default.
+  `unavailableReason` stays for a far end's own words (webwork
+  agentsdkreasons1).
 
 ## 0.1.3
 

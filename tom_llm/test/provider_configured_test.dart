@@ -34,4 +34,34 @@ void main() {
       expect(down.unavailableReason, 'far end down');
     });
   });
+
+  group('LlmProvider.unavailability', () {
+    test('AGENTSDKREASONS1-1: a provider hands out no unavailability by '
+        'default', () {
+      expect(_Reachable().unavailability, isNull);
+      expect(const LlmUnavailableProvider().unavailability, isNull);
+    });
+
+    test('AGENTSDKREASONS1-2: the values compare by what they hold', () {
+      const a = LlmUnavailability([
+        LlmUnavailableTransport(transportId: 'hosted', reason: 'down'),
+        LlmUnavailableTransport(transportId: 'standalone', cause: 42),
+      ]);
+      const b = LlmUnavailability([
+        LlmUnavailableTransport(transportId: 'hosted', reason: 'down'),
+        LlmUnavailableTransport(transportId: 'standalone', cause: 42),
+      ]);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(
+        a,
+        isNot(
+          const LlmUnavailability([
+            LlmUnavailableTransport(transportId: 'hosted', reason: 'down'),
+          ]),
+        ),
+      );
+      expect(a.toString(), contains('standalone, cause: 42'));
+    });
+  });
 }
