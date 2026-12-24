@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- `generatedKinds`, `generatedKindOf` and `generatedKindById`: the kinds of
+  tracked generated files and the steps that write them, one table in the
+  model (D4rt bridges, reflection seeds and segments, version stamps,
+  build_runner output, buildkit's build state, Dart, CocoaPods and npm lock
+  files, Flutter plugin registrants). A kind names its freshness rule where
+  one exists (`generated.fresh` for bridges and reflection files). Tests
+  AIBBAS-GEN-1..3.
+
 ## 0.21.0
 
 ### Added
