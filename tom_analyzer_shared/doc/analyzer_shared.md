@@ -31,7 +31,7 @@ layout, fingerprints, a grouped bundle build and summary stamps.
 ## Concepts
 
 | Term | Meaning |
-| ---- | ------- |
+| --- | --- |
 | **Summary** (`.sum`) | A binary bundle of analysed type information for a set of libraries, written by the analyzer. An analysis context given summaries reads types from them instead of parsing and resolving the sources. |
 | **SDK summary** | A summary of the `dart:` libraries; with Flutter's embedder it also holds `dart:ui`. Package summaries are linked against it. |
 | **Package summary** | A summary of one package's `lib/` libraries, one file per package, version and dependency closure. |
@@ -87,7 +87,7 @@ What it does, in order:
 The result is a `SummaryCacheResult`:
 
 | Field | Meaning |
-| ----- | ------- |
+| --- | --- |
 | `summaryPaths` | The package summaries, or `null` when there are none. Never an empty list. |
 | `sdkSummaryPath` | The SDK summary, or `null` when it could not be built. |
 | `isEmpty` | Both are `null`. |
@@ -118,7 +118,7 @@ above it holding `.dart_tool/package_config.json`. The workspace's members are
 no entries of the lock.
 
 | Lock `source` | `version` | Extras |
-| ------------- | --------- | ------ |
+| --- | --- | --- |
 | `hosted` | the locked version | `hostedUrl` (default `https://pub.dev`) |
 | `sdk` | for `flutter` SDK packages: the Flutter framework version from `flutter --version --machine` (`0.0.0` when Flutter is not found); for `dart` SDK packages: the running Dart version | `sdkName` (`flutter` or `dart`) |
 | `path` | the locked version | `path`, made absolute against the resolution root when relative |
@@ -131,12 +131,12 @@ get` first. A lock file without a `packages:` section gives an empty list.
 Related members:
 
 | Member | Purpose |
-| ------ | ------- |
+| --- | --- |
 | `resolveCacheableDependencies(root)` | Only the hosted and SDK entries. |
 | `resolveDependencySet(root)` | A `DependencySet` with `cacheable`, `uncacheable` and `all`. |
 | `getHostedPackagePath(dep)` | Where a hosted package's sources are. |
 | `getSdkPackagePath(dep)` | Where a Flutter SDK package's sources are. |
-| `getFlutterSdkPath()` | `FLUTTER_ROOT`, else the folder of `flutter` on `PATH`. |
+| `getFlutterSdkPath()` | `FLUTTER_ROOT`, else the SDK of the first `flutter` command on `PATH` (`flutterSdkOnPath`: `flutter.bat`, `flutter.exe` or `flutter` on Windows). |
 | `packageRootFromConfig(name)` | The root recorded in the last project's `package_config.json`. |
 
 Package locations come first from the project's
@@ -203,7 +203,7 @@ ever read by the wrong analyzer or against the wrong closure, and no run deletes
 a summary another run might be reading.
 
 | Member | Purpose |
-| ------ | ------- |
+| --- | --- |
 | `cacheDirectory` | The partition folder. |
 | `getCachePath(name, version, fingerprint:)` | The file name of a package summary. |
 | `getSdkSummaryPath()` / `hasSdkSummary()` | The SDK summary. |
@@ -241,8 +241,11 @@ final result = await generator.generateMissingSummaries(
 print(result); // SummaryGenerationResult(generated: …, skipped: …, failed: …)
 ```
 
-- `generateSdkSummary()` returns `false` when the SDK summary exists. It
-  includes `dart:ui` when a Flutter SDK is found.
+- `generateSdkSummary()` includes `dart:ui` when Flutter is found: the
+  embedder of the `sky_engine` the resolved project records, else the
+  installed Flutter SDK's. It returns `false` when the SDK summary exists,
+  unless an embedder is found and the cached summary lacks `dart:ui` (left by
+  a run that could not find Flutter): then it is rebuilt.
 - `generateMissingSummaries` builds a dependency graph from each package's
   `pubspec.yaml` `dependencies:`, restricted to the cacheable set, and builds
   the summaries leaves first, so each package is linked with its dependencies'
@@ -419,8 +422,9 @@ table: the phases of `order` that ran, then the others. A generator extends
 - **`dart:io` only.** The package reads the file system and runs processes, so
   it works on desktop, server and command-line hosts, not on the web.
 - **Processes.** `resolveVersionedDependencies` runs `flutter --version
-  --machine`; `getFlutterSdkPath` may run `which flutter`; `resolveDartSdkPath`
-  may run `which`/`where`. A missing Flutter is not an error.
+  --machine`; `getFlutterSdkPath` reads `FLUTTER_ROOT`, then searches `PATH`
+  itself (`flutterSdkOnPath`, no process); `resolveDartSdkPath` may run
+  `which`/`where`. A missing Flutter is not an error.
 - **Missing inputs.** No `pubspec.lock`: `FileSystemException` from the
   resolver, a warning and `null` from the stage. No `package_config.json`: the
   resolver falls back to its guesses; the grouped bundle builder throws

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.1
+
+- **The Flutter SDK is found on Windows.** `DependencyResolver.getFlutterSdkPath`
+  fell back to `which flutter`, a command Windows does not have, so without
+  `FLUTTER_ROOT` it found nothing there: the SDK summary was built without
+  Flutter's embedder and cached as the summary of that Dart SDK, and every
+  later run read Flutter against an SDK without `dart:ui`. tom_d4rt_generator
+  then wrote Flutter bridges in which `Offset`, `Locale`, `VoidCallback` ...
+  were unknown (`List<dynamic>` for `List<Offset>`). The search path is now
+  read directly (`flutterSdkOnPath`: `;` and `flutter.bat` / `flutter.exe` /
+  `flutter` on Windows, `:` and `flutter` elsewhere, symbolic links followed).
+- **The SDK summary takes the embedder of the project's Flutter.**
+  `SummaryGenerator.generateSdkSummary` uses the `sky_engine` the resolved
+  project records, else the installed Flutter's, and rebuilds a cached SDK
+  summary that lacks `dart:ui` when an embedder is found, so a summary left by
+  a run that could not find Flutter is replaced.
+
 ## 0.16.0
 
 - **Phase timings for the code generators.** `PhaseTimings` is the opt-in

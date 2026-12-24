@@ -225,8 +225,24 @@ class SummaryGenerator {
   ///
   /// Returns `true` if the summary was generated, `false` if already cached.
   Future<bool> generateSdkSummary() async {
+    // The Flutter embedder (sky_engine provides dart:ui): the one of the
+    // Flutter the project resolved against, else the installed Flutter's.
+    final embedderYamlPath = await _flutterEmbedderYamlPath();
+
     if (await cacheManager.hasSdkSummary()) {
-      return false;
+      // A cached summary built without the embedder (by a run that could not
+      // find Flutter) lacks dart:ui, and reading Flutter against it loses
+      // every dart:ui type. It describes another SDK than this run's: rebuild.
+      if (embedderYamlPath == null ||
+          summaryLibraryUris(
+            await File(cacheManager.getSdkSummaryPath()).readAsBytes(),
+          ).contains('dart:ui')) {
+        return false;
+      }
+      stdout.writeln(
+        '  Cached SDK summary lacks dart:ui; rebuilding it with the Flutter '
+        'embedder',
+      );
     }
 
     // Locate the SDK robustly. `buildSdkSummary` reads
@@ -241,13 +257,6 @@ class SummaryGenerator {
       '  Generating SDK summary (Dart ${cacheManager.dartSdkVersion})...',
     );
 
-    // The Flutter embedder (sky_engine provides dart:ui), when Flutter is
-    // installed.
-    final flutterSdkPath = await dependencyResolver.getFlutterSdkPath();
-    final embedderYamlPath = flutterSdkPath == null
-        ? null
-        : flutterEmbedderYamlInSdk(flutterSdkPath);
-
     final summaryBytes = await buildSdkSummary(
       sdkPath: sdkPath,
       resourceProvider: PhysicalResourceProvider.INSTANCE,
@@ -260,6 +269,24 @@ class SummaryGenerator {
     stdout.writeln('  Cached SDK summary ($sizeKB KB)');
 
     return true;
+  }
+
+  /// The embedder of the `sky_engine` package the last resolved project
+  /// recorded ([DependencyResolver.packageRootFromConfig]), else the one of
+  /// the installed Flutter SDK ([DependencyResolver.getFlutterSdkPath]); null
+  /// when there is no Flutter.
+  Future<String?> _flutterEmbedderYamlPath() async {
+    final skyEngine = dependencyResolver.packageRootFromConfig('sky_engine');
+    if (skyEngine != null) {
+      final fromProject = flutterEmbedderYamlInPackageRoots({
+        'sky_engine': skyEngine,
+      });
+      if (fromProject != null) return fromProject;
+    }
+    final flutterSdkPath = await dependencyResolver.getFlutterSdkPath();
+    return flutterSdkPath == null
+        ? null
+        : flutterEmbedderYamlInSdk(flutterSdkPath);
   }
 
   /// Generates summaries for all dependencies that are missing from the cache.
