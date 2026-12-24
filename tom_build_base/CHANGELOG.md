@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.77.0
+
+### Fixed
+
+- The recursive walks — the project scan (`FolderScanner.scan`, so
+  `listProjects`), the git walk (`GitRepoFinder.findAll`) and
+  `scanForDartProjects` — no longer descend into a directory symlink. A
+  macOS DMG staging folder links `/Applications`, so following links walked
+  the machine's applications (issuekit `:validate`'s quest phase ran 25
+  minutes); a link back up the tree looped. A link's target is scanned where
+  it lives when it is part of the workspace. Test BLDBAS-V2-SCN-LNK-1.
+
 ## 2.76.0
 
 ### Added — the fork registry in repos.yaml

@@ -175,7 +175,7 @@ class FolderScanner {
 
     // Descend into subdirectories
     try {
-      await for (final entity in dir.list()) {
+      await for (final entity in dir.list(followLinks: false)) {
         if (entity is Directory) {
           final name = p.basename(entity.path);
 
@@ -401,7 +401,7 @@ class GitRepoFinder {
 
     // Continue searching subdirectories
     try {
-      await for (final entity in dir.list()) {
+      await for (final entity in dir.list(followLinks: false)) {
         if (entity is Directory) {
           final name = p.basename(entity.path);
           if (isSkippedFolderName(name)) continue; // hidden, worktree

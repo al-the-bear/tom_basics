@@ -378,7 +378,7 @@ void _scanRecursive(
 
   // Descend into subdirectories
   try {
-    for (final entity in dir.listSync()) {
+    for (final entity in dir.listSync(followLinks: false)) {
       if (entity is Directory) {
         _scanRecursive(
           entity,
