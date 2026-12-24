@@ -152,17 +152,19 @@ void main() {
   });
 
   group('files.machine-paths', () {
-    const fleet = r'(?:file://)?(?:/Users/alexiskyaw|/home/alexis|/srv/repos)/';
+    // Invented home roots: the workspace's own fleet roots would make this
+    // file a finding of the rule it tests.
+    const fleet = r'(?:file://)?(?:/Users/ci_one|/home/ci_two|/srv/ci_repos)/';
 
     test('AIBBAS-CAR-4: a fleet root is a hit, an invented path is not '
         '[2026-12-24]', () {
       final patterns = [RegExp(fleet)];
       expect(
         machinePaths(
-          'a\n{"uri": "file:///srv/repos/x/lib/a.dart"}\n/home/user/project\n',
+          'a\n{"uri": "file:///srv/ci_repos/x/lib/a.dart"}\n/home/user/project\n',
           patterns,
         ),
-        [(2, 'file:///srv/repos/')],
+        [(2, 'file:///srv/ci_repos/')],
       );
     });
 
@@ -170,11 +172,11 @@ void main() {
         'files skipped; unconfigured reads nothing [2026-12-24]', () async {
       write(
         'repo/doc/golden.json',
-        '"/Users/alexiskyaw/ws/a"\n"/srv/repos/b"\n',
+        '"/Users/ci_one/ws/a"\n"/srv/ci_repos/b"\n',
       );
-      write('repo/ignored.json', '"/srv/repos/b"\n');
-      write('repo/logo.png', '/srv/repos/b');
-      write('repo/vendored/x.md', '/srv/repos/b');
+      write('repo/ignored.json', '"/srv/ci_repos/b"\n');
+      write('repo/logo.png', '/srv/ci_repos/b');
+      write('repo/vendored/x.md', '/srv/ci_repos/b');
       Process.runSync('git', ['init', '-q', p.join(root, 'repo')]);
       git('repo', ['add', 'doc/golden.json', 'logo.png', 'vendored/x.md']);
       expect(
