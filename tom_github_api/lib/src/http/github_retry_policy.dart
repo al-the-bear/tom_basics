@@ -180,6 +180,34 @@ class GitHubRetryPolicy {
     return null;
   }
 
+  /// Issues a request with [issue] until it succeeds or this policy says not
+  /// to retry it: below 400 it is answered at once, otherwise [delayFor] picks
+  /// the wait, [sleep] waits it and the request is issued again. Answers the
+  /// last response whatever its status — throwing is the caller's decision,
+  /// because a `304` and a `409` are both meaningful.
+  ///
+  /// [onResponse] sees every response, the retried ones included (a client's
+  /// request tally and rate-limit reading).
+  ///
+  /// The one retry loop of the package: `GitHubApiClient` and
+  /// `GitHubTokenCheck` both send through it, so they wait out the same
+  /// failures the same way.
+  Future<http.Response> run(
+    Future<http.Response> Function() issue, {
+    void Function(http.Response response)? onResponse,
+  }) async {
+    var attempt = 0;
+    while (true) {
+      attempt++;
+      final response = await issue();
+      onResponse?.call(response);
+      if (response.statusCode < 400) return response;
+      final delay = delayFor(response, attempt);
+      if (delay == null) return response;
+      await sleep(delay);
+    }
+  }
+
   /// [jittered] over an already-capped wait, passing `null` through — a wait
   /// the ceiling refused stays refused.
   Duration? _spread(Duration? capped, {required Duration ceiling}) =>

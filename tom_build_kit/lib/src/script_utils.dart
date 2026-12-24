@@ -1,7 +1,7 @@
 /// Utilities for executing multi-line scripts and stdin-piped commands.
 ///
-/// Provides shared functionality for both [PipelineExecutor] and
-/// [CompilerTool] to handle multi-line shell scripts and stdin piping.
+/// The compiler (`:compiler`, `compiler_executor.dart`) runs its
+/// multi-line shell scripts and stdin-piped commands through it.
 library;
 
 import 'dart:convert';

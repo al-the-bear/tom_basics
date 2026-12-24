@@ -62,6 +62,10 @@ The whole `repos.yaml` view is `model.entries` (every entry, every host's,
 an absent workspace included) with `model.unmanaged` (the `unmanaged:`
 paths) and `model.links`. An `unmanaged:` path holding a clone is classed
 `unmanaged` even in a folder the walk leaves out (a hidden one).
+`model.forks` is the fork registry: the present fork entries with their
+`upstream`, `license`, `package` and `consumers` (relative to the folder of
+the `repos.yaml` listing them); the JSON gives each fork repository its
+`fork` record.
 
 The walk for unknown clones leaves out hidden folders, names holding `@` and
 the always-skipped folders (`ztmp`, `build`, `node_modules`, `coverage`,

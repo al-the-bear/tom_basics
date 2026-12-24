@@ -6,7 +6,10 @@
 /// it follows or,
 /// for an upstream, its `pin`, and the `hosts` that clone it (absent: every
 /// host; `[]`: on demand only); `links:` the symlinks, `unmanaged:` the clones
-/// a tool makes and owns. Its JSON schema is
+/// a tool makes and owns. A fork entry is also the fork registry's record
+/// of the fork: its `upstream`, `license`, `package` and `consumers` (the
+/// pubspecs that take it; [RepoEntry.consumers]); on another kind these keys
+/// are notes. Its JSON schema is
 /// `.tom/json-schema/repos/repos.schema.json`; [ReposManifest.parse] checks the
 /// same rules itself, so the tools run on a tree without `.tom`.
 ///
@@ -104,6 +107,10 @@ class RepoEntry {
     this.pin,
     this.hosts,
     this.description,
+    this.upstream,
+    this.license,
+    this.package,
+    this.consumers = const [],
     this.workspace = '',
     this.present = true,
   });
@@ -129,6 +136,26 @@ class RepoEntry {
   /// entry has none (`tom_repos --check` reports that).
   final String? description;
 
+  /// A fork's upstream: the project it forks (its repository URL).
+  final String? upstream;
+
+  /// A fork's licence, an SPDX identifier where there is one.
+  final String? license;
+
+  /// The Dart package a fork publishes, when that is not its folder's name.
+  final String? package;
+
+  /// A fork's consumers (the fork registry): each pubspec that takes it,
+  /// relative to the folder of the `repos.yaml` listing it —
+  /// `<pubspec>@<ref>` a git dependency on the fork at that ref, `<pubspec>`
+  /// a dependency on its package by version or by path. As written: a
+  /// composed view does not rebase them.
+  final List<String> consumers;
+
+  /// The package a fork's plain consumers depend on: [package], else the
+  /// folder's name.
+  String get packageName => package ?? path.split('/').last;
+
   /// The workspace whose `repos.yaml` lists the entry (its path relative to
   /// the root), '' for the root's own file.
   final String workspace;
@@ -146,6 +173,10 @@ class RepoEntry {
     pin: pin,
     hosts: hosts,
     description: description,
+    upstream: upstream,
+    license: license,
+    package: package,
+    consumers: consumers,
     workspace: prefix,
     present: present,
   );
@@ -229,7 +260,14 @@ class ReposManifest {
     'hosts',
     'notes',
     'description',
+    ..._forkKeys,
   };
+
+  /// The fork registry's keys: a fork entry's only.
+  static const _forkKeys = {'upstream', 'license', 'package', 'consumers'};
+  static final _upstream = RegExp(r'^(git@[^:]+:.+|https?://.+)$');
+  static final _package = RegExp(r'^[a-z][a-z0-9_]*$');
+  static final _consumer = RegExp(r'^[^@\s]*pubspec\.yaml(@[^\s]+)?$');
 
   /// Reads the manifest [file] (a root's `repos.yaml`) and composes the view
   /// with the files of the workspaces cloned under its folder (see the
@@ -546,6 +584,41 @@ class ReposManifest {
       problems.add('$where: hosts must be a list');
     }
     final description = _description(raw, where, problems);
+    String? upstream, license, package;
+    var consumers = const <String>[];
+    if (kind == RepoKind.fork) {
+      if (raw.containsKey('upstream')) {
+        upstream = _string(raw, 'upstream', where, problems, _upstream);
+      }
+      if (raw.containsKey('license')) {
+        license = _string(raw, 'license', where, problems, RegExp(r'\S'));
+      }
+      if (raw.containsKey('package')) {
+        package = _string(raw, 'package', where, problems, _package);
+      }
+      final rawConsumers = raw['consumers'];
+      if (rawConsumers is YamlList) {
+        consumers = [for (final c in rawConsumers) '$c'];
+        for (final c in consumers) {
+          if (!_consumer.hasMatch(c)) {
+            problems.add(
+              '$where: consumer `$c` is not `<pubspec>` or `<pubspec>@<ref>`',
+            );
+          }
+        }
+        if (consumers.toSet().length != consumers.length) {
+          problems.add('$where: a consumer is listed twice');
+        }
+      } else if (rawConsumers != null) {
+        problems.add('$where: consumers must be a list');
+      }
+    } else if (kind != null) {
+      for (final key in _forkKeys) {
+        if (raw.containsKey(key)) {
+          notes.add('$where: `$key` belongs to a fork entry (ignored)');
+        }
+      }
+    }
     if (path == null || url == null || kind == null) return null;
     return RepoEntry(
       path: path,
@@ -555,6 +628,10 @@ class ReposManifest {
       pin: pin,
       hosts: hosts,
       description: description,
+      upstream: upstream,
+      license: license,
+      package: package,
+      consumers: consumers,
     );
   }
 

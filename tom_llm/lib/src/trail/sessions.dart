@@ -36,9 +36,6 @@ class LlmSessionBusyException implements Exception {
 
   const LlmSessionBusyException(this.sessionId);
 
-  /// The notice the user is shown.
-  String get message => 'The $sessionId AI session is busy.';
-
   @override
   String toString() => 'LlmSessionBusyException($sessionId)';
 }
@@ -227,15 +224,46 @@ class LlmSessionInfo {
   }
 }
 
-/// A session operation that cannot be done, with the sentence the user is
-/// shown.
+/// Why the session registry refused an operation. A view words it.
+enum LlmSessionRefusal {
+  /// A session needs a name.
+  nameMissing,
+
+  /// A session is already bound to that quest folder.
+  questFolderTaken,
+
+  /// There is no session of that id ([LlmSessionException.subject]).
+  unknownSession,
+}
+
+/// A session operation that cannot be done: refused by the registry for a
+/// [refusal] (a view words it, `tom_ai_trail_ui`'s
+/// `tomAiTrailSessionRefusalText`), or with the [message] a caller that has
+/// its own words built.
 class LlmSessionException implements Exception {
+  /// The sentence the user is shown, from a caller with its own words; empty
+  /// for a [refusal].
   final String message;
 
-  const LlmSessionException(this.message);
+  /// Why the registry refused, or null for a [message] of a caller's.
+  final LlmSessionRefusal? refusal;
+
+  /// What the refusal is about: the session id of [LlmSessionRefusal.unknownSession].
+  final String? subject;
+
+  /// A refusal with a caller's own sentence.
+  const LlmSessionException(this.message) : refusal = null, subject = null;
+
+  /// A refusal of the registry's, worded by a view.
+  const LlmSessionException.refused(
+    LlmSessionRefusal this.refusal, {
+    this.subject,
+  }) : message = '';
 
   @override
-  String toString() => 'LlmSessionException: $message';
+  String toString() => refusal == null
+      ? 'LlmSessionException: $message'
+      : 'LlmSessionException(${refusal!.name}${subject == null ? '' : ': $subject'})';
 }
 
 /// The sessions of the app: the two built-ins and those the
@@ -304,12 +332,12 @@ class LlmSessionRegistry {
   Future<LlmSessionInfo> create(String name, {String? questFolder}) {
     final label = name.trim();
     if (label.isEmpty) {
-      throw const LlmSessionException('A session needs a name.');
+      throw const LlmSessionException.refused(LlmSessionRefusal.nameMissing);
     }
     if (questFolder != null &&
         _created.any((s) => s.questFolder == questFolder)) {
-      throw const LlmSessionException(
-        'A session is already bound to that quest folder.',
+      throw const LlmSessionException.refused(
+        LlmSessionRefusal.questFolderTaken,
       );
     }
     final session = LlmSessionInfo(
@@ -364,7 +392,10 @@ class LlmSessionRegistry {
 
   void _require(String id) {
     if (byId(id) == null) {
-      throw LlmSessionException('There is no AI session "$id".');
+      throw LlmSessionException.refused(
+        LlmSessionRefusal.unknownSession,
+        subject: id,
+      );
     }
   }
 

@@ -220,7 +220,9 @@ application's) is never upgraded this way: its failure is reported as it is.
 
 `:compiler`, `:versioner`, `:runner` (with `--command=build`, the default) and the code generators buildkit runs as
 nested tools — `:d4rtgen`, `:reflectiongenerator`, `:reflector` — skip a project whose inputs did not change since
-the step last succeeded there:
+the step last succeeded there. A generator that fails in a project leaves nothing behind: the files of the project
+the step changed (tracked, and untracked files that are not ignored) are put back as they were before it, and the
+failure says how many:
 
 ```text
 $ buildkit :compiler
@@ -637,6 +639,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
 | `pubupdate` | Run `dart pub upgrade` on projects |
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
+| `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
 | `publisher` | Show publishing status for all projects |
 | `git` | Run git commands across all workspace repositories |
 | `gitstatus` | Show each repository: branch, changes, ahead / behind `origin/<expected branch>`, detached, off branch, upstream off its pin (`--json`) |
@@ -1192,14 +1195,59 @@ Run it by hand from the repository, or as a pipeline step (`buildkit :doccheck -
 
 The `check` command runs the rules of the workspace tooling (tom_aibuild_base, `doc/check_runner.md`) over the workspace
 folder: one item per rule and scope; the items of one project (or repository) run as one batch on its snapshot, the
-batches spread over worker isolates (`--jobs`); workspace rules run once. The first rule is `config.schemas-fresh`: the
-committed JSON schemas of the build files and of the model's JSON are what `:config-schemas` writes.
+batches spread over worker isolates (`--jobs`); workspace rules run once. `config.schemas-fresh` holds the committed
+JSON schemas of the build files and of the model's JSON to what `:config-schemas` writes; the shared validations every
+project gets are:
+
+| Rule | Run class | What it checks | Settings (`checks: settings: <rule>:`) |
+| --- | --- | --- | --- |
+| `dart.analyze` | project | every Dart package analyses without an error or a warning: one `dart analyze` per package, its findings at their file and line; a package without `dart pub get` is `dart.analyze.not-resolved` | `infos: true` reports infos too |
+| `dart.format` | project | the Dart files changed against HEAD are formatted (`dart format` would not change them); never a whole package, never writing; generated kinds left out | `exclude:` globs (default `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
+| `markdown.lint` | workspace | the Markdown files changed against HEAD pass markdownlint with the workspace folder's `.markdownlint-cli2.yaml`: one markdownlint-cli2 call per run | `version:` (`0.25.0`), `executable:` (workspace only) |
+| `generated.fresh` | project | in a `d4rt` or `reflection` package the generated files are what the generator writes now, compared by content (`d4rtgen --dry-run`, `reflectiongenerator --check`); nothing is written | `d4rtgen:`, `reflectiongenerator:` (the executables, workspace only) |
+| `links.dead`, `links.absolute`, `links.guideline`, `links.reference`, `links.anchor` | repository | a repository's tracked Markdown: relative links that open nothing, links starting with `/`, links from outside a guidelines folder into one, bracketed code spans with no definition, and fragments no heading or id of the target defines | `exclude:` globs (default the test fixtures) |
+| `dartdoc.references` | project | a Dart package's doc comments: `package:` URIs naming no library of a package in its resolution, bracketed private names that exist nowhere in their library; `doc-ref: ok — <reason>` exempts a block | — |
+| `dartdoc.vanished-names` | repository | the doc comments of a repository's Dart packages: bracketed public names and past-framed backticked names that appear nowhere in the repository's code or the packages' dependencies | `ownPrefixes:` (default `[Tom]`) |
+| `locks.tracked` | project | an application package (a tracked `bin/*.dart`, or a Flutter app) tracks its `pubspec.lock`; a library keeps it ignored | — |
+| `docs.config-reference` | project | R-CFG: a Tom library package's configuration reference (`doc/configuration.md`) names every environment variable and setting key its code reads, and every variable it lists is read somewhere; an application once its settings name its reference | `reference:`, `roots:`, `envPrefixes:`, `keySources:`, `ignore:` (every level) |
+| `docs.api-names` | project | R-API: the `Tom*` names and members a package's documents (and configured specifications) give exist in the workspace's code; vocabulary tables match a Dart enum or a JSON list; never cached | `documents:`, `code:`, `ownPrefixes:`, `calls:`, `vocabularies:` (every level) |
+| `docs.figures` | repository | R-FIG: the number after a `<!-- figure: <query> -->` marker in a tracked document is the count of the query's items (`files`, `dirs`, `matches`, `captures`, `distinct`, `todos`, `rows`, `among`, `sum`); never cached | `exclude:` |
+| `docs.index` | repository | R-IDX: the region between `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no more, no fewer (`column`, `multiset`, `words`, `contains`); never cached | `exclude:` |
+| `docs.prerequisites` | repository | R-PRE: an instruction that sets a secret-named variable names one a `prerequisites.yaml` offers; configured instruction rules say what must stand around it | `instructions:`, `exclude:` |
+| `docs.as-is` | project | a package's shipped text (`lib/`, `doc/`, `README.md`) names no work item (quest todo ids, ALL-CAPS and hyphenated plan ids, `Todo 9`) and narrates no history (`used to`, `as before`, `formerly`); packages of `code` and `workspace` repositories | `roots:`, `exclude:`, `knownStems:`, `knownCaps:`, `extraStems:`, `extraCaps:` (every level) |
+| `docs.no-ai-citations` | project | a package's shipped text cites no `_ai` path and no quest document by name; never cached, `cannot-run` without the quest tree | `roots:`, `exclude:`, `aiFolders:`, `runtimePaths:`, `runtimeNames:` (every level) |
+| `project.id` | project | the project has a `project_id` of 2 to 8 upper-case letters and digits starting with a letter, and its custom natures follow their pattern | — |
+| `project.id-unique` | workspace | no `project_id` and no project name is used twice, and no `project_id` is a quest's issue key; never cached | — |
+| `forks.pins` | workspace | the fork entries of `repos.yaml` (`upstream:`, `license:`, `package:`, `consumers:` — `<pubspec>@<ref>` a git pin, `<pubspec>` its package) and the tracked pubspecs agree both ways; never cached | — |
+| `forks.names` | workspace | GitHub answers each fork's recorded name with itself (a rename leaves only a redirect); `cannot-run` when GitHub cannot be reached | — |
+| `buildfile.schema`, `buildfile.master-schema` | project, workspace | `buildkit.yaml` / `buildkit_master.yaml` name their schema on the first line and validate against it | `exclude:` (master files) |
+| `tests.clone-root` | project | a build-tool test takes the workspace clone, never the live tree (`live-root: ok -- <reason>` lifts a line) | `packages:`, `exclude:` |
+| `retired.build-references` | repository | no tracked file names or is a build file or tool of the retired stack; never cached | `include:`, `exclude:` (every level) |
+| `versions.stamp` | project | a `lib/**/version.versioner.dart` states the pubspec's version | — |
+| `quests.records`, `quests.short-descriptions` | repository (`_ai`) | archived todos have their progress and documentation-update entries; every active quest has its short description with its repositories line | `quests:`, `since:` |
+| `todos.model-schema` | project (`tom_todo_model`) | the todo model and the workspace todo schema agree, the published copies are the schema; never cached | `package:`, `schema:`, `publishedCopies:` |
+| `todos.blocks` | repository (`_ai`) | warnings: a blocked todo whose conditions are met, a met blocker entry left, an unknown blocker, an unreadable condition, an `on_done` target gone; reads pub.dev | — |
+| `docs.runner-output` | project | no runner output (run folders, `metrics.txt`, `*.result.json`, captured logs, testkit runs and baselines, generated HTML) is tracked under a package's `doc/`; never cached | — |
+| `docs.docspecs` | repository | a tracked document declaring a DocSpecs schema validates against it (the SOM runtime's validator); schemas from the `.tom/docspecs-schema/` folders up the tree and `schemaFolders:`; never cached | `schemaFolders:`, `exclude:` |
+| `docs.table-paths` | workspace | every path a configured table column names exists (a tool table's source folders); never cached | `tables:` |
+| `files.machine-paths` | repository | no tracked text file names an absolute path of one fleet machine (the configured home roots); never cached | `patterns:`, `exclude:` |
+| `code.forbidden-patterns` | project | a configured code shape is used only by its owners (the workspace's: a hand-rolled undo/redo stack outside `tom_undo`); comments and strings are not code; never cached | `patterns:` |
+| `code.analyzer-excludes` | project | an analyzer exclusion that hides a file of the package's own `lib/` says what it hides (`# hides:`) | — |
+| `code.generator-skew` | workspace | warnings: a bridge consumer resolving an older bridge generator than the newest any of them resolves; never cached | `mixedWriters:` |
+| `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
+
+markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
+`tom_binaries/npm/markdownlint-cli2-<version>/` (the parent folder of `TOM_BINARY_PATH`; npm installs it on the first
+run that lints a changed Markdown file); without `TOM_BINARY_PATH` it runs as `npx --yes markdownlint-cli2@<version>`.
+A run reads the changed files once (git: modified, staged or untracked, in the repositories of the workspace folder;
+unmanaged and tool-owned clones left out), and the cache key of a changed-files rule covers exactly those files.
 
 **Syntax:**
 
 ```bash
 bk :check                                  # every rule over the workspace folder
 bk -p tom_core_kernel :check --rule config  # one project, one group of rules
+bk :check --rule docs.as-is,project       # several rules or groups (repeated or comma-separated)
 bk :check --path tom_ai/core --no-cache    # the projects of a path, every item run again
 bk :check --changed                        # the same items, the report narrowed to the change
 bk :check --json                           # the run's record as JSON
@@ -1219,6 +1267,11 @@ bk :check --timings                        # the parts, each batch and the slowe
   exception in a `buildkit.yaml` covers only its project.
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
+- Written-off links are exceptions with a reason, e.g. `checks: exceptions: [{rule: links.dead, path: _restructuring/**,
+  count: 7, reason: "..."}]` in `buildkit_master.yaml`: a `count` holds the area exactly.
+- Every setting example: `checks: settings: dart.analyze: {infos: true}` in `buildkit_master.yaml` (any level the rule
+  allows: workspace, a repository's `scopes:` entry, a project's `buildkit.yaml`); `checks: off: {dart.format: "the
+  reason"}` switches a rule off.
 - The run's record (the one result format) is stored in `testlog/results/` like every buildkit run's; `:stats` reads it.
 - Rules written as D4rt scripts (`checks: scripts:`) and conditions (`checks: when:`) run on the embedded interpreter; see
   [D4rt Rules, Conditions and Steps](#d4rt-rules-conditions-and-steps). `--d4rt-jobs <n>` limits how many workers run D4rt
@@ -1272,6 +1325,35 @@ Measured on mbp (2026-12-22, quiet, compiled): the pilot `tom-core.tooling-table
 warm (native Dart 4.4 ms, the Python script it ports 30 ms as a process). Each worker isolate keeps its interpreter for
 the run and warms it at its first D4rt item in about 2 ms; three D4rt project rules over 385 projects run their batches
 in about 1.2 s with 4 or 8 D4rt workers against 2.0 s with one.
+
+### Locks Command
+
+The `locks` command keeps the application locks to the lock policy, on the same lock library as the rules
+`locks.tracked` and `locks.current` (tom_aibuild_base): application packages (a tracked `bin/*.dart`, or a Flutter app
+with a tracked `lib/main.dart`) track their `pubspec.lock`, libraries keep it ignored, and a tracked lock is not behind
+the newest pub.dev version of a `tom_*` package that its constraint allows. It walks the Tom root and its cloned
+repositories of kind code, fork and workspace (not the forks under `tom_ai/xternal`); `--path <folder>` narrows every
+mode to the packages at or below a folder (relative to the current folder, else to the Tom root).
+
+| Mode | What it does |
+| --- | --- |
+| `--check` (default) | FAIL for an application whose lock is ignored or not tracked; STALE for each hosted `tom_*` resolution behind pub.dev, HELD for one whose newer versions need something the lock does not resolve (no failure). `--all` judges every lock below the walk. Offline: NOT MEASURED, exit 2 |
+| `--apply` | write the anchored `!/pubspec.lock` re-include into each application's `.gitignore`; commits nothing |
+| `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
+| `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
+| `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; `--test` runs testkit in each upgraded package |
+| `--upgrade` | `pub upgrade` in every package with a stale lock, then in the packages reaching an upgraded one by `path:`; LOCK lines for tracked locks |
+| `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
+
+`--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
+lock, a held or failed upgrade, 2 not measured or a usage error.
+
+```bash
+bk :locks                                              # tracked and current, every application
+bk :locks --check --all --path tom_ai/d4rt             # every lock of a repository
+bk :locks --upgrade-for tom_ai/basics/tom_build_base   # the lock step of a todo
+bk :locks --consumers-of tom_build_base --dry-run      # after a release
+```
 
 ### Stats Command
 
@@ -1764,7 +1846,8 @@ natures: [tom-framework, tom-server] # custom natures: lower-case letters, digit
 ```
 
 **`--check-ids`** is the check to run after adding a project (with `--all`:
-every project of the tree). It reports each project without a `project_id`
+every project of the tree); `:check` runs the same rules as `project.id` and
+`project.id-unique`. It reports each project without a `project_id`
 (`missing-id`), each `project_id` that breaks the rule with the reason
 (`invalid-id`), each id and each name used by more than one project with all
 their paths (`duplicate-id`, `duplicate-name`), and each custom nature that
@@ -2314,7 +2397,9 @@ something needs you or a repository was left out; 2: refused before anything cha
 ## Fleet Skill Commands: `:skill-*`
 
 The per-host work of the fleet skills, under the skills' rules, for the skills to run on each host and read
-(`--json`: the report plus a section of the command's own, described in `buildkit help skill-json`):
+(`--json`: the report plus a section of the command's own, described in `buildkit help skill-json`). One
+command per skill, named after it; buildkit's help lists them under **Fleet skills**. Several of them run on
+one command line, in order: `buildkit :skill-repos --query root-branch :skill-setup-workspace --query driver`.
 
 | Command | The skill part it does |
 | --- | --- |
@@ -2323,6 +2408,9 @@ The per-host work of the fleet skills, under the skills' rules, for the skills t
 | `:skill-dirty-scan` | The scan behind `tom_dirty_work`: every uncommitted path of the code, fork and upstream entries, their run worktrees and the root, grouped into secret, generated, modified and new with each group's fingerprint; the unknown repositories. `--rows` prints the scan's rows byte for byte; `--baseline <file>` writes the baseline `--own-since` reads. |
 | `:skill-build-binaries` | The release binaries (below). |
 | `:skill-build-all-binaries` | Every binary of every project (the check that everything compiles). |
+| `:skill-repos [--query <q>\|--branch-of <path>\|--check\|--apply\|--split]` | The reads of `repos.py` and the skill `tom_repos`, byte for byte. `--query` prints the rows `repos_lib.sh` asks for: `entries` (`--host`, `--kind`, `--all-hosts`, `--all-workspaces`, `--with-workspace`), `links`, `unknown`, `workspaces`, `ai-rows`, `ai-plain`, `ai-url`, `binaries`, `binaries-url`, `root-branch`, `root-url`, `validate` (exit 3 for an invalid `repos.yaml`); `--branch-of` the branch an entry follows (`tom_repo_branch`). Without them it is `tom_repos`: `--check` (the default) reports every difference between `repos.yaml` and the tree for this host and exits 1 on one, `--apply` writes the parents' generated ignore blocks, `--split` moves the rows below a workspace into its own `repos.yaml` (a dry run without `--apply`). |
+| `:skill-workspaces [--json] [--register <path> --url <url>\|--remove <ws>\|--resolve <ws>]` | The skill `tom_workspaces` (but `--add`, which clones with the skills' library): the list (present or absent, branch, clean, ahead / behind, the repositories below present), registering a workspace entry in the parent `repos.yaml` (committed there with its ignore block, not pushed; `-n` prints the row), removing a workspace's folder when everything in it is clean and pushed and its name is typed (`--yes-delete <name>` without a terminal), the path an entry's name resolves to. |
+| `:skill-setup-workspace [--query <q>\|--write <json>]` | The fleet setup `.tom/fleet.yaml` as `fleet_setup.py` reads it for every skill: `--query machine` (this host's id), `hosts` (one row per host), `driver`, `check` (every finding; exit 3), `private-re` (what `tom_release` refuses to publish); `--write` writes the setup after the check. |
 | `:skill-push-binaries` | `tom_binaries` committed (`chore: refresh binaries (<platforms>) at <iso time>`), rebased onto what the other platforms pushed (a path both changed is taken from this build), pushed; never forced. A clone whose history is unrelated to origin's is refused. |
 
 ### The Release Binaries
@@ -2375,6 +2463,9 @@ binaries:
    and the regenerated `*.b.dart` bridges — by path, one commit per repository. A file of those kinds that
    had changes before the run is someone else's work: it is held (`HELD` in the report), never committed, and so
    are the bridges of a project whose lock is held: a project's lock and bridges are committed together.
+   A generator step that fails in a project (`d4rtgen`'s verification rejects the bridges it wrote) puts back
+   every file of the project it changed — the bridges, and the generator lock moved before it — so nothing of a
+   failed step is committed; the failure stands under Errors.
    `tom_binaries` itself is committed and pushed by `:skill-push-binaries`.
 
 The binaries another tool builds and the bundled ones are named in the report and left as they are.

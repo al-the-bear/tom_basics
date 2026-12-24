@@ -16,7 +16,7 @@ A rule is a constant Dart object extending `CheckRule`:
 | `title`, `rationale` | what it checks and the guideline it enforces |
 | `runClass` | `file`, `project`, `repository` or `workspace` |
 | `target` | the repository kinds, project natures and file globs it applies to |
-| `inputs` | the files it reads (globs relative to its scope, files relative to the Tom root), the external tools it calls, whether it is deterministic |
+| `inputs` | the files it reads (globs relative to its scope, files relative to the Tom root, `scopeFiles` relative to the scope read whatever changed), the external tools it calls, whether it is deterministic, and `changedOnly`: it reads only those files of its globs changed against HEAD |
 | `parameters` | each with its default and the levels (workspace, repository, project) allowed to set it |
 | `severity`, `severityLevels` | its findings' severity and the levels allowed to change it or switch it off |
 | `defaultOn` | on where it applies, or opt-in |
@@ -25,9 +25,319 @@ A rule is a constant Dart object extending `CheckRule`:
 
 Rules written as D4rt scripts are declared in the build files (`checks:
 scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
-`builtinRules` lists the native rules: today `config.schemas-fresh`, which holds the
+`builtinRules` lists the native rules: `config.schemas-fresh`, which holds the
 committed JSON schemas of the build files and of the model's JSON
-(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding).
+(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
+
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->41 rules
+(this count and the index below are held to the list by `docs.figures` and `docs.index`):
+
+<!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
+
+| Rule class | Id | Section |
+| --- | --- | --- |
+| `SchemasFreshRule` | `config.schemas-fresh` | above |
+| `DartAnalyzeRule` | `dart.analyze` | [The shared validations](#the-shared-validations) |
+| `DartFormatRule` | `dart.format` | [The shared validations](#the-shared-validations) |
+| `MarkdownLintRule` | `markdown.lint` | [The shared validations](#the-shared-validations) |
+| `GeneratedFreshRule` | `generated.fresh` | [The shared validations](#the-shared-validations) |
+| `DeadLinkRule` | `links.dead` | [The link and reference rules](#the-link-and-reference-rules) |
+| `AbsoluteLinkRule` | `links.absolute` | [The link and reference rules](#the-link-and-reference-rules) |
+| `GuidelineLinkRule` | `links.guideline` | [The link and reference rules](#the-link-and-reference-rules) |
+| `ReferenceLinkRule` | `links.reference` | [The link and reference rules](#the-link-and-reference-rules) |
+| `AnchorLinkRule` | `links.anchor` | [The link and reference rules](#the-link-and-reference-rules) |
+| `DartdocReferencesRule` | `dartdoc.references` | [The link and reference rules](#the-link-and-reference-rules) |
+| `VanishedNamesRule` | `dartdoc.vanished-names` | [The link and reference rules](#the-link-and-reference-rules) |
+| `LocksTrackedRule` | `locks.tracked` | [The lock policy](#the-lock-policy) |
+| `LocksCurrentRule` | `locks.current` | [The lock policy](#the-lock-policy) |
+| `ConfigReferenceRule` | `docs.config-reference` | [The document rules](#the-document-rules) |
+| `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
+| `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
+| `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
+| `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
+| `DocsAsIsRule` | `docs.as-is` | [The current-state rules](#the-current-state-rules) |
+| `DocsNoAiCitationsRule` | `docs.no-ai-citations` | [The current-state rules](#the-current-state-rules) |
+| `ProjectIdRule` | `project.id` | [The project-id rules](#the-project-id-rules) |
+| `ProjectIdUniqueRule` | `project.id-unique` | [The project-id rules](#the-project-id-rules) |
+| `ForkPinsRule` | `forks.pins` | [The fork registry](#the-fork-registry) |
+| `ForkNamesRule` | `forks.names` | [The fork registry](#the-fork-registry) |
+| `BuildFileSchemaRule` | `buildfile.schema` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `BuildMasterSchemaRule` | `buildfile.master-schema` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `CloneRootRule` | `tests.clone-root` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `RetiredBuildReferencesRule` | `retired.build-references` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `VersionStampRule` | `versions.stamp` | [Build files, stamps and test roots](#build-files-stamps-and-test-roots) |
+| `QuestRecordsRule` | `quests.records` | [Quests and todos](#quests-and-todos) |
+| `QuestShortDescriptionsRule` | `quests.short-descriptions` | [Quests and todos](#quests-and-todos) |
+| `TodoModelSchemaRule` | `todos.model-schema` | [Quests and todos](#quests-and-todos) |
+| `TodoBlocksRule` | `todos.blocks` | [Quests and todos](#quests-and-todos) |
+| `DocsRunnerOutputRule` | `docs.runner-output` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `DocSpecsRule` | `docs.docspecs` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `TablePathsRule` | `docs.table-paths` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `MachinePathsRule` | `files.machine-paths` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `ForbiddenPatternsRule` | `code.forbidden-patterns` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `AnalyzerExcludesRule` | `code.analyzer-excludes` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `GeneratorSkewRule` | `code.generator-skew` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+
+<!-- /index -->
+
+## The shared validations
+
+| Rule | Run class | Applies to | What it checks | Parameters |
+| --- | --- | --- | --- | --- |
+| `dart.analyze` | `project` | Dart packages (`dart`, `dart_package`, `dart_console`, `flutter`) | `dart analyze --format=machine` once per package: every error and warning a finding at its file and line (code `dart.analyze.error` / `.warning`, the analyzer's code as evidence); a package without `.dart_tool/package_config.json` is `dart.analyze.not-resolved` | `infos` (false): report infos too |
+| `dart.format` | `project` | Dart packages | only the Dart files changed against HEAD (`changedOnly`), with `dart format --output=none --set-exit-if-changed`: each one it would change is `dart.format.unformatted`; never a whole package (DP-part-inventory-7 (c): a publishing step may reformat), never writing | `exclude` (the generated kinds: `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
+| `markdown.lint` | `workspace` | every changed Markdown file of the run's repositories | markdownlint-cli2 called once per run from the workspace folder (its `.markdownlint-cli2.yaml`) with every changed `*.md` as a literal path; each finding `markdown.lint.<md0nn>` at its file and line | `version` (0.25.0, workspace only); `executable` (empty: the pinned installation; workspace only) |
+| `generated.fresh` | `project` | packages with the nature `d4rt` or `reflection` | the generated files are what their generator writes now, by content: `d4rtgen --dry-run` (each bridge it would change or create) and `reflectiongenerator --check` (each reflection file stale or missing); nothing is written | `d4rtgen`, `reflectiongenerator` (the executables, workspace only) |
+
+**One analysis per package per run.** An item is one call of its tool on
+its package; the verdict cache keeps it until a declared input changes:
+`dart.analyze` the package's Dart files, pubspec, lock and analysis options;
+`generated.fresh` those and `buildkit.yaml` / `build.yaml`, and the
+generators' versions; the tools' versions join every key.
+
+**The changed files.** A `changedOnly` rule gets its scope's files changed
+against HEAD (modified, staged or untracked) in the snapshot
+(`ScopeSnapshot.changed`, `changedMatching`): a project scope's among its own
+files, a workspace scope's every changed file of the run's repositories below
+it (an unmanaged or tool-owned clone left out). The runner takes them once per
+run, and the item's cache key covers exactly those files, so a file committed
+since or reformatted runs the item again.
+
+**markdownlint-cli2, pinned (DP-part-speed-4).** It is installed once per host
+at the pinned version beside the binaries: in
+`<binaries>/npm/markdownlint-cli2-<version>/` (`<binaries>` the parent folder of
+`TOM_BINARY_PATH`, the tom_binaries clone, whose `.gitignore` keeps `npm/` out),
+by `npm install` on first use, into a scratch folder moved into place. Without
+`TOM_BINARY_PATH` it runs as `npx --yes markdownlint-cli2@<version>`, still
+pinned. Node is needed on every host for Markdown.
+
+## The link and reference rules
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `links.dead` | `repository` | a relative link whose target is not on disk; a link into a repository `repos.yaml` lists but this host has not cloned is not judged |
+| `links.absolute` | `repository` | a link starting with `/` (it resolves against the file-system root) |
+| `links.guideline` | `repository` | a document outside a `_agent_guidelines/` folder linking into one (the documentation seam) |
+| `links.reference` | `repository` | a bracketed inline code span (`` [`Name`] ``) with no target and no `[label]: target` definition; a bracket inside a code span is text |
+| `links.anchor` | `repository` | a link to `file.md#section` (or `#section`) whose target defines no such fragment: a heading's anchor as GitHub writes it (a link contributes its label, HTML comments and elements render as nothing, entities decoded, punctuation dropped, a repeated heading numbered `-1`, `-2`), an HTML `id` / `name`, or a DocSpecs heading id `<!--[ID]-->` |
+| `dartdoc.references` | `project` | in a Dart package's doc comments: a `package:<pkg>/<path>.dart` URI naming no library of a package in its `.dart_tool/package_config.json` (`.package`; a package outside its resolution is not judged), and a bracketed private name `[_name]` that exists nowhere in its library, the file and its parts (`.private`) |
+| `dartdoc.vanished-names` | `repository` | in the doc comments of the repository's Dart packages: a bracketed public name `[name]` (or `[Head.member]`, `Head` a type the repository declares or one with an own prefix, `ownPrefixes`, default `Tom`) that appears nowhere in the repository's code or its packages' dependencies (`.public`), and a capitalised name in backticks on a line framed as past (`legacy`, `formerly`, `replaced by`, `no longer`, ...) that appears nowhere (`.superseded`) |
+
+`dartdoc.vanished-names` is a repository rule because its vocabulary is the
+whole repository's code, built once per batch; which files it judges is
+decided by nature: the Dart packages' (a `.dart` file below a `pubspec.yaml`).
+A candidate the repository's code lacks is looked up in the `lib/` of every
+package the judged package resolves (`.dart_tool/package_config.json`): a
+name a dependency defines is importable and no finding. Switch it off or tune
+it in a `checks:` section (`checks: off:`, `ownPrefixes`).
+
+The link rules read a repository's tracked Markdown (`git ls-files`: what a
+reader who clones it receives), skip fenced blocks and blank inline code, and
+share one scan per batch; external URLs are never fetched. Their `exclude`
+parameter (default `test/fixtures/**`, `**/test/fixtures/**`, relative to the
+repository) leaves test fixtures out; they apply to repositories of kind
+`code`, `ai` and `workspace` (not forks, upstream checkouts or the binaries).
+They are repository rules because much of the workspace's Markdown lies outside
+every project. A repository item's snapshot holds the repository's files, its
+projects' included, and leaves its nested repositories to their own items.
+`dartdoc.references` skips generated files (by name and banner) and every doc
+block carrying `doc-ref: ok — <reason>`.
+
+Written-off links are `checks:` exceptions with a reason (DP-part-inventory-6
+(a)): an exception with a `count` covers exactly that many findings, so a new
+fault in the area fails the item and a repaired one makes the exception stale
+until its count is lowered.
+
+## The lock policy
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
+| `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
+
+Which packages are applications is derived from the tracked files, so the set
+follows the packages; `zom_` fixtures, templates, packages in a test or example
+folder, the forks under `tom_ai/xternal` and a library with a convenience
+executable (`libraryWithExecutable`, with its reason) are not judged. A library
+keeps its lock ignored: its consumers resolve its dependencies.
+
+`locks.current` reads pub.dev once per run, every package's answer kept for the
+day in `~/.tom/cache/pub_dev/`, so the verdict is the same on every host
+whatever its pub cache holds. A newer version that needs something the lock does
+not resolve (a dependency's constraint excluding the locked version, or a
+`tom_*` dependency whose every allowed version is held in turn, or another
+locked `tom_*` package that excludes it with no published version admitting
+it) holds the
+resolution: `pub upgrade` cannot move it, so it is no finding (`buildkit :locks
+--check` lists it as HELD with the constraint). Both rules read git's index and
+are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
+is reported `skip`, `cannot-run`, with the reason, never cached and not failing
+the run.
+
+## The document rules
+
+Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), each one rule, on for every Tom library package
+(a `tom_*` package without an executable); an application runs them once its `checks: settings:` name its own documents.
+Both are project rules; their parameters may be set at every level, the project's included.
+
+| Rule | Class | What it checks |
+| --- | --- | --- |
+| `docs.config-reference` | R-CFG | the configuration reference (`reference`, default `doc/configuration.md`) names every configuration name the code of the `roots` (default `lib`, `bin`) reads (`.undocumented`; without a reference every name read is one), and every environment variable it lists in a table row or a list item is mentioned by some source file of the roots or the package, its tests and build files included (`.unread`) |
+| `docs.api-names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`); and each of `vocabularies` matches the code (`.vocabulary`) |
+
+**What `docs.config-reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
+`String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
+or expanded name with a prefix of `envPrefixes` (`TSM_`: `'TSM_X'`, `$TSM_X`, `%TSM_X%`), and every key a
+`keySources` reader captures (`files`, a glob relative to a root; `patterns`, regular expressions whose group 1 is the
+key; `case: screaming-snake` reads a captured lowerCamel field as the variable that sets it, `jwtAlgorithm` ->
+`JWT_ALGORITHM`). Comments, tests, fixtures, examples, vectors and minified scripts are not read; the variables every OS
+and toolchain sets (`HOME`, `PATH`, `TZ`, `XDG_*`, ...) are no configuration unless a prefix names them; `ignore`
+lists more. A name is documented when it stands in a code span of the reference, alone or bounded inside a longer one.
+The secrets manager's configuration reference check is its first configuration (`reference`, three repositories as
+`roots`, `envPrefixes` `TSM_` and `XDG_`, the setting readers as `keySources`).
+
+**What `docs.api-names` counts as existing.** A name exists when the package's code (`code`, default `lib`) or any library
+code of the workspace (`lib/` of every package below the Tom root, generated files and doc comments left out, read once
+per worker) mentions it: a document may name another Tom package's API; a call also when a package the package resolves
+does. That input reaches beyond the package, so the rule is never cached. A vocabulary is `{document, marker |
+heading, column?, enum | json + pointer, spans?}`: the first table between `<!-- <marker> -->` and
+`<!-- /<marker> -->` (or under the heading holding `heading`), its column `column` (default 1), against the values of
+a Dart `enum` of the code (an enhanced enum's members are no values) or of a JSON list, both ways; with `spans: true`
+the values need only stand in a code span of the document. Webwork's change vocabulary (README and specification
+against `WebworkChangeKind`) and the secrets protocol's error kinds (`protocol.md` against the schema's
+`errorKind` enum) are its first configurations.
+
+**Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
+list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every
+file below it. A reference or a code root outside the package so invalidates the verdict like a file of its own.
+
+## The marker rules
+
+Three rule classes of the workspace tooling (DP-part-inventory-10 (a)), each one rule. `docs.figures` and `docs.index`
+apply wherever a document carries their marker: the document states its own check, so no setting is needed. All three
+are repository rules over the repository's tracked Markdown (much of it, the quests' included, lies outside every
+project) and are never cached: a query reads beyond the documents.
+
+| Rule | Class | What it checks |
+| --- | --- | --- |
+| `docs.figures` | R-FIG | the number right after a `<!-- figure: <query> -->` marker (bold or not) is the count of the query's items (`.mismatch`; `.unreadable` when no number follows, `.query` when the query cannot run) |
+| `docs.index` | R-IDX | the region between `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no more, no fewer (`.missing`, `.stale`; `.unclosed` without its end) |
+| `docs.prerequisites` | R-PRE | an instruction that sets a variable named like a secret (`export NAME=`, `set`, `setx`, `$env:NAME =`) names one a `prerequisites.yaml` of the workspace offers (`.undeclared`), and an instruction an `instructions` rule covers says what it must around it (`.kind`) |
+
+**The markers.** `<!-- figure name=<n>: <query> -->` names a figure; `<!-- figure: sum <n> <n> ... -->` adds named
+figures of the same document (a total). An index lists the cells of column `column` (an option before the colon,
+default 1) of the region's table, else the first code span of each list item, else every code span of the region;
+`multiset` counts each item as often as the query yields it (a ledger with one row per occurrence). Markers in fenced
+blocks and code spans are text.
+
+**The queries**, their paths relative to the document's folder (`@repo/` the repository, `@root/` the Tom root):
+
+| Query | Items |
+| --- | --- |
+| `files <glob> [as name\|stem\|path]` | the files the glob matches (by name, default) |
+| `dirs <glob> [as name\|path]` | the folders |
+| `matches /<regex>/ in <glob>` | every match of the regular expression in the files |
+| `captures /<regex>/ in <glob>` | the group 1 of every match |
+| `distinct /<regex>/ in <glob>` | the distinct group-1 values |
+| `todos <quest> [prefix=<p>] [status=<s>] [tag=<t>]` | the ids of the quest's live todos |
+| `rows <file>[#<marker>] [column=<n>] [where <n>~/<regex>/]` | the cells of a column of another document's first table (or of its `<!-- <marker> -->` region), optionally only rows whose column `n` matches |
+
+A glob's leading folders are walked, hidden, build and test-result folders left out.
+
+**Instruction rules** (`instructions` of `docs.prerequisites`): `{name, mention: [...], requires: {<word>: [...]},
+window}` — around each instruction for `name` (`window` lines before and after, default 6) one of `mention` stands, and
+where a `requires` key stands every word it lists stands too. The `_ai` scope of the root's `buildkit_master.yaml`
+holds the first one: an instruction for `GITHUB_TEST_TOKEN` says which kind of token (`classic`, `fine-grained`, or the
+contract `github_live.dart`), and a classic one names `TOM_ALLOW_WIDE_TOKEN`. A variable named like a switch
+(`TOM_ALLOW_WIDE_TOKEN`) is no secret; history folders and live trails are left out (`exclude`).
+
+## The current-state rules
+
+A package's shipped text — its `lib/`, `doc/` and `README.md` — is read as is, by someone holding the package and
+nothing else: it states the current state, and history goes only into the documents meant for it, such as
+`CHANGELOG.md` (`documentation_guidelines.md` § 3; DP-part-rules-6 (a)). Both rules are project rules on the packages of
+the workspace's own repositories (`code`, `workspace`; a fork's text is its upstream's), errors by default.
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `docs.as-is` | `project` | no work-item id in prose (`.work-item-id`: a token of letters and digits, lower-case with an optional date code or ALL-CAPS, whose stem is no word of the vocabulary), no hyphenated plan id (`.plan-id`: `RC-24`, `D-RC5`), no pointer at a plan row (`.pointer`: `Todo 9`, `plan step 4`), no history narration (`.narration`: `used to return`, `before the fix`, `as before`, `formerly`, a sentence starting `Previously`) |
+| `docs.no-ai-citations` | `project` | no citation of the AI-state layer, a separate repository a reader of the package does not have: a path under `_ai/` or one of its own folders written without it (`.path`), or the bare name of a document under `_ai/quests/` that the package's repository does not have (`.name`); never cached, and skipped (`cannotRun`) where the quest tree is not present |
+
+**Prose** is what a reader reads as text: the comments of code (`//`, `///`; a doc comment's fenced or indented code is
+code), the lines of Markdown outside fenced blocks (link targets, URLs and HTML comments left out), an SVG figure's
+drawn text and comments, the lines of a script, SQL or YAML file. Code spans are code: a quoted shape is no finding of
+`docs.as-is` (a citation in a code span still is one of `docs.no-ai-citations`). Generated Dart files and changelogs are
+not read.
+
+**The vocabulary** is a closed set of words (`knownStems`, `knownCaps`: data types, encodings, algorithms, standards,
+tools), so a new quest prefix is reported without anyone adding it; a package adds its own published vocabulary with
+`extraStems` / `extraCaps`. A token preceded by `.` or `#`, a lower-case one preceded by `-` (`markdownlint-cli2`) or
+followed by a version (`gstreamer1.0`) is no word of prose; an id a document defines itself — the first cell of a table
+row or the first word of a heading — is read as is in that document. An `_ai` path followed by a placeholder
+(`_ai/quests/<quest>/`) or naming one folder (`_ai/roles/`) describes the layout; the paths and names a component
+operates on wherever it runs are `runtimePaths` (default `_ai/trail/`) and `runtimeNames` (`quest.yaml`,
+`live-trail.md`).
+
+## The project-id rules
+
+A project's identity is `project_id` in its `buildkit.yaml`: 2 to 8 upper-case letters and digits, starting with a
+letter, unique in its workspace folder (DP-part-rules-7 (a)). The pattern is written once, in tom_build_base
+(`projectIdPattern`); the `buildkit.yaml` schema takes it from there.
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `project.id` | `project` | the project has a `project_id` (`.missing-id`), it matches the pattern (`.invalid-id`), and its custom natures follow theirs (`.invalid-nature`) |
+| `project.id-unique` | `workspace` | no `project_id` (`.duplicate-id`) and no project name (`.duplicate-name`) is used by two projects, and no `project_id` is a quest's issue key (`.quest-key`: project ids and quest keys are one namespace); it reads the projects the model discovered (`RuleScope.projects`), never cached |
+
+`buildkit :projects --all --check-ids` lists the same findings (`identityFindings`) for the projects it lists.
+
+## The fork registry
+
+The fork registry is data: the `kind: fork` entries of a workspace's `repos.yaml` (read by the model, tom_build_base's `RepoEntry`; a workspace rule's scope carries the entries, `RuleScope.entries`), each with `upstream:` (the project it
+forks), `license:`, `package:` (the Dart package it publishes, when that is not its folder's name) and `consumers:`, the
+pubspecs that take it, relative to the workspace folder — `<pubspec>@<ref>` a git dependency on the fork at that ref,
+`<pubspec>` a dependency on its package by version or by path (DP-part-rules-3). A fork consumed only as a git
+dependency has an entry too, cloned on demand (`hosts: []`).
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `forks.pins` | `workspace` | every consumer an entry lists exists (`.missing-consumer`), pins the fork at the recorded ref (`.not-pinned`, `.ref-mismatch`) or takes its package (`.not-consumed`), at the branch the fork follows (`.branch-mismatch`); every tracked pubspec of the workspace's repositories that takes a fork — git, path or version — is listed (`.unrecorded`), and a git dependency on the forks' owner names a fork entry (`.unknown-fork`); never cached |
+| `forks.names` | `workspace` | GitHub answers each fork's recorded `owner/name` with itself: a rename leaves a redirect behind (`.renamed`), a name answering nothing is `.missing`; a token in `GITHUB_TEST_TOKEN` or `GITHUB_TOKEN` buys rate limit; unreachable is `cannotRun`, never a pass |
+
+## Build files, stamps and test roots
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `buildfile.schema` | `project` | the project's `buildkit.yaml` names its schema on its first line (`# yaml-language-server: $schema=<relative path>`, `.schema-line`) and validates against the Dart declaration the schema is written from (`.invalid`, `.parse`) |
+| `buildfile.master-schema` | `workspace` | the same for every `buildkit_master.yaml` of the workspace listing (`exclude` globs) |
+| `tests.clone-root` | `project` | a test of the build-tool packages (`packages`) takes the workspace clone (tom_test_support `TomWorkspaceClone`), never the live tree: no test-local walk to a live root (`.walker`), no root finder from the current directory (`.finder`), no climb out of the package (`.climb`), no `ToolContext.load()` without a workspace path (`.context`), no live root without the clone (`.live`); comments and fixture projects below `test/` are left out, `live-root: ok -- <reason>` on the line or above lifts one, `exclude` names whole files |
+| `retired.build-references` | `repository` | no tracked file names a build file or tool of the retired stack, and none is one (one code per family: `.metadata-files`, `.build-state`, `.analyzer`, `.tom-cli`, `.tom-build-package`, `.code-workspace`, `.build-folder-natures`, `.groups`); `include` and `exclude` choose the files (the root's own repository reads `.claude/` and its top-level documents, `_ai` the documents of the current state); never cached |
+| `versions.stamp` | `project` | every `lib/**/version.versioner.dart` states the pubspec's version (`.stale`, noting a package without a `versioner:` section; `.unreadable`) |
+
+## Quests and todos
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `quests.records` | `repository` (`ai`) | every archived todo of the quests named (`quests`, default webwork) has a progress heading covering its completion date and, from `since` on, a documentation-update section dated on or after it that names it (`.no-progress`, `.no-doc-update`, `.lag`, `.status`) |
+| `quests.short-descriptions` | `repository` (`ai`) | every active quest has its `short_description.<id>.md` (`.missing`), and its `**Repositories:**` line names the repositories of its `quest.yaml` in order, by the names of the composed `repos.yaml` view (`.repositories`); never cached |
+| `todos.model-schema` | `project` | the shared todo model (`tom_todo_model`) and the workspace todo schema agree: status and priority enums, the item fields, the optional fields, the id patterns, the published copies of the schema (`.status`, `.priority`, `.fields`, `.optional`, `.id`, `.copy`); never cached |
+| `todos.blocks` | `repository` (`ai`) | a blocked todo whose conditions are all met (`.ready`), a met entry left in `blocked_by` / `blocked_until` (`.stale`), an unknown blocker (`.unknown-blocker`), an unreadable condition (`.unparseable`), an `on_done` target that exists nowhere or a retired action (`.on-done`); warnings, pub.dev read for `blocked_until` (unknown when unreachable, never met); suggested todos are no live todos |
+
+A repository rule's `repositoryKinds` names the root's own repository `root`. The exceptions of a repository scope (a
+`checks: exceptions:` under an entry of `scopes:`) are relative to the scope's folder, the file's own exceptions to the
+file's folder.
+
+## Committed files and code patterns
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `docs.runner-output` | `project` | no runner output is tracked under the package's `doc/`, which is hand-authored only (`.tracked`): a run folder (`<word>log_*/`), `metrics.txt`, `*.result.json`, `*.log.txt`, `*.console.log`, `last_testrun.json`, a testkit baseline, generated HTML; packages of every language; never cached |
+| `docs.docspecs` | `repository` | every tracked Markdown document declaring a DocSpecs schema on its first line validates against it by the SOM runtime's validator (`tom_som_dart_runtime`): one code per validator rule (`.malformedHeading`, `.unknownSection`, ...), `.header-not-first` (declared below the title, where no runtime reads it), `.unknown-schema`; schemas from `.tom/docspecs-schema/` in each folder from the document up to the Tom root, then `schemaFolders` (relative to the Tom root; the SOM generator's file names its major alone and its `# Schema:` line the full version); `exclude` (test fixtures, history and trail files, quest notes); never cached |
+| `docs.table-paths` | `workspace` | every path a configured table column names exists (`.missing`; `.no-table` for a document or table that is not there): `tables` of `{document, column, base?, heading? \| marker?, none?}`, relative to the workspace folder, `—`, `-` and an empty cell meaning "no path"; never cached |
+| `files.machine-paths` | `repository` (`code`, `workspace`, `root`) | no tracked text file names an absolute path matching `patterns` (the fleet's home roots, configured by the workspace; unset, nothing is read) (`.found`, one per file with the count); binaries and `exclude` globs are not read; never cached |
+| `code.forbidden-patterns` | `project` (`code`, `workspace`) | a configured code shape is used only by its owners (`.<name>` per pattern): `patterns` of `{name, regex (one or a list), files?, exclude?, owners?, exempt?, message}`, read on the code with comments and strings blanked (`.dart`), group 1 the name reported, `owners` the package folders that may use it, `exempt` the note on the line or above that lifts one (default `<name>: ok`); never cached |
+| `code.analyzer-excludes` | `project` (Dart) | an `analyzer: exclude:` entry of `analysis_options.yaml` that hides a `.dart` file of the package's own `lib/` carries a `hides:` note in the comment block above it or its trailing comment (`.unannotated`); measuring what an entry hides stays a manual run (lift it, analyze, count) |
+| `code.generator-skew` | `workspace` (warning) | every package holding generated bridges (`*.b.dart`) resolves the newest bridge generator any of them resolves (`.behind`, from its `.dart_tool/package_config.json`); with `mixedWriters: true` also a package whose bridges carry more than one generator's stamp (`.mixed-writers`: the generator leaves unchanged files untouched, so mixed stamps are normal); never cached |
 
 ## A run
 
@@ -94,5 +404,5 @@ committed JSON schemas of the build files and of the model's JSON
 (the projects at, below or above them) and rules (an id, or a group:
 `links` selects `links.*`). `changed: true` runs the full selection, served
 from the cache, and reports only the findings in files changed against HEAD
-(git) and the findings that are new against the last stored run of the
+(git; unmanaged and tool-owned clones left out) and the findings that are new against the last stored run of the
 workspace folder.

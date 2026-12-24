@@ -3,6 +3,8 @@
 /// ([buildkitModelSchema]).
 library;
 
+import 'package:tom_build_base/tom_build_base_v2.dart' show RepoKind;
+
 import '../check/rule.dart';
 import '../config/schema_validator.dart';
 import '../config/typed_config.dart';
@@ -100,6 +102,14 @@ Map<String, Object?> _repository(Repository r) => {
   'description': r.description,
   'present': r.present,
   'onDisk': r.onDisk,
+  'fork': r.entry?.kind == RepoKind.fork
+      ? {
+          'upstream': r.entry!.upstream,
+          'license': r.entry!.license,
+          'package': r.entry!.packageName,
+          'consumers': r.entry!.consumers,
+        }
+      : null,
   'worktrees': [
     for (final w in r.worktrees)
       {'path': w.path, 'kind': w.kind.name, 'release': w.release},

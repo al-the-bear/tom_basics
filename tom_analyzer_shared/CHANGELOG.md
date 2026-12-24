@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.16.2
+
+- **A bundle that sees `dart:ui` is named by the SDK summary it was linked
+  against.** A package summary is linked against the SDK summary, and one
+  whose closure holds `sky_engine` (Flutter and everything built on it) comes
+  out differently whether that summary holds `dart:ui` or not: without it,
+  Flutter's `export 'dart:ui' show ...` lines are dropped. Its fingerprint now
+  ends with `dart-ui: yes` or `dart-ui: no`, so a bundle linked without
+  `dart:ui` (on Windows before 0.16.1) is never read again once the SDK
+  summary holds it. Bundles that do not see `dart:ui` keep their names.
+
+## 0.16.1
+
+- **The Flutter SDK is found on Windows.** `DependencyResolver.getFlutterSdkPath`
+  fell back to `which flutter`, a command Windows does not have, so without
+  `FLUTTER_ROOT` it found nothing there: the SDK summary was built without
+  Flutter's embedder and cached as the summary of that Dart SDK, and every
+  later run read Flutter against an SDK without `dart:ui`. tom_d4rt_generator
+  then wrote Flutter bridges in which `Offset`, `Locale`, `VoidCallback` ...
+  were unknown (`List<dynamic>` for `List<Offset>`). The search path is now
+  read directly (`flutterSdkOnPath`: `;` and `flutter.bat` / `flutter.exe` /
+  `flutter` on Windows, `:` and `flutter` elsewhere, symbolic links followed).
+- **The SDK summary takes the embedder of the project's Flutter.**
+  `SummaryGenerator.generateSdkSummary` uses the `sky_engine` the resolved
+  project records, else the installed Flutter's, and rebuilds a cached SDK
+  summary that lacks `dart:ui` when an embedder is found, so a summary left by
+  a run that could not find Flutter is replaced.
+
 ## 0.16.0
 
 - **Phase timings for the code generators.** `PhaseTimings` is the opt-in

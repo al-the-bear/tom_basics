@@ -21,7 +21,7 @@ package does not declare.
 ## Quick Navigation
 
 | Module Reference | Library | Description |
-| ---------------- | ------- | ----------- |
+| --- | --- | --- |
 | [Tool Installer](api_summary_tool_installer.md) | `tom_tool_installer.dart` | The descriptors (`TomInstallable`), their routes per platform, the install run, and the LibreOffice and Agent SDK descriptors. Pure Dart. |
 | [IO](api_summary_io.md) | `io.dart` | Which routes can run here, the route runner, LibreOffice detection. Exports the other two product libraries too. |
 | [Agent SDK](api_summary_agent_sdk.md) | `agent_sdk.dart` | The standalone AI server's packaging, release gate, post-install check and installer. |
@@ -35,7 +35,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Classes
 
 | Class | Description | Link |
-| ----- | ----------- | ---- |
+| --- | --- | --- |
 | `TomInstallable` | An external tool an application installs on the user's request. | [→](api_summary_tool_installer.md#tominstallable) |
 | `TomInstallTerms` | The terms a tool is used and installed under. | [→](api_summary_tool_installer.md#tominstallterms) |
 | `TomNewerVersionRule` | What an application does with a newer version than the tested one (enum). | [→](api_summary_tool_installer.md#tomnewerversionrule) |
@@ -59,14 +59,14 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Functions
 
 | Function | Signature | Description | Link |
-| -------- | --------- | ----------- | ---- |
+| --- | --- | --- | --- |
 | `compareToolVersions` | `int compareToolVersions(String a, String b)` | Compares two dotted version numbers. | [→](api_summary_tool_installer.md#functions) |
 | `libreOfficeStateMessage` | `String libreOfficeStateMessage(LibreOfficeInstallation installation)` | What detection's state says to the user. | [→](api_summary_tool_installer.md#functions) |
 
 ### Global Variables
 
 | Variable | Type | Description | Link |
-| -------- | ---- | ----------- | ---- |
+| --- | --- | --- | --- |
 | `kInstallPackagesPlaceholder` | `String` | The packages placeholder in a managed download's commands. | [→](api_summary_tool_installer.md#constants) |
 | `kLibreOfficeMinimumVersion` | `String` | The minimum LibreOffice version on macOS and Windows. | [→](api_summary_tool_installer.md#constants) |
 | `kLibreOfficeMinimumVersionLinux` | `String` | The minimum LibreOffice version on Linux. | [→](api_summary_tool_installer.md#constants) |
@@ -80,7 +80,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Typedefs
 
 | Typedef | Description | Link |
-| ------- | ----------- | ---- |
+| --- | --- | --- |
 | `TomInstallRouteRunner` | Runs a route for the user and reports through the run. | [→](api_summary_tool_installer.md#typedefs) |
 
 ## IO Module
@@ -88,7 +88,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Classes
 
 | Class | Description | Link |
-| ----- | ----------- | ---- |
+| --- | --- | --- |
 | `TomRouteInstaller` | Runs an installable's install routes on the user's confirmed request. | [→](api_summary_io.md#tomrouteinstaller) |
 | `TomInstallHttp` | What a managed download fetches over HTTP. | [→](api_summary_io.md#tominstallhttp) |
 | `TomInstallHttpClient` | `TomInstallHttp` over `dart:io`'s `HttpClient`. | [→](api_summary_io.md#tominstallhttpclient) |
@@ -99,7 +99,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Functions
 
 | Function | Signature | Description | Link |
-| -------- | --------- | ----------- | ---- |
+| --- | --- | --- | --- |
 | `installExecutableExists` | `bool installExecutableExists(String path, {required bool windows})` | Whether an executable is at a path. | [→](api_summary_io.md#functions) |
 | `installRouteAvailability` | `Map<String, bool> installRouteAvailability(List<TomInstallRoute> routes, {String? searchPath, TomToolPlatform? platform})` | Which routes can run here. | [→](api_summary_io.md#functions) |
 | `englishInstallMessage` | `String englishInstallMessage(String id, Map<String, Object?> params)` | The English messages of a run. | [→](api_summary_io.md#functions) |
@@ -113,7 +113,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Typedefs
 
 | Typedef | Description | Link |
-| ------- | ----------- | ---- |
+| --- | --- | --- |
 | `TomInstallMessages` | Reads a run's message by id. | [→](api_summary_io.md#typedefs) |
 | `TomInstallProcessStarter` | Starts an install command. | [→](api_summary_io.md#typedefs) |
 | `TomDetectionRunner` | Runs a short detection process. | [→](api_summary_io.md#typedefs) |
@@ -123,7 +123,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Classes
 
 | Class | Description | Link |
-| ----- | ----------- | ---- |
+| --- | --- | --- |
 | `AgentSdkServerInstaller` | Installs the AI server's dependencies into the app's data folder. | [→](api_summary_agent_sdk.md#agentsdkserverinstaller) |
 | `AgentSdkServerInstallResult` | What an install ended with. | [→](api_summary_agent_sdk.md#agentsdkserverinstallresult) |
 | `AgentSdkServerInstallState` | The installer's state on disk (enum). | [→](api_summary_agent_sdk.md#agentsdkserverinstallstate) |
@@ -133,11 +133,13 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 | `AgentSdkStagingReport` | What a staging run did. | [→](api_summary_agent_sdk.md#agentsdkstagingreport) |
 | `AgentSdkStagingException` | The build cannot stage the server's source. | [→](api_summary_agent_sdk.md#agentsdkstagingexception) |
 | `AgentSdkSourceVerification` | What the release gate found. | [→](api_summary_agent_sdk.md#agentsdksourceverification) |
+| `AgentSdkMessage` | What the Agent SDK side says, as a code and parameters. | [→](api_summary_agent_sdk.md#agentsdkmessage) |
+| `AgentSdkMessageCode` | The codes of `AgentSdkMessage`. | [→](api_summary_agent_sdk.md#agentsdkmessagecode) |
 
 ### Functions
 
 | Function | Signature | Description | Link |
-| -------- | --------- | ----------- | ---- |
+| --- | --- | --- | --- |
 | `stageAgentSdkServer` | `AgentSdkStagingReport stageAgentSdkServer({required String nodeSourceDir, required String destination})` | Copies the server's source files beside the built executable. | [→](api_summary_agent_sdk.md#functions) |
 | `verifyAgentSdkServerSource` | `AgentSdkSourceVerification verifyAgentSdkServerSource({required String sourceDir})` | The release gate. | [→](api_summary_agent_sdk.md#functions) |
 | `verifyAgentSdkPayloadFor` | `AgentSdkPayloadVerification verifyAgentSdkPayloadFor({required String payloadDir, required String? expectedPlatform})` | The post-install check. | [→](api_summary_agent_sdk.md#functions) |
@@ -146,14 +148,14 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 | `agentSdkPlatformFor` | `String? agentSdkPlatformFor({required String operatingSystem, required bool isArm64})` | The SDK's platform suffix for a host. | [→](api_summary_agent_sdk.md#functions) |
 | `agentSdkHostPlatform` | `String? get agentSdkHostPlatform` | The platform suffix of this Dart process's machine (test seam). | [→](api_summary_agent_sdk.md#functions) |
 | `runAgentSdkCommand` | `Future<int> runAgentSdkCommand(String executable, List<String> arguments, {...})` | The production command runner. | [→](api_summary_agent_sdk.md#functions) |
-| `agentSdkNodeMissingReason` | `String agentSdkNodeMissingReason(LlmNodeResolution node)` | The sentence for no Node found. | [→](api_summary_agent_sdk.md#functions) |
-| `agentSdkNodeNotRunnableReason` | `String agentSdkNodeNotRunnableReason(String nodeExecutable)` | The sentence for a Node that cannot run. | [→](api_summary_agent_sdk.md#functions) |
-| `agentSdkNodeTooOldReason` | `String agentSdkNodeTooOldReason(String nodeExecutable, int major)` | The sentence for a Node that is too old. | [→](api_summary_agent_sdk.md#functions) |
+| `agentSdkNodeMissing` | `AgentSdkMessage agentSdkNodeMissing(LlmNodeResolution node)` | The message for no Node found. | [→](api_summary_agent_sdk.md#functions) |
+| `agentSdkNodeNotRunnable` | `AgentSdkMessage agentSdkNodeNotRunnable(String nodeExecutable)` | The message for a Node that cannot run. | [→](api_summary_agent_sdk.md#functions) |
+| `agentSdkNodeTooOld` | `AgentSdkMessage agentSdkNodeTooOld(String nodeExecutable, int major)` | The message for a Node that is too old. | [→](api_summary_agent_sdk.md#functions) |
 
 ### Global Variables
 
 | Variable | Type | Description | Link |
-| -------- | ---- | ----------- | ---- |
+| --- | --- | --- | --- |
 | `agentSdkServerScriptName` | `String` | The server script a packaged app ships. | [→](api_summary_agent_sdk.md#constants) |
 | `agentSdkServerPayloadDir` | `String` | The AI server's folder name. | [→](api_summary_agent_sdk.md#constants) |
 | `agentSdkServerLockfileName` | `String` | The lockfile `npm ci` installs from. | [→](api_summary_agent_sdk.md#constants) |
@@ -165,7 +167,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Typedefs
 
 | Typedef | Description | Link |
-| ------- | ----------- | ---- |
+| --- | --- | --- |
 | `AgentSdkCommandRunner` | Runs one command, reporting its output line by line. | [→](api_summary_agent_sdk.md#typedefs) |
 
 ## Testing Module
@@ -173,7 +175,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Classes
 
 | Class | Description | Link |
-| ----- | ----------- | ---- |
+| --- | --- | --- |
 | `FakeInstallStarter` | The install runner's process starter for tests. | [→](api_summary_testing.md#fakeinstallstarter) |
 | `FakeInstallProcess` | A process played by the test. | [→](api_summary_testing.md#fakeinstallprocess) |
 | `FakeInstallHttp` | A managed download's HTTP for tests. | [→](api_summary_testing.md#fakeinstallhttp) |
@@ -181,13 +183,13 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ### Functions
 
 | Function | Signature | Description | Link |
-| -------- | --------- | ----------- | ---- |
+| --- | --- | --- | --- |
 | `testRouteInstaller` | `TomRouteInstaller testRouteInstaller({...})` | A route runner for tests that never runs a real install. | [→](api_summary_testing.md#functions) |
 
 ## Alphabetical Class Index
 
 | Class | Module | Link |
-| ----- | ------ | ---- |
+| --- | --- | --- |
 | `AgentSdkNodeRuntime` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdknoderuntime) |
 | `AgentSdkPayloadVerification` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkpayloadverification) |
 | `AgentSdkPlatformChoice` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkplatformchoice) |
@@ -196,6 +198,8 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 | `AgentSdkServerInstaller` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkserverinstaller) |
 | `AgentSdkSourceVerification` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdksourceverification) |
 | `AgentSdkStagingException` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkstagingexception) |
+| `AgentSdkMessage` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkmessage) |
+| `AgentSdkMessageCode` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkmessagecode) |
 | `AgentSdkStagingReport` | Agent SDK | [→](api_summary_agent_sdk.md#agentsdkstagingreport) |
 | `FakeInstallHttp` | Testing | [→](api_summary_testing.md#fakeinstallhttp) |
 | `FakeInstallProcess` | Testing | [→](api_summary_testing.md#fakeinstallprocess) |
@@ -229,12 +233,12 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ## Alphabetical Function Index
 
 | Function | Module | Link |
-| -------- | ------ | ---- |
+| --- | --- | --- |
 | `agentSdkHostPlatform` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
 | `agentSdkInLockfile` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
-| `agentSdkNodeMissingReason` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
-| `agentSdkNodeNotRunnableReason` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
-| `agentSdkNodeTooOldReason` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
+| `agentSdkNodeMissing` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
+| `agentSdkNodeNotRunnable` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
+| `agentSdkNodeTooOld` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
 | `agentSdkPlatformFor` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
 | `chooseAgentSdkPlatform` | Agent SDK | [→](api_summary_agent_sdk.md#functions) |
 | `compareToolVersions` | Tool Installer | [→](api_summary_tool_installer.md#functions) |
@@ -257,7 +261,7 @@ confirmation dialog are `tom_tool_installer_ui`'s.
 ## Alphabetical Constant Index
 
 | Constant | Module | Link |
-| -------- | ------ | ---- |
+| --- | --- | --- |
 | `agentSdkInstallExplanationUrl` | Agent SDK | [→](api_summary_agent_sdk.md#constants) |
 | `agentSdkInstallMarkerName` | Agent SDK | [→](api_summary_agent_sdk.md#constants) |
 | `agentSdkInstallable` | Tool Installer | [→](api_summary_tool_installer.md#constants) |

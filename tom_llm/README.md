@@ -38,9 +38,10 @@ capability by moving.
   `LlmFailure` and, when the provider got that far, a report too. `complete`
   is that stream buffered into the report and throws `LlmTransportException`
   when the run did not complete; a provider may override it with a cheaper
-  path. `capabilities`, `isAvailable` and `unavailableReason` let a surface
-  offer only what works and say why the rest does not; `embed` refuses unless
-  a provider overrides it.
+  path. `capabilities`, `isAvailable`, `unavailableReason` and `isConfigured`
+  let a surface offer only what works and say why the rest does not (a build
+  that wired no model is `isConfigured: false`, worded by the surface);
+  `embed` refuses unless a provider overrides it.
 - **A run accounts for itself.** `LlmRunAccount` keeps what a run reports
   about itself — the model, the tokens and cost, each retry and tool call, the
   first error — and ends the run with a report or a reason. A provider whose
@@ -78,11 +79,11 @@ fake provider's run, which only a test imports.
 ## Features
 
 | Type | What it does |
-| ---- | ------------ |
-| `LlmProvider`, `LlmCapabilities`, `LlmUnavailableProvider`, `llmNotConfiguredReason` | The provider contract; what a provider can do; the provider of a build with no AI and the sentence it gives. |
+| --- | --- |
+| `LlmProvider`, `LlmCapabilities`, `LlmUnavailableProvider` | The provider contract; what a provider can do; the provider of a build with no AI (`isConfigured: false`). |
 | `LlmRequest`, `WirePrompt`, `LlmOptions`, `LlmContextSummary` | A request: the two-channel prompt and its purpose, the per-call options, what context it drew on. |
 | `LlmToolBinding`, `LlmToolAnswer`, `ToolCatalogue`, `ToolDescriptor` | Tools a run may call, and what a call answers the model. |
-| `LlmEvent` and its variants (`LlmRunStarted`, `LlmUserPrompt`, `LlmSystemInit`, `LlmThinkingDelta`, `LlmTextDelta`, `LlmToolCall`, `LlmToolResult`, `LlmRetry`, `LlmUsage`, `LlmStall`, `LlmNotice`, `LlmRunError`, `LlmRunEnded`, `LlmSessionOpened`, `LlmSessionClosed`) | The closed run-event union. |
+| `LlmEvent` and its variants (`LlmRunStarted`, `LlmUserPrompt`, `LlmSystemInit`, `LlmThinkingDelta`, `LlmTextDelta`, `LlmToolCall`, `LlmToolResult`, `LlmRetry`, `LlmUsage`, `LlmStall`, `LlmNotice`, `LlmRunError` (with its optional `cause`, an `LlmCause`), `LlmRunEnded`, `LlmSessionOpened`, `LlmSessionClosed`) | The closed run-event union. |
 | `LlmRunCompleted`, `LlmRunFailed`, `LlmRunOutcome`, `LlmCallReport`, `LlmFailure`, `CapturedWirePrompt` | How a run ends, and the report and failure it ends with. |
 | `LlmRunAccount`, `llmRunPrelude`, `llmAnswerText`, `llmReportOf`, `llmErrorKindOf` | A run's own account; the two events every run opens with; a run as its answer text; a run as its report. |
 | `LlmTransportException`, `LlmErrorKind` | The one failure type a run surfaces, classified. |
@@ -97,11 +98,11 @@ fake provider's run, which only a test imports.
 What each of the three former contracts called a thing, and what it is now.
 
 | Was (brain / `tom_core_agentic`) | Was (Webwork) | Now |
-| -------------------------------- | ------------- | --- |
+| --- | --- | --- |
 | `LlmProvider.completeStream(WirePrompt, LlmOptions)` | `WebworkAiProvider.run(WebworkAiRequest)` | `LlmProvider.run(LlmRequest)` |
 | `LlmProvider.complete(WirePrompt, LlmOptions)` → report | `WebworkAiProvider.complete` → answer text | `LlmProvider.complete(LlmRequest)` → report; `llmAnswerText(run)` → text |
 | `LlmProvider.id` | the transport's id | `LlmProvider.id`; a run's report names who served it |
-| — | `capabilities`, `isAvailable`, `unavailableReason`, `trails`, `embed` | the same members, with defaults |
+| — | `capabilities`, `isAvailable`, `unavailableReason`, `isConfigured`, `trails`, `embed` | the same members, with defaults |
 | `WirePrompt` (system, user, anchor hash, role, template) | `prompt` + `context` + `task` | `WirePrompt`: the context is the system channel, the instruction the user channel, the task the role (`LlmRequest.purpose`) |
 | `LlmOptions` (model, sampling, tools, format, `brainSessionId`) | `parameters`, `sessionId` | `LlmOptions`, its session field named `sessionId` |
 | — | `contextMetadata`, `drawsOnEncryptedDocument`, `toolBinding` | `LlmContextSummary`, `keepTrailInMemory`, `LlmToolBinding` |
@@ -184,7 +185,7 @@ dart run example/tom_llm_example.dart
 ## Dependencies
 
 | Dependency | Kind | For |
-| ---------- | ---- | --- |
+| --- | --- | --- |
 | `meta` | runtime | `@visibleForTesting` |
 | `path` | runtime | joining a trail directory and a session's file name |
 | `test`, `lints` | dev | the suite |

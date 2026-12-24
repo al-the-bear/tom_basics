@@ -13,10 +13,19 @@ void main() {
     }
   });
 
-  test('the busy refusal names its session', () {
-    expect(
-      const LlmSessionBusyException('chat').message,
-      'The chat AI session is busy.',
+  test('the busy refusal names its session, for a view to word', () {
+    expect(const LlmSessionBusyException('chat').sessionId, 'chat');
+  });
+
+  test('the registry refuses with a reason a view words', () async {
+    final registry = LlmSessionRegistry();
+    await expectLater(
+      () => registry.create(' '),
+      throwsA(
+        isA<LlmSessionException>()
+            .having((e) => e.refusal, 'refusal', LlmSessionRefusal.nameMissing)
+            .having((e) => e.message, 'message', isEmpty),
+      ),
     );
   });
 

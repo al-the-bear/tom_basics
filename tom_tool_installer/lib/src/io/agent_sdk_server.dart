@@ -28,9 +28,14 @@
 /// **What it deliberately does not do.** It does not fetch or provide a Node
 /// runtime: Node is a prerequisite the user supplies, checked by the
 /// same floor probe the transport uses, and without one the gate stays shut
-/// with a sentence naming it. It never installs on its own initiative: the
+/// with a message naming it. It never installs on its own initiative: the
 /// download is third-party software under third-party terms, so only an
 /// explicit user action starts it.
+///
+/// **What it says, it says as values.** Every reason, problem and progress
+/// step is an [AgentSdkMessage] (a code and its parameters);
+/// `tom_tool_installer_ui` words them for the user, and their `toString` is
+/// the developer's form for logs and tools.
 library;
 
 import 'dart:async';
@@ -39,6 +44,8 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 import 'package:tom_llm/tom_llm.dart';
+
+import '../agent_sdk/agent_sdk_message.dart';
 
 /// The file a packaged app ships and the standalone transport runs.
 ///
@@ -72,31 +79,37 @@ const agentSdkServerPayloadDir = 'ai';
 /// same floor.
 const requiredNodeMajorVersion = llmRequiredNodeMajorVersion;
 
-/// The sentence for a search that found no Node at or above the floor: where
-/// it looked and what it found, then the remedy.
+/// A search that found no Node at or above the floor
+/// ([AgentSdkMessageCode.nodeMissing]): the floor, and where it looked and
+/// what it found ([LlmNodeResolution.findings]), worded with the remedy by
+/// `tom_tool_installer_ui`.
 ///
 /// "No Node.js runtime" was true of the Finder-launched app on a machine with
 /// nine Nodes, and sent its user to install a tenth. The account of the
-/// search is what makes the sentence answerable: "`/usr/local/bin/node` is
+/// search is what makes the message answerable: "`/usr/local/bin/node` is
 /// v16.17.0, below 20" says to upgrade or to point the setting at the one
 /// that is new enough.
-String agentSdkNodeMissingReason(LlmNodeResolution node) =>
-    'no Node.js ${node.floor} or newer was found — ${node.report}. Install '
-    'Node.js ${node.floor} or newer, or point the setting (Settings › AI › '
-    'Node.js) at an existing installation';
+AgentSdkMessage agentSdkNodeMissing(LlmNodeResolution node) => AgentSdkMessage(
+  AgentSdkMessageCode.nodeMissing,
+  {'floor': node.floor, 'findings': node.findings},
+);
 
-/// The sentence for a Node that cannot be run at all.
-String agentSdkNodeNotRunnableReason(String nodeExecutable) =>
-    'no Node.js runtime — "$nodeExecutable" could not be run. Install '
-    'Node.js $requiredNodeMajorVersion or newer, or point the setting at '
-    'an existing installation';
+/// A Node that cannot be run at all ([AgentSdkMessageCode.nodeNotRunnable]).
+AgentSdkMessage agentSdkNodeNotRunnable(String nodeExecutable) =>
+    AgentSdkMessage(AgentSdkMessageCode.nodeNotRunnable, {
+      'path': nodeExecutable,
+      'floor': requiredNodeMajorVersion,
+    });
 
-/// The sentence for a Node below [requiredNodeMajorVersion].
-String agentSdkNodeTooOldReason(String nodeExecutable, int major) =>
-    '"$nodeExecutable" is Node $major, and the AI server needs Node '
-    '$requiredNodeMajorVersion or newer — the Agent SDK runs the Claude '
-    'Code CLI on it, and older runtimes cannot parse it. Upgrade Node, '
-    'or point the setting at a newer installation';
+/// A Node below [requiredNodeMajorVersion]
+/// ([AgentSdkMessageCode.nodeTooOld]): the Agent SDK runs the Claude Code
+/// CLI on it, and older runtimes cannot parse it.
+AgentSdkMessage agentSdkNodeTooOld(String nodeExecutable, int major) =>
+    AgentSdkMessage(AgentSdkMessageCode.nodeTooOld, {
+      'path': nodeExecutable,
+      'major': major,
+      'floor': requiredNodeMajorVersion,
+    });
 
 /// Where a user is sent to read what Install does and why it is needed.
 ///
@@ -177,9 +190,9 @@ final class AgentSdkPlatformChoice {
   /// when [refusal] is set.
   final String? platform;
 
-  /// Why no CLI can be installed for this Node, naming the remedy; null when
-  /// [platform] is set.
-  final String? refusal;
+  /// Why no CLI can be installed for this Node (its wording names the
+  /// remedy); null when [platform] is set.
+  final AgentSdkMessage? refusal;
 
   const AgentSdkPlatformChoice._(this.platform, this.refusal);
 
@@ -200,7 +213,7 @@ final class AgentSdkPlatformChoice {
 /// match the installing Node and silently skips every other optional
 /// dependency — so a Node the SDK ships no CLI for produces a tree that
 /// installs cleanly and cannot answer a single prompt. This is the check that
-/// turns that into a sentence before anything is downloaded.
+/// turns that into a refusal before anything is downloaded.
 ///
 /// **Windows on ARM refuses rather than falling back to the x64 CLI.** The
 /// fallback looks free — Windows on ARM runs x64 binaries under emulation — and
@@ -216,16 +229,14 @@ AgentSdkPlatformChoice chooseAgentSdkPlatform({
   required Set<String> shipped,
   String? sdkVersion,
 }) {
-  final sdk = sdkVersion == null
-      ? "Anthropic's Claude Agent SDK"
-      : "Anthropic's Claude Agent SDK $sdkVersion";
   if (!const {'darwin', 'linux', 'win32'}.contains(nodePlatform) ||
       !const {'arm64', 'x64'}.contains(nodeArch)) {
     return AgentSdkPlatformChoice._(
       null,
-      '$sdk ships no Claude Code CLI for $nodePlatform-$nodeArch, so the AI '
-      'server cannot run with this Node.js. Use a 64-bit Node.js on macOS, '
-      'Linux or Windows',
+      AgentSdkMessage(AgentSdkMessageCode.platformUnsupported, {
+        'sdkVersion': sdkVersion,
+        'platform': '$nodePlatform-$nodeArch',
+      }),
     );
   }
   final suffix = '$nodePlatform-$nodeArch';
@@ -236,17 +247,19 @@ AgentSdkPlatformChoice chooseAgentSdkPlatform({
   if (suffix == 'win32-arm64' && shipped.contains('win32-x64')) {
     return AgentSdkPlatformChoice._(
       null,
-      '$sdk ships no Claude Code CLI for Windows on ARM (win32-arm64). '
-      'Install the x64 build of Node.js 20 or newer and point the app at it: '
-      'Windows on ARM runs it under emulation, npm then installs the x64 CLI, '
-      'and the SDK finds it — an x64 CLI beside an arm64 Node is never found',
+      AgentSdkMessage(AgentSdkMessageCode.platformWindowsOnArm, {
+        'sdkVersion': sdkVersion,
+        'floor': requiredNodeMajorVersion,
+      }),
     );
   }
   return AgentSdkPlatformChoice._(
     null,
-    '$sdk ships no Claude Code CLI for $suffix (it ships '
-    '${(shipped.toList()..sort()).join(', ')}), so the AI server cannot run '
-    'with this Node.js',
+    AgentSdkMessage(AgentSdkMessageCode.platformNotShipped, {
+      'sdkVersion': sdkVersion,
+      'platform': suffix,
+      'shipped': List<String>.unmodifiable(shipped.toList()..sort()),
+    }),
   );
 }
 
@@ -308,13 +321,16 @@ final class AgentSdkStagingReport {
 /// Thrown when the build cannot stage the server's source. A build failure,
 /// never a runtime one: at run time a missing server is the availability gate.
 final class AgentSdkStagingException implements Exception {
-  /// What could not be staged, and why.
-  final String message;
+  /// What could not be staged, and why
+  /// ([AgentSdkMessageCode.stagingSourceMissing],
+  /// [AgentSdkMessageCode.stagingFileMissing]).
+  final AgentSdkMessage problem;
 
-  /// A staging failure described by [message].
-  const AgentSdkStagingException(this.message);
+  /// A staging failure described by [problem].
+  const AgentSdkStagingException(this.problem);
+
   @override
-  String toString() => 'AgentSdkStagingException: $message';
+  String toString() => 'AgentSdkStagingException: $problem';
 }
 
 /// Copies the server's three source files from [nodeSourceDir] into
@@ -332,12 +348,19 @@ AgentSdkStagingReport stageAgentSdkServer({
   final sep = Platform.pathSeparator;
   if (!Directory(nodeSourceDir).existsSync()) {
     throw AgentSdkStagingException(
-      'The AI server source folder "$nodeSourceDir" does not exist.',
+      AgentSdkMessage(AgentSdkMessageCode.stagingSourceMissing, {
+        'dir': nodeSourceDir,
+      }),
     );
   }
   for (final name in agentSdkServerSourceFiles) {
     if (!File('$nodeSourceDir$sep$name').existsSync()) {
-      throw AgentSdkStagingException('Missing "$name" in "$nodeSourceDir".');
+      throw AgentSdkStagingException(
+        AgentSdkMessage(AgentSdkMessageCode.stagingFileMissing, {
+          'name': name,
+          'dir': nodeSourceDir,
+        }),
+      );
     }
   }
   final target = Directory(destination);
@@ -363,7 +386,7 @@ final class AgentSdkSourceVerification {
   final String sourceDir;
 
   /// Everything wrong with it, in the order checked.
-  final List<String> problems;
+  final List<AgentSdkMessage> problems;
 
   const AgentSdkSourceVerification({
     required this.sourceDir,
@@ -396,7 +419,7 @@ AgentSdkSourceVerification verifyAgentSdkServerSource({
   required String sourceDir,
 }) {
   final sep = Platform.pathSeparator;
-  final problems = <String>[];
+  final problems = <AgentSdkMessage>[];
   AgentSdkSourceVerification result() => AgentSdkSourceVerification(
     sourceDir: sourceDir,
     problems: List.unmodifiable(problems),
@@ -404,18 +427,26 @@ AgentSdkSourceVerification verifyAgentSdkServerSource({
 
   if (!Directory(sourceDir).existsSync()) {
     problems.add(
-      'no AI server source at "$sourceDir" — this build never ran '
-      'tool/package_app.dart, so its Install button has nothing to install '
-      'from',
+      AgentSdkMessage(AgentSdkMessageCode.sourceMissing, {'dir': sourceDir}),
     );
     return result();
   }
   for (final name in agentSdkServerSourceFiles) {
     final file = File('$sourceDir$sep$name');
     if (!file.existsSync()) {
-      problems.add('"$name" is missing: "${file.path}"');
+      problems.add(
+        AgentSdkMessage(AgentSdkMessageCode.sourceFileMissing, {
+          'name': name,
+          'path': file.path,
+        }),
+      );
     } else if (file.lengthSync() == 0) {
-      problems.add('"$name" is empty: "${file.path}"');
+      problems.add(
+        AgentSdkMessage(AgentSdkMessageCode.sourceFileEmpty, {
+          'name': name,
+          'path': file.path,
+        }),
+      );
     }
   }
   final lock = File('$sourceDir$sep$agentSdkServerLockfileName');
@@ -423,20 +454,21 @@ AgentSdkSourceVerification verifyAgentSdkServerSource({
     final sdk = agentSdkInLockfile(lock.readAsStringSync());
     if (sdk == null) {
       problems.add(
-        'the lockfile does not lock $_sdkScope/$_sdkName — `npm ci` would '
-        'install a server with no Agent SDK',
+        const AgentSdkMessage(AgentSdkMessageCode.lockfileWithoutSdk, {
+          'package': '$_sdkScope/$_sdkName',
+        }),
       );
     } else if (sdk.platforms.isEmpty) {
       problems.add(
-        'the locked Agent SDK declares no platform CLI packages — an install '
-        'would have nothing to spawn',
+        const AgentSdkMessage(AgentSdkMessageCode.lockfileWithoutPlatforms),
       );
     }
   }
   if (Directory('$sourceDir${sep}node_modules').existsSync()) {
     problems.add(
-      'the build carries "node_modules" in "$sourceDir" — the Agent SDK is '
-      "installed by the user under Anthropic's terms and must not ship",
+      AgentSdkMessage(AgentSdkMessageCode.sourceCarriesNodeModules, {
+        'dir': sourceDir,
+      }),
     );
   }
   // Anything of the SDK anywhere in the folder, however it got there.
@@ -445,7 +477,11 @@ AgentSdkSourceVerification verifyAgentSdkServerSource({
   ).listSync(recursive: true, followLinks: false)) {
     final name = entity.path.split(sep).last;
     if (name == _sdkScope || name.startsWith(_sdkName)) {
-      problems.add('the build carries part of the Agent SDK: "${entity.path}"');
+      problems.add(
+        AgentSdkMessage(AgentSdkMessageCode.sourceCarriesSdk, {
+          'path': entity.path,
+        }),
+      );
       break;
     }
   }
@@ -463,7 +499,7 @@ final class AgentSdkPayloadVerification {
   final String payloadDir;
 
   /// Everything wrong with it, in the order checked. Empty means runnable.
-  final List<String> problems;
+  final List<AgentSdkMessage> problems;
 
   /// The platform CLI packages actually present, by suffix, sorted.
   final List<String> cliPlatforms;
@@ -515,7 +551,7 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
   required String? expectedPlatform,
 }) {
   final sep = Platform.pathSeparator;
-  final problems = <String>[];
+  final problems = <AgentSdkMessage>[];
   final platforms = <String>[];
 
   AgentSdkPayloadVerification result() => AgentSdkPayloadVerification(
@@ -528,25 +564,40 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
   if (!Directory(payloadDir).existsSync()) {
     // Everything below would report the same fact five more times.
     problems.add(
-      'the AI server is not installed at "$payloadDir" — press Install in '
-      'the AI notice, or run `dart run tom_core_agentic:install_agent_sdk_server`',
+      AgentSdkMessage(AgentSdkMessageCode.payloadNotInstalled, {
+        'dir': payloadDir,
+        'command': 'dart run tom_core_agentic:install_agent_sdk_server',
+      }),
     );
     return result();
   }
 
-  void requireFile(String path, String what) {
+  void requireFile(
+    String path,
+    AgentSdkMessageCode missing,
+    AgentSdkMessageCode empty, [
+    Map<String, Object?> more = const {},
+  ]) {
     final file = File(path);
     if (!file.existsSync()) {
-      problems.add('$what is missing: "$path"');
+      problems.add(AgentSdkMessage(missing, {...more, 'path': path}));
     } else if (file.lengthSync() == 0) {
       // A zero-length file is what an interrupted copy leaves behind, and it
       // passes every existence check ever written.
-      problems.add('$what is empty: "$path"');
+      problems.add(AgentSdkMessage(empty, {...more, 'path': path}));
     }
   }
 
-  requireFile('$payloadDir$sep$agentSdkServerScriptName', 'the server script');
-  requireFile('$payloadDir${sep}package.json', "the server's manifest");
+  requireFile(
+    '$payloadDir$sep$agentSdkServerScriptName',
+    AgentSdkMessageCode.scriptMissing,
+    AgentSdkMessageCode.scriptEmpty,
+  );
+  requireFile(
+    '$payloadDir${sep}package.json',
+    AgentSdkMessageCode.manifestMissing,
+    AgentSdkMessageCode.manifestEmpty,
+  );
 
   final modules = '$payloadDir${sep}node_modules';
   final scope = '$modules$sep$_sdkScope';
@@ -554,8 +605,7 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
   final manifest = File('$sdkDir${sep}package.json');
   if (!manifest.existsSync()) {
     problems.add(
-      'the Agent SDK is not installed: "$sdkDir" — `npm ci` did not run '
-      'here, or the SDK package was renamed upstream',
+      AgentSdkMessage(AgentSdkMessageCode.sdkNotInstalled, {'dir': sdkDir}),
     );
     return result();
   }
@@ -564,18 +614,23 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
   try {
     sdk = jsonDecode(manifest.readAsStringSync()) as Map<String, Object?>;
   } on FormatException catch (e) {
-    problems.add('the Agent SDK\'s manifest is unreadable: ${e.message}');
+    problems.add(
+      AgentSdkMessage(AgentSdkMessageCode.sdkManifestUnreadable, {
+        'error': e.message,
+      }),
+    );
     return result();
   }
 
   // The importable half: what the server's `import` resolves to.
   final main = sdk['main'];
   if (main is! String || main.isEmpty) {
-    problems.add('the Agent SDK\'s manifest names no entry point (`main`)');
+    problems.add(const AgentSdkMessage(AgentSdkMessageCode.sdkNoEntryPoint));
   } else {
     requireFile(
       '$sdkDir$sep${main.replaceAll('/', sep)}',
-      "the Agent SDK's entry point",
+      AgentSdkMessageCode.sdkEntryPointMissing,
+      AgentSdkMessageCode.sdkEntryPointEmpty,
     );
   }
 
@@ -586,7 +641,12 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
     for (final peer in peers.keys.cast<String>()) {
       final dir = '$modules$sep${peer.replaceAll('/', sep)}';
       if (!File('$dir${sep}package.json').existsSync()) {
-        problems.add('the Agent SDK\'s peer "$peer" is missing: "$dir"');
+        problems.add(
+          AgentSdkMessage(AgentSdkMessageCode.sdkPeerMissing, {
+            'peer': peer,
+            'dir': dir,
+          }),
+        );
       }
     }
   }
@@ -601,10 +661,7 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
   );
 
   if (platforms.isEmpty) {
-    problems.add(
-      'no Claude Code CLI package under "$scope" — the SDK has nothing to '
-      'spawn; the tree was installed with optional dependencies omitted',
-    );
+    problems.add(AgentSdkMessage(AgentSdkMessageCode.cliNone, {'dir': scope}));
     return result();
   }
   if (expectedPlatform != null) {
@@ -615,15 +672,19 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
     final foreign = platforms.where((p) => !allowed.contains(p)).toList();
     if (!platforms.any(allowed.contains)) {
       problems.add(
-        'the install carries no CLI for "$expectedPlatform", only '
-        '"${(platforms..sort()).join('", "')}"',
+        AgentSdkMessage(AgentSdkMessageCode.cliWrongPlatform, {
+          'expected': expectedPlatform,
+          'found': List<String>.unmodifiable(platforms..sort()),
+        }),
       );
     } else if (foreign.isNotEmpty) {
       // npm installs only the installing Node's own package; another one here
       // means the tree did not come from this install.
       problems.add(
-        'the install should carry only the "$expectedPlatform" CLI and also '
-        'carries "${(foreign..sort()).join('", "')}"',
+        AgentSdkMessage(AgentSdkMessageCode.cliForeignPlatforms, {
+          'expected': expectedPlatform,
+          'foreign': List<String>.unmodifiable(foreign..sort()),
+        }),
       );
     }
   }
@@ -633,15 +694,22 @@ AgentSdkPayloadVerification verifyAgentSdkPayloadFor({
     final binary = File(
       '$dir$sep${platform.startsWith('win32-') ? 'claude.exe' : 'claude'}',
     );
-    requireFile(binary.path, 'the Claude Code CLI for $platform');
+    requireFile(
+      binary.path,
+      AgentSdkMessageCode.cliMissing,
+      AgentSdkMessageCode.cliEmpty,
+      {'platform': platform},
+    );
     // The bit, not the file: a native binary without `+x` fails at a depth no
     // directory listing reveals.
     if (!Platform.isWindows &&
         binary.existsSync() &&
         binary.statSync().mode & 0x49 == 0) {
       problems.add(
-        'the Claude Code CLI for $platform is not executable: '
-        '"${binary.path}"',
+        AgentSdkMessage(AgentSdkMessageCode.cliNotExecutable, {
+          'platform': platform,
+          'path': binary.path,
+        }),
       );
     }
   }
@@ -800,14 +868,14 @@ final class AgentSdkServerInstaller {
   /// Asks the Node [node] resolved for its version, platform, architecture
   /// and path.
   ///
-  /// Returns the runtime, or the sentence the transport's probe would give for
+  /// Returns the runtime, or the message the transport's probe would give for
   /// the same resolution — nothing found, not runnable, or below the floor —
   /// so the notice says the same thing whichever of the two looked first.
-  Future<(AgentSdkNodeRuntime?, String?)> _probeNode(
+  Future<(AgentSdkNodeRuntime?, AgentSdkMessage?)> _probeNode(
     LlmNodeResolution node,
   ) async {
     final nodeExecutable = node.executable;
-    if (nodeExecutable == null) return (null, agentSdkNodeMissingReason(node));
+    if (nodeExecutable == null) return (null, agentSdkNodeMissing(node));
     final lines = <String>[];
     final int code;
     try {
@@ -823,16 +891,16 @@ final class AgentSdkServerInstaller {
         onOutput: lines.add,
       );
     } on ProcessException {
-      return (null, agentSdkNodeNotRunnableReason(nodeExecutable));
+      return (null, agentSdkNodeNotRunnable(nodeExecutable));
     }
     final answer = lines.where((l) => l.trim().isNotEmpty).toList();
     if (code != 0 || answer.length < 4) {
-      return (null, agentSdkNodeNotRunnableReason(nodeExecutable));
+      return (null, agentSdkNodeNotRunnable(nodeExecutable));
     }
     final version = answer[0].trim();
     final major = int.tryParse(version.split('.').first);
     if (major != null && major < requiredNodeMajorVersion) {
-      return (null, agentSdkNodeTooOldReason(nodeExecutable, major));
+      return (null, agentSdkNodeTooOld(nodeExecutable, major));
     }
     return (
       AgentSdkNodeRuntime(
@@ -873,16 +941,21 @@ final class AgentSdkServerInstaller {
   }
 
   /// Installs the server on the Node [node] resolved. Never throws; every
-  /// failure is an outcome with a sentence for the user, and every one leaves
+  /// failure is an outcome with a message for the user, and every one leaves
   /// the previous install alone.
   ///
-  /// [onProgress] receives a line per step and every line npm writes, so the
-  /// notice can show that a download of a quarter of a gigabyte is moving.
+  /// [onProgress] receives a message per step ([AgentSdkMessageCode.checkingNode],
+  /// [AgentSdkMessageCode.installing], ...) and every line npm writes
+  /// ([AgentSdkMessageCode.npmOutput]), so the notice can show that a download
+  /// of a quarter of a gigabyte is moving.
   Future<AgentSdkServerInstallResult> install({
     required LlmNodeResolution node,
-    void Function(String line)? onProgress,
+    void Function(AgentSdkMessage step)? onProgress,
   }) async {
-    void say(String line) => onProgress?.call(line);
+    void say(
+      AgentSdkMessageCode code, [
+      Map<String, Object?> params = const {},
+    ]) => onProgress?.call(AgentSdkMessage(code, params));
     final sep = Platform.pathSeparator;
 
     final missing = agentSdkServerSourceFiles
@@ -890,13 +963,14 @@ final class AgentSdkServerInstaller {
         .toList();
     if (missing.isNotEmpty) {
       return AgentSdkServerInstallResult.failed(
-        'this copy of the app carries no AI server to install: '
-        '${missing.join(", ")} missing in "$sourceDir" (a release is '
-        'produced with tool/package_app.dart)',
+        AgentSdkMessage(AgentSdkMessageCode.installSourceMissing, {
+          'files': List<String>.unmodifiable(missing),
+          'dir': sourceDir,
+        }),
       );
     }
 
-    say('Checking Node.js (${node.executable ?? 'none found'})…');
+    say(AgentSdkMessageCode.checkingNode, {'path': node.executable});
     final (runtime, nodeProblem) = await _probeNode(node);
     if (runtime == null) {
       return AgentSdkServerInstallResult.failed(nodeProblem!);
@@ -906,9 +980,8 @@ final class AgentSdkServerInstaller {
       File('$sourceDir$sep$agentSdkServerLockfileName').readAsStringSync(),
     );
     if (lock == null) {
-      return AgentSdkServerInstallResult.failed(
-        'the shipped package-lock.json does not lock the Agent SDK, so there '
-        'is nothing to install',
+      return const AgentSdkServerInstallResult.failed(
+        AgentSdkMessage(AgentSdkMessageCode.installLockfileWithoutSdk),
       );
     }
     final choice = chooseAgentSdkPlatform(
@@ -920,10 +993,12 @@ final class AgentSdkServerInstaller {
     if (!choice.ok) {
       return AgentSdkServerInstallResult.failed(choice.refusal!);
     }
-    say(
-      'Node.js ${runtime.version} (${choice.platform}); installing Anthropic\'s '
-      'Claude Agent SDK ${lock.version ?? ''} into "$installDir"…',
-    );
+    say(AgentSdkMessageCode.installing, {
+      'nodeVersion': runtime.version,
+      'platform': choice.platform,
+      'sdkVersion': lock.version,
+      'dir': installDir,
+    });
 
     final staging = Directory('$installDir.installing');
     try {
@@ -934,7 +1009,10 @@ final class AgentSdkServerInstaller {
       }
     } on FileSystemException catch (e) {
       return AgentSdkServerInstallResult.failed(
-        'could not prepare "${staging.path}": ${e.message}',
+        AgentSdkMessage(AgentSdkMessageCode.installPrepareFailed, {
+          'path': staging.path,
+          'error': e.message,
+        }),
       );
     }
 
@@ -951,7 +1029,7 @@ final class AgentSdkServerInstaller {
     final inherited = Platform.environment['PATH'] ?? '';
     final pathSeparator = Platform.isWindows ? ';' : ':';
     final tail = <String>[];
-    say('npm ci --omit=dev');
+    say(AgentSdkMessageCode.runningNpm, {'command': 'npm ci --omit=dev'});
     final int code;
     try {
       code = await _run(
@@ -968,25 +1046,30 @@ final class AgentSdkServerInstaller {
         onOutput: (line) {
           tail.add(line);
           if (tail.length > 5) tail.removeAt(0);
-          say(line);
+          say(AgentSdkMessageCode.npmOutput, {'line': line});
         },
       );
     } on ProcessException catch (e) {
       discard();
       return AgentSdkServerInstallResult.failed(
-        'could not run npm ("$npm"): ${e.message}. npm ships with Node.js; '
-        'reinstall Node.js $requiredNodeMajorVersion or newer',
+        AgentSdkMessage(AgentSdkMessageCode.npmNotRunnable, {
+          'npm': npm,
+          'error': e.message,
+          'floor': requiredNodeMajorVersion,
+        }),
       );
     }
     if (code != 0) {
       discard();
       return AgentSdkServerInstallResult.failed(
-        'npm ci failed with exit code $code'
-        '${tail.isEmpty ? '' : ': ${tail.join(' | ')}'}',
+        AgentSdkMessage(AgentSdkMessageCode.npmFailed, {
+          'exitCode': code,
+          'tail': List<String>.unmodifiable(tail),
+        }),
       );
     }
 
-    say('Checking the installed server…');
+    say(AgentSdkMessageCode.checkingInstall);
     final verification = verifyAgentSdkPayloadFor(
       payloadDir: staging.path,
       expectedPlatform: choice.platform,
@@ -994,7 +1077,9 @@ final class AgentSdkServerInstaller {
     if (!verification.ok) {
       discard();
       return AgentSdkServerInstallResult.failed(
-        'the installed server failed its check:\n$verification',
+        AgentSdkMessage(AgentSdkMessageCode.installCheckFailed, {
+          'problems': verification.problems,
+        }),
         verification: verification,
       );
     }
@@ -1022,11 +1107,13 @@ final class AgentSdkServerInstaller {
     } on FileSystemException catch (e) {
       discard();
       return AgentSdkServerInstallResult.failed(
-        'could not move the installed server into "$installDir": '
-        '${e.message}',
+        AgentSdkMessage(AgentSdkMessageCode.installMoveFailed, {
+          'dir': installDir,
+          'error': e.message,
+        }),
       );
     }
-    say('Installed (${choice.platform}).');
+    say(AgentSdkMessageCode.installed, {'platform': choice.platform});
     return AgentSdkServerInstallResult._(
       ok: true,
       failure: null,
@@ -1042,8 +1129,8 @@ final class AgentSdkServerInstallResult {
   /// Whether the server is installed and passed its post-install check.
   final bool ok;
 
-  /// Why not, for the user; null when [ok].
-  final String? failure;
+  /// Why not, as a message `tom_tool_installer_ui` words; null when [ok].
+  final AgentSdkMessage? failure;
 
   /// The CLI platform installed, e.g. `darwin-arm64`; null on failure.
   final String? platform;
@@ -1063,7 +1150,7 @@ final class AgentSdkServerInstallResult {
   });
 
   const AgentSdkServerInstallResult.failed(
-    String this.failure, {
+    AgentSdkMessage this.failure, {
     this.verification,
   }) : ok = false,
        platform = null,

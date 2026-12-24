@@ -76,10 +76,14 @@ class ModelExecutor extends CommandExecutor {
       ..writeln(
         'problems:          ${count('problems')} discovery, '
         '${count('configProblems')} configuration',
-      );
+      )
+      ..writeln('notes:             ${model.notes.length} repos.yaml');
     if (args.verbose) {
       for (final x in model.problems) {
         sink.writeln('  $x');
+      }
+      for (final x in model.notes) {
+        sink.writeln('  note: $x');
       }
       for (final x in model.configProblems) {
         sink.writeln('  ${x.file} ${x.key}: ${x.message}');

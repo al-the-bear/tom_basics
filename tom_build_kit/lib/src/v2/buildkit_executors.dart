@@ -22,6 +22,7 @@ import 'executors/boundaries_executor.dart';
 import 'executors/doccheck_executor.dart';
 import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
+import 'executors/locks_executor.dart';
 import 'executors/model_executor.dart';
 import 'executors/tool_executor.dart';
 import 'executors/mdformat_executor.dart';
@@ -40,6 +41,7 @@ import 'executors/git_executors.dart';
 import 'ws/ws_push.dart';
 import 'binaries/binaries_executors.dart';
 import 'skill/skill_dirty_scan.dart';
+import 'skill/skill_fleet_executors.dart';
 import 'skill/skill_reconcile_code.dart';
 import 'skill/skill_status.dart';
 import 'ws/ws_repo_cleanup.dart';
@@ -296,6 +298,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     configSchemasCommandName: ConfigSchemasExecutor(),
     statsCommandName: StatsExecutor(),
     checkCommandName: CheckExecutor(),
+    locksCommandName: LocksExecutor(),
     modelCommandName: ModelExecutor(),
     toolCommandName: ToolExecutor(),
     configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
@@ -332,6 +335,9 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'skill-build-binaries': SkillBuildBinariesExecutor(all: false),
     'skill-build-all-binaries': SkillBuildBinariesExecutor(all: true),
     'skill-push-binaries': SkillPushBinariesExecutor(),
+    'skill-repos': SkillReposExecutor(),
+    'skill-workspaces': SkillWorkspacesExecutor(),
+    'skill-setup-workspace': SkillSetupWorkspaceExecutor(),
     'gitpull': GitPullExecutor(),
     'gitbranch': GitBranchExecutor(),
     'gittag': GitTagExecutor(),

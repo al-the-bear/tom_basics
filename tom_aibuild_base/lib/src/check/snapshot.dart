@@ -132,7 +132,26 @@ class ScopeSnapshot {
     required this.tomRoot,
     required this.scopePath,
     required this.files,
+    this.changed = const [],
   });
+
+  /// The files of the scope changed against HEAD (modified, staged or
+  /// untracked), relative to the Tom root, sorted; filled for a batch with a
+  /// rule that reads changed files only ([RuleInputs.changedOnly]). A
+  /// workspace scope's are every changed file of the run's repositories
+  /// below it; another scope's those of its own files.
+  final List<String> changed;
+
+  /// The [changed] files matching [glob] (relative to the scope).
+  List<String> changedMatching(String glob) {
+    final matcher = Glob(glob, context: p.posix);
+    final prefix = scopePath.isEmpty ? '' : '$scopePath/';
+    return [
+      for (final f in changed)
+        if (f.startsWith(prefix) && matcher.matches(f.substring(prefix.length)))
+          f,
+    ];
+  }
 
   /// The Tom root, absolute.
   final String tomRoot;

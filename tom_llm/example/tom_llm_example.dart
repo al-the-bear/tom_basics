@@ -141,8 +141,9 @@ Future<void> main() async {
     //                listening.
   }
 
-  // 7. A build without a model says so instead of failing when pressed.
+  // 7. A build without a model says so instead of failing when pressed: it is
+  // not configured, a value the surface words in its own texts.
   const none = LlmUnavailableProvider();
-  print('unavailable  : ${none.isAvailable} — ${none.unavailableReason}');
-  // unavailable  : false — AI is not configured in this build.
+  print('unavailable  : ${none.isAvailable}, configured: ${none.isConfigured}');
+  // unavailable  : false, configured: false
 }

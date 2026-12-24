@@ -3,7 +3,7 @@
 /// worker isolates, selection, exceptions, settings, `--changed`, and the
 /// first rule (config.schemas-fresh).
 ///
-/// Test IDs: AIBBAS-CRN-1..14.
+/// Test IDs: AIBBAS-CRN-1..15.
 library;
 
 import 'dart:io';
@@ -299,6 +299,41 @@ checks:
       ResultStatus.pass,
     );
     expect(run.record.exitCode, 0);
+    expect(
+      run.record.items.where((i) => i.id == 'checks.stale-exception'),
+      isEmpty,
+    );
+  });
+
+  test('AIBBAS-CRN-15: a file\'s workspace exceptions and those of its '
+      'repository scopes are each relative to their own folder '
+      '[2026-12-24]', () async {
+    f.write('wa/buildkit_master.yaml', '''
+checks:
+  exceptions:
+    - rule: test.todo-marker
+      path: pkg/two/README.md
+      reason: "two's draft"
+scopes:
+  - scope: pkg/one
+    checks:
+      exceptions:
+        - rule: test.todo-marker
+          path: README.md
+          reason: "one's draft"
+''');
+    final run = await check();
+    final one = item(run, 'test.todo-marker', 'wa/pkg/one');
+    expect(one.status, ResultStatus.pass);
+    expect(one.findings.single.exception!.reason, "one's draft");
+    expect(
+      item(
+        run,
+        'test.todo-marker',
+        'wa/pkg/two',
+      ).findings.single.exception!.reason,
+      "two's draft",
+    );
     expect(
       run.record.items.where((i) => i.id == 'checks.stale-exception'),
       isEmpty,

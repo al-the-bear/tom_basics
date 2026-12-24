@@ -46,14 +46,13 @@ class DependencyResolver {
   ///
   /// SCF32. This is the authoritative answer to "where is package X": pub
   /// writes it for exactly that purpose, on every platform, whatever
-  /// `PUB_CACHE` or hosted URL is in play. The guesses in
-  /// [getHostedPackagePath] and [getSdkPackagePath] — `$HOME/.pub-cache` and
-  /// `which flutter` — are wrong on Windows, where the pub cache lives under
-  /// `%LOCALAPPDATA%\Pub\Cache` and `which` is not a command. There every
-  /// hosted package resolved to nothing, so no hosted summary was built, while
-  /// the Flutter SDK packages (found through `FLUTTER_ROOT`) still were —
-  /// linked against a `vector_math` the analyzer could not see, with `Matrix4`
-  /// recorded in the cached `flutter` summary as an invalid type.
+  /// `PUB_CACHE` or hosted URL is in play. The guess in
+  /// [getHostedPackagePath], `$HOME/.pub-cache`, is wrong on Windows, where
+  /// the pub cache lives under `%LOCALAPPDATA%\Pub\Cache`: there every hosted
+  /// package would resolve to nothing, so no hosted summary would be built,
+  /// while the Flutter SDK packages still were — linked against a
+  /// `vector_math` the analyzer could not see, with `Matrix4` recorded in the
+  /// cached `flutter` summary as an invalid type.
   final Map<String, String> _packageRoots = {};
 
   /// The root recorded for [packageName] in the last project resolved, or null.
@@ -447,40 +446,51 @@ class DependencyResolver {
 
   /// Gets the Flutter SDK root path.
   ///
-  /// Tries multiple methods:
-  /// 1. FLUTTER_ROOT environment variable
-  /// 2. Resolve `which flutter` to find SDK path
+  /// Tries, in order:
+  /// 1. the `FLUTTER_ROOT` environment variable;
+  /// 2. the `flutter` command on `PATH` ([flutterSdkOnPath]).
+  ///
+  /// `PATH` is searched directly rather than through `which`, which Windows
+  /// does not have: there the Flutter SDK went unfound, the SDK summary was
+  /// built without the embedder, and every `dart:ui` type (`Offset`,
+  /// `Locale`, `VoidCallback` ...) was missing to the code generators.
   Future<String?> getFlutterSdkPath() async {
-    // Try FLUTTER_ROOT environment variable first
     final flutterRoot = Platform.environment['FLUTTER_ROOT'];
     if (flutterRoot != null && flutterRoot.isNotEmpty) {
-      final dir = Directory(flutterRoot);
-      if (await dir.exists()) {
-        return flutterRoot;
-      }
+      if (await Directory(flutterRoot).exists()) return flutterRoot;
     }
-
-    // Resolve from `which flutter` - the flutter binary is at <sdk>/bin/flutter
-    try {
-      final result = await Process.run('which', ['flutter'], runInShell: true);
-      if (result.exitCode == 0) {
-        final flutterPath = (result.stdout as String).trim();
-        if (flutterPath.isNotEmpty) {
-          // Resolve symlinks to get real path
-          final resolved = await File(flutterPath).resolveSymbolicLinks();
-          // Flutter binary is at <sdk>/bin/flutter, so SDK is two levels up
-          final sdkPath = p.dirname(p.dirname(resolved));
-          if (await Directory(sdkPath).exists()) {
-            return sdkPath;
-          }
-        }
-      }
-    } catch (_) {
-      // Fall through
-    }
-
-    return null;
+    return flutterSdkOnPath(
+      Platform.environment['PATH'],
+      windows: Platform.isWindows,
+    );
   }
+}
+
+/// The Flutter SDK whose `flutter` command is the first one on the search
+/// path [pathVariable], or null when there is none.
+///
+/// [windows] selects the platform's rules: entries separated by `;` and the
+/// command found as `flutter.bat` (what Flutter ships there), `flutter.exe`
+/// or `flutter`; elsewhere entries separated by `:` and the command
+/// `flutter`. A command that is a symbolic link is followed; the SDK is the
+/// directory above its `bin/`.
+String? flutterSdkOnPath(String? pathVariable, {required bool windows}) {
+  if (pathVariable == null || pathVariable.isEmpty) return null;
+  final names = windows
+      ? const ['flutter.bat', 'flutter.exe', 'flutter']
+      : const ['flutter'];
+  for (final entry in pathVariable.split(windows ? ';' : ':')) {
+    final dir = entry.trim().replaceAll('"', '');
+    if (dir.isEmpty) continue;
+    for (final name in names) {
+      final command = File(p.join(dir, name));
+      if (!command.existsSync()) continue;
+      final resolved = command.resolveSymbolicLinksSync();
+      final sdkPath = p.dirname(p.dirname(resolved));
+      if (Directory(sdkPath).existsSync()) return sdkPath;
+    }
+  }
+  return null;
 }
 
 /// Extension methods for working with dependency lists.

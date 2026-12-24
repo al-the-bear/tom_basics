@@ -184,6 +184,14 @@ class WorkspaceModel {
   /// those on disk.
   final List<RepoEntry> entries;
 
+  /// The fork registry: the present `kind: fork` entries, each with its
+  /// `upstream`, `license`, `package` and `consumers` (relative to the
+  /// folder of the `repos.yaml` listing it, [RepoEntry.workspace]).
+  List<RepoEntry> get forks => [
+    for (final e in entries)
+      if (e.kind == RepoKind.fork && e.present) e,
+  ];
+
   /// The paths `unmanaged:` lists (relative to the root): clones a tool makes
   /// and owns.
   final List<String> unmanaged;

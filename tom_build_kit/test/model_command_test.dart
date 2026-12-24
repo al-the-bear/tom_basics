@@ -2,7 +2,7 @@
 /// `:config-remove`) through buildkit's runner, as the Buildkit Editor calls
 /// them.
 ///
-/// Test IDs: BK-MDL-1..6.
+/// Test IDs: BK-MDL-1..7.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -123,7 +123,9 @@ void main() {
     final (_, model) = await buildkit([':model', '--json']);
     final project =
         ((jsonDecode(model) as Map)['projects'] as List).single as Map;
-    final checks = (project['checks'] as List).single as Map;
+    final checks = (project['checks'] as List).cast<Map>().firstWhere(
+      (c) => c['rule'] == 'config.schemas-fresh',
+    );
     expect(checks['severity'], {
       'value': 'warning',
       'origin': 'project',
@@ -242,5 +244,24 @@ void main() {
     expect(badPointer, 2);
     final (missing, _) = await buildkit([':config-set', 'a/buildkit.yaml']);
     expect(missing, 2);
+  });
+
+  test('BK-MDL-7: :model counts the repos.yaml notes and lists them with -v; '
+      'a fork entry\'s registry keys are none [2026-12-24]', () async {
+    File(p.join(root.path, 'repos.yaml')).writeAsStringSync(
+      'version: 2\n'
+      'root: {url: https://example.com/r.git, branch: main}\n'
+      'repos:\n'
+      '  - {path: ws, url: https://example.com/ws.git, kind: code, '
+      'branch: main, team: core}\n'
+      '  - {path: fk, url: https://example.com/fk.git, kind: fork, '
+      'branch: main, upstream: https://example.com/up, license: MIT, '
+      'package: fk, consumers: ["ws/a/pubspec.yaml"]}\n',
+    );
+    final (code, text) = await buildkit([':model', '-v']);
+    expect(code, 0);
+    expect(text, contains('notes:             1 repos.yaml'));
+    expect(text, contains('note: repos/0: unknown key `team` (ignored)'));
+    expect(text, isNot(contains('upstream')));
   });
 }

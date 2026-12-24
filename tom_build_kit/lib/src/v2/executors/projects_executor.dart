@@ -11,10 +11,10 @@
 /// `WorkspaceModel`), discovered with that selection; without it the listing
 /// is tom_build_base's `listProjectsFor`.
 ///
-/// `--check-ids` checks the listed projects' identity (tom_build_base's
-/// `projectIdError`, `projectNameError`, `customNatureError`) among the
-/// projects of one workspace folder, which is what buildkit lists; it exits 1
-/// on findings. `--natures` counts every nature in use.
+/// `--check-ids` lists what breaks the listed projects' identity among the
+/// projects of one workspace folder, which is what buildkit lists
+/// (tom_aibuild_base's `identityFindings`, the findings of the rules
+/// `project.id` and `project.id-unique`); it exits 1 on findings. `--natures` counts every nature in use.
 library;
 
 import 'dart:async';
@@ -24,7 +24,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
-import 'package:yaml/yaml.dart';
 
 /// The `formatVersion` of the JSON document; raised only when a change is not
 /// backwards compatible (a field removed or its meaning changed).
@@ -119,7 +118,16 @@ class ProjectsExecutor extends CommandExecutor {
     required bool all,
     required bool json,
   }) {
-    final findings = identityFindings(projects, questKeys: questKeys(root));
+    final findings = identityFindings([
+      for (final x in projects)
+        ProjectIdEntry(
+          path: x.path,
+          id: x.id,
+          idFromBuildkit: x.idFromBuildkit,
+          name: x.name,
+          customNatures: x.customNatures,
+        ),
+    ], questKeys: questKeys(root));
     if (json) {
       out.writeln(
         const JsonEncoder.withIndent('  ').convert({
@@ -206,163 +214,4 @@ class ProjectsExecutor extends CommandExecutor {
     }
     return ToolResult.success();
   }
-}
-
-/// One finding of `:projects --check-ids`.
-class IdentityFinding {
-  const IdentityFinding(
-    this.kind,
-    this.paths, {
-    this.id,
-    this.name,
-    this.nature,
-    this.reason,
-  });
-
-  /// `missing-id`, `invalid-id`, `duplicate-id`, `duplicate-name`,
-  /// `invalid-nature` or `quest-key`.
-  final String kind;
-
-  /// The projects' paths, sorted.
-  final List<String> paths;
-  final String? id;
-  final String? name;
-  final String? nature;
-  final String? reason;
-
-  Map<String, Object> toJson() => {
-    'kind': kind,
-    'paths': paths,
-    'id': ?id,
-    'name': ?name,
-    'nature': ?nature,
-    'reason': ?reason,
-  };
-}
-
-/// What breaks the identity rules among [projects] (one workspace folder's
-/// listing): each project without a `project_id`, each `project_id` breaking
-/// `projectIdError`, each `project_id` and each name used more than once (with
-/// every path), each custom nature breaking `customNatureError`.
-List<IdentityFinding> identityFindings(
-  List<ListedProject> projects, {
-  Map<String, List<String>> questKeys = const {},
-}) {
-  final sorted = [...projects]..sort((a, b) => a.path.compareTo(b.path));
-  final findings = <IdentityFinding>[];
-  for (final project in sorted) {
-    if (!project.idFromBuildkit) {
-      findings.add(
-        IdentityFinding('missing-id', [project.path], name: project.name),
-      );
-    } else if (projectIdError(project.id) case final reason?) {
-      findings.add(
-        IdentityFinding(
-          'invalid-id',
-          [project.path],
-          id: project.id,
-          reason: reason,
-        ),
-      );
-    }
-  }
-  Map<String, List<String>> pathsBy(String? Function(ListedProject) key) {
-    final map = <String, List<String>>{};
-    for (final project in sorted) {
-      final k = key(project);
-      if (k != null) map.putIfAbsent(k, () => []).add(project.path);
-    }
-    return map;
-  }
-
-  for (final e in pathsBy((x) => x.idFromBuildkit ? x.id : null).entries) {
-    if (e.value.length > 1) {
-      findings.add(IdentityFinding('duplicate-id', e.value, id: e.key));
-    }
-  }
-  for (final e in pathsBy((x) => x.name).entries) {
-    if (e.value.length > 1) {
-      findings.add(
-        IdentityFinding(
-          'duplicate-name',
-          e.value,
-          name: e.key,
-          reason: projectNameError(e.key, [e.key]),
-        ),
-      );
-    }
-  }
-  for (final project in sorted) {
-    for (final nature in project.customNatures) {
-      if (customNatureError(nature) case final reason?) {
-        findings.add(
-          IdentityFinding(
-            'invalid-nature',
-            [project.path],
-            nature: nature,
-            reason: reason,
-          ),
-        );
-      }
-    }
-  }
-  for (final e in pathsBy((x) => x.idFromBuildkit ? x.id : null).entries) {
-    final quests = questKeys[e.key];
-    if (quests == null) continue;
-    findings.add(
-      IdentityFinding(
-        'quest-key',
-        e.value,
-        id: e.key,
-        reason:
-            'is also the issue key of quest ${quests.join(', ')}: project ids '
-            'and quest keys are one namespace (build_tom issues_in_quests.md '
-            '§ 4.4)',
-      ),
-    );
-  }
-  return findings;
-}
-
-/// The issue keys of the quests of the `_ai` folder at or above [root]
-/// (`key:` of `_ai/quests/<quest>/quest.yaml`, and of the descriptors in
-/// `_ai/quest_repos/`, which keep a retired quest's key reserved), each with
-/// the quests holding it; empty without an `_ai` folder.
-Map<String, List<String>> questKeys(String root) {
-  String? ai;
-  for (var dir = p.normalize(p.absolute(root)); ; dir = p.dirname(dir)) {
-    if (Directory(p.join(dir, '_ai', 'quests')).existsSync()) {
-      ai = p.join(dir, '_ai');
-      break;
-    }
-    if (p.dirname(dir) == dir) break;
-  }
-  if (ai == null) return const {};
-  final keys = <String, List<String>>{};
-  void add(File record, String quest) {
-    try {
-      final doc = loadYaml(record.readAsStringSync());
-      final key = doc is Map ? doc['key'] : null;
-      if (key != null) (keys['$key'] ??= []).add(quest);
-    } on YamlException {
-      // A record that does not read holds no key; the _ai checks report it.
-    }
-  }
-
-  final quests = Directory(p.join(ai, 'quests'));
-  for (final dir in quests.listSync().whereType<Directory>()) {
-    final record = File(p.join(dir.path, 'quest.yaml'));
-    if (record.existsSync()) add(record, p.basename(dir.path));
-  }
-  final descriptors = Directory(p.join(ai, 'quest_repos'));
-  if (descriptors.existsSync()) {
-    for (final f in descriptors.listSync().whereType<File>()) {
-      final name = p.basename(f.path);
-      if (!name.endsWith('.quest.yaml')) continue;
-      final quest = name.substring(0, name.length - '.quest.yaml'.length);
-      if (keys.values.any((q) => q.contains(quest))) continue;
-      add(f, quest);
-    }
-  }
-  return keys;
 }

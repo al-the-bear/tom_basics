@@ -7,10 +7,13 @@
 /// application is tested with, and per platform where a copy is looked for
 /// and the routes that install it. Pure Dart and web-safe; detection, the
 /// route runner and the Agent SDK installer are in `io.dart`, the install
-/// help and the terms confirmation in `tom_tool_installer_ui`.
+/// help and the terms confirmation in `tom_tool_installer_ui`, which also
+/// words the Agent SDK side's [AgentSdkMessage] values.
 library;
 
+export 'src/agent_sdk/agent_sdk_cause.dart';
 export 'src/agent_sdk/agent_sdk_installable.dart';
+export 'src/agent_sdk/agent_sdk_message.dart';
 export 'src/install_route.dart';
 export 'src/install_run.dart';
 export 'src/installable.dart';

@@ -7,6 +7,7 @@
 library;
 
 export 'src/agent_sdk/agent_sdk_installable.dart';
+export 'src/agent_sdk/agent_sdk_message.dart';
 export 'src/install_route.dart';
 export 'src/installable.dart';
 export 'src/io/agent_sdk_server.dart';

@@ -70,7 +70,8 @@ class IncompleteSummaryException implements Exception {
 
   /// What is missing, one entry per problem, e.g. `library
   /// package:yaml/yaml.dart is not in the bundle` or `package:yaml/yaml.dart
-  /// (imported by package:dcli_core/src/util/x.dart) did not resolve`.
+  /// (imported by package:dcli_core/src/util/x.dart) did not resolve`
+  /// (doc-ref: ok — example messages, not pointers).
   final List<String> problems;
 
   const IncompleteSummaryException(
@@ -224,8 +225,24 @@ class SummaryGenerator {
   ///
   /// Returns `true` if the summary was generated, `false` if already cached.
   Future<bool> generateSdkSummary() async {
+    // The Flutter embedder (sky_engine provides dart:ui): the one of the
+    // Flutter the project resolved against, else the installed Flutter's.
+    final embedderYamlPath = await _flutterEmbedderYamlPath();
+
     if (await cacheManager.hasSdkSummary()) {
-      return false;
+      // A cached summary built without the embedder (by a run that could not
+      // find Flutter) lacks dart:ui, and reading Flutter against it loses
+      // every dart:ui type. It describes another SDK than this run's: rebuild.
+      if (embedderYamlPath == null ||
+          summaryLibraryUris(
+            await File(cacheManager.getSdkSummaryPath()).readAsBytes(),
+          ).contains('dart:ui')) {
+        return false;
+      }
+      stdout.writeln(
+        '  Cached SDK summary lacks dart:ui; rebuilding it with the Flutter '
+        'embedder',
+      );
     }
 
     // Locate the SDK robustly. `buildSdkSummary` reads
@@ -240,13 +257,6 @@ class SummaryGenerator {
       '  Generating SDK summary (Dart ${cacheManager.dartSdkVersion})...',
     );
 
-    // The Flutter embedder (sky_engine provides dart:ui), when Flutter is
-    // installed.
-    final flutterSdkPath = await dependencyResolver.getFlutterSdkPath();
-    final embedderYamlPath = flutterSdkPath == null
-        ? null
-        : flutterEmbedderYamlInSdk(flutterSdkPath);
-
     final summaryBytes = await buildSdkSummary(
       sdkPath: sdkPath,
       resourceProvider: PhysicalResourceProvider.INSTANCE,
@@ -259,6 +269,24 @@ class SummaryGenerator {
     stdout.writeln('  Cached SDK summary ($sizeKB KB)');
 
     return true;
+  }
+
+  /// The embedder of the `sky_engine` package the last resolved project
+  /// recorded ([DependencyResolver.packageRootFromConfig]), else the one of
+  /// the installed Flutter SDK ([DependencyResolver.getFlutterSdkPath]); null
+  /// when there is no Flutter.
+  Future<String?> _flutterEmbedderYamlPath() async {
+    final skyEngine = dependencyResolver.packageRootFromConfig('sky_engine');
+    if (skyEngine != null) {
+      final fromProject = flutterEmbedderYamlInPackageRoots({
+        'sky_engine': skyEngine,
+      });
+      if (fromProject != null) return fromProject;
+    }
+    final flutterSdkPath = await dependencyResolver.getFlutterSdkPath();
+    return flutterSdkPath == null
+        ? null
+        : flutterEmbedderYamlInSdk(flutterSdkPath);
   }
 
   /// Generates summaries for all dependencies that are missing from the cache.
@@ -528,15 +556,37 @@ class SummaryGenerator {
     final directDeps =
         directDependencyGraph ?? await buildDirectDependencyGraph(cacheable);
 
+    // A bundle that sees Flutter's `dart:ui` (sky_engine is in its closure)
+    // is linked against the SDK summary, and comes out differently whether
+    // that summary holds `dart:ui` or not: without it, Flutter's
+    // `export 'dart:ui' show ...` lines are dropped. So whether it does is
+    // part of such a bundle's name, and the two never share a bundle.
+    final dartUiLine =
+        'dart-ui: ${await _sdkSummaryHoldsDartUi() ? 'yes' : 'no'}';
+
     final fingerprints = <String, String>{};
     for (final dep in cacheable) {
-      final closure = dependencyClosure(
-        directDeps,
-        dep.name,
-      ).map((n) => '$n@${nameToDep[n]!.cacheVersion}').toList()..sort();
-      fingerprints[dep.name] = [fingerprintFormat, ...closure].join('\n');
+      final names = dependencyClosure(directDeps, dep.name);
+      final closure =
+          names.map((n) => '$n@${nameToDep[n]!.cacheVersion}').toList()..sort();
+      final seesDartUi = dep.name == _skyEngine || names.contains(_skyEngine);
+      fingerprints[dep.name] = [
+        fingerprintFormat,
+        ...closure,
+        if (seesDartUi) dartUiLine,
+      ].join('\n');
     }
     return fingerprints;
+  }
+
+  static const _skyEngine = 'sky_engine';
+
+  /// Whether the cached SDK summary ([SummaryCacheManager.getSdkSummaryPath])
+  /// holds `dart:ui`; false when there is none.
+  Future<bool> _sdkSummaryHoldsDartUi() async {
+    final file = File(cacheManager.getSdkSummaryPath());
+    if (!await file.exists()) return false;
+    return summaryLibraryUris(await file.readAsBytes()).contains('dart:ui');
   }
 
   /// Builds the direct-dependency graph restricted to the cacheable set.
