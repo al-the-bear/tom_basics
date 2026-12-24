@@ -1225,6 +1225,13 @@ project gets are:
 | `quests.records`, `quests.short-descriptions` | repository (`_ai`) | archived todos have their progress and documentation-update entries; every active quest has its short description with its repositories line | `quests:`, `since:` |
 | `todos.model-schema` | project (`tom_todo_model`) | the todo model and the workspace todo schema agree, the published copies are the schema; never cached | `package:`, `schema:`, `publishedCopies:` |
 | `todos.blocks` | repository (`_ai`) | warnings: a blocked todo whose conditions are met, a met blocker entry left, an unknown blocker, an unreadable condition, an `on_done` target gone; reads pub.dev | — |
+| `docs.runner-output` | project | no runner output (run folders, `metrics.txt`, `*.result.json`, captured logs, testkit runs and baselines, generated HTML) is tracked under a package's `doc/`; never cached | — |
+| `docs.docspecs` | repository | a tracked document declaring a DocSpecs schema validates against it (the SOM runtime's validator); schemas from the `.tom/docspecs-schema/` folders up the tree and `schemaFolders:`; never cached | `schemaFolders:`, `exclude:` |
+| `docs.table-paths` | workspace | every path a configured table column names exists (a tool table's source folders); never cached | `tables:` |
+| `files.machine-paths` | repository | no tracked text file names an absolute path of one fleet machine (the configured home roots); never cached | `patterns:`, `exclude:` |
+| `code.forbidden-patterns` | project | a configured code shape is used only by its owners (the workspace's: a hand-rolled undo/redo stack outside `tom_undo`); comments and strings are not code; never cached | `patterns:` |
+| `code.analyzer-excludes` | project | an analyzer exclusion that hides a file of the package's own `lib/` says what it hides (`# hides:`) | — |
+| `code.generator-skew` | workspace | warnings: a bridge consumer resolving an older bridge generator than the newest any of them resolves; never cached | `mixedWriters:` |
 | `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,

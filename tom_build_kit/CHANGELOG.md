@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.81.0
+
+### Changed
+
+- Takes tom_aibuild_base 0.21.0: `:check` gains `docs.runner-output`,
+  `docs.docspecs`, `docs.table-paths`, `files.machine-paths`,
+  `code.forbidden-patterns`, `code.analyzer-excludes` and
+  `code.generator-skew`, the agent container's `_bin` documentation and code
+  checks as rules (user guide, the rules of `:check`), and the buildkit
+  schema's `d4rtgen` section takes `omitDeprecatedBefore`. The SDK floor is
+  3.11.4.
+
 ## 1.80.0
 
 ### Changed
