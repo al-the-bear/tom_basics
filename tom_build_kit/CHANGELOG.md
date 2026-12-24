@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.86.0
+
+### Added
+
+- `buildkit :ws-install <url> <target> [--host <id>] [--only <path>]...
+  [--workspace <name>]` (build_tom 04_wst4, workspace_tooling part Bootstrap,
+  BP-5, BP-6): the second of a new host's two steps, after cloning
+  `tom_binaries`. Prerequisites first (git and its user, the URL readable, the
+  target empty or this tree, the platform folder, disk space, symbolic-link
+  rights on Windows; Node, Dart and Docker reported), then the root, the
+  workspaces, `tom_binaries` linked to the clone the command runs from, every
+  entry by wssetup in-process, the `_ai` state, links and quests, the hooks,
+  the merge drivers (`:merge-drivers --register`), the skills' entry points,
+  `TOM_BINARY_PATH` and the PATH block (on Windows the user environment),
+  `~/tac`, and a report. A re-run repairs and never pulls. Tests BK-WSI-1..7.
+
 ## 1.85.0
 
 ### Added

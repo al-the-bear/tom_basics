@@ -45,6 +45,7 @@ import 'skill/skill_fleet_executors.dart';
 import 'skill/skill_reconcile_code.dart';
 import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverExecutors;
 import 'skill/skill_status.dart';
+import 'ws/ws_install_command.dart' show WsInstallExecutor;
 import 'skill/dirty/dirty_commands.dart' show dirtySkillExecutors;
 import 'skill/stash/stash_commands.dart' show stashSkillExecutors;
 import 'skill/fleet_status/fleet_status_commands.dart'
@@ -338,6 +339,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'ws-push': WsPushExecutor(),
     'ws-update': WsUpdateExecutor(),
     'ws-repo-cleanup': WsRepoCleanupExecutor(),
+    'ws-install': WsInstallExecutor(),
     'skill-reconcile-code': SkillReconcileExecutor(),
     'skill-status': SkillStatusExecutor(),
     'skill-dirty-scan': SkillDirtyScanExecutor(),

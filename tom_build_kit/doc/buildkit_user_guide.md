@@ -71,6 +71,7 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Adding Persistent Defines](#adding-persistent-defines)
   - [Using Persistent Defines in Configuration](#using-persistent-defines-in-configuration)
   - [Managing Persistent Defines](#managing-persistent-defines)
+- [Setting Up a New Host: `:ws-install`](#setting-up-a-new-host-ws-install)
 - [Setting Up a Tree: `wssetup`](#setting-up-a-tree-wssetup)
 - [Workspace Commands: `:ws-*`](#workspace-commands-ws-)
   - [The Report](#the-report)
@@ -2301,6 +2302,41 @@ When `--modes=DEV` is specified, both the global defines and the `DEV`-specific 
 > [Modes and Placeholders](../../tom_build_base/doc/modes_and_placeholders.md).
 
 ---
+
+## Setting Up a New Host: `:ws-install`
+
+A new host is set up with two steps typed by hand; nothing before them needs a script, Python or Dart:
+
+```bash
+git clone --depth 1 https://github.com/al-the-bear/tom_binaries.git
+tom_binaries/tom/<platform>/buildkit :ws-install <url> <target> [--host <id>] [--only <path>]... [--workspace <name>]
+```
+
+`<url>` is the root's (or a workspace's) repository, `<target>` the folder the tree goes into. The platforms are
+the fleet's: `darwin-arm64`, `linux-x64`, `win32-x64`.
+
+1. **Prerequisites**, before anything is written (each a refusal with what to do, exit 2): git with a user name
+   and e-mail; the URL readable (`git ls-remote`, which proves the SSH key or token); the target empty or absent,
+   or this tree (a re-run); the platform's folder in the `tom_binaries` the command runs from (`--binaries`
+   names another clone); free disk space (`--min-free-gb`, default 5: `repos.yaml` estimates no sizes); on
+   Windows the right to create symbolic links. Node, the Dart SDK and Docker are reported when missing.
+2. **The root**, on its branch; the host id in `.tom/machine_id` (`--host`, else the root's `.tom/fleet.yaml`).
+3. **The workspaces**, round by round.
+4. **`tom_binaries`**: where `repos.yaml` has the entry, a symbolic link at its path to the clone the command
+   runs from; `~/tac` (the folder holding it) when absent.
+5. **Every other entry**, by `wssetup`'s code (below): code and forks on their branch, upstreams at their pin,
+   the ignore blocks. `--only` sets up only the entries named (on-demand ones and other hosts' included).
+6. **The host's parts**: the `_ai` clone, the AI-state clones, the links and the repo-based quests
+   (`--workspace` picks them); every clone's `core.hooksPath`; the merge drivers (`:merge-drivers --register`
+   and the generated-file drivers); the skills' entry points in `~/.tom/bin` (`TOM_BIN_DIR`);
+   `TOM_BINARY_PATH` and the platform folder on `PATH` at the top of `~/.zshenv` and `~/.bashrc` (on Windows
+   the user environment).
+7. **The report**: each entry cloned or not, each host part done or not, the tail of `:skill-repos --check`.
+   Exit 0 set up, 1 a step failed (named), 2 a prerequisite failed.
+
+Run it again on the same tree to repair it: it never pulls. What is cloned is left as it is, what is missing is
+cloned, branches are reported, PATH, hooks, drivers and entry points are written again. `-n` shows the plan
+after the prerequisites and writes nothing.
 
 ## Setting Up a Tree: `wssetup`
 
