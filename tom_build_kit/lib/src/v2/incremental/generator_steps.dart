@@ -19,6 +19,12 @@
 /// (a new generator build generates again). The files it writes into the
 /// project are inputs of the next run, and it records the project as the run
 /// leaves it ([DeclaresStepInputs.recordsFinalState]).
+///
+/// **A failed run leaves nothing behind** (step_rollback.dart): a generator
+/// writes before it verifies, so when it fails every file of the project the
+/// step changed (its output, and the generator lock the binaries build moved
+/// first) is put back as it was before the step, and the failure says so. A
+/// build that commits what it wrote then finds nothing of the failed step.
 library;
 
 import 'dart:io';
@@ -29,6 +35,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import 'generator_lock.dart';
 import 'step_inputs.dart';
+import 'step_rollback.dart';
 
 /// Whether the generator wired as a command applies to a project (it has
 /// the generator's nature), by command.
@@ -110,7 +117,8 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
   /// consumer's generator lock to the installed generator
   /// ([moveGeneratorLock]), so the consumer's freshness test certifies what
   /// it writes; a consumer that cannot take the installed generator is
-  /// skipped (not regenerated, retried next run) with the reason.
+  /// skipped (not regenerated, retried next run) with the reason. A failed
+  /// run restores what the step changed in the project ([StepSnapshot]).
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
     if (!applies(context.path)) {
@@ -120,6 +128,35 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
         message: generatorSkipReasons[stepName] ?? 'not configured',
       );
     }
+    final snapshot = args.dryRun ? null : StepSnapshot.take(context.path);
+    final ItemResult result;
+    try {
+      result = await _run(context, args);
+    } on Object {
+      snapshot?.restore();
+      rethrow;
+    }
+    if (result.success || snapshot == null) return result;
+    final restored = snapshot.restore();
+    if (restored.isEmpty) return result;
+    print(
+      '  ${consoleLiteral(context.name)}: $stepName failed; restored '
+      '${restored.length} file(s) it changed to their state before the step',
+    );
+    return ItemResult.failure(
+      path: result.path,
+      name: result.name,
+      commandName: result.commandName,
+      error:
+          '${result.error ?? '$stepName failed'}; restored ${restored.length} '
+          'file(s) it changed to their state before the step',
+      exitCode: result.exitCode,
+      duration: result.duration,
+    );
+  }
+
+  /// The lock move of the binaries build, then the generator.
+  Future<ItemResult> _run(CommandContext context, CliArgs args) async {
     if (stepName == 'd4rtgen' &&
         _environment[generatorLockEnv] == '1' &&
         !args.dryRun) {

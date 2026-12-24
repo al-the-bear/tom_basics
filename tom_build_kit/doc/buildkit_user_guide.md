@@ -220,7 +220,9 @@ application's) is never upgraded this way: its failure is reported as it is.
 
 `:compiler`, `:versioner`, `:runner` (with `--command=build`, the default) and the code generators buildkit runs as
 nested tools — `:d4rtgen`, `:reflectiongenerator`, `:reflector` — skip a project whose inputs did not change since
-the step last succeeded there:
+the step last succeeded there. A generator that fails in a project leaves nothing behind: the files of the project
+the step changed (tracked, and untracked files that are not ignored) are put back as they were before it, and the
+failure says how many:
 
 ```text
 $ buildkit :compiler
@@ -2456,6 +2458,9 @@ binaries:
    and the regenerated `*.b.dart` bridges — by path, one commit per repository. A file of those kinds that
    had changes before the run is someone else's work: it is held (`HELD` in the report), never committed, and so
    are the bridges of a project whose lock is held: a project's lock and bridges are committed together.
+   A generator step that fails in a project (`d4rtgen`'s verification rejects the bridges it wrote) puts back
+   every file of the project it changed — the bridges, and the generator lock moved before it — so nothing of a
+   failed step is committed; the failure stands under Errors.
    `tom_binaries` itself is committed and pushed by `:skill-push-binaries`.
 
 The binaries another tool builds and the bundled ones are named in the report and left as they are.

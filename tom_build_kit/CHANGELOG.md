@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.82.0
+
+### Fixed
+
+- A generator step that fails in a project (`:d4rtgen`, `:reflectiongenerator`,
+  `:reflector`; d4rtgen exits 1 when its verification rejects the bridges it
+  wrote) puts back every file of the project it changed: a file that was
+  unchanged returns to HEAD, a file it created is deleted, a file changed
+  before the run gets its earlier content back, and the generator lock the
+  binaries build moved before it is restored with them. The binaries build's
+  commit of what changed during the run therefore never takes the output of a
+  failed step (rejected bridges were committed and would have spread to
+  every host by the generated-newer-wins merge driver). Tests BK-GROLL-1..4.
+
 ## 1.81.0
 
 ### Changed
