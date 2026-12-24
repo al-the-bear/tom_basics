@@ -138,7 +138,7 @@ class GitHubException implements Exception {
 }
 
 /// 404 Not Found.
-/// A GraphQL document that resolved **nothing** (woneprpc78).
+/// A GraphQL document that resolved **nothing**.
 ///
 /// Raised only for the query-fatal class — GitHub omitted the `data` key
 /// altogether, which `woneprpb22` measured for `INSUFFICIENT_SCOPES`. A
