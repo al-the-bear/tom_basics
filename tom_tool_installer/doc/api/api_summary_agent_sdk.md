@@ -305,7 +305,13 @@ staging (`stagingSourceMissing`, `stagingFileMissing`); the release gate
 (`checkingNode`, `installing`, `runningNpm`, `npmOutput`, `checkingInstall`,
 `installed`); and the install state as a transport reports it
 (`serverNotInstalled`, `serverOutdated`, `installedOutsideApp`,
-`nothingToInstall`, `installRunning`).
+`nothingToInstall`, `installRunning`); the transports' own reasons, as
+`tom_core_agentic` records them: the standalone server's start
+(`serverScriptNotFound`, `configDirFailed`, `serverNoPort`,
+`serverUnreadableReadyLine`, `serverClosedWhileStarting`, `serverExited`,
+`serverStartTimeout`, `notConnected`), the hosted VS Code CLI server
+(`vsCodeNotServing`, `vsCodeWorkspaceNotFound`, `vsCodeWorkspaceAmbiguous`,
+`serverConnectFailed`) and the gate (`noServerReachable`).
 
 ## Global Functions and Constants
 

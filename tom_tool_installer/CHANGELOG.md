@@ -21,6 +21,14 @@
   `AgentSdkPayloadVerification` are messages; `AgentSdkServerInstaller.install`
   reports its progress as messages (`onProgress`), npm's own lines as
   `AgentSdkMessageCode.npmOutput`.
+- The transports' own reasons are codes of the same vocabulary
+  (`tom_core_agentic`): the standalone server's start (`serverScriptNotFound`,
+  `configDirFailed`, `serverNoPort`, `serverUnreadableReadyLine`,
+  `serverClosedWhileStarting`, `serverExited`, `serverStartTimeout`,
+  `notConnected`), the hosted VS Code CLI server (`vsCodeNotServing`,
+  `vsCodeWorkspaceNotFound`, `vsCodeWorkspaceAmbiguous`,
+  `serverConnectFailed`) and the gate (`noServerReachable`) (webwork
+  agentsdkreasons2).
 
 ## 0.2.1
 

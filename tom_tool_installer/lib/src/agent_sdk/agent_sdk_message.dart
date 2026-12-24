@@ -195,6 +195,59 @@ enum AgentSdkMessageCode {
 
   /// An install is already running.
   installRunning,
+
+  // ─── The standalone transport: its server and its start ─────────────────
+
+  /// The server script was not found. `path`, `envVar` (the variable that
+  /// points at a script).
+  serverScriptNotFound,
+
+  /// No private configuration directory could be made for the AI key.
+  /// `error`.
+  configDirFailed,
+
+  /// The server announced no port.
+  serverNoPort,
+
+  /// The server's ready line could not be read. `error`.
+  serverUnreadableReadyLine,
+
+  /// The transport was closed while its server was starting.
+  serverClosedWhileStarting,
+
+  /// The server exited before it was ready. `exitCode` (int), `output`
+  /// (`List<String>`: its last stderr lines, possibly empty).
+  serverExited,
+
+  /// The server did not become ready in time. `seconds` (int).
+  serverStartTimeout,
+
+  /// A transport was asked to complete before it connected (an ordering
+  /// error). `transport` (its id).
+  notConnected,
+
+  // ─── The hosted transport: a VS Code CLI server ─────────────────────────
+
+  /// No VS Code CLI server answers in the port range. `host`, `minPort`,
+  /// `maxPort` (ints).
+  vsCodeNotServing,
+
+  /// No VS Code CLI server in the range reports the pinned workspace.
+  /// `host`, `minPort`, `maxPort`, `workspace`.
+  vsCodeWorkspaceNotFound,
+
+  /// Several VS Code windows report the pinned workspace; one was taken.
+  /// `count` (int), `workspace`, `ports` (`List<int>`), `port` (int).
+  vsCodeWorkspaceAmbiguous,
+
+  /// The AI server that answered moments ago could not be connected to.
+  /// `host`, `port`.
+  serverConnectFailed,
+
+  // ─── The gate ───────────────────────────────────────────────────────────
+
+  /// No AI server could be reached (nothing more specific was recorded).
+  noServerReachable,
 }
 
 /// One thing the Agent SDK side says, as a value: its [code] and the
