@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.83.0
+
+### Added
+
+- The fleet skills' repository and fleet libraries as commands, each over the
+  whole tree without the traversal and answering byte for byte what its script
+  answered: `:skill-repos` (the queries of `repos.py`, `--branch-of`, and
+  `tom_repos.py`'s `--check`, `--apply` and `--split`), `:skill-workspaces`
+  (`tom_workspaces.py`: list, `--json`, `--register`, `--remove`, `--resolve`)
+  and `:skill-setup-workspace` (`fleet_setup.py`: `--query
+  machine|hosts|driver|check|private-re`, `--write <json>`). Tests
+  BK-SKF-1..15, parity against the scripts on the fixture fleet.
+- The skill commands are listed under a "Fleet skills" heading in the help
+  (tom_build_base 2.78.0's command groups).
+
+### Changed
+
+- tom_build_base ^2.78.0.
+
 ## 1.82.0
 
 ### Fixed

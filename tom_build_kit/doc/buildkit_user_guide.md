@@ -2397,7 +2397,9 @@ something needs you or a repository was left out; 2: refused before anything cha
 ## Fleet Skill Commands: `:skill-*`
 
 The per-host work of the fleet skills, under the skills' rules, for the skills to run on each host and read
-(`--json`: the report plus a section of the command's own, described in `buildkit help skill-json`):
+(`--json`: the report plus a section of the command's own, described in `buildkit help skill-json`). One
+command per skill, named after it; buildkit's help lists them under **Fleet skills**. Several of them run on
+one command line, in order: `buildkit :skill-repos --query root-branch :skill-setup-workspace --query driver`.
 
 | Command | The skill part it does |
 | --- | --- |
@@ -2406,6 +2408,9 @@ The per-host work of the fleet skills, under the skills' rules, for the skills t
 | `:skill-dirty-scan` | The scan behind `tom_dirty_work`: every uncommitted path of the code, fork and upstream entries, their run worktrees and the root, grouped into secret, generated, modified and new with each group's fingerprint; the unknown repositories. `--rows` prints the scan's rows byte for byte; `--baseline <file>` writes the baseline `--own-since` reads. |
 | `:skill-build-binaries` | The release binaries (below). |
 | `:skill-build-all-binaries` | Every binary of every project (the check that everything compiles). |
+| `:skill-repos [--query <q>\|--branch-of <path>\|--check\|--apply\|--split]` | The reads of `repos.py` and the skill `tom_repos`, byte for byte. `--query` prints the rows `repos_lib.sh` asks for: `entries` (`--host`, `--kind`, `--all-hosts`, `--all-workspaces`, `--with-workspace`), `links`, `unknown`, `workspaces`, `ai-rows`, `ai-plain`, `ai-url`, `binaries`, `binaries-url`, `root-branch`, `root-url`, `validate` (exit 3 for an invalid `repos.yaml`); `--branch-of` the branch an entry follows (`tom_repo_branch`). Without them it is `tom_repos`: `--check` (the default) reports every difference between `repos.yaml` and the tree for this host and exits 1 on one, `--apply` writes the parents' generated ignore blocks, `--split` moves the rows below a workspace into its own `repos.yaml` (a dry run without `--apply`). |
+| `:skill-workspaces [--json] [--register <path> --url <url>\|--remove <ws>\|--resolve <ws>]` | The skill `tom_workspaces` (but `--add`, which clones with the skills' library): the list (present or absent, branch, clean, ahead / behind, the repositories below present), registering a workspace entry in the parent `repos.yaml` (committed there with its ignore block, not pushed; `-n` prints the row), removing a workspace's folder when everything in it is clean and pushed and its name is typed (`--yes-delete <name>` without a terminal), the path an entry's name resolves to. |
+| `:skill-setup-workspace [--query <q>\|--write <json>]` | The fleet setup `.tom/fleet.yaml` as `fleet_setup.py` reads it for every skill: `--query machine` (this host's id), `hosts` (one row per host), `driver`, `check` (every finding; exit 3), `private-re` (what `tom_release` refuses to publish); `--write` writes the setup after the check. |
 | `:skill-push-binaries` | `tom_binaries` committed (`chore: refresh binaries (<platforms>) at <iso time>`), rebased onto what the other platforms pushed (a path both changed is taken from this build), pushed; never forced. A clone whose history is unrelated to origin's is refused. |
 
 ### The Release Binaries

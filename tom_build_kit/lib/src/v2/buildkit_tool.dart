@@ -2317,6 +2317,7 @@ const skillreconcileOptions = <OptionDefinition>[
 
 const skillreconcileCommand = CommandDefinition(
   name: 'skill-reconcile-code',
+  group: fleetSkillsGroup,
   description:
       "This host's code repositories reconciled as tom_reconcile_code does: "
       'merged with origin and pushed, never forced, uncommitted work never committed',
@@ -2362,6 +2363,265 @@ the repos.yaml at or above the folder you start in (or --manifest).
   ],
 );
 
+/// The heading the `:skill-*` commands are listed under in the help
+/// (DP-part-commands-4).
+const fleetSkillsGroup = 'Fleet skills';
+
+/// Options for skill-repos (build_tom 04_wst1).
+const skillreposOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'query',
+    description:
+        'The rows repos.py answers: entries, links, unknown, validate, '
+        'workspaces, root-branch, root-url, ai-rows, ai-url, ai-plain, '
+        'binaries, binaries-url',
+    valueName: 'query',
+  ),
+  OptionDefinition.option(
+    name: 'branch-of',
+    description:
+        "The branch the entry at this path follows (the skills' tom_repo_branch; exit 1 for an upstream or no entry)",
+    valueName: 'path',
+  ),
+  OptionDefinition.option(
+    name: 'host',
+    description:
+        'This host (fleet id): an entry whose hosts: does not name it is left out; --check: the host checked',
+    valueName: 'id',
+  ),
+  OptionDefinition.option(
+    name: 'kind',
+    description:
+        'entries: only these kinds (code, fork, ai, binaries, upstream, workspace; code takes the workspaces)',
+    valueName: 'k,...',
+  ),
+  OptionDefinition.flag(
+    name: 'all-hosts',
+    description: 'entries: every entry, whatever its hosts:',
+  ),
+  OptionDefinition.flag(
+    name: 'all-workspaces',
+    description: "entries: an absent workspace's own entry too",
+  ),
+  OptionDefinition.flag(
+    name: 'with-workspace',
+    description:
+        'entries: a 7th column, the workspace whose file lists the entry (`.` the root\'s)',
+  ),
+  OptionDefinition.flag(
+    name: 'check',
+    description:
+        'Every difference between repos.yaml and the tree for this host (the default; exit 1 on a finding)',
+  ),
+  OptionDefinition.flag(
+    name: 'apply',
+    description:
+        "Write each parent's generated .gitignore block (commits nothing); with --split: write the workspace files",
+  ),
+  OptionDefinition.flag(
+    name: 'split',
+    description:
+        "Move every row below a kind: workspace entry into that workspace's own repos.yaml (a dry run without --apply)",
+  ),
+];
+
+const skillreposCommand = CommandDefinition(
+  name: 'skill-repos',
+  group: fleetSkillsGroup,
+  description:
+      "repos.yaml read and checked as the skills do: repos.py's rows, tom_repos' --check, --apply and --split",
+  details: '''
+The skill tom_repos and the reads of its library repos.py, byte for byte.
+The view is composed: the root's repos.yaml (the one at or above the folder
+you start in, or --manifest) and the repos.yaml of every workspace cloned
+here, each path prefixed with its workspace's; a workspace that is not
+cloned is only its own entry, and nothing below it is in the view.
+
+--query <q> prints repos.py's rows (TAB-separated, `-` for no value):
+  entries      this host's entries, deepest first: <abs> <rel> <kind>
+               <branch> <pin> <url> (--with-workspace: <workspace>)
+  links        the symlinks: <abs> <rel> <target>
+  unknown      every clone under the root that is no entry (ztmp*,
+               node_modules, .dart_tool, .worktrees, build, symlinks and a
+               repo-based quest of an _ai are not entered)
+  workspaces   every workspace: <abs> <rel> present|absent <branch> <url>
+               <parent>
+  ai-rows, ai-plain, ai-url, binaries, binaries-url, root-branch, root-url,
+  validate     as repos.py names them
+Exit 2 for a usage error, 3 for a repos.yaml that is not valid.
+
+Without --query it is tom_repos: --check (the default) reports, for this
+host (--host, TOM_REPOS_HOST, else .tom/fleet.yaml), every difference
+between repos.yaml and the tree (missing, url, branch, pin, link, unknown,
+nesting, block, description, duplicate, placement) and exits 1 on any;
+--apply rewrites each parent's generated .gitignore block; --split moves
+the rows below a workspace into its own repos.yaml.
+''',
+  exitCodes: {
+    0: 'done; --check: clean',
+    1: '--check: a finding; --split: a workspace file exists or cannot be written',
+    2: 'a usage error, no repos.yaml, no fleet setup',
+    3: '--query: repos.yaml is not valid',
+  },
+  options: skillreposOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  needsEnvironment: false,
+  examples: [
+    'buildkit :skill-repos --query entries --host mbp --kind code,fork',
+    'buildkit :skill-repos --query unknown',
+    'buildkit :skill-repos --branch-of tom_ai/basics',
+    'buildkit :skill-repos --check',
+    'buildkit :skill-repos --apply',
+    'buildkit :skill-repos --split',
+  ],
+);
+
+/// Options for skill-workspaces (build_tom 04_wst1).
+const skillworkspacesOptions = <OptionDefinition>[
+  OptionDefinition.flag(name: 'json', description: 'The list as JSON'),
+  OptionDefinition.option(
+    name: 'host',
+    description:
+        'The list counts the repositories below each workspace for this host',
+    valueName: 'id',
+  ),
+  OptionDefinition.option(
+    name: 'register',
+    description:
+        'Register a new kind: workspace entry at this path (with --url)',
+    valueName: 'path',
+  ),
+  OptionDefinition.option(
+    name: 'url',
+    description: '--register: its git@ or https:// URL',
+    valueName: 'url',
+  ),
+  OptionDefinition.option(
+    name: 'branch',
+    description: '--register: its branch (default main)',
+    valueName: 'branch',
+  ),
+  OptionDefinition.option(
+    name: 'description',
+    description: '--register: what it holds',
+    valueName: 'text',
+  ),
+  OptionDefinition.option(
+    name: 'remove',
+    description:
+        "Delete the workspace's folder from this machine, when everything in it is clean and pushed",
+    valueName: 'workspace',
+  ),
+  OptionDefinition.option(
+    name: 'yes-delete',
+    description: '--remove without a terminal: the workspace name, typed',
+    valueName: 'name',
+  ),
+  OptionDefinition.option(
+    name: 'resolve',
+    description: "The entry's root-relative path, by its path or its name",
+    valueName: 'workspace',
+  ),
+];
+
+const skillworkspacesCommand = CommandDefinition(
+  name: 'skill-workspaces',
+  group: fleetSkillsGroup,
+  description:
+      'The workspaces of the root listed, registered, removed or resolved, as tom_workspaces does',
+  details: '''
+The skill tom_workspaces (but --add, which clones with the skills'
+library). A workspace is an entry of kind: workspace, a folder with its own
+repos.yaml.
+
+Without an option it lists every workspace, nested ones too: present or
+absent, its branch and the one checked out, clean, ahead / behind its
+origin branch, and how many of the repositories below it for --host are
+present (--json: the same as JSON).
+--register <path> --url <url> [--branch B] [--description T] writes the
+entry into the parent repos.yaml (the root's, or the deepest present
+workspace's holding the path), brings the parent's generated ignore block
+in step and commits both by path there (not pushed); -n prints the row.
+--remove <workspace> deletes the workspace's folder from this machine only
+when every repository in it is clean, pushed, without stashes or an
+operation in progress, and the name is typed (--yes-delete <name> without
+a terminal); -n runs the checks only.
+--resolve <workspace> prints the entry's root-relative path.
+''',
+  exitCodes: {0: 'done', 1: 'refused or failed (named)', 2: 'a usage error'},
+  options: skillworkspacesOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  needsEnvironment: false,
+  examples: [
+    'buildkit :skill-workspaces',
+    'buildkit :skill-workspaces --json',
+    'buildkit :skill-workspaces --register inhouse/new_ws --url git@github.com:me/new_ws.git',
+    'buildkit :skill-workspaces --remove new_ws',
+    'buildkit :skill-workspaces --resolve new_ws',
+  ],
+);
+
+/// Options for skill-setup-workspace (build_tom 04_wst1).
+const skillsetupworkspaceOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'query',
+    description:
+        "fleet_setup.py's answers: machine (this host's id), hosts (one row per host), driver, check (every finding; exit 3), private-re",
+    valueName: 'query',
+  ),
+  OptionDefinition.option(
+    name: 'write',
+    description:
+        'Write .tom/fleet.yaml from a JSON document of its shape, after the check',
+    valueName: 'json',
+  ),
+];
+
+const skillsetupworkspaceCommand = CommandDefinition(
+  name: 'skill-setup-workspace',
+  group: fleetSkillsGroup,
+  description:
+      "The fleet setup .tom/fleet.yaml read, checked and written, as tom_setup_workspace's library does",
+  details: '''
+The fleet setup of a Tom root (the root at or above the folder you start
+in, or --root): the machines, how the driver reaches each, the driver, the
+builders. Every skill reads it; a root without it stops with "run
+/tom_setup_workspace to set up this workspace's machines".
+
+--query machine     this host's id (.tom/machine_id, else the first host
+                    whose hostnames match `hostname -s`)
+--query hosts       one row per host: id ssh root shell ai build platform
+--query driver      the driver's id
+--query check       every finding (the schema, ids twice, the driver, a
+                    missing ssh destination, this host); exit 3 on one
+--query private-re  the extended regular expression of this fleet's
+                    private names (tom_release refuses a file matching it)
+--write <json>      writes .tom/fleet.yaml after the check
+''',
+  exitCodes: {
+    0: 'done',
+    2: 'a usage error',
+    3: 'the setup is missing or broken; check: a finding',
+  },
+  options: skillsetupworkspaceOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  needsEnvironment: false,
+  examples: [
+    'buildkit :skill-setup-workspace --query machine',
+    'buildkit :skill-setup-workspace --query hosts',
+    'buildkit :skill-setup-workspace --query check',
+  ],
+);
+
 /// Options for skill-status (buildkit_ws_commands.md § 1.6).
 const skillstatusOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -2377,6 +2637,7 @@ const skillstatusOptions = <OptionDefinition>[
 
 const skillstatusCommand = CommandDefinition(
   name: 'skill-status',
+  group: fleetSkillsGroup,
   description:
       'The state of every repository of this host against origin, as the fleet status probe reports it',
   details: '''
@@ -2426,6 +2687,7 @@ const skilldirtyscanOptions = <OptionDefinition>[
 
 const skilldirtyscanCommand = CommandDefinition(
   name: 'skill-dirty-scan',
+  group: fleetSkillsGroup,
   description:
       "The uncommitted work of this host's repositories, grouped as tom_dirty_work scans it",
   details: '''
@@ -2511,6 +2773,7 @@ named and left as they are. -n shows the commands and changes nothing.
 
 const skillbuildbinariesCommand = CommandDefinition(
   name: 'skill-build-binaries',
+  group: fleetSkillsGroup,
   description:
       'Build the release binaries into tom_binaries/tom/<platform>/, buildkit itself included',
   details: _skillBuildDetails,
@@ -2534,6 +2797,7 @@ const skillbuildbinariesCommand = CommandDefinition(
 
 const skillbuildallbinariesCommand = CommandDefinition(
   name: 'skill-build-all-binaries',
+  group: fleetSkillsGroup,
   description:
       'Build every binary of every project (the check that everything compiles): the release ones into tom/<platform>/, the others into the ignored all/<platform>/',
   details: _skillBuildDetails,
@@ -2569,6 +2833,7 @@ const skillpushbinariesOptions = <OptionDefinition>[
 
 const skillpushbinariesCommand = CommandDefinition(
   name: 'skill-push-binaries',
+  group: fleetSkillsGroup,
   description:
       'Commit tom_binaries and push it, rebased onto what the other platforms pushed; never forced',
   details: '''
@@ -2996,6 +3261,9 @@ final buildkitTool = ToolDefinition(
     skillbuildbinariesCommand,
     skillbuildallbinariesCommand,
     skillpushbinariesCommand,
+    skillreposCommand,
+    skillworkspacesCommand,
+    skillsetupworkspaceCommand,
     gitbranchCommand,
     gittagCommand,
     gitcheckoutCommand,
