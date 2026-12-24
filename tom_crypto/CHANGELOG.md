@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.15.0
+
+- **Uploaded secret keys** (`key_files.dart`):
+  - `TomKeyFiles.openKey(file, [passphrase])` opens the one key an upload
+    holds and answers a `TomOpenedKey` (the key as a `TomProtectedValue`, its
+    `TomKeyFileKind`).
+  - Private keys are read as `open` reads them.
+  - Secret keys come from a PKCS #12 `secretBag` (a shrouded or plain key bag
+    around `SEQUENCE { INTEGER 0, AlgorithmIdentifier, OCTET STRING }`, as
+    Java's keystore writes it), a JSON Web Key `oct`, or 16, 24 or 32 raw
+    bytes.
+  - New keys `crypto.key_file.passphrase_required` and
+    `crypto.key_file.unsupported_key`.
+  - `open` and `openPkcs12` are unchanged: private keys only.
+
 ## 1.14.1
 
 - **The package compiles for the browser again.** 1.14.0's `TomPoly1305`

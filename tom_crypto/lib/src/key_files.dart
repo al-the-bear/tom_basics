@@ -2,6 +2,10 @@
 /// key (`-----BEGIN ENCRYPTED PRIVATE KEY-----` or DER) or a PKCS #12 file
 /// (`.p12`, `.pfx`). The passphrase is used once and wiped; the key comes back
 /// as a [TomProtectedValue] holding its PKCS #8 `PrivateKeyInfo`.
+///
+/// [TomKeyFiles.openKey] also opens an uploaded secret key: the secret key of
+/// a PKCS #12 file (a `secretBag`, as Java's keystore writes it), a JSON Web
+/// Key of type `oct`, or the raw bytes of an AES key.
 library;
 
 import 'dart:convert';
@@ -21,11 +25,36 @@ import 'protected_value.dart';
 /// | `crypto.key_file.not_encrypted` | A PKCS #8 key that is not encrypted: an upload is protected by its passphrase. |
 /// | `crypto.key_file.unsupported_algorithm` | An encryption, key-derivation or MAC algorithm outside the supported set. |
 /// | `crypto.key_file.wrong_passphrase` | The passphrase does not open the file (the PKCS #12 MAC fails, or the decrypted key is no key). |
-/// | `crypto.key_file.no_key` | A PKCS #12 file that holds no private key. |
-/// | `crypto.key_file.several_keys` | A PKCS #12 file that holds more than one private key. |
+/// | `crypto.key_file.no_key` | A PKCS #12 file that holds no private key ([TomKeyFiles.openKey]: no key at all). |
+/// | `crypto.key_file.several_keys` | A PKCS #12 file that holds more than one private key ([TomKeyFiles.openKey]: more than one key). |
+/// | `crypto.key_file.passphrase_required` | [TomKeyFiles.openKey] was given an encrypted PKCS #8 key or a PKCS #12 file and no passphrase. |
+/// | `crypto.key_file.unsupported_key` | [TomKeyFiles.openKey] was given a JSON Web Key that is no `oct` key with its `k`. |
 class TomKeyFileException extends TomBaseException {
   /// A failure keyed [key].
   TomKeyFileException(super.key, super.defaultUserMessage, {super.parameters});
+}
+
+/// What kind of key a file held ([TomKeyFiles.openKey]).
+enum TomKeyFileKind {
+  /// An RSA or EC private key: its PKCS #8 `PrivateKeyInfo`.
+  privateKey,
+
+  /// A secret (symmetric) key: its raw bytes.
+  secretKey,
+}
+
+/// A key [TomKeyFiles.openKey] opened: the [key] and its [kind].
+final class TomOpenedKey {
+  /// [key] of [kind].
+  const TomOpenedKey(this.key, this.kind);
+
+  /// The key: a PKCS #8 `PrivateKeyInfo` for [TomKeyFileKind.privateKey],
+  /// the raw key bytes for [TomKeyFileKind.secretKey]. The caller disposes
+  /// it.
+  final TomProtectedValue key;
+
+  /// What kind of key it is.
+  final TomKeyFileKind kind;
 }
 
 /// Opens passphrase-protected key files.
@@ -119,6 +148,115 @@ abstract final class TomKeyFiles {
       throw _notEncrypted();
     }
     return openPkcs8(bytes, passphrase);
+  }
+
+  /// The one key an uploaded [file] holds, private or secret:
+  ///
+  /// - a PKCS #12 file (with [passphrase]) holding one private key or one
+  ///   secret key — a `secretBag` whose value is a PKCS #8 shrouded key bag
+  ///   (or a plain key bag) around `SEQUENCE { INTEGER 0,
+  ///   AlgorithmIdentifier, OCTET STRING key }`, which is how Java's PKCS #12
+  ///   keystore stores a `SecretKey`;
+  /// - an encrypted PKCS #8 key (with [passphrase]), PEM or DER: a private
+  ///   key;
+  /// - a JSON Web Key `{"kty": "oct", "k": ...}`: a secret key;
+  /// - 16, 24 or 32 raw bytes (no PKCS #8 or PKCS #12 file is that short): a
+  ///   secret key.
+  ///
+  /// [passphrase], when given, is consumed whatever the form. Throws
+  /// [TomKeyFileException] — besides the keys of [open],
+  /// `crypto.key_file.passphrase_required` and
+  /// `crypto.key_file.unsupported_key`.
+  static TomOpenedKey openKey(List<int> file, [TomProtectedValue? passphrase]) {
+    final bytes = Uint8List.fromList(file);
+    try {
+      if (bytes.length == 16 || bytes.length == 24 || bytes.length == 32) {
+        return TomOpenedKey(
+          TomProtectedValue.fromBytes(bytes),
+          TomKeyFileKind.secretKey,
+        );
+      }
+      final text = _asciiOrNull(bytes);
+      if (text != null && text.trimLeft().startsWith('{')) {
+        try {
+          return TomOpenedKey(_jwkSecret(text), TomKeyFileKind.secretKey);
+        } finally {
+          bytes.fillRange(0, bytes.length, 0);
+        }
+      }
+      final _Der root = _Der.parse(
+        text != null && text.contains('-----BEGIN')
+            ? _derOf(bytes, 'ENCRYPTED PRIVATE KEY')
+            : bytes,
+      );
+      final pfx =
+          root.children.isNotEmpty &&
+          root.children.first.tag == 0x02 &&
+          root.children.first.integer == 3;
+      if (passphrase == null) throw _passphraseRequired();
+      if (!pfx) {
+        return TomOpenedKey(
+          openPkcs8(bytes, passphrase),
+          TomKeyFileKind.privateKey,
+        );
+      }
+      return passphrase.withRevealed((password) {
+        final (private, secret) = _openPfxKeys(bytes, password);
+        final all = [...private, ...secret];
+        if (all.length != 1) {
+          for (final key in all) {
+            key.fillRange(0, key.length, 0);
+          }
+          throw all.isEmpty
+              ? TomKeyFileException(
+                  'crypto.key_file.no_key',
+                  'The PKCS #12 file holds no key.',
+                )
+              : TomKeyFileException(
+                  'crypto.key_file.several_keys',
+                  'The PKCS #12 file holds ${all.length} keys; one is '
+                      'expected.',
+                );
+        }
+        return TomOpenedKey(
+          TomProtectedValue.fromBytes(all.single),
+          private.isEmpty
+              ? TomKeyFileKind.secretKey
+              : TomKeyFileKind.privateKey,
+        );
+      });
+    } on TomKeyFileException {
+      rethrow;
+    } on Error {
+      // Why: as in openPkcs8, a DER structure that is no key file.
+      throw _malformed();
+    } finally {
+      passphrase?.dispose();
+    }
+  }
+
+  /// The secret key of the JSON Web Key [text]; refuses another kind.
+  static TomProtectedValue _jwkSecret(String text) {
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException {
+      throw _malformed();
+    }
+    final k = json is Map ? json['k'] : null;
+    if (json is! Map || json['kty'] != 'oct' || k is! String || k.isEmpty) {
+      throw TomKeyFileException(
+        'crypto.key_file.unsupported_key',
+        'The JSON Web Key is no secret (`oct`) key with its `k`.',
+      );
+    }
+    try {
+      return TomProtectedValue.fromBytes(
+        base64Url.decode(base64Url.normalize(k)),
+      );
+    } on FormatException {
+      throw _malformed();
+    }
   }
 
   // --- PKCS #8 ---------------------------------------------------------
@@ -282,38 +420,9 @@ abstract final class TomKeyFiles {
   // --- PKCS #12 --------------------------------------------------------
 
   static Uint8List _openPfx(Uint8List file, Uint8List password) {
-    final pfx = _Der.parse(file);
-    if (pfx.tag != 0x30 ||
-        pfx.children.length < 2 ||
-        pfx.children[0].integer != 3) {
-      throw _malformed();
-    }
-    final authSafe = pfx.children[1];
-    if (authSafe.children.first.oid != _data) throw _malformed();
-    final content = authSafe.children[1].children.first.octets;
-    if (pfx.children.length > 2) _checkMac(pfx.children[2], content, password);
-    final keys = <Uint8List>[];
-    for (final info in _Der.parse(content).children) {
-      final type = info.children.first.oid;
-      if (type == _data) {
-        _collectKeys(
-          _Der.parse(info.children[1].children.first.octets),
-          password,
-          keys,
-        );
-      } else if (type == _encryptedData) {
-        final encrypted = info.children[1].children.first.children[1];
-        final plain = _decrypt(
-          encrypted.children[1],
-          encrypted.children[2].octets,
-          password,
-        );
-        try {
-          _collectKeys(_Der.parse(plain), password, keys);
-        } finally {
-          plain.fillRange(0, plain.length, 0);
-        }
-      }
+    final (keys, secrets) = _openPfxKeys(file, password);
+    for (final secret in secrets) {
+      secret.fillRange(0, secret.length, 0);
     }
     if (keys.isEmpty) {
       throw TomKeyFileException(
@@ -333,10 +442,55 @@ abstract final class TomKeyFiles {
     return keys.single;
   }
 
+  /// The private keys (PKCS #8) and the secret keys (raw bytes) of the PFX
+  /// [file], its MAC checked first.
+  static (List<Uint8List>, List<Uint8List>) _openPfxKeys(
+    Uint8List file,
+    Uint8List password,
+  ) {
+    final pfx = _Der.parse(file);
+    if (pfx.tag != 0x30 ||
+        pfx.children.length < 2 ||
+        pfx.children[0].integer != 3) {
+      throw _malformed();
+    }
+    final authSafe = pfx.children[1];
+    if (authSafe.children.first.oid != _data) throw _malformed();
+    final content = authSafe.children[1].children.first.octets;
+    if (pfx.children.length > 2) _checkMac(pfx.children[2], content, password);
+    final keys = <Uint8List>[];
+    final secrets = <Uint8List>[];
+    for (final info in _Der.parse(content).children) {
+      final type = info.children.first.oid;
+      if (type == _data) {
+        _collectKeys(
+          _Der.parse(info.children[1].children.first.octets),
+          password,
+          keys,
+          secrets,
+        );
+      } else if (type == _encryptedData) {
+        final encrypted = info.children[1].children.first.children[1];
+        final plain = _decrypt(
+          encrypted.children[1],
+          encrypted.children[2].octets,
+          password,
+        );
+        try {
+          _collectKeys(_Der.parse(plain), password, keys, secrets);
+        } finally {
+          plain.fillRange(0, plain.length, 0);
+        }
+      }
+    }
+    return (keys, secrets);
+  }
+
   static void _collectKeys(
     _Der safeContents,
     Uint8List password,
     List<Uint8List> keys,
+    List<Uint8List> secrets,
   ) {
     for (final bag in safeContents.children) {
       final id = bag.children.first.oid;
@@ -345,7 +499,48 @@ abstract final class TomKeyFiles {
         keys.add(Uint8List.fromList(value.encoded));
       } else if (id == _shroudedKeyBag) {
         keys.add(_decryptPrivateKeyInfo(value, password));
+      } else if (id == _secretBag) {
+        final secret = _secretOf(value, password);
+        if (secret != null) secrets.add(secret);
       }
+    }
+  }
+
+  /// The secret key of a `SecretBag` [bag] (`SEQUENCE { secretTypeId,
+  /// [0] EXPLICIT OCTET STRING }`): Java's layout, a shrouded or plain key
+  /// bag around `SEQUENCE { INTEGER 0, AlgorithmIdentifier, OCTET STRING key
+  /// }`. `null` for a secret of another type, which is no key.
+  static Uint8List? _secretOf(_Der bag, Uint8List password) {
+    final type = bag.children[0].oid;
+    final value = bag.children[1].children.first.octets;
+    try {
+      final Uint8List plain;
+      if (type == _shroudedKeyBag) {
+        final info = _Der.parse(value);
+        if (info.tag != 0x30 || info.children.length != 2) throw _malformed();
+        plain = _decrypt(info.children[0], info.children[1].octets, password);
+      } else if (type == _keyBag) {
+        plain = value;
+      } else {
+        return null;
+      }
+      try {
+        final key = _Der.parse(plain);
+        if (key.tag != 0x30 ||
+            key.children.length < 3 ||
+            key.children[0].tag != 0x02 ||
+            key.children[1].tag != 0x30 ||
+            key.children[2].tag != 0x04) {
+          throw _wrongPassphrase();
+        }
+        return key.children[2].octets;
+      } on TomKeyFileException {
+        throw _wrongPassphrase();
+      } finally {
+        plain.fillRange(0, plain.length, 0);
+      }
+    } finally {
+      value.fillRange(0, value.length, 0);
     }
   }
 
@@ -446,6 +641,11 @@ abstract final class TomKeyFiles {
     'The key file is not protected by a passphrase.',
   );
 
+  static TomKeyFileException _passphraseRequired() => TomKeyFileException(
+    'crypto.key_file.passphrase_required',
+    'The key file is protected by a passphrase, and none was given.',
+  );
+
   static TomKeyFileException _wrongPassphrase() => TomKeyFileException(
     'crypto.key_file.wrong_passphrase',
     'The passphrase does not open the key file.',
@@ -475,6 +675,7 @@ abstract final class TomKeyFiles {
   static const String _encryptedData = '1.2.840.113549.1.7.6';
   static const String _keyBag = '1.2.840.113549.1.12.10.1.1';
   static const String _shroudedKeyBag = '1.2.840.113549.1.12.10.1.2';
+  static const String _secretBag = '1.2.840.113549.1.12.10.1.5';
   static const String _sha1 = '1.3.14.3.2.26';
   static const String _sha256 = '2.16.840.1.101.3.4.2.1';
   static const String _sha384 = '2.16.840.1.101.3.4.2.2';
