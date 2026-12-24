@@ -1,5 +1,298 @@
 # Changelog
 
+## 0.22.0
+
+### Added
+
+- `generatedKinds`, `generatedKindOf` and `generatedKindById`: the kinds of
+  tracked generated files and the steps that write them, one table in the
+  model (D4rt bridges, reflection seeds and segments, version stamps,
+  build_runner output, buildkit's build state, Dart, CocoaPods and npm lock
+  files, Flutter plugin registrants). A kind names its freshness rule where
+  one exists (`generated.fresh` for bridges and reflection files). Tests
+  AIBBAS-GEN-1..3.
+
+## 0.21.0
+
+### Added
+
+- The buildkit schema's `d4rtgen` section declares `omitDeprecatedBefore`, a
+  version string (`major.minor.patch[-prerelease]`): tom_d4rt_generator
+  1.82.0 leaves out what was deprecated before it. Test AIBBAS-SCH-6.
+
+## 0.20.0
+
+### Added
+
+- Seven rules ported from the agent container's `_bin` documentation and
+  code checks (doc/check_runner.md, Committed files and code patterns):
+  `docs.runner-output` (project: no runner output tracked under a package's
+  `doc/`), `docs.docspecs` (repository: a document declaring a DocSpecs
+  schema validates against it, by `tom_som_dart_runtime`'s validator),
+  `docs.table-paths` (workspace: the paths a configured table column names
+  exist), `files.machine-paths` (repository: no tracked file names an
+  absolute path of one fleet machine), `code.forbidden-patterns` (project:
+  a configured code shape is used only by its owners), `code.analyzer-excludes`
+  (project: an analyzer exclusion of the package's own `lib/` says what it
+  hides) and `code.generator-skew` (workspace, warnings: a bridge consumer
+  behind the newest bridge generator; mixed stamps only with
+  `mixedWriters: true`). Tests AIBBAS-CAR-1..20, AIBBAS-DOC-13 (webwork's
+  overview bullets as an R-API document), AIBBAS-MRK-11 (webwork's wave
+  counts as R-FIG figures over the feature list's rows).
+- `gitTrackedFiles` and `readTrackedText`: the tracked files of a folder and
+  their text, shared by the rules that judge what a commit carries.
+
+### Changed
+
+- Depends on `tom_som_dart_runtime` ^1.35.0 (the DocSpecs validator); the
+  SDK floor is 3.11.4.
+- `tableColumn` reads the document's first table when neither a marker nor a
+  heading names one.
+- `retired.build-references` reads its files through `gitTrackedFiles`.
+
+## 0.19.0
+
+### Changed
+
+- The fork rules read the fork registry through the model: tom_build_base
+  2.76.0's `RepoEntry` carries a fork's `upstream`, `license`, `package` and
+  `consumers`, a workspace rule's scope its view's entries
+  (`RuleScope.entries`), and `ForkEntry.fromEntry` rebases one to its
+  workspace folder (`scopeRepos`); `readRepos` is gone. The fork keys are no
+  unknown-key notes any more.
+
+### Added
+
+- `WorkspaceModel.forks`; the model JSON gives a fork repository its `fork`
+  record (upstream, licence, package, consumers; AIBBAS-MJS-4).
+
+## 0.18.0
+
+### Added — the repository, build-file and todo rules of the `_bin` checks
+
+- The fork registry as data: `forks.pins` (workspace) holds the fork entries
+  of `repos.yaml` (`upstream`, `license`, `package`, `consumers`) and the
+  pubspecs that take them to each other, both ways; `forks.names` (workspace)
+  asks GitHub that each fork's name resolves to itself. Ported from
+  `check_fork_pins.py` and `check_fork_names.py`.
+- `buildfile.schema` (project) and `buildfile.master-schema` (workspace):
+  `buildkit.yaml` and `buildkit_master.yaml` name and validate against their
+  schemas (`check_buildkit_schemas.py`).
+- `tests.clone-root` (project): build-tool tests take the workspace clone
+  (`check_build_tool_test_roots.py`).
+- `retired.build-references` (repository): nothing names or is a file of
+  the retired build stack (`check_build_cleanup_references.py`; its allowlist
+  is `checks:` exceptions).
+- `versions.stamp` (project): a version stamp states the pubspec's version
+  (`check_version_stamps.py`).
+- `quests.records` and `quests.short-descriptions` (repository, `ai`): a
+  quest's progress and documentation-update records, its short description
+  and its repositories line, the names read from the composed `repos.yaml`
+  view (`check_quest_records.py`).
+- `todos.model-schema` (project) and `todos.blocks` (repository, `ai`,
+  warnings): the todo model against the todo schema, and blocked todos whose
+  conditions are met (`check_todo_model.py`, `check_todo_blocks.py`;
+  suggested todos are no live todos).
+- A repository rule's `repositoryKinds` names the Tom root's own repository
+  `root`.
+- Tests AIBBAS-FRK-1..9, AIBBAS-REP-1..12, AIBBAS-QTD-1..12, AIBBAS-CRN-15.
+
+### Fixed
+
+- A repository scope's exceptions are relative to the scope's folder even
+  when the same `buildkit_master.yaml` holds workspace-level exceptions too
+  (the first level read decided the folder for both).
+
+## 0.17.0
+
+### Added — the current-state rules and the project-id rules
+
+- `docs.as-is` (project): a package's shipped text (`lib/`, `doc/`,
+  `README.md`) names no work item — quest todo ids, ALL-CAPS and hyphenated
+  plan ids, pointers at plan rows — and narrates no history; a closed
+  vocabulary (`knownStems`, `knownCaps`, `extraStems`, `extraCaps`), code
+  spans and code in doc comments left out, ids a document defines itself
+  read as is. Ported from tom_core's `check_comments_read_as_is.py`.
+- `docs.no-ai-citations` (project): a package's shipped text cites no `_ai`
+  path and no quest document by name (`aiFolders`, `runtimePaths`,
+  `runtimeNames`); a layout description is no citation. Ported from tom_core's
+  `check_doc_ai_citations.py`.
+- `project.id` (project) and `project.id-unique` (workspace): a project's
+  `project_id` matches tom_build_base's `projectIdPattern` and its custom
+  natures theirs; no id or name is used twice and no id is a quest key.
+  `identityFindings`, `questKeys` and `IdentityFinding` move here from
+  tom_build_kit, which lists the same findings with `:projects --check-ids`.
+- `RuleScope.projects`: a workspace rule's scope carries the identity of every
+  project the model discovered (`ProjectIdEntry`).
+- A project rule's `RuleTarget.repositoryKinds` selects the projects of those
+  repositories.
+- `RuleCannotRun` is exported.
+- Tests AIBBAS-CUR-1..10 and AIBBAS-PID-1..6.
+
+### Changed
+
+- The `buildkit.yaml` schema takes the `project_id` pattern from
+  tom_build_base's `projectIdPattern` (`buildkitSchema` is no longer `const`).
+
+## 0.16.1
+
+### Fixed
+
+- The generated D4rt bridges (`lib/src/d4rt/bridges/*.b.dart`) are back in
+  their generator's layout; 0.16.0 shipped them reformatted (the same code).
+
+## 0.16.0
+
+### Added — the marker rules R-FIG, R-IDX and the instruction rule R-PRE
+
+- `docs.figures` (R-FIG, repository): the number after a
+  `<!-- figure: <query> -->` marker is the count of the query's items; named
+  figures and `sum` for totals.
+- `docs.index` (R-IDX, repository): the region between
+  `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no
+  more, no fewer; `column`, `multiset`, `words`, `contains`.
+- The query language: `files`, `dirs`, `matches`, `captures`, `distinct`,
+  `todos`, `rows`, and `<query> among <query>`, paths from the document,
+  `@repo/`, `@root/`.
+- `docs.prerequisites` (R-PRE, repository): an instruction that sets a
+  variable named like a secret names one a `prerequisites.yaml` offers;
+  `instructions` rules say what must stand around an instruction (the
+  `GITHUB_TEST_TOKEN` instruction check, ported).
+- check_credential_instructions.py's tests, tom_core's demo counts and
+  webwork's amendment ledger as marker instances (AIBBAS-MRK-1..10).
+- `doc/check_runner.md` indexes and counts the builtin rules with markers.
+
+## 0.15.1
+
+### Changed
+
+- The document rules are in the `docs` group: `config.reference` is
+  `docs.config-reference`, `api.names` is `docs.api-names` (`--rule config`
+  selected the configuration reference beside `config.schemas-fresh`).
+
+## 0.15.0
+
+### Added — the rule classes R-CFG and R-API
+
+- `config.reference` (R-CFG, project): a package's configuration reference
+  names every configuration name its code reads, and every environment
+  variable it lists is read somewhere; environment lookups of every language,
+  `envPrefixes`, `keySources` (with `case: screaming-snake`), the standard
+  variables left out. The secrets manager's `config_lib.mjs` made general,
+  its tests ported.
+- `api.names` (R-API, project): the API names a package's documents (and
+  configured specifications) give exist in the workspace's code
+  (`.absent`, `.private`); vocabulary tables against a Dart enum or a JSON
+  list (`.vocabulary`). Never cached: the vocabulary is the workspace's.
+- Both on for every Tom library package; an application runs them once its
+  settings name its documents (AIBBAS-DOC-1..12).
+- `RuleInputs.pathParameters`: files and folders a rule's settings name join
+  its cache key.
+- `doc/configuration.md`: the configuration this package reads.
+
+## 0.14.1
+
+### Changed
+
+- A held resolution whose blocker is the package's own constraint says so:
+  `..., held by the package's constraint <name> <constraint>` (AIBBAS-LCK-15).
+
+## 0.14.0
+
+### Added — the lock policy
+
+- `locks.tracked` (project): an application package (a tracked `bin/*.dart`,
+  or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`
+  (`.ignored`, `.untracked`); libraries, `zom_` fixtures, templates, test and
+  example packages, the `tom_ai/xternal` forks and a library with a
+  convenience executable are not judged.
+- `locks.current` (project): no hosted `tom_*` resolution of an application's
+  tracked lock is behind the newest pub.dev version its constraint allows
+  (DP-part-rules-4); a newer version that needs something the lock does not
+  resolve, or that another locked `tom_*` package excludes for good, holds
+  it and is no finding. pub.dev is read once per run and kept
+  for the day (`~/.tom/cache/pub_dev/`); offline the rule cannot run.
+- The lock library both rules and `buildkit :locks` share: `parseLock`,
+  `directConstraints`, `allows`, `comparePubVersions`, `assessLock`
+  (stale and held, check_frozen_locks.py's discrimination on pub.dev's
+  data), `PubDevIndex` (`HttpPubDevIndex`, `MapPubDevIndex`),
+  `applicationsOf`, `walkLocks` (AIBBAS-LCK-1..15).
+- `RuleCannotRun`: a rule that cannot judge its scope throws it; its item is
+  reported `skip`, `cannot-run`, with the reason, and never cached.
+
+## 0.13.0
+
+### Added — `dartdoc.vanished-names`
+
+- The repository-wide half of tom_core's `check_dartdoc_refs.py`, run class
+  `repository`: in the doc comments of the repository's Dart packages, a
+  bracketed public name (or `[Head.member]` of a declared or own-prefixed
+  type, `ownPrefixes`) and a past-framed backticked name that appear nowhere
+  in the repository's code or the packages' dependencies (looked up in the
+  resolved packages' `lib/`, only for candidates). Which files it judges is
+  driven by nature (Dart packages); `checks:` switches it off or tunes it
+  (AIBBAS-VAN-1..6).
+
+## 0.12.0
+
+### Added — the link and reference rules
+
+- `links.dead`, `links.absolute`, `links.guideline`, `links.reference`
+  (tom_core's four kinds of `check_doc_links.py`) and `links.anchor` (a
+  fragment needs a heading, an HTML id or a DocSpecs heading id), run class
+  `repository`: a repository's tracked Markdown, one scan per batch shared
+  by the five; a link into a repository `repos.yaml` lists but this host has
+  not cloned is not judged; test fixtures excluded (`exclude`).
+- `dartdoc.references` (project): `package:` URIs in doc comments resolved
+  through the package's package config, and bracketed private names judged
+  in their library and its parts; generated files and `doc-ref: ok` blocks
+  skipped (AIBBAS-LNK-1..10).
+
+### Fixed
+
+- The 1 s limit of an eval callback counted the interpreter's cold start:
+  an isolate's first condition (`true` included) failed on a loaded host
+  (1005 ms measured). The first condition now warms the interpreter untimed.
+
+### Changed
+
+- A repository rule's snapshot holds the repository's files, its projects'
+  included, and leaves its nested repositories out (it left the projects out
+  before).
+- `markdownAnchor` follows GitHub on rendered text: a link contributes its
+  label, HTML comments and elements render as nothing, entities are decoded,
+  runs of spaces are not collapsed.
+
+## 0.11.0
+
+### Added — the shared validations every project gets
+
+- `dart.analyze` (project): `dart analyze --format=machine` once per Dart
+  package, every error and warning a finding at its file and line (infos
+  with `infos: true`); a package without resolved dependencies is
+  `dart.analyze.not-resolved`.
+- `dart.format` (project): only the Dart files changed against HEAD,
+  generated kinds excluded (`exclude`), checked with `dart format
+  --output=none --set-exit-if-changed`; never a whole package, never
+  writing.
+- `markdown.lint` (workspace): markdownlint-cli2 once per run with every
+  changed Markdown file, from the workspace folder (its
+  `.markdownlint-cli2.yaml`); installed once per host at the pinned
+  `version` (0.25.0) in `<binaries>/npm/markdownlint-cli2-<version>/`, else
+  `npx --yes markdownlint-cli2@<version>`.
+- `generated.fresh` (project, `d4rt` / `reflection` packages): the generated
+  files compared by content with what `d4rtgen --dry-run` and
+  `reflectiongenerator --check` produce now.
+- The runner hands a rule the files changed against HEAD
+  (`RuleInputs.changedOnly`, `ScopeSnapshot.changed`, `changedMatching`),
+  taken once per run, the cache key covering exactly them; `scopeFiles`
+  inputs relative to the scope (AIBBAS-SHR-1..8).
+
+### Changed
+
+- `--changed` and the changed files leave unmanaged and tool-owned clones
+  out (a tool's own checkout is no content of the workspace).
+
 ## 0.10.0
 
 ### Added — declared natures in the workspace file's schema

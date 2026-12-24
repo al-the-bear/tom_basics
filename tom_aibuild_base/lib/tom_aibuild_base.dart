@@ -25,6 +25,7 @@ export 'src/check/check_runner.dart'
 export 'src/check/rule.dart'
     show
         CheckRule,
+        RuleCannotRun,
         RuleContext,
         RuleFinding,
         RuleInputs,
@@ -34,6 +35,182 @@ export 'src/check/rule.dart'
         RuleTarget;
 export 'src/check/rules/schemas_fresh_rule.dart'
     show SchemasFreshRule, schemaFilePaths;
+export 'src/check/rules/dart_analyze_rule.dart'
+    show DartAnalyzeRule, parseMachineLine;
+export 'src/check/rules/dart_format_rule.dart'
+    show DartFormatRule, defaultFormatExcludes;
+export 'src/check/rules/generated_fresh_rule.dart' show GeneratedFreshRule;
+export 'src/check/rules/dartdoc_references_rule.dart'
+    show
+        DartdocReferencesRule,
+        docPackageUris,
+        generatedDartSuffixes,
+        isGeneratedDart,
+        privateCodeIdentifiers,
+        privateDocReferences,
+        suppressedDocLines;
+export 'src/check/rules/vanished_names_rule.dart'
+    show
+        VanishedNamesRule,
+        codeNames,
+        codeWords,
+        declaredTypes,
+        judgePublic,
+        pastFramedNames,
+        publicReferences;
+export 'src/check/rules/link_rules.dart'
+    show
+        AbsoluteLinkRule,
+        AnchorLinkRule,
+        DeadLinkRule,
+        GuidelineLinkRule,
+        LinkFault,
+        LinkKind,
+        LinkRule,
+        ReferenceLinkRule,
+        danglingReferences,
+        defaultLinkExcludes,
+        documentAnchors,
+        linkRules,
+        markdownLinks;
+export 'src/check/rules/api_names_rule.dart'
+    show ApiNamesRule, apiNamesOf, enumValues, jsonValues, tableColumn;
+export 'src/check/rules/config_reference_rule.dart'
+    show
+        ConfigReferenceRule,
+        documentedVariables,
+        environmentNamesIn,
+        inSpans,
+        screamingSnake;
+export 'src/check/rules/doc_queries.dart'
+    show
+        DocMarker,
+        QueryBase,
+        QueryException,
+        docMarkers,
+        markdownTable,
+        regionItems,
+        runQuery;
+export 'src/check/rules/marker_rules.dart'
+    show DocsFiguresRule, DocsIndexRule, statedFigure;
+export 'src/check/rules/prerequisites_rule.dart'
+    show
+        DocsPrerequisitesRule,
+        declaredSecretVariables,
+        isSecretShaped,
+        secretInstructions;
+export 'src/check/rules/current_state_rules.dart'
+    show
+        DocsAsIsRule,
+        DocsNoAiCitationsRule,
+        asIsFault,
+        defaultKnownCaps,
+        defaultKnownStems,
+        defaultRuntimeNames,
+        defaultShippedRoots,
+        definedIds,
+        proseLines,
+        questDocumentNames,
+        shippedFiles,
+        svgProse;
+export 'src/check/rules/project_identity.dart'
+    show
+        IdentityFinding,
+        ProjectIdEntry,
+        ProjectIdRule,
+        ProjectIdUniqueRule,
+        identityFindings,
+        ownIdentityFindings,
+        questKeys,
+        sharedIdentityFindings;
+export 'src/check/rules/fork_rules.dart'
+    show
+        ForkEntry,
+        ForkNamesRule,
+        ForkPinsRule,
+        GithubResolver,
+        PubspecDependency,
+        askGithub,
+        forkPinFindings,
+        githubRepository,
+        pubspecDependencies,
+        scopeRepos;
+export 'src/check/rules/build_file_rules.dart'
+    show
+        BuildFileSchemaRule,
+        BuildMasterSchemaRule,
+        buildFileFindings,
+        schemaLine;
+export 'src/check/rules/test_roots_rule.dart'
+    show
+        CloneRootRule,
+        cloneRootFindings,
+        defaultCloneRootPackages,
+        stripDartComments;
+export 'src/check/rules/retired_references_rule.dart'
+    show
+        RetiredBuildReferencesRule,
+        RetiredFamily,
+        retiredFamilies,
+        retiredReferences;
+export 'src/check/rules/version_stamp_rule.dart' show VersionStampRule;
+export 'src/check/rules/quest_record_rules.dart'
+    show
+        QuestRecordsRule,
+        QuestShortDescriptionsRule,
+        datedSections,
+        namedIds,
+        questRecordGaps,
+        repositoriesLine,
+        repositoryNames,
+        todoBaseId;
+export 'src/check/rules/todo_rules.dart'
+    show
+        TodoBlocksRule,
+        TodoModelSchemaRule,
+        additiveOptionalFields,
+        dartPatternConstant,
+        enumWires,
+        itemFields,
+        schemaTodoIdPattern,
+        todoModelFindings;
+export 'src/check/rules/lock_rules.dart'
+    show LocksCurrentRule, LocksTrackedRule;
+export 'src/check/rules/markdown_lint_rule.dart'
+    show
+        MarkdownLintRule,
+        defaultMarkdownlintVersion,
+        markdownlintCommand,
+        markdownlintInstallDir,
+        parseMarkdownlintLine;
+export 'src/check/rules/rule_process.dart' show dartNatures;
+export 'src/check/rules/artifact_rules.dart'
+    show
+        DocsRunnerOutputRule,
+        MachinePathsRule,
+        machinePaths,
+        runnerOutputReason;
+export 'src/check/rules/docspecs_rule.dart'
+    show DocSpecsRule, docspecDeclaration, docspecSchemaFile;
+export 'src/check/rules/table_paths_rule.dart' show TablePathsRule;
+export 'src/check/rules/code_pattern_rules.dart'
+    show
+        AnalyzerExcludesRule,
+        ForbiddenPattern,
+        ForbiddenPatternsRule,
+        analyzerExcludes,
+        analyzerGlob,
+        blankCommentsAndStrings;
+export 'src/check/rules/generator_skew_rule.dart'
+    show
+        GeneratorSkewRule,
+        bridgeConsumers,
+        bridgeWriters,
+        compareGeneratorVersions,
+        generatorSkew,
+        resolvedGenerator;
+export 'src/check/rules/tracked_files.dart'
+    show gitTrackedFiles, readTrackedText;
 export 'src/check/markdown.dart'
     show
         MarkdownCodeBlock,
@@ -103,6 +280,10 @@ export 'src/config/typed_config.dart'
         Setting,
         WorkspaceConfig,
         schemaDefault;
+export 'src/locks/applications.dart';
+export 'src/locks/lock_currency.dart';
+export 'src/locks/pub_dev.dart';
+export 'src/locks/pub_lock.dart';
 export 'src/model/config_file.dart'
     show
         ConfigFile,
@@ -114,6 +295,7 @@ export 'src/model/discovery.dart' show kProjectFileNames, kTomRootFile;
 export 'src/model/discovery_problem.dart'
     show DiscoveryProblem, DiscoveryProblemCode;
 export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
+export 'src/model/generated_kinds.dart';
 export 'src/model/layout.dart'
     show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;
 export 'src/model/paths.dart' show ModelPaths;

@@ -21,6 +21,7 @@ import '../model/layout.dart';
 import '../model/workspace_model.dart';
 import 'builtin_rules.dart';
 import 'rule.dart';
+import 'rules/project_identity.dart' show ProjectIdEntry;
 import 'snapshot.dart';
 import 'verdict_cache.dart';
 
@@ -129,7 +130,8 @@ class _Item {
   final RuleScope scope;
   final RuleSettings settings;
 
-  /// The folder exceptions of each level are relative to, by file.
+  /// The folder exceptions of each level are relative to, by level and file
+  /// ([_baseKey]).
   final Map<String, String> base;
   late Map<String, Object?> parameters;
   late CheckSeverity severity;
@@ -144,11 +146,20 @@ class _Item {
 
 /// A batch as sent to a worker: plain data and the rules.
 class _BatchJob {
-  _BatchJob(this.tomRoot, this.scopePath, this.files, this.items);
+  _BatchJob(
+    this.tomRoot,
+    this.scopePath,
+    this.files,
+    this.items, {
+    this.changed = const [],
+  });
 
   final String tomRoot;
   final String scopePath;
   final List<String> files;
+
+  /// The scope's files changed against HEAD ([ScopeSnapshot.changed]).
+  final List<String> changed;
   final List<
     ({
       CheckRule rule,
@@ -160,8 +171,13 @@ class _BatchJob {
   items;
 
   /// The same batch from item [from] on.
-  _BatchJob from(int from) =>
-      _BatchJob(tomRoot, scopePath, files, items.sublist(from));
+  _BatchJob from(int from) => _BatchJob(
+    tomRoot,
+    scopePath,
+    files,
+    items.sublist(from),
+    changed: changed,
+  );
 }
 
 /// What an item answers: its findings or error, its duration, and whether
@@ -171,6 +187,7 @@ typedef _ItemOutcome = ({
   String? error,
   int micros,
   bool timedOut,
+  bool cannotRun,
 });
 
 /// What a batch answers: per item its outcome, and the batch's own time.
@@ -182,6 +199,7 @@ _ItemOutcome _timedOut(Duration timeout, Duration elapsed) => (
   error: 'stopped after its timeout of ${_seconds(timeout)}',
   micros: elapsed.inMicroseconds,
   timedOut: true,
+  cannotRun: false,
 );
 
 String _seconds(Duration d) => d.inMilliseconds % 1000 == 0
@@ -213,6 +231,15 @@ Future<_ItemOutcome> _runItem(
       error: null,
       micros: itemWatch.elapsedMicroseconds,
       timedOut: false,
+      cannotRun: false,
+    );
+  } on RuleCannotRun catch (e) {
+    return (
+      findings: const <RuleFinding>[],
+      error: e.reason,
+      micros: itemWatch.elapsedMicroseconds,
+      timedOut: false,
+      cannotRun: true,
     );
   } catch (e) {
     return (
@@ -220,6 +247,7 @@ Future<_ItemOutcome> _runItem(
       error: '$e',
       micros: itemWatch.elapsedMicroseconds,
       timedOut: false,
+      cannotRun: false,
     );
   }
 }
@@ -228,6 +256,7 @@ ScopeSnapshot _snapshotOf(_BatchJob job) => ScopeSnapshot(
   tomRoot: job.tomRoot,
   scopePath: job.scopePath,
   files: job.files,
+  changed: job.changed,
 );
 
 /// Runs a native batch in this isolate: an item past its timeout is
@@ -410,6 +439,7 @@ class CheckRunner {
       if (!item.fromCache &&
           item.verdict != null &&
           !item.verdict!.timedOut &&
+          !item.verdict!.cannotRun &&
           item.rule.inputs.deterministic &&
           item.key != null) {
         cache.write(item.key!, item.verdict!);
@@ -526,6 +556,12 @@ class CheckRunner {
                 !project.natures.any(rule.target.natures.contains)) {
               continue;
             }
+            if (rule.target.repositoryKinds.isNotEmpty &&
+                !rule.target.repositoryKinds.contains(
+                  _repositoryKind(project.repository),
+                )) {
+              continue;
+            }
             if (!_inScopes(rule, project.path)) continue;
             out.add(
               _item(
@@ -542,7 +578,7 @@ class CheckRunner {
         case RuleRunClass.repository:
           for (final repo in _selectedRepositories(projects)) {
             if (rule.target.repositoryKinds.isNotEmpty &&
-                !rule.target.repositoryKinds.contains(repo.kind?.name)) {
+                !rule.target.repositoryKinds.contains(_kindOf(repo))) {
               continue;
             }
             if (!_inScopes(rule, repo.path)) continue;
@@ -550,11 +586,53 @@ class CheckRunner {
           }
         case RuleRunClass.workspace:
           if (!_inScopes(rule, model.projectScope)) continue;
-          out.add(_item(rule, RuleScope(rule.runClass, model.projectScope)));
+          out.add(
+            _item(
+              rule,
+              RuleScope(
+                rule.runClass,
+                model.projectScope,
+                projects: _projectIdEntries,
+                entries: [
+                  for (final e in model.entries)
+                    if (e.present) e,
+                ],
+              ),
+            ),
+          );
       }
     }
     return out;
   }
+
+  /// The identity of every project of the model, for the workspace rules'
+  /// scopes.
+  late final List<ProjectIdEntry> _projectIdEntries = [
+    for (final x in model.projects)
+      ProjectIdEntry(
+        path: x.path,
+        id: x.id,
+        idFromBuildkit: x.idFromBuildkit,
+        name: x.name,
+        customNatures: x.listing.customNatures,
+      ),
+  ];
+
+  /// The kind of the repository at [path] (`code`, `fork`, ...); null when
+  /// none holds it.
+  String? _repositoryKind(String? path) {
+    if (path == null) return null;
+    final key = model.paths.key(model.paths.relative(path) ?? path);
+    for (final r in model.repositories) {
+      if (model.paths.key(r.path) == key) return _kindOf(r);
+    }
+    return null;
+  }
+
+  /// A repository's kind for [RuleTarget.repositoryKinds]: its entry's
+  /// (`code`, `fork`, ...), `root` for the Tom root's own repository.
+  static String? _kindOf(Repository r) =>
+      r.kind?.name ?? (r.isRoot ? 'root' : null);
 
   bool _inScopes(CheckRule rule, String path) =>
       rule.target.scopes.isEmpty ||
@@ -624,7 +702,10 @@ class CheckRunner {
     );
     final base = <String, String>{};
     for (final e in settings.exceptions) {
-      base.putIfAbsent(e.file, () => _baseOf(e.origin, e.file, scope));
+      base.putIfAbsent(
+        _baseKey(e.origin, e.file),
+        () => _baseOf(e.origin, e.file, scope),
+      );
     }
     final item = _Item(rule, scope, settings, base);
     // Values set at a level the rule does not allow are findings, never
@@ -690,6 +771,11 @@ class CheckRunner {
     return item;
   }
 
+  /// The key of [_Item.base]: a file's workspace-level exceptions and those
+  /// of its repository scopes are relative to different folders.
+  static String _baseKey(ConfigOrigin origin, String file) =>
+      '${origin.name}|$file';
+
   /// The folder an exception of [file] (at [origin]) is relative to.
   String _baseOf(ConfigOrigin origin, String file, RuleScope scope) {
     final folder = p.posix.dirname(file);
@@ -714,9 +800,25 @@ class CheckRunner {
   /// root.
   List<String> _inputFiles(_Item item, Map<String, List<String>> listings) {
     final declared = item.rule.inputs;
-    final files = <String>[...declared.rootFiles];
-    if (declared.globs.isNotEmpty) {
-      final listing = _listing(item.scope.path, listings);
+    final files = <String>[
+      ...declared.rootFiles,
+      for (final f in declared.scopeFiles)
+        item.scope.path.isEmpty ? f : '${item.scope.path}/$f',
+    ];
+    if (declared.changedOnly) {
+      // Exactly the changed files it reads: a file committed since drops
+      // out of the key, so does one whose change was undone.
+      final snap = ScopeSnapshot(
+        tomRoot: model.root.path,
+        scopePath: item.scope.path,
+        files: const [],
+        changed: _changedOf(item.scope, listings),
+      );
+      for (final g in declared.globs) {
+        files.addAll(snap.changedMatching(g));
+      }
+    } else if (declared.globs.isNotEmpty) {
+      final listing = _listing(item.scope, listings);
       final snap = ScopeSnapshot(
         tomRoot: model.root.path,
         scopePath: item.scope.path,
@@ -726,21 +828,68 @@ class CheckRunner {
         files.addAll(snap.glob(g));
       }
     }
+    for (final name in declared.pathParameters) {
+      files.addAll(_parameterFiles(item, item.parameters[name], listings));
+    }
     return (files.toSet().toList()..sort());
   }
 
-  /// The scope's files, walked once per run.
-  List<String> _listing(String scope, Map<String, List<String>> listings) =>
-      listings.putIfAbsent(scope, () {
-        final dir = model.paths.join(scope);
-        // A nested project is a scope of its own.
-        final nested = {
-          for (final x in model.projects)
-            if (x.path != scope && model.paths.isAtOrBelow(scope, x.path))
-              p.normalize(x.absolutePath),
-        };
-        return listScopeFiles(model.root.path, dir, exclude: nested);
-      });
+  /// The files the strings of a path parameter's [value] name, relative to
+  /// [item]'s scope: a file itself, a folder every file below it (walked
+  /// once per run); a string naming nothing is no path.
+  Iterable<String> _parameterFiles(
+    _Item item,
+    Object? value,
+    Map<String, List<String>> listings,
+  ) sync* {
+    switch (value) {
+      case final String s when s.isNotEmpty:
+        final abs = p.normalize(p.join(model.paths.join(item.scope.path), s));
+        final rel = p.split(p.relative(abs, from: model.root.path)).join('/');
+        switch (FileSystemEntity.typeSync(abs)) {
+          case FileSystemEntityType.file:
+            yield rel;
+          case FileSystemEntityType.directory:
+            yield* listings.putIfAbsent(
+              'dir:$abs',
+              () => listScopeFiles(model.root.path, abs),
+            );
+          default:
+        }
+      case final List<Object?> l:
+        for (final e in l) {
+          yield* _parameterFiles(item, e, listings);
+        }
+      case final Map<Object?, Object?> m:
+        for (final e in m.values) {
+          yield* _parameterFiles(item, e, listings);
+        }
+    }
+  }
+
+  /// The scope's files, walked once per run. A project's (or the
+  /// workspace's) leave out the nested projects, scopes of their own; a
+  /// repository's hold its projects' files too and leave out the nested
+  /// repositories.
+  List<String> _listing(RuleScope scope, Map<String, List<String>> listings) {
+    final repository = scope.runClass == RuleRunClass.repository;
+    final path = scope.path;
+    return listings.putIfAbsent(repository ? 'repo:$path' : path, () {
+      final dir = model.paths.join(path);
+      final nested = repository
+          ? {
+              for (final r in model.repositories)
+                if (r.path != path && model.paths.isAtOrBelow(path, r.path))
+                  p.normalize(r.absolutePath),
+            }
+          : {
+              for (final x in model.projects)
+                if (x.path != path && model.paths.isAtOrBelow(path, x.path))
+                  p.normalize(x.absolutePath),
+            };
+      return listScopeFiles(model.root.path, dir, exclude: nested);
+    });
+  }
 
   final Map<String, String> _toolVersions = {};
 
@@ -841,10 +990,11 @@ class CheckRunner {
       final needsFiles = batchItems.any(
         (i) => i.rule.inputs.globs.isNotEmpty || i.rule.usesInterpreter,
       );
+      final changedOnly = batchItems.where((i) => i.rule.inputs.changedOnly);
       final job = _BatchJob(
         model.root.path,
         entry.key,
-        needsFiles ? _listing(entry.key, listings) : const [],
+        needsFiles ? _listing(batchItems.first.scope, listings) : const [],
         [
           for (final i in batchItems)
             (
@@ -854,6 +1004,9 @@ class CheckRunner {
               timeout: options.itemTimeout ?? i.rule.timeout,
             ),
         ],
+        changed: changedOnly.isEmpty
+            ? const []
+            : _changedOf(changedOnly.first.scope, listings),
       );
       // A worker ended at an item's timeout: the batch goes on from the
       // next item on a fresh one (whose interpreter warms up again).
@@ -870,6 +1023,7 @@ class CheckRunner {
               r.findings,
               error: r.error,
               timedOut: r.timedOut,
+              cannotRun: r.cannotRun,
             )
             ..duration = Duration(microseconds: r.micros);
           if (item.rule.usesInterpreter && !r.timedOut) {
@@ -1019,7 +1173,10 @@ class CheckRunner {
           );
           used.add(x);
         } else {
-          live.add((exception: x, base: item.base[e.file] ?? ''));
+          live.add((
+            exception: x,
+            base: item.base[_baseKey(e.origin, e.file)] ?? '',
+          ));
         }
       }
       final severity = _severity(item.severity);
@@ -1093,9 +1250,12 @@ class CheckRunner {
           scope: scope,
           status: verdict.timedOut
               ? ResultStatus.timedOut
+              : verdict.cannotRun
+              ? ResultStatus.skip
               : verdict.error != null
               ? ResultStatus.error
               : (failing ? ResultStatus.fail : ResultStatus.pass),
+          subStatus: verdict.cannotRun ? ResultSubStatus.cannotRun : null,
           reason: verdict.error,
           duration: item.fromCache ? Duration.zero : item.duration,
           fromCache: item.fromCache,
@@ -1288,12 +1448,39 @@ class CheckRunner {
   static String _findingKey(Finding f) =>
       '${f.ruleId}|${f.code}|${f.location?.file}|${f.location?.line}|${f.message}';
 
+  /// [changedFiles], taken once per run.
+  late final Set<String> _changed = changedFiles();
+
+  /// The changed files of [scope] (sorted, existing files only): below a
+  /// workspace scope every changed file of the run's repositories, else the
+  /// changed files among the scope's own (its nested projects left out).
+  List<String> _changedOf(RuleScope scope, Map<String, List<String>> listings) {
+    if (scope.runClass == RuleRunClass.workspace) {
+      final prefix = scope.path.isEmpty ? '' : '${scope.path}/';
+      return [
+        for (final f in _changed)
+          if (f.startsWith(prefix) &&
+              File(p.joinAll([model.root.path, ...f.split('/')])).existsSync())
+            f,
+      ]..sort();
+    }
+    return [
+      for (final f in _listing(scope, listings))
+        if (_changed.contains(f)) f,
+    ];
+  }
+
   /// The files changed against HEAD in every repository of the project
-  /// scope, relative to the Tom root.
+  /// scope, relative to the Tom root. An unmanaged or tool-owned clone (a
+  /// tool's own checkout) is no content of the workspace and is left out.
   Set<String> changedFiles() {
     final out = <String>{};
     for (final r in model.repositories) {
       if (!r.onDisk || !model.paths.isAtOrBelow(model.projectScope, r.path)) {
+        continue;
+      }
+      if (r.repoClass == RepoClass.unmanaged ||
+          r.repoClass == RepoClass.toolOwned) {
         continue;
       }
       final result = Process.runSync('git', [

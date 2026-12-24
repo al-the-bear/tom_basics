@@ -32,6 +32,7 @@ SDK installer are in `io.dart` ([api_summary_io.md](api_summary_io.md),
   - [TomInstallRunController](#tominstallruncontroller)
   - [TomLibreOfficeTool](#tomlibreofficetool)
   - [LibreOfficeInstallation](#libreofficeinstallation)
+  - [LibreOfficeReason](#libreofficereason)
   - [LibreOfficeState](#libreofficestate)
 - [Global Functions and Constants](#global-functions-and-constants)
 
@@ -49,13 +50,13 @@ confirmed it. `TomInstallable.problems` names what a descriptor lacks;
 Sources:
 
 | Source | File declares |
-| ------ | ------------- |
+| --- | --- |
 | `lib/src/installable.dart` | `TomInstallTerms`, `TomNewerVersionRule`, `TomVersionStatus`, `compareToolVersions`, `TomInstallable` |
 | `lib/src/installables.dart` | `TomInstallables` |
 | `lib/src/install_route.dart` | `TomToolPlatform`, `TomInstallElevation`, `TomInstallRouteKind`, `TomPackageManager`, `TomDownloadHashCheck`, `TomManagedDownload`, `kInstallPackagesPlaceholder`, `TomInstallRoute`, `TomToolPlatformSpec` |
 | `lib/src/install_run.dart` | `TomInstallResult`, `TomInstallRun`, `TomInstallRunController`, `TomInstallRouteRunner` |
 | `lib/src/libreoffice/libreoffice_tool.dart` | `TomLibreOfficeTool`, `kLibreOfficeDownloadPage`, `kLibreOfficeMinimumVersionLinux`, `kTdfStableDownloads` |
-| `lib/src/libreoffice/libreoffice_installation.dart` | `kLibreOfficeMinimumVersion`, `kLibreOfficeDownloadUrl`, `LibreOfficeState`, `LibreOfficeInstallation`, `libreOfficeStateMessage` |
+| `lib/src/libreoffice/libreoffice_installation.dart` | `kLibreOfficeMinimumVersion`, `kLibreOfficeDownloadUrl`, `LibreOfficeState`, `LibreOfficeReason`, `LibreOfficeInstallation`, `libreOfficeStateMessage` |
 | `lib/src/agent_sdk/agent_sdk_installable.dart` | `kAgentSdkVersion`, `kAgentSdkTermsUrl`, `agentSdkInstallable` |
 
 The library `agent_sdk.dart` exports `installable.dart`, `install_route.dart`
@@ -100,13 +101,13 @@ problems is not shipped (the package's tests check every one listed in
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallable` | `const TomInstallable({required String id, required String name, required String publisher, required TomInstallTerms terms, required String version, required Map<TomToolPlatform, TomToolPlatformSpec> platforms, TomNewerVersionRule newerVersions = TomNewerVersionRule.acceptWithNotice, String? downloadPage})` | A descriptor from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `id` | `final String id` | A stable id, e.g. `libreoffice`. |
 | `name` | `final String name` | The tool's name, e.g. `LibreOffice`. |
 | `publisher` | `final String publisher` | Who publishes it, e.g. `The Document Foundation`. |
@@ -120,7 +121,7 @@ problems is not shipped (the package's tests check every one listed in
 #### Methods
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `spec` | `TomToolPlatformSpec spec(TomToolPlatform platform)` | The platform's description (the platform must be described). |
 | `minimumVersion` | `String minimumVersion(TomToolPlatform platform)` | The version tested on the platform: the lowest one used; `version` when the platform is not described. |
 | `meetsMinimum` | `bool meetsMinimum(String detected, TomToolPlatform platform)` | Whether `detected` reaches the platform's tested version. |
@@ -138,13 +139,13 @@ licence or a publisher's terms of use.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallTerms` | `const TomInstallTerms({required String name, required String url, required String notice})` | Terms from their parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `name` | `final String name` | The terms' name, e.g. `MPL-2.0` or `Anthropic Commercial Terms`. |
 | `url` | `final String url` | Where the user reads them. |
 | `notice` | `final String notice` | What the user is told about them before an install, e.g. that the tool is not bundled with the application. |
@@ -157,7 +158,7 @@ tested with.
 #### Values
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `acceptWithNotice` | `acceptWithNotice` | Uses it, telling the user it is untested. |
 | `refuse` | `refuse` | Does not use it. |
 
@@ -169,7 +170,7 @@ version.
 #### Values
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `tooOld` | `tooOld` | Older than the tested version: not used. |
 | `tested` | `tested` | The tested version. |
 | `newerUntested` | `newerUntested` | Newer than the tested version, used with an *untested version* notice. |
@@ -185,7 +186,7 @@ where.
 #### Static Members
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `all` | `static final List<TomInstallable> all` | `TomLibreOfficeTool.standard` and `agentSdkInstallable`. |
 
 ### TomToolPlatform
@@ -195,7 +196,7 @@ where.
 #### Values
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `macos` | `macos` | macOS. |
 | `linux` | `linux` | Linux. |
 | `windows` | `windows` | Windows. |
@@ -203,13 +204,13 @@ where.
 #### Static Members
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `fromName` | `static TomToolPlatform? fromName(String name)` | The platform named as `Platform.operatingSystem` names it (`macos`, `linux`, `windows`); null for any other. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `label` | `String get label` | The name shown to the user (`macOS`, `Linux`, `Windows`). |
 
 ### TomToolPlatformSpec
@@ -219,13 +220,13 @@ where.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomToolPlatformSpec` | `const TomToolPlatformSpec({required TomToolPlatform platform, required String minimumVersion, Map<String, List<String>> searchLocations = const {}, List<String> programFiles = const [], String programFolder = '', List<TomInstallRoute> routes = const [], List<String> warnings = const [], List<String> registryKeys = const []})` | A platform's description from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `platform` | `final TomToolPlatform platform` | The platform. |
 | `minimumVersion` | `final String minimumVersion` | The lowest version that counts as found. |
 | `searchLocations` | `final Map<String, List<String>> searchLocations` | Where a copy is looked for, by detection's `source` name, in order; `~` is the home folder and a `*` in a segment matches within it. macOS: installation folders holding `LibreOffice.app`; Linux and Windows: program folders. |
@@ -243,13 +244,13 @@ where.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallRoute` | `const TomInstallRoute({required String id, required String label, required TomToolPlatform platform, required TomInstallRouteKind kind, List<List<String>> commands = const [], TomInstallElevation elevation = TomInstallElevation.none, List<String> steps = const [], TomPackageManager? packageManager, String? versionOffered, TomManagedDownload? download, String? url, String? installs})` | A route from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `id` | `final String id` | Its id, e.g. `macos-brew-cask`. |
 | `label` | `final String label` | What the user reads, e.g. `Homebrew`. |
 | `platform` | `final TomToolPlatform platform` | The platform it is for. |
@@ -268,7 +269,7 @@ where.
 #### Methods
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `commandsWith` | `List<List<String>> commandsWith(List<String> packages)` | `commands` with `kInstallPackagesPlaceholder` replaced by `packages`, one argument each. |
 
 ### TomInstallRouteKind
@@ -278,7 +279,7 @@ where.
 #### Values
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `packageManager` | `packageManager` | A package manager installs it. |
 | `managedDownload` | `managedDownload` | The host downloads the publisher's archive, checks its hash, unpacks it and installs its packages (`TomManagedDownload`). |
 | `byHand` | `byHand` | The user downloads and installs it by hand from the download page. |
@@ -291,7 +292,7 @@ where.
 #### Values
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `none` | `none` | Runs as the user (Homebrew). |
 | `installerRaises` | `installerRaises` | Runs as the user; the installer it starts asks for the rights itself (winget's MSI raises the UAC prompt). |
 | `elevatedShell` | `elevatedShell` | Must be started from an elevated shell (Chocolatey: PowerShell run as administrator). |
@@ -300,7 +301,7 @@ where.
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `description` | `String get description` | What the confirmation says about it. |
 
 ### TomPackageManager
@@ -312,13 +313,13 @@ in `io.dart`).
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomPackageManager` | `const TomPackageManager({required String id, required String name, required List<String> executables, String? homepage})` | A package manager from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `id` | `final String id` | Its id, e.g. `brew`. |
 | `name` | `final String name` | Its name, e.g. `Homebrew`. |
 | `executables` | `final List<String> executables` | The executables that must all be on `PATH` (without `.exe`). |
@@ -335,13 +336,13 @@ route's commands with `{packages}` replaced by them (one argument each).
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomManagedDownload` | `const TomManagedDownload({required String urlTemplate, required TomDownloadHashCheck hash, required String packageGlob, required String version, String? signatureUrlTemplate})` | A download from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `urlTemplate` | `final String urlTemplate` | The archive, with `{version}`. |
 | `hash` | `final TomDownloadHashCheck hash` | The hash it is checked against before anything is unpacked. |
 | `version` | `final String version` | The release folder's version the templates are filled with (`26.8.3`). |
@@ -351,7 +352,7 @@ route's commands with `{packages}` replaced by them (one argument each).
 #### Methods
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `url` | `String url([String? version])` | The archive's URL for `version` (default the download's own). |
 | `fileName` | `String fileName([String? version])` | The archive's file name. |
 | `hashUrl` | `String hashUrl([String? version])` | The hash file's URL. |
@@ -364,13 +365,13 @@ route's commands with `{packages}` replaced by them (one argument each).
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomDownloadHashCheck` | `const TomDownloadHashCheck({required String urlTemplate, String algorithm = 'sha256', String format = '<hex digest>  <file name>'})` | A hash check from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `algorithm` | `final String algorithm` | The hash algorithm, `sha256`. |
 | `urlTemplate` | `final String urlTemplate` | Where the published hash is, with `{version}` (e.g. `26.8.3`). |
 | `format` | `final String format` | What the file holds: the first word is the hex digest. |
@@ -378,13 +379,13 @@ route's commands with `{packages}` replaced by them (one argument each).
 #### Methods
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `url` | `String url(String version)` | The hash file's URL for `version`. |
 
 #### Static Members
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `digestIn` | `static String? digestIn(String text)` | The hex digest in a hash file's text (the first 64-digit hex word, lower case); null when there is none. |
 
 ### TomInstallRun
@@ -396,14 +397,14 @@ with the end. `cancel`, when given, stops it.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallRun` | `TomInstallRun({required Stream<String> output, required Future<TomInstallResult> result, void Function()? cancel})` | A run from its parts. |
 | `TomInstallRun.finished` | `factory TomInstallRun.finished(TomInstallResult result, {String output = ''})` | A run that ended at once (e.g. the host refused it). |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `output` | `final Stream<String> output` | The commands' output. |
 | `result` | `final Future<TomInstallResult> result` | The end. |
 | `cancel` | `final void Function()? cancel` | Stops the run (the host kills its process); null when it cannot be stopped. |
@@ -415,13 +416,13 @@ with the end. `cancel`, when given, stops it.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallResult` | `const TomInstallResult(int exitCode, {String? message})` | An end from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `exitCode` | `final int exitCode` | The last command's exit code (−1: it could not be started, a hash did not match, it was stopped). |
 | `message` | `final String? message` | What the host says about it, e.g. *The SHA-256 does not match.* |
 | `ok` | `bool get ok` | Whether every command exited 0. |
@@ -444,20 +445,20 @@ return c.run;
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallRunController` | `TomInstallRunController({void Function()? onCancel})` | A controller; `onCancel` makes the run stoppable. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `run` | `late final TomInstallRun run` | The run the install help is given. |
 | `isFinished` | `bool get isFinished` | Whether `finish` was called. |
 
 #### Methods
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `add` | `void add(String text)` | Adds output (ignored once the run has finished). |
 | `finish` | `void finish(int exitCode, {String? message})` | Ends the run with `exitCode`; later calls are ignored. |
 
@@ -471,20 +472,20 @@ the install help read it, and a host runs its routes.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `TomLibreOfficeTool` | `const TomLibreOfficeTool({required String name, required String downloadPage, required TomInstallTerms terms, required Map<TomToolPlatform, TomToolPlatformSpec> platforms, String id = 'libreoffice', String publisher = 'The Document Foundation', String version = kLibreOfficeMinimumVersion, TomNewerVersionRule newerVersions = TomNewerVersionRule.acceptWithNotice})` | A descriptor from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `downloadPage` | `String get downloadPage` | The official download page: the by-hand route (never null here). |
 | `licenceNotice` | `String get licenceNotice` | What the user is told about the licence (`terms.notice`). |
 
 #### Static Members
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `standard` | `static const TomLibreOfficeTool standard` | LibreOffice: The Document Foundation, MPL-2.0, tested with `kLibreOfficeMinimumVersion` on macOS and Windows and `kLibreOfficeMinimumVersionLinux` on Linux, a newer version used with an *untested version* notice. Routes: macOS Homebrew's cask; Linux TDF's `.deb` and `.rpm` archives (managed downloads through `pkexec`) and apt with the LibreOffice PPA; Windows winget and Chocolatey; on every platform the download page by hand, last. On Linux it warns that the Snap and Flatpak packages do not work and that the distribution's own LibreOffice is too old. |
 
 ### LibreOfficeInstallation
@@ -495,18 +496,20 @@ none) and its state. The detector is `TomLibreOfficeDetector` in `io.dart`.
 #### Constructors
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
-| `LibreOfficeInstallation` | `const LibreOfficeInstallation({required LibreOfficeState state, String? bundlePath, String? version, String? bundleId, String? reason, String source = '', String? programFolder, String? sofficeExecutable, String? minimumVersion})` | An answer from its parts. |
+| --- | --- | --- |
+| `LibreOfficeInstallation` | `const LibreOfficeInstallation({required LibreOfficeState state, String? bundlePath, String? version, String? bundleId, String? reason, LibreOfficeReason? reasonCode, Map<String, Object?> reasonParams = const {}, String source = '', String? programFolder, String? sofficeExecutable, String? minimumVersion})` | An answer from its parts. |
 
 #### Properties
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `state` | `final LibreOfficeState state` | The state. |
 | `bundlePath` | `final String? bundlePath` | The application bundle (`…/LibreOffice.app`; on Linux and Windows the installation folder above `program`), or null when none. |
 | `version` | `final String? version` | `CFBundleShortVersionString`, e.g. `26.8.3.1`. |
 | `bundleId` | `final String? bundleId` | `CFBundleIdentifier`, e.g. `org.libreoffice.script`. |
-| `reason` | `final String? reason` | Why the copy is not usable: the output of the failing check. |
+| `reason` | `final String? reason` | Why the copy is not usable: the output of the failing check, for logs and diagnostics. |
+| `reasonCode` | `final LibreOfficeReason? reasonCode` | Why the copy is not usable, as a closed code `tom_tool_installer_ui` words; null when the state says it all (found, too old, quarantined) or only `reason` was set. |
+| `reasonParams` | `final Map<String, Object?> reasonParams` | The values the wording of `reasonCode` takes (named on each `LibreOfficeReason`). |
 | `source` | `final String source` | Where it was found: `setting`, `applications`, `home`, `spotlight`, `path`, `homebrew`, `macports`; on Linux `tdf`, `distribution`; on Windows `programFiles`. |
 | `programFolder` | `final String? programFolder` | The program folder, when it is not the macOS bundle's `Contents/Frameworks` (Linux: `/opt/libreoffice26.8/program`). |
 | `sofficeExecutable` | `final String? sofficeExecutable` | `soffice`, when it is not the macOS bundle's `Contents/MacOS/soffice`. |
@@ -519,6 +522,16 @@ none) and its state. The detector is `TomLibreOfficeDetector` in `io.dart`.
 Two answers are equal when their state, bundle path, version, reason and
 program folder are.
 
+### LibreOfficeReason
+
+`enum`. Why a LibreOffice copy is not usable, as a closed code, each naming
+the parameters it carries: none found (`noBundleFound`,
+`noProgramFolderFound`, `nothingAtPath`), not a complete LibreOffice
+(`infoPlistMissing`, `noVersion`, `notLibreOffice`, `incomplete`,
+`notProgramFolder`), the wrong architecture (`intelOnAppleSilicon`,
+`wrongArchitecture`), damaged (`codesignFailed`), and the version check
+(`versionTimedOut`, `versionFailed`, `noReportedVersion`, `versionMismatch`).
+
 ### LibreOfficeState
 
 `enum`. The state of a LibreOffice copy, or of the search for one.
@@ -526,7 +539,7 @@ program folder are.
 #### Values
 
 | Member | Declaration | Description |
-| ------ | ----------- | ----------- |
+| --- | --- | --- |
 | `found` | `found` | Usable, at or above the minimum version. |
 | `missing` | `missing` | No copy anywhere (or none at the path the user set). |
 | `tooOld` | `tooOld` | A copy below the minimum version. |
@@ -538,20 +551,20 @@ program folder are.
 ### Functions
 
 | Function | Signature | Description |
-| -------- | --------- | ----------- |
+| --- | --- | --- |
 | `compareToolVersions` | `int compareToolVersions(String a, String b)` | Compares two dotted version numbers (`26.8.3.1`, `22.12.0`) part by part; a missing or non-numeric part counts as 0. |
 | `libreOfficeStateMessage` | `String libreOfficeStateMessage(LibreOfficeInstallation installation)` | What detection's state says to the user, one sentence per `LibreOfficeState`. |
 
 ### Typedefs
 
 | Typedef | Declaration | Description |
-| ------- | ----------- | ----------- |
+| --- | --- | --- |
 | `TomInstallRouteRunner` | `typedef TomInstallRouteRunner = TomInstallRun Function(TomInstallRoute route)` | Runs a route for the user (after the install help's confirmation): the host runs its commands (a managed download first downloads, checks and unpacks the archive) and reports through the run. |
 
 ### Constants
 
 | Constant | Type | Description |
-| -------- | ---- | ----------- |
+| --- | --- | --- |
 | `kInstallPackagesPlaceholder` | `String` | `{packages}`: the placeholder in a managed download's commands that stands for the unpacked packages (one argument each). |
 | `kLibreOfficeMinimumVersion` | `String` | `26.8.3.1`: the minimum LibreOffice version on macOS and Windows; each platform's is in `TomLibreOfficeTool.standard`. |
 | `kLibreOfficeMinimumVersionLinux` | `String` | `26.8.0`: the minimum version on Linux; any 26.8 counts, so the stable PPA's build counts while it is a bugfix release behind TDF's. |

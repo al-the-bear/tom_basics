@@ -1,7 +1,7 @@
 /// The JSON schemas (the build files', the model's) written from their
 /// Dart declarations.
 ///
-/// Test IDs: AIBBAS-SCH-1..5.
+/// Test IDs: AIBBAS-SCH-1..6.
 library;
 
 import 'dart:convert';
@@ -103,5 +103,25 @@ void main() {
     ]);
     expect(entry['additionalProperties'], isFalse);
     expect((decl['propertyNames']! as Map)['pattern'], r'^[a-z][a-z0-9-]*$');
+  });
+
+  test('AIBBAS-SCH-6: d4rtgen declares omitDeprecatedBefore as a version '
+      'string; the pattern takes 3.9.0 and refuses 3.9 [2026-12-24]', () {
+    for (final i in [0, 1]) {
+      final json =
+          jsonDecode(renderSchema(buildkitSchemaDocuments[i]))
+              as Map<String, Object?>;
+      final d4rtgen = (json['definitions']! as Map)['d4rtgen'] as Map?;
+      if (d4rtgen == null) continue;
+      final node =
+          (d4rtgen['properties']! as Map)['omitDeprecatedBefore']! as Map;
+      expect(node['type'], 'string');
+      final pattern = RegExp(node['pattern']! as String);
+      expect(pattern.hasMatch('3.9.0'), isTrue);
+      expect(pattern.hasMatch('3.8.0-12.0.pre'), isTrue);
+      expect(pattern.hasMatch('3.9'), isFalse);
+      return;
+    }
+    fail('no buildkit schema defines d4rtgen');
   });
 }

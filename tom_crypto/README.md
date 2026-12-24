@@ -50,7 +50,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.11.0
+  tom_crypto: ^1.15.0
 ```
 
 or from the command line:
@@ -161,7 +161,7 @@ key — the raw signatures of a server's device-key sign-in, not JWTs.
 | A refused message | `TomAeadException` | `crypto.aead.authentication_failed`, `crypto.aead.malformed`; nothing is decrypted |
 | Derive keys | `TomHkdf.sha256`, `TomHkdf.sha512` (`extract`, `expand`, `derive`) | RFC 5869 |
 | Compare secrets | `tomConstantTimeBytesEquals(a, b)` | Time independent of where they differ |
-| Poly1305 | `TomPoly1305` (`compute`, `aeadTag`, `add`, `finish`) | RFC 8439 2.5; about 20 times faster than package:cryptography's on 16 MiB |
+| Poly1305 | `TomPoly1305` (`compute`, `aeadTag`, `add`, `finish`) | RFC 8439 2.5; about 20 times faster than package:cryptography's on 16 MiB (on the VM; compiled to JavaScript it computes on package:cryptography's) |
 
 All synchronous and pure Dart: AES-GCM and the ChaCha20 key streams are
 package:cryptography's, the ChaCha tags this package's `TomPoly1305`.
@@ -187,6 +187,7 @@ the Tom Secrets Manager's pins): a word never changes its place.
 | Wrap a key under a key | `TomAesKeyWrap.wrap` / `unwrap` (RFC 3394), `wrapWithPadding` / `unwrapWithPadding` (RFC 5649) | Integrity checked on unwrap |
 | Wrap a key for a key service | `TomRsaAesKeyWrap.wrap(publicKey, material, hash:)` | PKCS #11 `CKM_RSA_AES_KEY_WRAP`: RSA-OAEP of a fresh AES-256 key, then AES-KWP; what the key services import |
 | Open a key file | `TomKeyFiles.open(file, passphrase)`, `openPkcs8`, `openPkcs12` | Encrypted PKCS #8 (PBES2 / PBKDF2, PKCS #12 PBE) and PKCS #12; the passphrase is disposed after the call |
+| Open an uploaded key of either kind | `TomKeyFiles.openKey(file, [passphrase])` → `TomOpenedKey` (`key`, `kind`) | A private key as `open` reads it, or a secret key: a PKCS #12 `secretBag` (Java's keystore), a JWK `oct`, 16/24/32 raw bytes |
 
 The key, the shares and the opened file stay in memory as `TomProtectedValue`s
 and buffers that are zeroed after use; only wrapped forms leave.

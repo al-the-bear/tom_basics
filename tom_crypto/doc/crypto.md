@@ -513,13 +513,32 @@ DES-EDE3-CBC; the PKCS #12 PBE schemes with 3DES or RC2) and PKCS #12 files
 and disposed when the call returns, whether it opened the file or not; the
 decryption buffers are zeroed. scrypt is not supported.
 
+**An uploaded key of either kind.** `TomKeyFiles.openKey(file, [passphrase])`
+opens whatever key an upload holds and says which kind it is
+(`TomOpenedKey.kind`):
+
+- **Private keys:** a PKCS #12 file's one private key, or an encrypted
+  PKCS #8 key (both need the passphrase). `TomKeyFileKind.privateKey`, the
+  PKCS #8 `PrivateKeyInfo`.
+- **Secret keys** (`TomKeyFileKind.secretKey`, the raw key bytes):
+  - a PKCS #12 file's one secret key: a `secretBag` around a shrouded or plain
+    key bag holding `SEQUENCE { INTEGER 0, AlgorithmIdentifier, OCTET STRING
+    key }`, as Java's PKCS #12 keystore (`keytool -genseckey`) writes it;
+  - a JSON Web Key `{"kty": "oct", "k": ...}`;
+  - 16, 24 or 32 raw bytes.
+
+A PKCS #12 file holding a secret key and a private key is two keys
+(`several_keys`); `open` and `openPkcs12` still answer private keys only.
+
 | Key | Raised when |
 | --- | --- |
 | `crypto.key_file.malformed` | No encrypted PKCS #8 key or PKCS #12 file, or an iteration count outside 1 to 10,000,000 |
 | `crypto.key_file.not_encrypted` | A plain PKCS #8 key |
 | `crypto.key_file.unsupported_algorithm` | An algorithm outside the supported set |
 | `crypto.key_file.wrong_passphrase` | The passphrase does not open the file |
-| `crypto.key_file.no_key` / `several_keys` | A PKCS #12 file without a private key, or with more than one |
+| `crypto.key_file.no_key` / `several_keys` | A PKCS #12 file without a private key, or with more than one (`openKey`: without a key, or with more than one key of either kind) |
+| `crypto.key_file.passphrase_required` | `openKey` of an encrypted PKCS #8 key or a PKCS #12 file without a passphrase |
+| `crypto.key_file.unsupported_key` | `openKey` of a JSON Web Key that is no `oct` key with its `k` |
 
 ---
 

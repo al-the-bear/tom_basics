@@ -8,6 +8,12 @@ description: >-
   repositories, projects and AI state, discovered in one pass.
 license: BSD-3-Clause
 
+checks:
+  settings:
+    # The rule's own tests quote the shapes it rejects as source text.
+    tests.clone-root:
+      exclude: [test/check/repository_rules_test.dart]
+
 # The bridges of the D4rt part (library d4rt.dart): the scripting facade,
 # DCli and path, registered by AibuildD4rtBridges.
 d4rtgen:

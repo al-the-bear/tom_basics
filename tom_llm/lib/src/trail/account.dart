@@ -127,7 +127,9 @@ final class LlmRunAccount {
           failure ??
           LlmFailure(
             classCode: error?.errorKind.name ?? outcome.name,
-            message: error?.message ?? _outcomeMessage(outcome),
+            // The far end's own sentence when it stated one; else none, and
+            // a view words the failure from its class code (the outcome).
+            message: error?.message ?? '',
           ),
       report: report,
       callId: _callId,
@@ -136,12 +138,6 @@ final class LlmRunAccount {
       duration: duration,
     );
   }
-
-  static String _outcomeMessage(LlmRunOutcome outcome) => switch (outcome) {
-    LlmRunOutcome.cancelled => 'The run was cancelled.',
-    LlmRunOutcome.timeout => 'The run went silent and was abandoned.',
-    _ => 'The run failed.',
-  };
 }
 
 /// The [LlmErrorKind] a failed run's [LlmFailure.classCode] names, when it

@@ -178,9 +178,39 @@ class MarkdownOutline {
   }
 }
 
-/// The GitHub anchor of a heading [text]: lower case, punctuation removed,
-/// spaces as `-`.
-String markdownAnchor(String text) => text
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^\p{L}\p{N}\s_-]', unicode: true), '')
-    .replaceAll(' ', '-');
+/// The GitHub anchor of a heading [text], from its rendered text: a link
+/// contributes its label, HTML comments and elements render as nothing (a
+/// DocSpecs heading id `<!--[ID]-->`, an `<a id>`; `TomBean<T>` keeps its
+/// `T`), HTML entities are
+/// decoded; then lower case,
+/// punctuation removed (`_` and `-` kept), each space a `-` (runs are not
+/// collapsed: `A — B` is `a--b`).
+String markdownAnchor(String text) =>
+    _decodeEntities(
+          text
+              .replaceAllMapped(_headingLink, (m) => m[1]!)
+              .replaceAll(_htmlComment, '')
+              .replaceAll(_htmlTag, '')
+              .trim(),
+        )
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^\p{L}\p{N} _-]', unicode: true), '')
+        .replaceAll(' ', '-');
+
+final _htmlComment = RegExp(r'<!--.*?-->');
+// The HTML elements a heading carries (an anchor, inline formatting); a
+// generic type argument (`TomBean<T>`) is text, and its letters stay.
+final _htmlTag = RegExp(
+  r'</?(?:a|span|br|img|sup|sub|b|i|em|strong|code|kbd|small|u|s|mark|div|p)'
+  r'(?:\s[^>]*)?/?>',
+  caseSensitive: false,
+);
+final _headingLink = RegExp(r'!?\[([^\]]*)\]\([^)]*\)');
+
+String _decodeEntities(String text) => text
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&amp;', '&');

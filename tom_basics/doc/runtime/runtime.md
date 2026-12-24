@@ -17,7 +17,8 @@ The Tom Runtime System provides platform-neutral abstractions and runtime config
 - [Platform Configuration](#platform-configuration)
 - [Integration with Bean Context](#integration-with-bean-context)
 - [Best Practices](#best-practices)
-- [See Also](#see-also)
+- [File Structure](#file-structure)
+- [Dependencies](#dependencies)
 
 ## Overview
 
@@ -164,7 +165,7 @@ final platform = TomPlatformUtils.current;
 ```
 
 | Method | Description |
-|--------|-------------|
+| --- | --- |
 | `isDesktop()` | Returns `true` if running on Windows, macOS, or Linux |
 | `isMobile()` | Returns `true` if running on Android or iOS |
 | `isWeb()` | Returns `true` if running in a web browser |
@@ -182,7 +183,7 @@ final platform = TomPlatformUtils.current;
 | `getIsolateName()` | Returns the name of the current isolate |
 
 | Static Member | Description |
-|---------------|-------------|
+| --- | --- |
 | `TomPlatformUtils.current` | The current platform utilities implementation |
 | `TomPlatformUtils.envVars` | Mutable map for environment variables |
 | `TomPlatformUtils.setCurrentPlatform(impl)` | Sets the current implementation |
@@ -203,7 +204,7 @@ const devEnv = TomEnvironment(
 ```
 
 | Property | Type | Description |
-|----------|------|-------------|
+| --- | --- | --- |
 | `env` | `String` | Unique name identifying this environment |
 | `parent` | `TomEnvironment?` | Optional parent environment for hierarchy |
 | `isTest` | `bool` | Whether this is a test environment |
@@ -211,7 +212,7 @@ const devEnv = TomEnvironment(
 | `initializer` | `void Function(TomEnvironment)?` | Function called when `initialize()` is called |
 
 | Method | Description |
-|--------|-------------|
+| --- | --- |
 | `initialize()` | Runs the initializer function if one is configured |
 
 ### TomPlatform
@@ -241,7 +242,7 @@ platformAndroid.setInitializer((platform, env) {
 Central manager for runtime state. Manages the global state for environments and platforms.
 
 | Method | Description |
-|--------|-------------|
+| --- | --- |
 | `addEnvironment(env)` | Registers a new environment |
 | `setRootEnvironment(env)` | Sets the root (ultimate fallback) environment |
 | `setCurrentEnvironment(name, [fallback])` | Sets current environment by name with optional fallback |
@@ -260,7 +261,7 @@ Development mode: the one switch that turns a refusal made for safety (such as
 tom_crypto signing with its published sample keys) into a warning.
 
 | Member | Description |
-|--------|-------------|
+| --- | --- |
 | `variable` | `TOM_DEV_MODE`, the environment variable that switches it on |
 | `enabled` | Set in code: `true` on, `false` off, `null` (default) as the variable says |
 | `isEnabled` | Whether development mode is on |
@@ -275,7 +276,7 @@ On the web there is no process environment, so only `enabled` switches it on.
 
 The initialization sequence is critical for the runtime and bean context to work correctly. Here is the complete order:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 1. Set environment variables (TomPlatformUtils.envVars)         │
 │    ↓                                                            │
@@ -351,7 +352,7 @@ void initializeProd(TomEnvironment env) {
 ### Environment Constants
 
 | Constant | Description |
-|----------|-------------|
+| --- | --- |
 | `defaultTomEnvironment` | Default environment ("default") when none is specified |
 | `noTomEnvironment` | Sentinel value indicating no environment constraint |
 | `noTomPlatform` | Sentinel value indicating no platform constraint |
@@ -475,7 +476,7 @@ void initializeRuntime() {
 
 Keep environment-specific logic in separate files for maintainability:
 
-```
+```text
 lib/
 ├── main_dev.dart           # Sets envVars["env"] = "dev"
 ├── main_prod.dart          # Sets envVars["env"] = "prod"
@@ -509,7 +510,7 @@ class MyWorkerContext extends TomWorkerContext {
 
 ## File Structure
 
-```
+```text
 lib/src/runtime/
 ├── platform_neutral.dart              # Platform abstraction classes
 └── platform_environment_runtime.dart  # Environment, Platform, Runtime classes

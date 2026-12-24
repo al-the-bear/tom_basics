@@ -12,7 +12,7 @@ import '../fixtures/repo_shapes.dart';
 /// upstreams. Every tree is built by the test in a temporary folder, never
 /// the live workspace.
 ///
-/// Test IDs: BLDBAS-RSET-1..11.
+/// Test IDs: BLDBAS-RSET-1..15.
 
 const _sha = '0123456789abcdef0123456789abcdef01234567';
 
@@ -557,6 +557,57 @@ void main() {
       ),
       throwsA(isA<ReposManifestException>()),
       reason: 'a version below 1 is no format',
+    );
+  });
+
+  test('BLDBAS-RSET-15: a fork entry carries the fork registry: upstream, '
+      'license, package and consumers, validated; on another kind they are '
+      'notes [2026-12-24]', () {
+    final m = ReposManifest.parse(
+      'version: 2\n'
+      'root: {url: https://example.com/r.git, branch: main}\n'
+      'repos:\n'
+      '  - {path: x/tom_xterm, url: https://example.com/x.git, kind: fork, '
+      'branch: tom/4.0.0, upstream: https://github.com/t/xterm.dart, '
+      'license: MIT, package: xterm, consumers: '
+      '["a/pubspec.yaml@tom/4.0.0", "b/pubspec.yaml"]}\n'
+      '  - {path: x/tom_kpasslib, url: https://example.com/k.git, kind: fork, '
+      'branch: main}\n'
+      '  - {path: c, url: https://example.com/c.git, kind: code, '
+      'branch: main, license: MIT, consumers: []}\n',
+    );
+    final fork = m.entries.first;
+    expect(fork.upstream, 'https://github.com/t/xterm.dart');
+    expect(fork.license, 'MIT');
+    expect(fork.packageName, 'xterm');
+    expect(fork.consumers, ['a/pubspec.yaml@tom/4.0.0', 'b/pubspec.yaml']);
+    expect(m.entries[1].packageName, 'tom_kpasslib');
+    expect(m.entries[1].consumers, isEmpty);
+    expect(m.notes, [
+      'repos/2: `license` belongs to a fork entry (ignored)',
+      'repos/2: `consumers` belongs to a fork entry (ignored)',
+    ]);
+    expect(
+      () => ReposManifest.parse(
+        'version: 2\n'
+        'root: {url: https://example.com/r.git, branch: main}\n'
+        'repos:\n'
+        '  - {path: f, url: https://example.com/f.git, kind: fork, '
+        'branch: main, upstream: ftp://x, package: Bad-Name, '
+        'consumers: [a/README.md, b/pubspec.yaml, b/pubspec.yaml]}\n',
+      ),
+      throwsA(
+        isA<ReposManifestException>().having(
+          (e) => e.problems.join('\n'),
+          'problems',
+          allOf(
+            contains('`upstream` is not valid'),
+            contains('`package` is not valid'),
+            contains('consumer `a/README.md`'),
+            contains('a consumer is listed twice'),
+          ),
+        ),
+      ),
     );
   });
 

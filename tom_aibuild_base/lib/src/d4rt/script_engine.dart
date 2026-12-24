@@ -93,6 +93,10 @@ class ScriptEngine {
   /// The isolate's one interpreter, created on the first call.
   GuardedD4rt? _d4rt;
 
+  /// Whether this isolate's interpreter has run a condition (see
+  /// [condition]).
+  bool _conditionsWarm = false;
+
   /// The parsed scripts, by content hash.
   final Map<String, D4rtProgram> _programs = {};
 
@@ -208,7 +212,7 @@ class ScriptEngine {
     if (expression.contains(';')) {
       throw ScriptException(what, 'an eval callback is one expression');
     }
-    final source =
+    String sourceOf(String body) =>
         '''
 import '$scriptingLibrary';
 
@@ -219,9 +223,23 @@ bool condition(EvalContext c) {
   bool exists(String path) => c.exists(path);
   bool succeeds(String command, [List<String> args = const []]) =>
       c.succeeds(command, args);
-  return ($expression);
+  return ($body);
 }
 ''';
+    final source = sourceOf(expression);
+    // The limit is the callback's own time: the isolate's first condition
+    // warms the interpreter (its creation, the facade's bridges) untimed, so
+    // a loaded host's cold start is never charged to a configuration file.
+    if (!_conditionsWarm) {
+      await call(
+        sourceOf('true'),
+        'eval: warm-up',
+        'condition',
+        context,
+        readOnly: true,
+      );
+      _conditionsWarm = true;
+    }
     final watchdog = await _Watchdog.instance;
     final ticket = watchdog.arm(
       hangLimit,

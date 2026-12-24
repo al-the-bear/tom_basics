@@ -175,7 +175,10 @@ void main() {
         'and the report says what PATH held', () async {
       final found = await llmDiscoverNode(host: _mbp());
       expect(found.executable, '$_nvm/v25.6.1/bin/node');
-      expect(found.report, '"$_nvm/v25.6.1/bin/node" is v25.6.1');
+      expect(_said(found), [
+        'LlmNodeFoundAt(LlmNodeCandidate(nvm: $_nvm/v25.6.1/bin/node → '
+            'accepted v25.6.1))',
+      ]);
       expect(
         found.looked.where((c) => c.source == LlmNodeSource.path).length,
         4,
@@ -213,7 +216,7 @@ void main() {
         );
         expect(found.executable, '/x/node');
         expect(found.version, 'Dart SDK version: 3.10.8 (stable)');
-        expect(found.report, contains('is Dart SDK version'));
+        expect(_said(found).single, contains('Dart SDK version'));
       },
     );
 
@@ -241,24 +244,24 @@ void main() {
       );
       expect(found.found, isFalse);
       expect(found.executable, isNull);
-      expect(
-        found.report,
-        '"/usr/local/bin/node" is v16.17.0, below 20; '
-        'no node on PATH (/usr/bin:/bin:/usr/sbin:/sbin); '
-        'nothing under ~/.nvm/versions/node; '
-        'no /opt/homebrew/bin/node',
-      );
+      expect(_said(found), [
+        'LlmNodeFoundAt(LlmNodeCandidate(usrLocal: /usr/local/bin/node → '
+            'tooOld v16.17.0))',
+        'LlmNodeNotOnPath(/usr/bin:/bin:/usr/sbin:/sbin)',
+        'LlmNodeNvmEmpty()',
+        'LlmNodeFixedPlacesEmpty(/opt/homebrew/bin/node)',
+      ]);
       expect(found.looked.length, 7, reason: 'every place is recorded');
     });
 
     test('a machine with no Node anywhere says so for every '
         'place, with an empty PATH named as such', () async {
       final found = await llmDiscoverNode(host: _Machine());
-      expect(
-        found.report,
-        'PATH is empty; nothing under ~/.nvm/versions/node; '
-        'no /opt/homebrew/bin/node or /usr/local/bin/node',
-      );
+      expect(_said(found), [
+        'LlmNodePathEmpty()',
+        'LlmNodeNvmEmpty()',
+        'LlmNodeFixedPlacesEmpty(/opt/homebrew/bin/node, /usr/local/bin/node)',
+      ]);
     });
 
     test('a machine with no home directory skips nvm rather than '
@@ -266,7 +269,7 @@ void main() {
       final found = await llmDiscoverNode(
         host: _Machine(home: null, path: const ['/usr/bin']),
       );
-      expect(found.report, isNot(contains('nvm')));
+      expect(found.findings, isNot(contains(isA<LlmNodeNvmEmpty>())));
       expect(
         found.looked.map((c) => c.source),
         isNot(contains(LlmNodeSource.nvm)),
@@ -301,11 +304,10 @@ void main() {
         isFalse,
         reason: 'THE POINT: the setting is a decision, not a suggestion',
       );
-      expect(
-        found.report,
-        '"/usr/local/bin/node" is v16.17.0, below 20 '
-        '(the Node.js path setting)',
-      );
+      expect(_said(found), [
+        'LlmNodeFoundAt(LlmNodeCandidate(setting: /usr/local/bin/node → '
+            'tooOld v16.17.0))',
+      ]);
       expect(machine.ran, ['/usr/local/bin/node']);
     });
 
@@ -316,10 +318,9 @@ void main() {
         nodePath: '/nowhere/node',
       );
       expect(found.found, isFalse);
-      expect(
-        found.report,
-        '"/nowhere/node" does not exist (the Node.js path setting)',
-      );
+      expect(_said(found), [
+        'LlmNodeFoundAt(LlmNodeCandidate(setting: /nowhere/node → absent))',
+      ]);
     });
 
     test('an explicit resolution vouches for its path and '
@@ -328,7 +329,7 @@ void main() {
       expect(found.executable, '/x/node');
       expect(found.found, isTrue);
       expect(found.looked, isEmpty);
-      expect(found.report, '"/x/node", as given');
+      expect(_said(found), ['LlmNodeGiven(/x/node)']);
     });
   });
 
@@ -345,3 +346,9 @@ void main() {
     });
   });
 }
+
+/// The search's findings, each as its `toString` — the values a view words
+/// (`tom_tool_installer` says them in the availability gate's sentence).
+List<String> _said(LlmNodeResolution found) => [
+  for (final finding in found.findings) '$finding',
+];

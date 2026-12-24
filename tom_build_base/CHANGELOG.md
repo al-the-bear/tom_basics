@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.78.0
+
+### Added
+
+- `CommandDefinition.group`: the heading a command is listed under in the
+  tool's help. The commands of a group follow the ungrouped Commands under
+  their own heading, in the tool's order (buildkit's `Fleet skills`).
+  Test BLDBAS-HLP-50.
+
+## 2.77.0
+
+### Fixed
+
+- The recursive walks — the project scan (`FolderScanner.scan`, so
+  `listProjects`), the git walk (`GitRepoFinder.findAll`) and
+  `scanForDartProjects` — no longer descend into a directory symlink. A
+  macOS DMG staging folder links `/Applications`, so following links walked
+  the machine's applications (issuekit `:validate`'s quest phase ran 25
+  minutes); a link back up the tree looped. A link's target is scanned where
+  it lives when it is part of the workspace. Test BLDBAS-V2-SCN-LNK-1.
+
+## 2.76.0
+
+### Added — the fork registry in repos.yaml
+
+- `RepoEntry.upstream`, `license`, `package` and `consumers`: a fork entry's
+  record in the fork registry (the pubspecs that take it, `<pubspec>@<ref>`
+  a git pin, `<pubspec>` its package by version or path; `packageName`, the
+  package or the folder's name). Validated as the JSON schema says; on an
+  entry of another kind the keys are notes (BLDBAS-RSET-15).
+
 ## 2.75.0
 
 ### Added — declared natures

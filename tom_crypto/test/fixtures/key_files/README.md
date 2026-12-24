@@ -19,9 +19,17 @@ no key.
 | `rsa_legacy.p12` | `openssl pkcs12 -export` (LibreSSL defaults) | 3DES key bag, RC2-40 certificate bag, SHA-1 MAC |
 | `rsa_aes256.p12` | `openssl pkcs12 -export -keypbe AES-256-CBC -certpbe AES-256-CBC -macalg sha256` | PBES2 AES-256, SHA-256 MAC |
 | `ec_nocerts.p12` | `openssl pkcs12 -export -nocerts` | The EC key alone |
+| `aes256_secret.p12` | `keytool -genseckey -keyalg AES -keysize 256 -storetype PKCS12` (Amazon Corretto 17) | One AES-256 secret key in a `secretBag` (a PKCS #8 shrouded key bag, PBES2 AES-256, SHA-256 MAC) |
+| `secret_and_private.p12` | `keytool -genseckey` and `keytool -genkeypair -keyalg EC` into one store | A secret key and a private key: two keys |
+| `aes256_secret.key` | Java's `KeyStore.getKey` on `aes256_secret.p12` | The 32 raw bytes of that AES key |
+| `aes256_secret.jwk.json` | `aes256_secret.key` as base64url | The same key as a JSON Web Key `oct` |
 
 The LibreSSL on macOS has no `-v2prf`, so the two files with a SHA-256 and a
 SHA-512 PRF are written by `make_pbes2.py`: Python's `hashlib` derives the
 key, `openssl enc` encrypts, the script writes the DER. Each file was checked
 by opening it with `openssl pkcs8` and comparing the result with the plain
 key.
+
+OpenSSL cannot read a PKCS #12 `secretBag`; `aes256_secret.key` was read from
+`aes256_secret.p12` with Java's own keystore (`KeyStore.getInstance("PKCS12")`,
+`getKey`), so the expected key does not come from the code under test.

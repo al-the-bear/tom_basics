@@ -93,6 +93,7 @@ class GitHubIssue {
 **Serialization**: `fromJson(Map<String, dynamic>)` and `toJson()`.
 
 **Behavior**:
+
 - `number` is the unique issue identifier within a repository
 - `state` is either `'open'` or `'closed'` (GitHub API values)
 - `labels` contains the full label objects (name + color)
@@ -112,6 +113,7 @@ class GitHubLabel {
 **Serialization**: `fromJson(Map<String, dynamic>)` and `toJson()`.
 
 **Behavior**:
+
 - `name` is the primary identifier (used for matching)
 - `color` is a 6-character hex string (e.g., `'ff0000'`)
 - `id` may be null when creating a new label (assigned by GitHub)
@@ -157,6 +159,7 @@ class GitHubRateLimit {
 **Serialization**: From `X-RateLimit-*` response headers.
 
 **Behavior**:
+
 - Parsed from every API response's headers
 - `resetAt` is derived from the `X-RateLimit-Reset` header (Unix timestamp)
 
@@ -193,6 +196,7 @@ class GitHubApiClient {
 ```
 
 **Behavior**:
+
 - If `httpClient` is not provided, creates a default `http.Client()`
 - `close()` must be called when done to release resources
 - `baseUrl` defaults to GitHub's API but can be overridden for testing or GitHub Enterprise
@@ -229,6 +233,7 @@ Future<GitHubIssue> createIssue({
 **API**: `POST /repos/{owner}/{repo}/issues`
 
 **Behavior**:
+
 - Creates a new issue in the specified repository
 - Returns the created issue with its assigned number
 - `labels` are label names — they must already exist in the repo
@@ -247,6 +252,7 @@ Future<GitHubIssue> getIssue({
 **API**: `GET /repos/{owner}/{repo}/issues/{number}`
 
 **Behavior**:
+
 - Returns the issue with full details
 - Throws `GitHubNotFoundException` if issue doesn't exist
 - Throws `GitHubException` on other errors
@@ -269,6 +275,7 @@ Future<GitHubIssue> updateIssue({
 **API**: `PATCH /repos/{owner}/{repo}/issues/{number}`
 
 **Behavior**:
+
 - Only provided fields are updated (null fields are not sent)
 - `labels` replaces ALL labels on the issue (GitHub API behavior)
 - To add a label without removing others, read current labels first
@@ -318,6 +325,7 @@ Future<List<GitHubIssue>> listIssues({
 **API**: `GET /repos/{owner}/{repo}/issues`
 
 **Behavior**:
+
 - Returns issues matching the filters
 - Default: open issues only, sorted by creation date descending
 - GitHub's API returns pull requests mixed with issues; this library filters them out (issues have no `pull_request` field)
@@ -338,6 +346,7 @@ Future<List<GitHubIssue>> listAllIssues({
 ```
 
 **Behavior**:
+
 - Fetches ALL matching issues across all pages (100 per page)
 - Follows `Link` header pagination until no more pages
 - Returns the complete list
@@ -362,6 +371,7 @@ Future<GitHubLabel> createLabel({
 **API**: `POST /repos/{owner}/{repo}/labels`
 
 **Behavior**:
+
 - Creates a new label
 - Throws `GitHubValidationException` if label already exists (422)
 - Color must be a 6-character hex string
@@ -378,6 +388,7 @@ Future<List<GitHubLabel>> listLabels({
 **API**: `GET /repos/{owner}/{repo}/labels`
 
 **Behavior**:
+
 - Returns all labels in the repository
 - Handles pagination internally
 
@@ -397,6 +408,7 @@ Future<GitHubLabel> updateLabel({
 **API**: `PATCH /repos/{owner}/{repo}/labels/{name}`
 
 **Behavior**:
+
 - Updates an existing label
 - `name` identifies the label; `newName` renames it
 - Only provided fields are updated
@@ -427,6 +439,7 @@ Future<List<GitHubLabel>> addLabelsToIssue({
 **API**: `POST /repos/{owner}/{repo}/issues/{issueNumber}/labels`
 
 **Behavior**:
+
 - Adds labels without removing existing ones
 - Returns the complete list of labels on the issue
 
@@ -444,6 +457,7 @@ Future<void> removeLabelFromIssue({
 **API**: `DELETE /repos/{owner}/{repo}/issues/{issueNumber}/labels/{label}`
 
 **Behavior**:
+
 - Removes a single label from an issue
 - Throws `GitHubNotFoundException` if label is not on the issue
 
@@ -465,6 +479,7 @@ Future<GitHubComment> addComment({
 **API**: `POST /repos/{owner}/{repo}/issues/{issueNumber}/comments`
 
 **Behavior**:
+
 - Adds a comment to an issue
 - Returns the created comment
 
@@ -493,6 +508,7 @@ Future<List<GitHubComment>> listAllComments({
 ```
 
 **Behavior**:
+
 - Fetches ALL comments across all pages
 - For snapshot/export use cases
 
@@ -515,6 +531,7 @@ Future<GitHubSearchResult> searchIssues({
 **API**: `GET /search/issues?q={query}`
 
 **Behavior**:
+
 - Searches across all accessible repositories (or scoped by `repo:` qualifier in query)
 - Returns `GitHubSearchResult` with total count and items
 - The query uses GitHub's search syntax: `repo:owner/name state:open label:bug`
@@ -539,6 +556,7 @@ Future<void> dispatchWorkflow({
 **API**: `POST /repos/{owner}/{repo}/actions/workflows/{workflowId}/dispatches`
 
 **Behavior**:
+
 - Triggers a `workflow_dispatch` event
 - Returns void (GitHub returns 204 No Content on success)
 - `workflowId` can be the workflow file name (e.g., `nightly_tests.yml`) or numeric ID
@@ -566,11 +584,13 @@ class GitHubAuth {
 ```
 
 **Resolution order**:
+
 1. Explicit token parameter (highest priority)
 2. `GITHUB_TOKEN` environment variable
 3. File: `~/.tom/github_token` (first line, trimmed)
 
 **Behavior**:
+
 - `resolveToken` returns `null` if no source has a token
 - `resolveTokenOrThrow` throws `GitHubAuthException` if no token found
 
@@ -622,7 +642,8 @@ permission the installation was not granted).
 class GitHubTokenCheck {
   GitHubTokenCheck({required String token,
       String baseUrl = 'https://api.github.com',
-      String branchPrefix = 'tom-token-check-', http.Client? httpClient});
+      String branchPrefix = 'tom-token-check-', http.Client? httpClient,
+      GitHubRetryPolicy retryPolicy = const GitHubRetryPolicy()});
   Future<GitHubTokenMetadata> requireWrite(String owner, String repo);
   Future<GitHubTokenReach> reach(List<String> repositories,
       {bool checkWrite = true, bool listOthers = true});
@@ -634,10 +655,16 @@ class GitHubTokenCheck {
 /repos/{slug}/git/ref/heads/{branch}`, `POST /repos/{slug}/git/refs` creating
 `refs/heads/<branchPrefix><12 hex>` at that head, `DELETE` of it at once.
 
+**Retries**: every request goes through `retryPolicy.run`, the loop
+`GitHubHttpClient` sends by: a transient `5xx` and a rate-limit answer
+(`403`/`429` with `retry-after`, an exhausted quota, or a secondary-limit body)
+are waited out and sent again, so a GitHub hiccup is not read as `noAccess`. A
+`403` without a rate-limit signal is not retried.
+
 **`requireWrite` refusals** (`GitHubTokenCheckException.problem`): `refused`
 (401 anywhere), `noAccess` (the repository answers 403 or 404), `readOnly`
 (the branch cannot be created: 403 or 404), `unreachable` (no answer, or an
-unexpected status).
+unexpected status — a `5xx` still failing after the policy's last attempt).
 
 **`reach`**: `reached` / `missing` per repository, `canWrite` proved in the
 first reached (`writeCheckedIn`), `beyond` — what `GET /user/repos` (an
@@ -682,6 +709,7 @@ class GitHubRateLimitException extends GitHubException {
 ```
 
 **Behavior**:
+
 - All exceptions extend `GitHubException`
 - `GitHubRateLimitException` includes the rate limit info (when it resets)
 - Exceptions are created from the HTTP response body (JSON)
@@ -702,6 +730,7 @@ class GitHubRateLimitException extends GitHubException {
 ### Distinguishing 403
 
 A 403 response could be rate limiting or permissions. The library checks:
+
 - If `X-RateLimit-Remaining` header is `0`, it's a `GitHubRateLimitException`
 - Otherwise, it's a `GitHubAuthException`
 
@@ -716,7 +745,10 @@ Internal class that wraps `http.Client` with:
 1. **Authentication**: Adds `Authorization: Bearer {token}` header to all requests
 2. **Content Type**: Sets `Accept: application/vnd.github+json` and `X-GitHub-Api-Version: 2022-11-28`
 3. **Rate Limit Tracking**: Parses `X-RateLimit-*` headers from every response
-4. **Error Handling**: Converts non-2xx responses to typed exceptions
+4. **Retries**: Waits out rate limits and transient `5xx` answers by its
+   `GitHubRetryPolicy` (`run`, the package's one retry loop, which
+   `GitHubTokenCheck` sends through too)
+5. **Error Handling**: Converts non-2xx responses to typed exceptions
 
 ```dart
 class GitHubHttpClient {
@@ -752,6 +784,7 @@ class PaginatedResponse<T> {
 ```
 
 **Behavior**:
+
 - `listAllIssues` and `listAllComments` follow pagination automatically
 - Each page request is a separate API call
 - Pages are requested with `per_page=100` (maximum)
@@ -836,6 +869,6 @@ No other dependencies. The library is self-contained.
 
 - **No real API calls in tests**: All tests use mock HTTP clients
 - **No caching**: Each call hits the API (caching is the consumer's responsibility)
-- **No retry logic**: Rate limit exceptions are thrown, not retried (consumer decides)
+- **Bounded retries**: Rate limits and transient `5xx` answers are waited out by `GitHubRetryPolicy` up to its attempts and ceilings; past them the exception is thrown (consumer decides)
 - **Thread safety**: Not guaranteed — single-client-per-isolate pattern assumed
 - **GitHub API version**: Targets `2022-11-28` (via `X-GitHub-Api-Version` header)

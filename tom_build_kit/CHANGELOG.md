@@ -1,5 +1,159 @@
 # Changelog
 
+## 1.83.0
+
+### Added
+
+- The fleet skills' repository and fleet libraries as commands, each over the
+  whole tree without the traversal and answering byte for byte what its script
+  answered: `:skill-repos` (the queries of `repos.py`, `--branch-of`, and
+  `tom_repos.py`'s `--check`, `--apply` and `--split`), `:skill-workspaces`
+  (`tom_workspaces.py`: list, `--json`, `--register`, `--remove`, `--resolve`)
+  and `:skill-setup-workspace` (`fleet_setup.py`: `--query
+  machine|hosts|driver|check|private-re`, `--write <json>`). Tests
+  BK-SKF-1..15, parity against the scripts on the fixture fleet.
+- The skill commands are listed under a "Fleet skills" heading in the help
+  (tom_build_base 2.78.0's command groups).
+
+### Changed
+
+- tom_build_base ^2.78.0.
+
+## 1.82.0
+
+### Fixed
+
+- A generator step that fails in a project (`:d4rtgen`, `:reflectiongenerator`,
+  `:reflector`; d4rtgen exits 1 when its verification rejects the bridges it
+  wrote) puts back every file of the project it changed: a file that was
+  unchanged returns to HEAD, a file it created is deleted, a file changed
+  before the run gets its earlier content back, and the generator lock the
+  binaries build moved before it is restored with them. The binaries build's
+  commit of what changed during the run therefore never takes the output of a
+  failed step (rejected bridges were committed and would have spread to
+  every host by the generated-newer-wins merge driver). Tests BK-GROLL-1..4.
+
+## 1.81.0
+
+### Changed
+
+- Takes tom_aibuild_base 0.21.0: `:check` gains `docs.runner-output`,
+  `docs.docspecs`, `docs.table-paths`, `files.machine-paths`,
+  `code.forbidden-patterns`, `code.analyzer-excludes` and
+  `code.generator-skew`, the agent container's `_bin` documentation and code
+  checks as rules (user guide, the rules of `:check`), and the buildkit
+  schema's `d4rtgen` section takes `omitDeprecatedBefore`. The SDK floor is
+  3.11.4.
+
+## 1.80.0
+
+### Changed
+
+- Takes tom_build_base 2.76.0 and tom_aibuild_base 0.19.0: `repos.yaml`'s
+  fork entries carry the fork registry's keys without unknown-key notes
+  (`wssetup`, `:model`), the fork rules read it through the model, and
+  `:model --json` gives a fork repository its `fork` record.
+- `:model` counts the `repos.yaml` notes (keys a reader passes over) and
+  lists them with `-v` (BK-MDL-7).
+
+## 1.79.0
+
+### Added
+
+- Takes tom_aibuild_base 0.18.0: `:check` runs the fork registry rules
+  (`forks.pins`, `forks.names`), the build-file schema rules, the test-root,
+  retired-stack and version-stamp rules, and the quest-record and todo rules,
+  the user guide's Check Command.
+
+### Fixed
+
+- The version stamp (`--version`) states the package's version; 1.78.0's
+  said 1.77.0.
+
+## 1.78.0
+
+### Added
+
+- Takes tom_aibuild_base 0.17.0: `:check` runs `docs.as-is` (a package's
+  shipped text names no work item and narrates no history),
+  `docs.no-ai-citations` (it cites no document of `_ai`), `project.id` and
+  `project.id-unique` (the project-id pattern and uniqueness), the user
+  guide's Check Command.
+
+### Changed
+
+- `:projects --check-ids` lists the findings of tom_aibuild_base's
+  `identityFindings`, the code the `project.id` rules run.
+- `:check --rule`, `--path` and `--repo` take comma-separated values as well
+  as repeated ones (`--rule docs.as-is,project`).
+
+## 1.77.0
+
+### Added
+
+- Takes tom_aibuild_base 0.16.1: `:check` runs `docs.figures` (R-FIG: a
+  figure bound to a query by a marker matches it), `docs.index` (R-IDX: an
+  index bound to a query lists its items, no more, no fewer) and
+  `docs.prerequisites` (R-PRE: secret instructions agree with the
+  `prerequisites.yaml` files; instruction rules), the user guide's Check
+  Command.
+
+## 1.76.0
+
+### Added
+
+- Takes tom_aibuild_base 0.15.1: `:check` runs `docs.config-reference` (rule
+  class R-CFG: a package's configuration reference against the configuration
+  its code reads, both ways) and `docs.api-names` (R-API: the API names a
+  package's documents give exist in the code; vocabulary tables against an
+  enum or a JSON list), on for every Tom library package (the user guide's
+  Check Command).
+
+## 1.75.0
+
+### Added — `:locks` and the lock policy rules
+
+- `:locks` (`--check`, `--apply`, `--enforce`, `--refresh`, `--upgrade-for`,
+  `--consumers-of`, `--upgrade`, `--commit-dirty`): what `tom_app_locks` /
+  `app_locks.py`, `upgrade_consumer_locks.py`, `check_frozen_locks.py` and
+  tom_d4rt_ast's `stale_locks.dart` / `upgrade_stale_locks.dart` did, on
+  tom_aibuild_base 0.14.1's lock library; a stale lock is behind the newest
+  pub.dev version its constraint allows (BK-LCK-1..11).
+- `:check` runs `locks.tracked` and `locks.current` (project rules).
+
+## 1.74.0
+
+### Added
+
+- Takes tom_aibuild_base 0.13.0: `:check` runs `dartdoc.vanished-names`
+  (public and past-framed doc names that exist nowhere in the repository or
+  its packages' dependencies; the user guide's Check Command).
+
+## 1.73.0
+
+### Added — the link and reference rules in `:check`
+
+- Takes tom_aibuild_base 0.12.0: `links.dead`, `links.absolute`,
+  `links.guideline`, `links.reference` and `links.anchor` hold every
+  repository's tracked Markdown (run class `repository`), and
+  `dartdoc.references` a Dart package's doc comments (`package:` URIs,
+  private names). Written-off links are `checks:` exceptions with a reason;
+  the workspace's are in `buildkit_master.yaml` (BK-CHK-8; the user guide's
+  Check Command).
+
+## 1.72.0
+
+### Added — the shared validations in `:check`
+
+- Takes tom_aibuild_base 0.11.0: `:check` runs `dart.analyze` (one
+  `dart analyze` per Dart package, errors and warnings), `dart.format` (the
+  Dart files changed against HEAD, never a whole package), `markdown.lint`
+  (markdownlint-cli2 once per run on the changed Markdown, installed once
+  per host at the pinned version in `tom_binaries/npm/`) and
+  `generated.fresh` (`d4rtgen --dry-run` and `reflectiongenerator --check`
+  compared by content), each with its settings in `checks: settings:`
+  (BK-CHK-7; the user guide's Check Command).
+
 ## 1.71.0
 
 ### Added — declared natures

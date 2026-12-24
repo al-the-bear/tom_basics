@@ -4,10 +4,11 @@
 library;
 
 import 'package:tom_build_base/tom_build_base_v2.dart'
-    show Finding, FindingLocation, FindingSeverity;
+    show Finding, FindingLocation, FindingSeverity, RepoEntry;
 
 import '../config/checks_config.dart' show CheckSeverity;
 import '../config/typed_config.dart' show ConfigOrigin;
+import 'rules/project_identity.dart' show ProjectIdEntry;
 import 'snapshot.dart';
 
 /// How a rule is run (DP-part-runner-6): a `file` or `project` rule reads one
@@ -31,7 +32,9 @@ class RuleTarget {
   /// repository.
   final Set<String> scopes;
 
-  /// `code`, `fork`, `ai`, ... (a repository rule's).
+  /// `code`, `fork`, `ai`, ... (`root`: the Tom root's own repository): a
+  /// repository rule's repositories, a project rule's projects'
+  /// repositories.
   final Set<String> repositoryKinds;
 
   /// `dart_package`, `flutter`, ... (a project rule's; any of them).
@@ -46,9 +49,28 @@ class RuleInputs {
   const RuleInputs({
     this.globs = const [],
     this.rootFiles = const [],
+    this.scopeFiles = const [],
     this.tools = const [],
     this.deterministic = true,
+    this.changedOnly = false,
+    this.pathParameters = const [],
   });
+
+  /// Parameters whose values name more inputs: every string in such a
+  /// parameter's value (a list's items, a map's values, recursively) that
+  /// names a file or folder relative to the scope (`../` allowed) joins the
+  /// cache key, a folder with every file below it. A rule that reads
+  /// documents or code outside its scope because its settings say so (a
+  /// configuration reference beside the package, the code roots of a
+  /// product) declares those parameters here.
+  final List<String> pathParameters;
+
+  /// The rule reads only those files of [globs] that are changed against
+  /// HEAD (modified, staged or untracked, in the run's repositories): its
+  /// cache key covers exactly them, and the snapshot hands them over
+  /// ([ScopeSnapshot.changed]). A `dart format` of the files a change
+  /// touches, a lint of the changed Markdown.
+  final bool changedOnly;
 
   /// Files relative to the scope (`lib/**.dart`, `pubspec.yaml`).
   final List<String> globs;
@@ -56,6 +78,11 @@ class RuleInputs {
   /// Files relative to the Tom root, read whatever the selection is (the
   /// committed schemas under `.tom/`).
   final List<String> rootFiles;
+
+  /// Files relative to the scope read whatever changed (a configuration file
+  /// beside a [changedOnly] rule's files: the workspace folder's
+  /// `.markdownlint-cli2.yaml`).
+  final List<String> scopeFiles;
 
   /// External tools it calls (`dart`, `npx`): their versions join the key.
   final List<String> tools;
@@ -209,6 +236,18 @@ class RuleFinding {
   );
 }
 
+/// Thrown by a rule's [CheckRule.check] when it cannot judge its scope (a
+/// service it reads is unreachable, pub.dev offline): the item is reported
+/// `skip`, `cannot-run`, with [reason]; it is never cached.
+class RuleCannotRun implements Exception {
+  const RuleCannotRun(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
 /// What a rule sees of its scope: the scope's files (from the snapshot), the
 /// Tom root's files it declared, its effective parameters.
 class RuleContext {
@@ -234,6 +273,8 @@ class RuleScope {
     this.path, {
     this.projectId,
     this.natures = const [],
+    this.projects = const [],
+    this.entries = const [],
   });
 
   final RuleRunClass runClass;
@@ -244,6 +285,16 @@ class RuleScope {
   /// The project's id, for a project or file rule's scope.
   final String? projectId;
   final List<String> natures;
+
+  /// For a workspace rule's scope: the identity of every project of the
+  /// workspace folder, as the model discovered them (a rule that compares
+  /// projects reads them here instead of walking the tree again).
+  final List<ProjectIdEntry> projects;
+
+  /// For a workspace rule's scope: the entries of the model's composed
+  /// `repos.yaml` view that are in it (each with [RepoEntry.workspace], the
+  /// file listing it) — the fork registry among them.
+  final List<RepoEntry> entries;
 
   @override
   String toString() => path.isEmpty ? 'workspace' : path;
