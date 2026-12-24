@@ -11,6 +11,7 @@
 /// words the Agent SDK side's [AgentSdkMessage] values.
 library;
 
+export 'src/agent_sdk/agent_sdk_cause.dart';
 export 'src/agent_sdk/agent_sdk_installable.dart';
 export 'src/agent_sdk/agent_sdk_message.dart';
 export 'src/install_route.dart';

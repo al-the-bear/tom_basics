@@ -20,6 +20,7 @@ export 'src/contract/request.dart';
 export 'src/contract/wire.dart';
 export 'src/node/node_discovery.dart';
 export 'src/trail/account.dart';
+export 'src/trail/cause.dart';
 export 'src/trail/entries.dart';
 export 'src/trail/error.dart';
 export 'src/trail/event.dart';

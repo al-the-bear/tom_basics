@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1
+
+- **A run error carries a value** (webwork agentsdkreasons3): `LlmRunError`
+  takes an optional `cause`, an `LlmCause` (a code and its parameters) the
+  view words; its `message` stays the far end's own text, or the cause's
+  developer form. The cause crosses `toMap` / `fromMap` like every event
+  field; a map without it reads as before.
+- `LlmCause`: a neutral cause value (`code`, `params`), converting to and from
+  primitives; a parameter may be another `LlmCause` or an `LlmNodeFinding`
+  (what a Node search found keeps its type), anything without a primitive
+  form is refused.
+
 ## 0.2.0
 
 - **Breaking:** the package says nothing to a user; it hands out values, and

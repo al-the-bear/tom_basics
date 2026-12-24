@@ -83,7 +83,7 @@ fake provider's run, which only a test imports.
 | `LlmProvider`, `LlmCapabilities`, `LlmUnavailableProvider` | The provider contract; what a provider can do; the provider of a build with no AI (`isConfigured: false`). |
 | `LlmRequest`, `WirePrompt`, `LlmOptions`, `LlmContextSummary` | A request: the two-channel prompt and its purpose, the per-call options, what context it drew on. |
 | `LlmToolBinding`, `LlmToolAnswer`, `ToolCatalogue`, `ToolDescriptor` | Tools a run may call, and what a call answers the model. |
-| `LlmEvent` and its variants (`LlmRunStarted`, `LlmUserPrompt`, `LlmSystemInit`, `LlmThinkingDelta`, `LlmTextDelta`, `LlmToolCall`, `LlmToolResult`, `LlmRetry`, `LlmUsage`, `LlmStall`, `LlmNotice`, `LlmRunError`, `LlmRunEnded`, `LlmSessionOpened`, `LlmSessionClosed`) | The closed run-event union. |
+| `LlmEvent` and its variants (`LlmRunStarted`, `LlmUserPrompt`, `LlmSystemInit`, `LlmThinkingDelta`, `LlmTextDelta`, `LlmToolCall`, `LlmToolResult`, `LlmRetry`, `LlmUsage`, `LlmStall`, `LlmNotice`, `LlmRunError` (with its optional `cause`, an `LlmCause`), `LlmRunEnded`, `LlmSessionOpened`, `LlmSessionClosed`) | The closed run-event union. |
 | `LlmRunCompleted`, `LlmRunFailed`, `LlmRunOutcome`, `LlmCallReport`, `LlmFailure`, `CapturedWirePrompt` | How a run ends, and the report and failure it ends with. |
 | `LlmRunAccount`, `llmRunPrelude`, `llmAnswerText`, `llmReportOf`, `llmErrorKindOf` | A run's own account; the two events every run opens with; a run as its answer text; a run as its report. |
 | `LlmTransportException`, `LlmErrorKind` | The one failure type a run surfaces, classified. |

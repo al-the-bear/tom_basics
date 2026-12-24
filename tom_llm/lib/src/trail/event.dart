@@ -14,6 +14,7 @@ library;
 
 import 'dart:async';
 
+import 'cause.dart';
 import 'error.dart';
 import '../contract/request.dart';
 import '../contract/wire.dart';
@@ -134,6 +135,9 @@ sealed class LlmEvent {
       'error' => LlmRunError(
         LlmErrorKind.values.byName(text('errorKind')),
         text('message'),
+        cause: map['cause'] is Map
+            ? LlmCause.fromMap((map['cause']! as Map).cast<String, Object?>())
+            : null,
       ),
       'runEnded' => LlmRunEnded(
         LlmRunOutcome.values.byName(text('outcome')),
@@ -496,12 +500,22 @@ final class LlmNotice extends LlmEvent {
   Map<String, Object?> _fields() => {'message': message};
 }
 
-/// The run failed: its failure kind and its sentence.
+/// The run failed: its failure kind, its message and, when the transport
+/// has one, its [cause].
+///
+/// The view words [cause] when it knows its code; without one, [message] is
+/// shown as it is — the far end's own text, which is never reworded.
 final class LlmRunError extends LlmEvent {
   final LlmErrorKind errorKind;
+
+  /// The far end's own text, or the developer form of [cause].
   final String message;
 
-  const LlmRunError(this.errorKind, this.message);
+  /// Why the run failed, as a value the view words; null when the transport
+  /// has only a sentence (the far end's).
+  final LlmCause? cause;
+
+  const LlmRunError(this.errorKind, this.message, {this.cause});
 
   @override
   String get kind => 'error';
@@ -510,6 +524,7 @@ final class LlmRunError extends LlmEvent {
   Map<String, Object?> _fields() => {
     'errorKind': errorKind.name,
     'message': message,
+    if (cause != null) 'cause': cause!.toMap(),
   };
 }
 

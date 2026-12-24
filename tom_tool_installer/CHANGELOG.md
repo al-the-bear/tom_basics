@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+- **A run's failures as codes** (webwork agentsdkreasons3): the AI server's
+  `credentialRejected`, `runFailed` (no text of its own), `messageUnreadable`,
+  `transportFailed`, `runStalled`, and the AI session's
+  `sessionStartFailed`, `sessionStopped`, `sessionFailed`, `sessionClosed`.
+  New values of `AgentSdkMessageCode`: an exhaustive `switch` over it adds the
+  cases (`tom_tool_installer_ui`'s is the one in the workspace).
+- `agentSdkRunCause` / `agentSdkFromRunCause`: an `AgentSdkMessage` or the
+  gate's `LlmUnavailability` as tom_llm's `LlmCause` and back, so a run
+  error's cause crosses an isolate and the trail file and is worded where it
+  is shown.
+
 ## 0.4.0
 
 - The transports' own reasons are codes of the same vocabulary

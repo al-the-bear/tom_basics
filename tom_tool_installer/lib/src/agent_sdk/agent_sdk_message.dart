@@ -248,6 +248,43 @@ enum AgentSdkMessageCode {
 
   /// No AI server could be reached (nothing more specific was recorded).
   noServerReachable,
+
+  // ─── A run ──────────────────────────────────────────────────────────────
+
+  /// The AI provider rejected the credential the AI server uses. `status`
+  /// (int, the HTTP status).
+  credentialRejected,
+
+  /// The AI server reported a failed run and gave no text of its own.
+  runFailed,
+
+  /// The AI server sent something the adapter could not read. `error` (the
+  /// adapter's own account, as it came).
+  messageUnreadable,
+
+  /// The AI transport failed with an error nobody described. `type` (its
+  /// runtime type).
+  transportFailed,
+
+  /// The AI server accepted the request and then sent nothing. `seconds`
+  /// (int, how long it was silent).
+  runStalled,
+
+  // ─── An AI session ──────────────────────────────────────────────────────
+
+  /// The AI session could not start. `session` (its id), `type` (the
+  /// error's runtime type).
+  sessionStartFailed,
+
+  /// The AI session stopped while a run was in it. `session`.
+  sessionStopped,
+
+  /// The AI session failed while a run was in it. `session`, `error` (the
+  /// first line of the isolate's error, as it came).
+  sessionFailed,
+
+  /// The AI session was closed while a run was in it. `session`.
+  sessionClosed,
 }
 
 /// One thing the Agent SDK side says, as a value: its [code] and the

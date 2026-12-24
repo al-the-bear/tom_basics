@@ -49,6 +49,7 @@ Sources:
 | --- | --- |
 | `lib/src/io/agent_sdk_server.dart` | Everything in this document but the messages. |
 | `lib/src/agent_sdk/agent_sdk_message.dart` | `AgentSdkMessage`, `AgentSdkMessageCode` (web-safe, also exported by `tom_tool_installer.dart`). |
+| `lib/src/agent_sdk/agent_sdk_cause.dart` | `agentSdkRunCause`, `agentSdkFromRunCause` (web-safe, also exported by `tom_tool_installer.dart`). |
 
 Every reason, problem and progress step the module reports is an
 `AgentSdkMessage` — a code and the parameters its wording takes. The package
@@ -311,7 +312,11 @@ staging (`stagingSourceMissing`, `stagingFileMissing`); the release gate
 `serverUnreadableReadyLine`, `serverClosedWhileStarting`, `serverExited`,
 `serverStartTimeout`, `notConnected`), the hosted VS Code CLI server
 (`vsCodeNotServing`, `vsCodeWorkspaceNotFound`, `vsCodeWorkspaceAmbiguous`,
-`serverConnectFailed`) and the gate (`noServerReachable`).
+`serverConnectFailed`) and the gate (`noServerReachable`); a run's failures
+(`credentialRejected`, `runFailed`, `messageUnreadable`, `transportFailed`,
+`runStalled`) and an AI session's (`sessionStartFailed`, `sessionStopped`,
+`sessionFailed`, `sessionClosed`), which `tom_core_agentic` carries as a run
+error's cause.
 
 ## Global Functions and Constants
 
@@ -329,6 +334,8 @@ staging (`stagingSourceMissing`, `stagingFileMissing`); the release gate
 | `runAgentSdkCommand` | `Future<int> runAgentSdkCommand(String executable, List<String> arguments, {required String workingDirectory, required Map<String, String> environment, required void Function(String line) onOutput})` | The production `AgentSdkCommandRunner`: `Process.start` with no shell (except a Windows `npm.cmd` fallback, whose arguments are constants), standard input closed, both output streams reported line by line; answers the exit code. |
 | `agentSdkNodeMissing` | `AgentSdkMessage agentSdkNodeMissing(LlmNodeResolution node)` | A search that found no Node at or above the floor (`nodeMissing`: `floor`, and `findings`, the resolution's `LlmNodeFinding` values). |
 | `agentSdkNodeNotRunnable` | `AgentSdkMessage agentSdkNodeNotRunnable(String nodeExecutable)` | A Node that cannot be run at all (`nodeNotRunnable`: `path`, `floor`). |
+| `agentSdkRunCause` | `LlmCause? agentSdkRunCause(Object? value)` | `value` as a run error's cause (tom_llm's `LlmCause`): an `AgentSdkMessage` is `agentSdk.<code>` with its parameters (nested messages and sets converted), the gate's `LlmUnavailability` is `llm.unavailable` with one `llm.unavailableTransport` per transport, an `LlmCause` is returned as it is; null for anything else. Web-safe, also exported by `tom_tool_installer.dart`. |
+| `agentSdkFromRunCause` | `Object? agentSdkFromRunCause(LlmCause cause)` | The value a cause stands for: the `AgentSdkMessage` or the `LlmUnavailability` `agentSdkRunCause` made; null for a cause of another vocabulary or a code this version does not know. |
 | `agentSdkNodeTooOld` | `AgentSdkMessage agentSdkNodeTooOld(String nodeExecutable, int major)` | A Node below `requiredNodeMajorVersion` (`nodeTooOld`: `path`, `major`, `floor`). |
 
 ### Typedefs
