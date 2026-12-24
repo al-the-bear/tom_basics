@@ -81,9 +81,9 @@ void main() {
     });
   });
 
-  test('FSD-4: a cached SDK summary without dart:ui is rebuilt with the '
-      'embedder of the sky_engine the project resolved, and then kept '
-      '[2026-12-24]', () async {
+  test('FSD-4/5: a cached SDK summary without dart:ui is rebuilt with the '
+      'embedder of the sky_engine the project resolved, and then kept; '
+      'bundles that see dart:ui change name with it [2026-12-24]', () async {
     final sdkPath =
         resolveDartSdkPath() ??
         p.dirname(p.dirname(Platform.resolvedExecutable));
@@ -136,9 +136,33 @@ class Offset {
         summaryLibraryUris(File(cache.getSdkSummaryPath()).readAsBytesSync());
     expect(cachedLibraries(), isNot(contains('dart:ui')));
 
+    // FSD-5's subject: bundle names before and after the rebuild.
+    PackageDependency hosted(String name) =>
+        PackageDependency(name: name, version: '1.0.0', source: 'hosted');
+    Future<Map<String, String>> fingerprints() =>
+        generator.computeDependencyFingerprints(
+          [hosted('flutter'), hosted('sky_engine'), hosted('meta')],
+          directDependencyGraph: {
+            'flutter': {'sky_engine', 'meta'},
+            'sky_engine': <String>{},
+            'meta': <String>{},
+          },
+        );
+    final before = await fingerprints();
+
     expect(await generator.generateSdkSummary(), isTrue);
     expect(cachedLibraries(), contains('dart:ui'));
 
     expect(await generator.generateSdkSummary(), isFalse);
+
+    // FSD-5: a bundle that sees dart:ui (sky_engine in its closure, or
+    // sky_engine itself) is named by whether the SDK summary holds dart:ui,
+    // so one linked without it is never read again; others keep their names.
+    final after = await fingerprints();
+    expect(before['flutter'], endsWith('dart-ui: no'));
+    expect(after['flutter'], endsWith('dart-ui: yes'));
+    expect(after['sky_engine'], endsWith('dart-ui: yes'));
+    expect(after['meta'], before['meta']);
+    expect(after['meta'], isNot(contains('dart-ui')));
   });
 }

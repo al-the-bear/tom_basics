@@ -556,15 +556,37 @@ class SummaryGenerator {
     final directDeps =
         directDependencyGraph ?? await buildDirectDependencyGraph(cacheable);
 
+    // A bundle that sees Flutter's `dart:ui` (sky_engine is in its closure)
+    // is linked against the SDK summary, and comes out differently whether
+    // that summary holds `dart:ui` or not: without it, Flutter's
+    // `export 'dart:ui' show ...` lines are dropped. So whether it does is
+    // part of such a bundle's name, and the two never share a bundle.
+    final dartUiLine =
+        'dart-ui: ${await _sdkSummaryHoldsDartUi() ? 'yes' : 'no'}';
+
     final fingerprints = <String, String>{};
     for (final dep in cacheable) {
-      final closure = dependencyClosure(
-        directDeps,
-        dep.name,
-      ).map((n) => '$n@${nameToDep[n]!.cacheVersion}').toList()..sort();
-      fingerprints[dep.name] = [fingerprintFormat, ...closure].join('\n');
+      final names = dependencyClosure(directDeps, dep.name);
+      final closure =
+          names.map((n) => '$n@${nameToDep[n]!.cacheVersion}').toList()..sort();
+      final seesDartUi = dep.name == _skyEngine || names.contains(_skyEngine);
+      fingerprints[dep.name] = [
+        fingerprintFormat,
+        ...closure,
+        if (seesDartUi) dartUiLine,
+      ].join('\n');
     }
     return fingerprints;
+  }
+
+  static const _skyEngine = 'sky_engine';
+
+  /// Whether the cached SDK summary ([SummaryCacheManager.getSdkSummaryPath])
+  /// holds `dart:ui`; false when there is none.
+  Future<bool> _sdkSummaryHoldsDartUi() async {
+    final file = File(cacheManager.getSdkSummaryPath());
+    if (!await file.exists()) return false;
+    return summaryLibraryUris(await file.readAsBytes()).contains('dart:ui');
   }
 
   /// Builds the direct-dependency graph restricted to the cacheable set.

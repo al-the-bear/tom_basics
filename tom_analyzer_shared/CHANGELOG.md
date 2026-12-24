@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.2
+
+- **A bundle that sees `dart:ui` is named by the SDK summary it was linked
+  against.** A package summary is linked against the SDK summary, and one
+  whose closure holds `sky_engine` (Flutter and everything built on it) comes
+  out differently whether that summary holds `dart:ui` or not: without it,
+  Flutter's `export 'dart:ui' show ...` lines are dropped. Its fingerprint now
+  ends with `dart-ui: yes` or `dart-ui: no`, so a bundle linked without
+  `dart:ui` (on Windows before 0.16.1) is never read again once the SDK
+  summary holds it. Bundles that do not see `dart:ui` keep their names.
+
 ## 0.16.1
 
 - **The Flutter SDK is found on Windows.** `DependencyResolver.getFlutterSdkPath`
