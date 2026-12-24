@@ -11,6 +11,7 @@ import 'executors/git_executors.dart' show gitstatusMessages;
 import 'binaries/binaries_messages.dart' show binAllMessages;
 import 'skill/skill_messages.dart' show skillAllMessages, skillJsonTopic;
 import 'ws/ws_messages.dart' show wsAllMessages;
+import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverCommands;
 import 'ws/ws_topics.dart';
 import 'skill/dirty/dirty_commands.dart' show dirtySkillCommands;
 import 'skill/stash/stash_commands.dart' show stashSkillCommands;
@@ -3335,6 +3336,7 @@ final buildkitTool = ToolDefinition(
     skillreposCommand,
     skillworkspacesCommand,
     skillsetupworkspaceCommand,
+    ...mergeDriverCommands,
     ...dirtySkillCommands,
     ...stashSkillCommands,
     ...fleetStatusSkillCommands,

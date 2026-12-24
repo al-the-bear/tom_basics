@@ -43,10 +43,12 @@ import 'binaries/binaries_executors.dart';
 import 'skill/skill_dirty_scan.dart';
 import 'skill/skill_fleet_executors.dart';
 import 'skill/skill_reconcile_code.dart';
+import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverExecutors;
 import 'skill/skill_status.dart';
 import 'skill/dirty/dirty_commands.dart' show dirtySkillExecutors;
 import 'skill/stash/stash_commands.dart' show stashSkillExecutors;
-import 'skill/fleet_status/fleet_status_commands.dart' show fleetStatusSkillExecutors;
+import 'skill/fleet_status/fleet_status_commands.dart'
+    show fleetStatusSkillExecutors;
 import 'skill/fleet_run/fleet_run_commands.dart' show fleetRunSkillExecutors;
 import 'skill/code/code_commands.dart' show codeSkillExecutors;
 import 'skill/ai/ai_commands.dart' show aiSkillExecutors;
@@ -345,6 +347,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'skill-repos': SkillReposExecutor(),
     'skill-workspaces': SkillWorkspacesExecutor(),
     'skill-setup-workspace': SkillSetupWorkspaceExecutor(),
+    ...mergeDriverExecutors(),
     ...dirtySkillExecutors(),
     ...stashSkillExecutors(),
     ...fleetStatusSkillExecutors(),

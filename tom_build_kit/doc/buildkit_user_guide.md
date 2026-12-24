@@ -76,6 +76,7 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [The Report](#the-report)
 - [Fleet Skill Commands: `:skill-*`](#fleet-skill-commands-skill-)
   - [The Release Binaries](#the-release-binaries)
+- [The `_ai` Merge Drivers](#the-_ai-merge-drivers)
 - [Running Other Tools](#running-other-tools)
 - [Git Operations](#git-operations)
 - [Shell Commands](#shell-commands)
@@ -2505,6 +2506,30 @@ binaries:
 
 The binaries another tool builds and the bundled ones are named in the report and left as they are.
 `build_binaries.sh` / `.ps1` run the bootstrap, then `:skill-build-all-binaries`.
+
+## The `_ai` Merge Drivers
+
+The six merge drivers of the `_ai` state repository, in buildkit. Git runs
+them from the global git configuration:
+
+```text
+"<buildkit>" :merge-driver <driver> %O %A %B %L %P
+```
+
+| Driver | Files (`_ai/.gitattributes`) | Merge |
+| --- | --- | --- |
+| `ai-yaml-smart` | todo files, extension configs | key by key: a collision goes to the side with the larger `updated`, else ours; `id`-lists by item `id`; every entry the merge does not touch keeps its text byte for byte |
+| `ai-md-sections` | overview, deferred, open topics, references, progress, memory | by `##` section; a section both sides changed merged line by line, conflict markers inside it where both changed the same lines (exit 1) |
+| `ai-trail` | live and summary trails | union by block, the longer body wins, sorted by time; a header inside fenced code is no header |
+| `ai-block-history` | `compacted_history.md` | blocks by `created`, the larger `modified` wins |
+| `ai-history-json`, `ai-history-md` | session histories | turns by timestamp, the longer one wins |
+
+Exit 0 means merged (%A written with LF line endings) or ours kept; exit 1
+leaves git's conflict markers. `buildkit :merge-drivers --register` writes the
+six drivers into the global git configuration, run through this buildkit's
+absolute path (`--command` names another, `-n` shows the lines); `--check`
+registers them and probes each one by behaviour: a small three-way merge through
+the command line git runs, which must keep both sides and write LF.
 
 ## Running Other Tools
 

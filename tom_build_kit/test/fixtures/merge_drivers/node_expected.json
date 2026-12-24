@@ -1,0 +1,210 @@
+{
+ "trail probe": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nbase\n\n## 🚀 PROMPT 20261027_110000 x\n\noursentry\n\n## 🚀 PROMPT 20261027_120000 x\n\ntheirsentry\n"
+ },
+ "trail interleaved, out of order": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_090000 x\n\nz\n\n## 🚀 PROMPT 20261027_100000 x\n\na\n\n## 🚀 PROMPT 20261027_120000 x\n\nb\n\n## 🚀 PROMPT 20261027_130000 x\n\nc\n"
+ },
+ "trail collision: longer body wins": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nthe longer body\nwith two lines\n"
+ },
+ "trail collision: code points, not UTF-16": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nabc\n"
+ },
+ "trail body-less header heals": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nfull\n"
+ },
+ "trail preamble only in theirs": {
+  "code": 0,
+  "out": "<!-- banner -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nours\n\n## 🚀 PROMPT 20261027_110000 x\n\ntheirs\n"
+ },
+ "trail summary format": {
+  "code": 0,
+  "out": "=== PROMPT r1 2026-10-27T10:00:00.000Z 1 ===\n\np1\n\n=== ANSWER r1 2026-10-27T10:00:00.000Z 1 ===\n\na1 longer\n\n=== PROMPT r2 2026-10-27T11:00:00.000Z 1 ===\n\np2\n"
+ },
+ "trail CRLF lines": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\na\n\n## 🚀 PROMPT 20261027_110000 x\n\nb\n"
+ },
+ "trail unrecognised": {
+  "code": 1,
+  "out": "just text\n"
+ },
+ "trail ours empty": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nt\n"
+ },
+ "trail theirs empty": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\no\n"
+ },
+ "trail both missing": {
+  "code": 0,
+  "out": ""
+ },
+ "block probe": {
+  "code": 0,
+  "out": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-01\" -->\nbase\n<!-- /tom:block -->\n\n<!-- tom:block created=\"2026-10-02\" modified=\"2026-10-02\" -->\noursentry\n<!-- /tom:block -->\n\n<!-- tom:block created=\"2026-10-03\" modified=\"2026-10-03\" -->\ntheirsentry\n<!-- /tom:block -->\n"
+ },
+ "block collision: newer modified wins": {
+  "code": 0,
+  "out": "<!-- tom:block created=\"2026-09-01\" modified=\"2026-09-01\" -->\nfirst\n<!-- /tom:block -->\n\n<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-05\" -->\nours newer\n<!-- /tom:block -->\n"
+ },
+ "block unterminated": {
+  "code": 1,
+  "out": "<!-- tom:block created=\"a\" modified=\"b\" -->\nbody\n"
+ },
+ "block both empty": {
+  "code": 0,
+  "out": "\n"
+ },
+ "block surrounding text dropped": {
+  "code": 0,
+  "out": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-01\" -->\nspaced\n<!-- /tom:block -->\n\n<!-- tom:block created=\"2026-10-02\" modified=\"2026-10-02\" -->\né ü 🚀\n<!-- /tom:block -->\n"
+ },
+ "json probe": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"base\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"oursentry\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"theirsentry\",\n        \"timestamp\": \"2026-10-27T12:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json collision and summaries": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T12:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"theirs summary\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"the longer one\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"b 🚀\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"c\",\n        \"timestamp\": \"2026-10-27T12:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json only ours new": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"new\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json only theirs new": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"x\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"new\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json both old": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"a\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json one side missing summary": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"only theirs\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"a\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"b\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json invalid ours": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"b\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json unicode content": {
+  "code": 0,
+  "out": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"ä\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"naïve — “quotes” 🚀\\ttab\\u0001\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"line\\nbreak \\\\ backslash / slash\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "md probe": {
+  "code": 0,
+  "out": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n## Raw turns — 3 messages\n\n\n### [1] user — 2026-10-27T10:00:00.000Z — 4 chars\n\nbase\n\n### [2] user — 2026-10-27T11:00:00.000Z — 9 chars\n\noursentry\n\n### [3] user — 2026-10-27T12:00:00.000Z — 11 chars\n\ntheirsentry\n\n"
+ },
+ "md collision, summaries, newer meta": {
+  "code": 0,
+  "out": "# Session history — `probe`\n\n_Saved at 2026-10-27T11:00:00.000Z._\n\n## Compacted summary — 8 chars\n## Raw turns — 3 messages\n\nours sum\n### [1] user — 2026-10-27T10:00:00.000Z — 16 chars\n\nlonger body here\n\n### [2] user — 2026-10-27T11:00:00.000Z — 1 chars\n\nb\n\n### [3] user — 2026-10-27T12:00:00.000Z — 6 chars\n\nc 🚀🚀\n\n"
+ },
+ "md only theirs new": {
+  "code": 0,
+  "out": "# Session history — `probe`\n\n_Saved at 2026-10-27T11:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 2026-10-27T11:00:00.000Z — 3 chars\n\nnew\n\n"
+ },
+ "md both old": {
+  "code": 0,
+  "out": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 1 chars\n\na\n\n"
+ },
+ "md CRLF and odd line breaks": {
+  "code": 0,
+  "out": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 1 chars\n## Raw turns — 2 messages\n\ns\n### [1] user — 2026-10-27T10:00:00.000Z — 3 chars\n\na\nb\n\n### [2] user — 2026-10-27T11:00:00.000Z — 3 chars\n\nc\nd\n\n"
+ },
+ "md ours blank": {
+  "code": 0,
+  "out": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 2026-10-27T10:00:00.000Z — 1 chars\n\nx\n\n"
+ },
+ "yaml probe": {
+  "code": 0,
+  "out": "todos:\n  - { id: base, updated: x }\n  - { id: oursentry, updated: y }\n  - { id: theirsentry, updated: z }\n"
+ },
+ "yaml todo file collisions by updated": {
+  "code": 0,
+  "out": "todos:\n  - id: a\n    title: theirs a\n    updated: 2026-10-03\n  - id: b\n    title: ours b\n    updated: 2026-10-05\n  - id: c\n    title: only ours\n  - id: d\n    title: only theirs\n  - title: no id\n"
+ },
+ "yaml timestamps (PyYAML rewrites them)": {
+  "code": 0,
+  "out": "todos:\n  - { id: base, updated: 2026-10-27T12:00:00.000Z }\n  - { id: o, updated: 2026-10-27T11:00:00.000Z }\n  - { id: t, updated: 2026-10-27T12:00:00.000Z }\n"
+ },
+ "yaml top-level keys by updated": {
+  "code": 0,
+  "out": "a: { v: 2, updated: \"2026-01-03\" }\nb: { v: ours }\nkeep: 1\nnew: [ 1, 2 ]\n"
+ },
+ "yaml top-level list": {
+  "code": 0,
+  "out": "- { id: 1, v: t, updated: z }\n- { id: 2 }\n- plain\n"
+ },
+ "yaml mismatched shapes": {
+  "code": 1,
+  "out": "a: 1\n"
+ },
+ "yaml invalid": {
+  "code": 1,
+  "out": "a: [1\n"
+ },
+ "yaml ours empty": {
+  "code": 0,
+  "out": "a: 1\n"
+ },
+ "yaml unicode and multiline": {
+  "code": 0,
+  "out": "todos:\n  - id: u\n    description: |-\n      Zeile 1 — ä\n      line 2 🚀\n  - id: v\n    title: \"quoted: colon\"\n"
+ },
+ "one side changed a section, the other added one": {
+  "code": 0,
+  "out": "# T\n\n## A\n\na2\n\n## B\n\nb1\n\n## C\n\nc1\n"
+ },
+ "both changed one section, different lines": {
+  "code": 0,
+  "out": "## A\n\nL1\nl2\nL3\n"
+ },
+ "both changed the same line: markers in the section, exit 1": {
+  "code": 1,
+  "out": "## A\n\n<<<<<<< ours\nours\n=======\ntheirs\n>>>>>>> theirs\n\n## B\n\nb2\n"
+ },
+ "new sections of both sides, in order": {
+  "code": 0,
+  "out": "# T\n\n## N\n\nn\n\n## A\n\na\n\n## O\n\no\n"
+ },
+ "removed on one side, unchanged on the other": {
+  "code": 0,
+  "out": "## A\n\na\n"
+ },
+ "removed on one side, changed on the other: a conflict, nothing lost": {
+  "code": 1,
+  "out": "## A\n\na\n\n<<<<<<< ours\n=======\n## B\n\nb changed\n>>>>>>> theirs\n"
+ },
+ "progress: the newest dated section first": {
+  "code": 0,
+  "out": "# Progress\n\n## 2026-11-25 theirs\n\nt\n\n## 2026-11-24 ours\n\no\n\n## 2026-11-20 one\n\nx\n"
+ },
+ "a ## line in fenced code is no section": {
+  "code": 0,
+  "out": "## A\n\n```\n## not a heading\n```\nours\n\n## B\n\ntheirsentry\n"
+ },
+ "no ancestor: both added the same section alike": {
+  "code": 0,
+  "out": "## A\n\nsame\n"
+ },
+ "spacing kept: two blank lines, none, blank lines at the end": {
+  "code": 0,
+  "out": "# T\n\n\n## A\n\na2\n## B\n\nb\n\n\n"
+ },
+ "CRLF read as LF, written LF": {
+  "code": 0,
+  "out": "## A\n\na\n\n## O\n\no\n\n## T\n\nt\n"
+ },
+ "trail: a quoted header in fenced code": {
+  "code": 0,
+  "out": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261117_100000 x\n\nread another trail:\n\n````text\n## 🚀 PROMPT 20200101_000000 old\n\n```json\n{}\n```\n````\n\nafter the fence\n\n## 🚀 PROMPT 20261117_110000 x\n\ntheirs\n"
+ }
+}

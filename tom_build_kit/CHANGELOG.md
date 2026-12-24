@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.85.0
+
+### Added
+
+- The six `_ai` merge drivers in Dart (build_tom 04_wst3, decision
+  DP-part-bootstrap-5 (a)): `buildkit :merge-driver <driver> %O %A %B %L %P`
+  with `ai-yaml-smart`, `ai-block-history`, `ai-trail`, `ai-history-json`,
+  `ai-history-md` and `ai-md-sections`, ported from the TypeScript bundle.
+  The five text drivers give the bundle's bytes; `ai-yaml-smart` gives its
+  merged values and keeps every entry the merge does not touch byte for byte
+  (the bundle re-writes the whole file).
+- `buildkit :merge-drivers --register` / `--check`: the drivers in the global
+  git configuration, run through this buildkit; `--check` probes each one by
+  behaviour through the command line git runs.
+- Tests BK-MRG-1..12 on the TypeScript drivers' fixtures, the Python golden
+  results and the Node bundle's results (live when Node and the bundle are
+  here).
+
 ## 1.84.0
 
 ### Added
