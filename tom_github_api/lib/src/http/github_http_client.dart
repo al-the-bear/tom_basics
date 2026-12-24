@@ -311,23 +311,18 @@ class GitHubHttpClient {
   /// Issues a request, waiting out rate limits and transient 5xx per the
   /// retry policy. Returns the last response whatever its status — throwing is
   /// the caller's decision, because a `304` and a `409` are both meaningful.
-  Future<http.Response> _send(Future<http.Response> Function() issue) async {
-    var attempt = 0;
-    while (true) {
-      attempt++;
-      final response = await issue();
-      // Counted here rather than at the call sites because this is the one
-      // place every request passes through — mutations included, since
-      // `_sendMutation` delegates here once it has waited its turn.
-      _requests++;
-      if (response.statusCode == 304) _notModified++;
-      _updateRateLimit(response);
-      if (response.statusCode < 400) return response;
-      final delay = _retry.delayFor(response, attempt);
-      if (delay == null) return response;
-      await _retry.sleep(delay);
-    }
-  }
+  Future<http.Response> _send(Future<http.Response> Function() issue) =>
+      _retry.run(
+        issue,
+        // Counted here rather than at the call sites because this is the one
+        // place every request passes through — mutations included, since
+        // `_sendMutation` delegates here once it has waited its turn.
+        onResponse: (response) {
+          _requests++;
+          if (response.statusCode == 304) _notModified++;
+          _updateRateLimit(response);
+        },
+      );
 
   /// Like [_send], but for a request that changes something.
   ///

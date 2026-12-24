@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0
+
+- **Token check retries:** `GitHubTokenCheck` (`requireWrite`, `reach`) waits
+  out a transient `5xx` and a rate-limit answer (`403`/`429` with
+  `retry-after`, an exhausted quota, or a secondary-limit body) and sends the
+  request again, by a `GitHubRetryPolicy` (`retryPolicy:`, the client's
+  default). A repository read answering `502` once is no longer reported as
+  `noAccess`.
+- `GitHubRetryPolicy.run` is the package's one retry loop; `GitHubHttpClient`
+  and `GitHubTokenCheck` both send through it.
+
 ## 1.7.0
 
 - **GitHub Apps** (`auth/github_app.dart`): `GitHubAppJwt.create` signs an

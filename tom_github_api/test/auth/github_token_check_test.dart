@@ -158,6 +158,76 @@ void main() {
     });
   });
 
+  group('retries (the policy GitHubApiClient sends by)', () {
+    late List<Duration> waits;
+
+    GitHubTokenCheck retrying(String token, {int maxAttempts = 4}) =>
+        GitHubTokenCheck(
+          token: token,
+          httpClient: github.client,
+          retryPolicy: GitHubRetryPolicy(
+            maxAttempts: maxAttempts,
+            sleep: (d) async => waits.add(d),
+            jitter: () => 0,
+          ),
+        );
+
+    setUp(() => waits = []);
+
+    test('TOK-10: requireWrite waits out a 502 on the repository read and '
+        'passes', () async {
+      github.canned.add(serverError());
+      final metadata = await retrying(
+        'ghp_classic',
+      ).requireWrite('acme', 'vault');
+      expect(metadata.kind, GitHubTokenKind.classic);
+      expect(waits, [const Duration(seconds: 1)]);
+      expect(github.repo('acme/vault').refs.keys, ['heads/main']);
+    });
+
+    test('TOK-11: requireWrite waits the Retry-After of a rate-limit answer '
+        'and passes', () async {
+      github.canned.add(
+        secondaryRateLimited(retryAfter: const Duration(seconds: 30)),
+      );
+      await retrying('ghp_classic').requireWrite('acme', 'vault');
+      expect(waits, [const Duration(seconds: 30)]);
+    });
+
+    test('TOK-12: reach counts a repository answering 502 then 200 as '
+        'reached, not missing', () async {
+      github.canned.add(serverError());
+      final reach = await retrying(
+        'github_pat_writer',
+      ).reach(['acme/vault'], checkWrite: false, listOthers: false);
+      expect(reach.reached, ['acme/vault']);
+      expect(reach.missing, isEmpty);
+      expect(waits, [const Duration(seconds: 1)]);
+    });
+
+    test('TOK-13: a 403 without a rate-limit signal is a refusal, not a '
+        'wait: noAccess at once', () async {
+      github.canned.add(
+        http.Response('{"message":"Resource not accessible"}', 403),
+      );
+      await expectLater(
+        retrying('ghp_classic').requireWrite('acme', 'vault'),
+        _problem(GitHubTokenProblem.noAccess),
+      );
+      expect(waits, isEmpty);
+    });
+
+    test('TOK-14: a GitHub still failing after the last attempt is '
+        'unreachable, after the doubling waits', () async {
+      github.canned.addAll([serverError(), serverError(), serverError()]);
+      await expectLater(
+        retrying('ghp_classic', maxAttempts: 3).requireWrite('acme', 'vault'),
+        _problem(GitHubTokenProblem.unreachable),
+      );
+      expect(waits, [const Duration(seconds: 1), const Duration(seconds: 2)]);
+    });
+  });
+
   test('TOK-09: kinds by prefix and the expiry header\'s forms', () {
     expect(GitHubTokenKind.of('ghp_x'), GitHubTokenKind.classic);
     expect(GitHubTokenKind.of('github_pat_x'), GitHubTokenKind.fineGrained);

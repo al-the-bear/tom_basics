@@ -16,6 +16,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../http/github_retry_policy.dart';
+
 /// What kind of token it is, read off its prefix.
 enum GitHubTokenKind {
   /// A classic personal access token, `ghp_`.
@@ -155,6 +157,11 @@ class GitHubTokenCheckException implements Exception {
 /// so nothing in the repository changes. A workflow triggered by `create`
 /// or `push` events would see it; repositories that hold such workflows
 /// pass a prefix their workflows ignore.
+///
+/// Every request waits out a transient `5xx` and a rate-limit answer
+/// (`403`/`429` with `retry-after` or an exhausted quota) by [retryPolicy],
+/// the policy `GitHubApiClient` sends by: a GitHub hiccup is not taken for a
+/// token that cannot reach the repository.
 class GitHubTokenCheck {
   /// A check of [token].
   GitHubTokenCheck({
@@ -163,6 +170,7 @@ class GitHubTokenCheck {
     this.branchPrefix = 'tom-token-check-',
     http.Client? httpClient,
     Random? random,
+    this.retryPolicy = const GitHubRetryPolicy(),
   }) : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), ''),
        _http = httpClient ?? http.Client(),
        _ownsClient = httpClient == null,
@@ -180,6 +188,9 @@ class GitHubTokenCheck {
 
   /// The prefix of the short-lived branch.
   final String branchPrefix;
+
+  /// How a transient or rate-limit answer is waited out and sent again.
+  final GitHubRetryPolicy retryPolicy;
 
   final http.Client _http;
   final bool _ownsClient;
@@ -314,6 +325,33 @@ class GitHubTokenCheck {
   }
 
   Future<_Answer> _send(String method, String path, [Object? body]) async {
+    final http.Response response;
+    try {
+      response = await retryPolicy.run(
+        () => _issue(method, path, body),
+        onResponse: _readMetadata,
+      );
+    } on GitHubTokenCheckException {
+      rethrow;
+    } on Object catch (e) {
+      throw GitHubTokenCheckException(
+        GitHubTokenProblem.unreachable,
+        'GitHub could not be reached: $e',
+        metadata: metadata,
+      );
+    }
+    if (response.statusCode == 401) {
+      throw GitHubTokenCheckException(
+        GitHubTokenProblem.refused,
+        'GitHub refused the token: it may be mistyped, expired or revoked.',
+        metadata: metadata,
+      );
+    }
+    return _Answer(response.statusCode, response.body);
+  }
+
+  /// One request, read whole (the retry policy reads a refusal's body).
+  Future<http.Response> _issue(String method, String path, Object? body) async {
     final request = http.Request(method, Uri.parse('$baseUrl$path'))
       ..headers.addAll({
         'authorization': 'Bearer $token',
@@ -325,17 +363,13 @@ class GitHubTokenCheck {
         ..headers['content-type'] = 'application/json'
         ..body = jsonEncode(body);
     }
-    final http.StreamedResponse streamed;
-    try {
-      streamed = await _http.send(request);
-    } on Object catch (e) {
-      throw GitHubTokenCheckException(
-        GitHubTokenProblem.unreachable,
-        'GitHub could not be reached: $e',
-        metadata: metadata,
-      );
-    }
-    final headers = streamed.headers;
+    return http.Response.fromStream(await _http.send(request));
+  }
+
+  /// What a response says about the token: expiry, scopes, the permission a
+  /// refused endpoint asked for.
+  void _readMetadata(http.Response response) {
+    final headers = response.headers;
     final expiry = headers[expirationHeader];
     if (expiry != null) _expiresAt = parseGitHubTokenExpiration(expiry);
     final scopes = headers['x-oauth-scopes'];
@@ -347,15 +381,6 @@ class GitHubTokenCheck {
     }
     final accepted = headers['x-accepted-github-permissions'];
     if (accepted != null && accepted.isNotEmpty) _accepted = accepted;
-    final text = await streamed.stream.bytesToString();
-    if (streamed.statusCode == 401) {
-      throw GitHubTokenCheckException(
-        GitHubTokenProblem.refused,
-        'GitHub refused the token: it may be mistyped, expired or revoked.',
-        metadata: metadata,
-      );
-    }
-    return _Answer(streamed.statusCode, text);
   }
 
   void _expectOk(_Answer answer, String what) {

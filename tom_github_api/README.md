@@ -1,6 +1,6 @@
 # Tom GitHub API
 
-Published on pub.dev as [`tom_github_api` 1.7.0](https://pub.dev/packages/tom_github_api).
+Published on pub.dev as [`tom_github_api` 1.8.0](https://pub.dev/packages/tom_github_api).
 
 > Tom GitHub API is part of the **Tom framework** by al-the-bear.
 > Distributed under the terms in this package's license — see
@@ -28,7 +28,7 @@ it. `tom_github_api` packages that corner as a reusable library so each kit does
 not re-implement request signing, JSON parsing, pagination and error mapping.
 
 | Concern | What the library does |
-| ------- | --------------------- |
+| --- | --- |
 | **Typed surface** | Every response becomes a Dart model (`GitHubIssue`, `GitHubLabel`, `GitHubComment`, `GitHubUser`, `GitHubRateLimit`, `GitHubSearchResult`, `GitHubRepository`, `GitHubContentEntry`, `GitHubGitRef`) — no raw maps leak to callers. |
 | **Authentication** | Resolves a Personal Access Token from an explicit argument, the `GITHUB_TOKEN` environment variable, or `~/.tom/github_token` (in that order). |
 | **Pagination** | `listAll…` methods follow GitHub's `Link` header to fetch every page; single-page `list…` methods expose `perPage`/`page` for manual control. |
@@ -88,7 +88,7 @@ only one).
 ### Operations
 
 | Group | Methods |
-| ----- | ------- |
+| --- | --- |
 | **Issues** | `createIssue`, `getIssue`, `updateIssue`, `closeIssue`, `reopenIssue`, `listIssues` (single page), `listAllIssues` (all pages) |
 | **Labels** | `createLabel`, `listLabels`, `updateLabel`, `deleteLabel`, `addLabelsToIssue`, `removeLabelFromIssue` |
 | **Comments** | `addComment`, `listComments` (single page), `listAllComments` (all pages), `listAllCommentsConditional` (`If-None-Match`; a `304` is unmodified and uncharged) |
@@ -127,7 +127,7 @@ repository.
 ### Cross-cutting
 
 | Capability | Where |
-| ---------- | ----- |
+| --- | --- |
 | Token resolution | `GitHubAuth.resolveToken` / `resolveTokenOrThrow` |
 | Rate-limit snapshot | `GitHubApiClient.lastRateLimit` → `GitHubRateLimit` (per **token**) |
 | Own request tally | `GitHubApiClient.requestCounts` → `(requests, notModified)` (per **client**) |
@@ -177,7 +177,7 @@ Always `close()` the client when you are done — it owns an `http.Client`.
 ## Example projects
 
 | Location | What it shows |
-| -------- | ------------- |
+| --- | --- |
 | [`example/tom_github_api_example.dart`](example/tom_github_api_example.dart) | Minimal end-to-end: resolve a token, list issues, print them. |
 | [`test/`](test/) | 57 tests across client / models / http / error handling, run against a mock `http.Client` (no network). |
 | [`tool/integration_test.dart`](tool/integration_test.dart), [`tool/api_integration_test.dart`](tool/api_integration_test.dart) | Opt-in integration checks that hit the **live** GitHub API (require a real token). |
@@ -229,7 +229,10 @@ final client = GitHubApiClient(token: token.token); // until token.expiresAt
 proves it sees the repository and can write there — a branch
 `tom-token-check-<random>` created at the default branch's head and deleted
 again — and answers what GitHub reports about it; `reach` lists, for several
-repositories, which it sees and what else it lists:
+repositories, which it sees and what else it lists. Both wait out a transient
+`5xx` and a rate-limit answer by the `GitHubRetryPolicy` the API client uses
+(`retryPolicy:`), so a GitHub hiccup is not reported as a token that cannot
+reach the repository:
 
 ```dart
 final check = GitHubTokenCheck(token: candidate);
@@ -516,7 +519,7 @@ built from JSON via `fromJson` factories.
 ### Key types
 
 | Type | Role |
-| ---- | ---- |
+| --- | --- |
 | `GitHubApiClient` | Public client — all issue / label / comment / search / workflow operations; `lastRateLimit`; `requestCounts` / `resetRequestCounts()`; `close()`. |
 | `GitHubAuth` | Static token resolver (`resolveToken`, `resolveTokenOrThrow`); throws `GitHubAuthError` when no token is found. |
 | `GitHubAppClient` · `GitHubAppJwt` · `GitHubInstallationToken` · `GitHubRsaPrivateKey` | A GitHub App: its RS256 JWT (`gitHubJwtRs256`, held to RFC 7515's example), its installation lookup, installation tokens narrowed to repositories and permissions; the App key from PEM. |
@@ -561,13 +564,13 @@ it, it calls `http`, and it depends on nothing else in the workspace.
 ## Further documentation
 
 | Document | What it covers |
-| -------- | -------------- |
+| --- | --- |
 | [`doc/github_api_specification.md`](doc/github_api_specification.md) | The authoritative API specification — full surface, data models, behaviour, error mapping and rate-limit rules. |
 
 ### Related packages
 
 | Package | Relationship |
-| ------- | ------------ |
+| --- | --- |
 | [`tom_issue_kit`](../../devops/tom_issue_kit/) | The `issuekit` CLI — primary consumer of this client. |
 | [`tom_test_kit`](../../devops/tom_test_kit/) | The `testkit` CLI — uses the GitHub-backed flows. |
 | [Tom DevOps map](../README.md) | The repository-level index for the whole devops toolchain. |
