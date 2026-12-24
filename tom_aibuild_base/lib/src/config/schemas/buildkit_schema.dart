@@ -1334,6 +1334,12 @@ final buildkitSchema = SchemaDocument(
         ),
         'receiverProxies': SchemaNode(type: 'boolean', defaultValue: true),
         'receiverProxyExclude': SchemaNode(ref: '#/definitions/stringList'),
+        'omitDeprecatedBefore': SchemaNode(
+          description:
+              'Leave out what was deprecated before this SDK version (major.minor.patch, e.g. 3.9.0), read from each @Deprecated message: class members, constructors, optional named parameters, top-level declarations (tom_d4rt_generator 1.82.0).',
+          type: 'string',
+          pattern: r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$',
+        ),
         'typeMappings': SchemaNode(
           type: 'object',
           additionalProperties: SchemaNode(type: 'string'),

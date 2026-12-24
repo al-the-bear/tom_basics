@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.21.0
+
+### Added
+
+- The buildkit schema's `d4rtgen` section declares `omitDeprecatedBefore`, a
+  version string (`major.minor.patch[-prerelease]`): tom_d4rt_generator
+  1.82.0 leaves out what was deprecated before it. Test AIBBAS-SCH-6.
+
 ## 0.20.0
 
 ### Added
