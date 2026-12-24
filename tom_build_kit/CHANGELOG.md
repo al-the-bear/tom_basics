@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.80.0
+
+### Changed
+
+- Takes tom_build_base 2.76.0 and tom_aibuild_base 0.19.0: `repos.yaml`'s
+  fork entries carry the fork registry's keys without unknown-key notes
+  (`wssetup`, `:model`), the fork rules read it through the model, and
+  `:model --json` gives a fork repository its `fork` record.
+- `:model` counts the `repos.yaml` notes (keys a reader passes over) and
+  lists them with `-v` (BK-MDL-7).
+
 ## 1.79.0
 
 ### Added
