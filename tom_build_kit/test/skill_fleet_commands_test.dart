@@ -275,6 +275,7 @@ hosts:
         'also for the script [2026-12-24]', () async {
       final root = p.join(base.path, 'setup_write');
       write(p.join(root, 'buildkit_master.yaml'), '');
+      write(p.join(root, '.tom', 'tom_root.yaml'), 'version: 1\n');
       final setup = {
         'version': 1,
         'driver': 'mbp',
@@ -305,7 +306,11 @@ hosts:
         jsonEncode(setup),
       ], hostname: 'elsewhere');
       expect(r.exit, 0, reason: r.err);
-      expect(r.out.trim(), fleetSetupPath(root));
+      // The skill's form (tom_setup_workspace.sh --write, build_tom 04_wst2).
+      expect(
+        r.out,
+        contains('tom_setup_workspace: wrote ${fleetSetupPath(root)}'),
+      );
       expect(fleetLoad(root), setup);
       if (_python) {
         final back = Process.runSync('python3', [
@@ -323,7 +328,8 @@ hosts:
         '--write',
         '{"version": 1, "driver": "x", "hosts": []}',
       ]);
-      expect(bad.exit, 3);
+      expect(bad.exit, 1, reason: 'the script: not written, exit 1');
+      expect(bad.err, contains('not written'));
     }, skip: _skip);
   });
 
@@ -670,6 +676,27 @@ links:
       expect(r.out, contains(' 0 .gitignore file(s) changed'));
     }, skip: _skip);
 
+    test('BK-SKF-16: without -R the skill checks the Tom root above the '
+        'folder started in, not the nearest repos.yaml; --root names '
+        'another (tom_repos.sh) [2026-12-24]', () async {
+      write(p.join(root, '.tom', 'tom_root.yaml'), 'version: 1\n');
+      final inner = p.join(root, 'a');
+      write(p.join(inner, 'repos.yaml'), 'version: 2\nrepos: []\n');
+      write(p.join(inner, '.git', 'info', 'exclude'), '/repos.yaml\n');
+      final fromInner = await bk(inner, [':skill-repos', '--check']);
+      final atRoot = await run(['--check']);
+      expect(fromInner.out, atRoot.out);
+      expect(fromInner.exit, atRoot.exit);
+      parity(fromInner, ['--check']);
+      final named = await bk(inner, [
+        ':skill-repos',
+        '--check',
+        '--root',
+        root,
+      ]);
+      expect(named.out, atRoot.out);
+    }, skip: _skip);
+
     test('BK-SKF-9: url, branch, pin, link, a dangling link, unknown, '
         'descriptions, a stale block: each a finding of its kind, as '
         'tom_repos.py reports it (test_tom_repos) [2026-12-24]', () async {
@@ -806,6 +833,15 @@ repos:
   - {path: ws2, url: ${url('ws2')}, kind: workspace, branch: main, description: "2"}
 ''');
       write(p.join(root, 'buildkit_master.yaml'), '');
+      // The skill needs its Tom root and a fleet naming this host
+      // (tom_parse_flags / tom_require_fleet_setup), as the script does.
+      write(p.join(root, '.tom', 'tom_root.yaml'), 'version: 1\n');
+      write(p.join(root, '.tom', 'machine_id'), 'h1\n');
+      write(
+        p.join(root, '.tom', 'fleet.yaml'),
+        'version: 1\ndriver: h1\nhosts:\n'
+        '  - {id: h1, hostnames: [fixture-h1], root: $root}\n',
+      );
       write(p.join(root, '.gitignore'), '/group/ws1/\n/.tom/\n');
       git(root, ['add', 'repos.yaml', 'buildkit_master.yaml', '.gitignore']);
       git(root, ['commit', '-q', '-m', 'repos']);
@@ -844,8 +880,8 @@ repos:
     test('BK-SKF-11: the list: present with its branch, sync and '
         'repositories, absent with how to add it; JSON; as the script '
         '[2026-12-24]', () async {
-      final r = await run(const []);
-      expect(r.exit, 0);
+      final r = await run(['--list']);
+      expect(r.exit, 0, reason: r.err);
       expect(
         r.out,
         contains(
@@ -856,7 +892,7 @@ repos:
         r.out,
         contains('ws2  absent  (branch main; tom_workspaces --add ws2)'),
       );
-      final j = await run(['--json']);
+      final j = await run(['--list', '--json']);
       final doc = jsonDecode(j.out) as Map<String, dynamic>;
       expect((doc['workspaces'] as List).length, 2);
       if (_python) {

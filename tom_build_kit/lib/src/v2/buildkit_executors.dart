@@ -44,6 +44,13 @@ import 'skill/skill_dirty_scan.dart';
 import 'skill/skill_fleet_executors.dart';
 import 'skill/skill_reconcile_code.dart';
 import 'skill/skill_status.dart';
+import 'skill/dirty/dirty_commands.dart' show dirtySkillExecutors;
+import 'skill/stash/stash_commands.dart' show stashSkillExecutors;
+import 'skill/fleet_status/fleet_status_commands.dart' show fleetStatusSkillExecutors;
+import 'skill/fleet_run/fleet_run_commands.dart' show fleetRunSkillExecutors;
+import 'skill/code/code_commands.dart' show codeSkillExecutors;
+import 'skill/ai/ai_commands.dart' show aiSkillExecutors;
+import 'skill/misc/misc_commands.dart' show miscSkillExecutors;
 import 'ws/ws_repo_cleanup.dart';
 import 'ws/ws_update.dart';
 import 'executors/findproject_executor.dart';
@@ -338,6 +345,13 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'skill-repos': SkillReposExecutor(),
     'skill-workspaces': SkillWorkspacesExecutor(),
     'skill-setup-workspace': SkillSetupWorkspaceExecutor(),
+    ...dirtySkillExecutors(),
+    ...stashSkillExecutors(),
+    ...fleetStatusSkillExecutors(),
+    ...fleetRunSkillExecutors(),
+    ...codeSkillExecutors(),
+    ...aiSkillExecutors(),
+    ...miscSkillExecutors(),
     'gitpull': GitPullExecutor(),
     'gitbranch': GitBranchExecutor(),
     'gittag': GitTagExecutor(),

@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart' show generatedKindOf;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ws/ws_common.dart';
@@ -155,18 +156,15 @@ final skillSecretPattern = RegExp(
   r'(^|/)(\.env(\..+)?|.*\.pem|credentials\..*)$',
 );
 
-/// The paths a tool writes (`TOM_DW_GENERATED_RE`).
-final skillGeneratedPattern = RegExp(
-  r'(\.(b|g|freezed|reflection|versioner|mocks|gr)\.dart|(^|/)(tom_build_state\.json|pubspec\.lock))$',
-);
-
 /// The groups of the scan, in the order the decision document lists them.
 const skillDirtyGroups = ['secret', 'generated', 'modified', 'new'];
 
-/// The group of one uncommitted path (`tom_dw_group_of`).
+/// The group of one uncommitted path (`tom_dw_group_of`). A path a tool
+/// writes is one of the model's generated kinds (tom_aibuild_base
+/// `generatedKindOf`).
 String skillGroupOf(String xy, String path) {
   if (skillSecretPattern.hasMatch(path)) return 'secret';
-  if (skillGeneratedPattern.hasMatch(path)) return 'generated';
+  if (generatedKindOf(path) != null) return 'generated';
   if (xy == '??') return 'new';
   return 'modified';
 }
@@ -266,7 +264,15 @@ class SkillDirtyScan {
                   'fingerprint': g.fingerprint,
                   'files': [
                     for (final f in g.files)
-                      {'xy': f.xy, 'path': f.path, 'age': f.age},
+                      {
+                        'xy': f.xy,
+                        'path': f.path,
+                        'age': f.age,
+                        if (generatedKindOf(f.path) case final k?) ...{
+                          'kind': k.id,
+                          'step': k.step,
+                        },
+                      },
                   ],
                 },
             ],

@@ -9,6 +9,9 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../platform_utils.dart';
+import '../skill/ai/ai_paths.dart';
+import '../skill/code/code_commands.dart' show SkillCodeExecutor;
+import '../skill/code/skill_git.dart';
 import 'binaries_build.dart';
 import 'binaries_push.dart';
 import 'release_set.dart';
@@ -118,13 +121,33 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
   }
 }
 
-/// `:skill-push-binaries`.
-class SkillPushBinariesExecutor extends CommandExecutor {
-  SkillPushBinariesExecutor({this.out, this.now, this.gitEnvironment});
+/// `:skill-push-binaries`: without `--json` the skill `tom_push_binaries`
+/// itself ([SkillPushBinaries]: its log lines, its exit codes 0 / 1 / 2);
+/// with `--json` the run report of [SkillPushBinariesRun].
+class SkillPushBinariesExecutor extends SkillCodeExecutor {
+  SkillPushBinariesExecutor({
+    super.out,
+    super.err,
+    super.environment,
+    super.hostname,
+    this.now,
+    this.gitEnvironment,
+    this.sleep,
+  });
 
-  final StringSink? out;
   final DateTime? now;
+
+  /// The environment git runs with when [environment] is not given (tests).
   final Map<String, String>? gitEnvironment;
+
+  /// The wait between two tries of a rebase that cannot start (tests).
+  final SkillPushSleep? sleep;
+
+  @override
+  String get command => 'skill-push-binaries';
+
+  @override
+  String get skill => skillPushBinariesName;
 
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async =>
@@ -136,27 +159,55 @@ class SkillPushBinariesExecutor extends CommandExecutor {
       );
 
   @override
-  Future<ToolResult> executeWithoutTraversal(CliArgs args) async {
+  Future<ToolResult> executeWithoutTraversal(CliArgs args) {
+    final opts = args.optionsFor(command);
+    return opts['json'] == true ? _report(args) : _skill(args);
+  }
+
+  /// `tom_push_binaries.sh`: the fleet setup (exit 2 without it), the clone
+  /// (`tom_binaries_path`, or `--binaries`; exit 1 without it), the push.
+  Future<ToolResult> _skill(CliArgs args) async {
+    final log = logFor(args);
+    final setup = fleetSetup(args, log);
+    if (setup == null) return _result(':$command', 2);
+    final git = SkillGit(
+      log,
+      environment: environment ?? gitEnvironment,
+      root: setup.root,
+    );
+    final given = args.optionsFor(command)['binaries'];
+    final repo = given is String && given.isNotEmpty
+        ? p.normalize(p.absolute(given))
+        : AiPaths(root: setup.root, host: setup.host, git: git).binariesPath();
+    if (repo == null) return _result(':$command', 1);
+    final code = await SkillPushBinaries(
+      binaries: repo,
+      git: git,
+      environment: env,
+      now: now,
+      sleep: sleep,
+    ).run();
+    return _result(':$command', code);
+  }
+
+  /// `--json`: the run report.
+  Future<ToolResult> _report(CliArgs args) async {
     final sink = out ?? stdout;
-    final opts = args.optionsFor('skill-push-binaries');
-    final json = opts['json'] == true;
+    final opts = args.optionsFor(command);
     final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
     final root = releaseWorkspaceRoot(start) ?? start;
     final run = SkillPushBinariesRun(
       binaries: binTomBinaries(root, given: opts['binaries'] as String?),
       dryRun: args.dryRun,
       now: now,
-      gitEnvironment: gitEnvironment,
+      gitEnvironment: gitEnvironment ?? environment,
     );
     await run.run();
     sink.writeln(
-      json
-          ? _json(run.report, 'push', {
-              'binaries': run.binaries,
-              'outcome': run.outcome,
-            })
-          : '${run.report.renderText(verbose: args.verbose)}\n'
-                ':skill-push-binaries: ${run.outcome}',
+      _json(run.report, 'push', {
+        'binaries': run.binaries,
+        'outcome': run.outcome,
+      }),
     );
     return _result(':skill-push-binaries', run.report.exitCode);
   }

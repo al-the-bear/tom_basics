@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.84.0
+
+### Added
+
+- Every remaining fleet skill as a buildkit command, named after it, with the
+  skill's options, texts and exit codes, so a skill's script becomes
+  `exec buildkit :skill-<name> "$@"` (build_tom 04_wst2):
+  - this host: `:skill-pull-code`, `:skill-push-code`, `:skill-local-push`,
+    `:skill-pull-ai`, `:skill-push-ai`, `:skill-reconcile-ai`,
+    `:skill-pull-binaries`, `:skill-pull`, `:skill-push`, `:skill-reconcile`;
+  - the fleet: `:skill-full-reconcile-code`, `:skill-full-reconcile-ai`,
+    `:skill-full-reconcile`, `:skill-create-all-binaries`,
+    `:skill-fleet-status`, `:skill-fleet-verify`, `:skill-dirty-work`,
+    `:skill-clone`, `:skill-release`;
+  - reads and checks: `:skill-stash-triage`, `:skill-app-locks`,
+    `:skill-ai-quests`, `:skill-todo-corpus-sweep`.
+- The libraries under them, ported from the skills' `_lib`: git on one
+  repository (`git_lib.sh`), the repository steps of `repos_lib.sh` and
+  `core_lib.sh`, the fleet walk, the fleet-run engine (plan, preflights,
+  symmetric passes, convergence, builder election, watchdog), the `_ai`
+  paths, quests and todo-corpus sweep, and the dirty-work decision document
+  (`dirty_work.py`).
+- The dirty-work scan names each generated file's kind and writing step from
+  tom_aibuild_base's table (`generatedKinds`); the decision document offers
+  "commit as generated" for a group only when the `generated.fresh` rule
+  confirms every file in it, and a file that fails the check is listed as
+  changed. Push and reconcile keep their safety net only for application
+  locks.
+- Tests BK-STT, BK-FST, BK-CSK, BK-DWK, BK-FRN, BK-AIS, BK-MSK, BK-PBS and
+  BK-SKF-16, with parity against the skill scripts on fixture fleets.
+
+### Changed
+
+- `:skill-reconcile-code` without `--json` is the skill `tom_reconcile_code`
+  (test-tree guard, merge drivers, lock safety net, the report saved and
+  checked, the decision document on exit 3; `--quiet`); `--json` is
+  unchanged.
+- `:skill-workspaces` takes the skill's `--list` and `--add`; without an
+  option it prints the skill's usage (exit 2). `:skill-setup-workspace`
+  takes the skill's `--show`, `--this-host`, `--check` and `--root-url`, and
+  `--write` answers in the skill's form (exit 1 on a finding).
+- `:skill-repos --check` checks `--root`, `-R`, else the Tom root above the
+  folder started in.
+- The scan's generated group follows the model's table: plugin registrants,
+  `Podfile.lock`, `package-lock.json` and reflection segments are generated
+  too.
+- tom_aibuild_base ^0.22.0.
+
 ## 1.83.0
 
 ### Added

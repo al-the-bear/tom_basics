@@ -12,6 +12,14 @@ import 'binaries/binaries_messages.dart' show binAllMessages;
 import 'skill/skill_messages.dart' show skillAllMessages, skillJsonTopic;
 import 'ws/ws_messages.dart' show wsAllMessages;
 import 'ws/ws_topics.dart';
+import 'skill/dirty/dirty_commands.dart' show dirtySkillCommands;
+import 'skill/stash/stash_commands.dart' show stashSkillCommands;
+import 'skill/fleet_status/fleet_status_commands.dart'
+    show fleetStatusSkillCommands;
+import 'skill/fleet_run/fleet_run_commands.dart' show fleetRunSkillCommands;
+import 'skill/code/code_commands.dart' show codeSkillCommands;
+import 'skill/ai/ai_commands.dart' show aiSkillCommands;
+import 'skill/misc/misc_commands.dart' show miscSkillCommands;
 
 // =============================================================================
 // Common Options
@@ -2313,6 +2321,10 @@ const skillreconcileOptions = <OptionDefinition>[
     name: 'json',
     description: 'The report as one JSON document (buildkit help skill-json)',
   ),
+  OptionDefinition.flag(
+    name: 'quiet',
+    description: 'Without --json: leave out the [info] lines of the skill',
+  ),
 ];
 
 const skillreconcileCommand = CommandDefinition(
@@ -2408,6 +2420,12 @@ const skillreposOptions = <OptionDefinition>[
     description:
         'entries: a 7th column, the workspace whose file lists the entry (`.` the root\'s)',
   ),
+  OptionDefinition.option(
+    name: 'root',
+    description:
+        'The root to check (--check, --apply, --split); default -R, else the Tom root above the folder started in, else the nearest repos.yaml',
+    valueName: 'path',
+  ),
   OptionDefinition.flag(
     name: 'check',
     description:
@@ -2481,6 +2499,18 @@ the rows below a workspace into its own repos.yaml.
 
 /// Options for skill-workspaces (build_tom 04_wst1).
 const skillworkspacesOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'list',
+    description:
+        "Every workspace entry: present / absent, branch, clean, ahead / behind, repositories (the skill's --list)",
+  ),
+  OptionDefinition.option(
+    name: 'add',
+    description:
+        'Clone the workspace, then its own entries for this host round by round, and its links',
+    valueName: 'workspace',
+  ),
+  OptionDefinition.flag(name: 'quiet', description: 'No [info] lines'),
   OptionDefinition.flag(name: 'json', description: 'The list as JSON'),
   OptionDefinition.option(
     name: 'host',
@@ -2569,6 +2599,29 @@ a terminal); -n runs the checks only.
 
 /// Options for skill-setup-workspace (build_tom 04_wst1).
 const skillsetupworkspaceOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'show',
+    description: 'The setup and its findings (the default)',
+  ),
+  OptionDefinition.flag(
+    name: 'this-host',
+    description: "This machine's hostname, user, root, shell, platform",
+  ),
+  OptionDefinition.flag(
+    name: 'check',
+    description: 'Exit 1 while the setup is not complete for this machine',
+  ),
+  OptionDefinition.option(
+    name: 'root-url',
+    description: 'Write a repos.yaml with only its root row',
+    valueName: 'url',
+  ),
+  OptionDefinition.option(
+    name: 'branch',
+    description: '--root-url: its branch (default main)',
+    valueName: 'branch',
+  ),
+  OptionDefinition.flag(name: 'quiet', description: 'No [info] lines'),
   OptionDefinition.option(
     name: 'query',
     description:
@@ -2822,12 +2875,17 @@ const skillpushbinariesOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'binaries',
     description:
-        'The tom_binaries clone (default: the binaries entry of repos.yaml, else <workspace>/tom_binaries)',
+        'The tom_binaries clone (default: the kind: binaries entry of repos.yaml for this host)',
     valueName: 'dir',
   ),
   OptionDefinition.flag(
+    name: 'quiet',
+    description: 'No [info] lines (the skills\' --quiet)',
+  ),
+  OptionDefinition.flag(
     name: 'json',
-    description: 'The report as one JSON document',
+    description:
+        'The run report as one JSON document instead of the skill\'s log lines',
   ),
 ];
 
@@ -2837,27 +2895,40 @@ const skillpushbinariesCommand = CommandDefinition(
   description:
       'Commit tom_binaries and push it, rebased onto what the other platforms pushed; never forced',
   details: '''
-As the skill tom_push_binaries: git add -A; nothing staged and nothing
-unpushed is a no-op. One commit "chore: refresh binaries (<platforms>) at
-<iso time>" (the platforms of the staged paths, never the host). Fetch; a
-clone whose history shares no commit with origin's is refused (origin was
-recreated). Rebase onto what the other platforms pushed; a path both sides
-changed (the same platform built elsewhere too) is taken from this build.
-Push, never forced; origin moved meanwhile: fetch, rebase, push again, three
-rounds at most. A host without the clone has nothing to push (exit 0).
+The skill tom_push_binaries on this host's kind: binaries entry of
+repos.yaml, with its log lines and exit codes: git add -A; a clean tree
+without unpushed commits is a no-op. One commit "chore: refresh binaries
+(<platforms>) at <iso time>" (the platforms of the staged paths, never the
+host). Fetch; a clone whose history shares no commit with origin's is
+refused (origin was recreated: delete it and clone it fresh). Behind
+origin, the build is rebased onto what the other platforms pushed; a path
+both sides changed (the same platform built elsewhere too) is taken from
+this build. A rebase git refuses before it starts (on Windows a fresh .exe
+held open) is tried again TOM_BIN_REBASE_TRIES times (default 6),
+TOM_BIN_REBASE_WAIT seconds apart (default 10); the rebase counts only
+when HEAD contains origin/<default branch>. Push, never forced; origin
+moved meanwhile: fetch, rebase, push again, three rounds at most. A host
+without the clone has nothing to push (exit 0). --dry-run logs the
+commands; --quiet leaves out the [info] lines. --json writes the run
+report instead (no fleet setup needed; the clone from --binaries, else
+repos.yaml, else <workspace>/tom_binaries).
 ''',
   exitCodes: {
-    0: 'pushed, or nothing to push',
-    1: 'the rebase or the push failed, or the history is unrelated to origin\'s',
+    0: 'pushed, nothing to push, or not cloned',
+    1: 'the add, commit, fetch, rebase or push failed, the history is unrelated to origin\'s, or repos.yaml names no binaries clone',
+    2: 'no fleet setup naming this machine (without --json)',
   },
   options: skillpushbinariesOptions,
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
   requiresTraversal: false,
   canRunStandalone: true,
+  needsEnvironment: false,
   examples: [
     'buildkit :skill-push-binaries',
-    'buildkit :skill-push-binaries -n',
+    'buildkit :skill-push-binaries --dry-run',
+    'buildkit :skill-push-binaries --quiet',
+    'buildkit :skill-push-binaries --json',
   ],
 );
 
@@ -3264,6 +3335,13 @@ final buildkitTool = ToolDefinition(
     skillreposCommand,
     skillworkspacesCommand,
     skillsetupworkspaceCommand,
+    ...dirtySkillCommands,
+    ...stashSkillCommands,
+    ...fleetStatusSkillCommands,
+    ...fleetRunSkillCommands,
+    ...codeSkillCommands,
+    ...aiSkillCommands,
+    ...miscSkillCommands,
     gitbranchCommand,
     gittagCommand,
     gitcheckoutCommand,

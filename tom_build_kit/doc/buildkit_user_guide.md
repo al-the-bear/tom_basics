@@ -2396,22 +2396,57 @@ something needs you or a repository was left out; 2: refused before anything cha
 
 ## Fleet Skill Commands: `:skill-*`
 
-The per-host work of the fleet skills, under the skills' rules, for the skills to run on each host and read
-(`--json`: the report plus a section of the command's own, described in `buildkit help skill-json`). One
-command per skill, named after it; buildkit's help lists them under **Fleet skills**. Several of them run on
+Every fleet skill as a buildkit command, named after it (`tom_pull_code` is `:skill-pull-code`), with the
+skill's options, its texts on the same streams and its exit codes, so that a skill's script is one line:
+`exec buildkit :skill-pull-code "$@"`. buildkit's help lists them under **Fleet skills**. Several of them run on
 one command line, in order: `buildkit :skill-repos --query root-branch :skill-setup-workspace --query driver`.
+The per-host commands also answer `--json` (the report plus a section of the command's own, described in
+`buildkit help skill-json`) for the fleet skills that run them on each host.
+
+A fleet run (`:skill-full-reconcile*`, `:skill-create-all-binaries`, `:skill-dirty-work --fleet`) runs each
+host's own skill script over ssh, so a host whose buildkit is older still takes part. An option no command
+declares is refused by buildkit's parser (exit 1); a skill's own usage errors exit 2.
+
+**This host, one layer:**
+
+| Command | The skill |
+| --- | --- |
+| `:skill-pull-code` | `tom_pull_code`: the root first, then every code, fork and upstream entry present or cloned (an entry whose `path` moved is moved, not cloned again), origin re-pointed where `repos.yaml` says otherwise (never in a test tree), each put on its branch and fast-forwarded (merged when it has diverged and holds no uncommitted tracked work; forks only fast-forward), upstreams at their pin; entries a pulled `repos.yaml` adds are walked too. |
+| `:skill-push-code` | `tom_push_code`: hand-committed code pushed per repository, uncommitted work named and never staged, a secret-like path refused. |
+| `:skill-local-push [--dirty=ask\|hold\|commit-all] [<message>]` | `tom_local_push`: this machine's commits pushed per repository; a detached HEAD put back on its branch; uncommitted work asked about (the decision document, exit 3), held, or committed with the message. |
+| `:skill-reconcile-code [--dirty=ask\|hold] [--own-since=<file>] [--quiet]` | `tom_reconcile_code`: the test-tree guard, the merge drivers registered, the application-lock safety net; then an unknown repository stops the run (exit 1), a lone run with uncommitted work stops first (exit 3 with the decision document), the code, fork and upstream entries deepest first and the root merged and pushed (forks fast-forward only, upstreams at their pin, a repository whose files the merge would overwrite held); the report saved to `ztmp/tom_reconcile_code_<time>_<pid>.json` (`TOM_SKILL_JSON=`) and checked against the exit code. `--own-since` commits only the files written after that baseline. With `--json`, the bare report for a fleet skill. |
+| `:skill-pull-ai`, `:skill-push-ai`, `:skill-reconcile-ai` | `tom_pull_ai`, `tom_push_ai`, `tom_reconcile_ai`: every `_ai` clone and repo-based quest of this host (missing clones and links healed); the snapshot commits every change in `_ai`; the `_ai` merge drivers registered and checked. |
+| `:skill-pull-binaries` | `tom_pull_binaries`: `tom_binaries` fast-forwarded to origin; a clone with unrelated history refused. |
+| `:skill-push-binaries` | `tom_push_binaries`: `tom_binaries` committed (`chore: refresh binaries (<platforms>) at <iso time>`), rebased onto what the other platforms pushed (a path both changed is taken from this build), pushed; never forced. A clone whose history is unrelated to origin's is refused. |
+| `:skill-pull`, `:skill-push`, `:skill-reconcile` | `tom_pull`, `tom_push`, `tom_reconcile`: the layers above in the skill's order. |
+
+**The fleet:**
+
+| Command | The skill |
+| --- | --- |
+| `:skill-full-reconcile-code`, `:skill-full-reconcile-ai`, `:skill-full-reconcile` | `tom_full_reconcile_code`, `tom_full_reconcile_ai`, `tom_full_reconcile`: the plan from `.tom/fleet.yaml` (`--hosts`, `--from`, `--strict`), the VPN preflight, the staleness, skill-drift, merge-driver, test-tree and uncommitted-work preflights (`--dirty=ask\|hold`), the symmetric passes (`--rounds`, default 2), the convergence check and one report per run; the todo-corpus sweep once on the driver. |
+| `:skill-create-all-binaries [--build-timeout <s>]` | `tom_create_all_binaries`: the fleet reconciled, one builder elected per platform, the builds in parallel under the watchdog, the binaries pushed and the fleet converged; a platform not built is named. |
+| `:skill-fleet-status [--layer ai\|code\|all] [--hosts …]` | `tom_fleet_status`: per host and repository how far behind it is, unpushed work, missing clones, off-pin upstreams. |
+| `:skill-fleet-verify` | `tom_fleet_verify`: the todo guard's toolchain versions and verdict per host; an unreachable host is named. |
+| `:skill-dirty-work --scan\|--fleet\|--apply <doc>\|--baseline <file>` | `tom_dirty_work`: the uncommitted work of this host or of every host, one decision document for all of them, and what you decided carried out per group (commit, stash, leave), each group checked against its fingerprint. |
+| `:skill-clone <target>` | `tom_clone`: a tree cloned from its root by `repos.yaml` (`--host`, `--only`, `--workspace`). |
+| `:skill-release <workspace>` | `tom_release`: a workspace's public release, its private names and secrets refused. |
+
+**Reads and checks:**
 
 | Command | The skill part it does |
 | --- | --- |
-| `:skill-reconcile-code [--dirty=ask\|hold] [--own-since=<file>]` | `tom_reconcile_code` on this host: an unknown repository stops the run (exit 1), so do unregistered merge drivers; a lone run with uncommitted work stops first (exit 3, `skill-decision`; the skill writes the decision document); then the code, fork and upstream entries deepest first and the root, merged and pushed (forks fast-forward only, upstreams at their pin, a repository whose files the merge would overwrite held). `--own-since` commits only the files written after that baseline. |
 | `:skill-status` | What `status_probe.sh` answers: per repository its state (`ok`, `missing`, `offpin`, `nobranch`), commits behind and ahead with the age of the oldest, uncommitted files, the last sync; unmerged run branches; old trees beside the root. `--rows` prints the probe's rows byte for byte. |
-| `:skill-dirty-scan` | The scan behind `tom_dirty_work`: every uncommitted path of the code, fork and upstream entries, their run worktrees and the root, grouped into secret, generated, modified and new with each group's fingerprint; the unknown repositories. `--rows` prints the scan's rows byte for byte; `--baseline <file>` writes the baseline `--own-since` reads. |
+| `:skill-dirty-scan` | The scan behind `tom_dirty_work`: every uncommitted path of the code, fork and upstream entries, their run worktrees and the root, grouped into secret, generated, modified and new with each group's fingerprint; the unknown repositories. A generated file is one of the model's generated kinds (tom_aibuild_base `generatedKinds`), named with the step that writes it (`--json`: `kind`, `step`). `--rows` prints the scan's rows byte for byte; `--baseline <file>` writes the baseline `--own-since` reads. |
+| `:skill-repos [--query <q>\|--branch-of <path>\|--check\|--apply\|--split] [--root <path>]` | The reads of `repos.py` and the skill `tom_repos`, byte for byte. `--query` prints the rows `repos_lib.sh` asks for: `entries` (`--host`, `--kind`, `--all-hosts`, `--all-workspaces`, `--with-workspace`), `links`, `unknown`, `workspaces`, `ai-rows`, `ai-plain`, `ai-url`, `binaries`, `binaries-url`, `root-branch`, `root-url`, `validate` (exit 3 for an invalid `repos.yaml`); `--branch-of` the branch an entry follows (`tom_repo_branch`). Without them it is `tom_repos`: `--check` (the default) reports every difference between `repos.yaml` and the tree for this host and exits 1 on one, `--apply` writes the parents' generated ignore blocks, `--split` moves the rows below a workspace into its own `repos.yaml` (a dry run without `--apply`). The root: `--root`, `-R`, else the Tom root above the folder you start in. |
+| `:skill-workspaces [--list [--json]\|--add <ws>\|--register <path> --url <url>\|--remove <ws>\|--resolve <ws>]` | The skill `tom_workspaces`: the list (present or absent, branch, clean, ahead / behind, the repositories below present), cloning a workspace with its entries for this host (`--add`), registering a workspace entry in the parent `repos.yaml` (committed there with its ignore block, not pushed; `-n` prints the row), removing a workspace's folder when everything in it is clean and pushed and its name is typed (`--yes-delete <name>` without a terminal), the path an entry's name resolves to. Without an option it prints its usage (exit 2). |
+| `:skill-setup-workspace [--show\|--this-host\|--check\|--write <json>\|--root-url <url>\|--query <q>]` | The skill `tom_setup_workspace` and the fleet setup `.tom/fleet.yaml` as every skill reads it: the setup and its findings (`--show`, the default), this machine's facts, `--check` (exit 1 while incomplete), `--write` (written after the check), `--root-url` (a `repos.yaml` with only its root row); `--query machine` (this host's id), `hosts`, `driver`, `check` (every finding; exit 3), `private-re` (what `tom_release` refuses to publish). |
+| `:skill-stash-triage [--export <dir>] [--drop-upstream] [--repo <path>]` | `tom_stash_triage`: every stash on this machine exported and judged (already upstream, applies cleanly, conflicts; trail, generated, whitespace, format-only or substantive); `--drop-upstream` drops, by sha, the stashes that carry nothing. |
+| `:skill-app-locks [--check\|--apply\|--enforce\|--refresh\|--upgrade-for <pkg>]` | `tom_app_locks` with its texts and walk; the lock tool itself is `:locks`. |
+| `:skill-ai-quests rows <ai> [--workspace <w>] \| check <ai>` | The repo-based quests of an `_ai` as `ai_quests.py` reads them. |
+| `:skill-todo-corpus-sweep` | The todo-corpus sweep the fleet verify reports. |
 | `:skill-build-binaries` | The release binaries (below). |
 | `:skill-build-all-binaries` | Every binary of every project (the check that everything compiles). |
-| `:skill-repos [--query <q>\|--branch-of <path>\|--check\|--apply\|--split]` | The reads of `repos.py` and the skill `tom_repos`, byte for byte. `--query` prints the rows `repos_lib.sh` asks for: `entries` (`--host`, `--kind`, `--all-hosts`, `--all-workspaces`, `--with-workspace`), `links`, `unknown`, `workspaces`, `ai-rows`, `ai-plain`, `ai-url`, `binaries`, `binaries-url`, `root-branch`, `root-url`, `validate` (exit 3 for an invalid `repos.yaml`); `--branch-of` the branch an entry follows (`tom_repo_branch`). Without them it is `tom_repos`: `--check` (the default) reports every difference between `repos.yaml` and the tree for this host and exits 1 on one, `--apply` writes the parents' generated ignore blocks, `--split` moves the rows below a workspace into its own `repos.yaml` (a dry run without `--apply`). |
-| `:skill-workspaces [--json] [--register <path> --url <url>\|--remove <ws>\|--resolve <ws>]` | The skill `tom_workspaces` (but `--add`, which clones with the skills' library): the list (present or absent, branch, clean, ahead / behind, the repositories below present), registering a workspace entry in the parent `repos.yaml` (committed there with its ignore block, not pushed; `-n` prints the row), removing a workspace's folder when everything in it is clean and pushed and its name is typed (`--yes-delete <name>` without a terminal), the path an entry's name resolves to. |
-| `:skill-setup-workspace [--query <q>\|--write <json>]` | The fleet setup `.tom/fleet.yaml` as `fleet_setup.py` reads it for every skill: `--query machine` (this host's id), `hosts` (one row per host), `driver`, `check` (every finding; exit 3), `private-re` (what `tom_release` refuses to publish); `--write` writes the setup after the check. |
-| `:skill-push-binaries` | `tom_binaries` committed (`chore: refresh binaries (<platforms>) at <iso time>`), rebased onto what the other platforms pushed (a path both changed is taken from this build), pushed; never forced. A clone whose history is unrelated to origin's is refused. |
 
 ### The Release Binaries
 
