@@ -37,13 +37,11 @@ dependencies:
   scope: ^5.1.0
   settings_yaml: ^8.3.2
   stack_trace: ^1.12.2
-  # The quests' todo files.
-  # Both majors until the D4rt consumers move (todomodel8b): tom_d4rt_dcli still takes ^7, and the
-  # packages that take this one by path beside it resolve 7.9; this package does not use what 8.0.0 removed.
   # The DocSpecs validator of docs.docspecs: the SOM runtime every editor
   # validates with.
   tom_som_dart_runtime: ^1.35.0
-  tom_todo_model: '>=7.9.0 <9.0.0'
+  # The quests' todo files.
+  tom_todo_model: ^8.0.0
   yaml: ^3.1.3
   # Writes to the build files keep their comments and layout.
   yaml_edit: ^2.2.1
