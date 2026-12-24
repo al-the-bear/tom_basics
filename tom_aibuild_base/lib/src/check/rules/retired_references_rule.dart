@@ -14,7 +14,6 @@
 /// documents of the current state.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:glob/glob.dart';
@@ -23,6 +22,7 @@ import 'package:path/path.dart' as p;
 import '../../config/typed_config.dart' show ConfigOrigin;
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
+import 'tracked_files.dart';
 
 /// One family of retired names.
 class RetiredFamily {
@@ -185,24 +185,6 @@ List<(String, int, String)> retiredReferences(String path, String? text) {
   return out;
 }
 
-const _maxBytes = 4 * 1024 * 1024;
-
-/// The text of [file], null for a binary, a symlink or one over 4 MB.
-String? _readText(File file) {
-  try {
-    if (FileSystemEntity.isLinkSync(file.path) || !file.existsSync()) {
-      return null;
-    }
-    if (file.lengthSync() > _maxBytes) return null;
-    final bytes = file.readAsBytesSync();
-    final head = bytes.length > 8192 ? bytes.sublist(0, 8192) : bytes;
-    if (head.contains(0)) return null;
-    return utf8.decode(bytes, allowMalformed: true);
-  } on FileSystemException {
-    return null;
-  }
-}
-
 /// `retired.build-references`.
 class RetiredBuildReferencesRule extends CheckRule {
   const RetiredBuildReferencesRule();
@@ -263,10 +245,6 @@ class RetiredBuildReferencesRule extends CheckRule {
   Future<List<RuleFinding>> check(RuleContext context) async {
     final s = context.snapshot;
     final dir = s.absolute(context.scope.path);
-    final r = Process.runSync('git', ['-C', dir, 'ls-files', '-z']);
-    if (r.exitCode != 0) {
-      throw RuleCannotRun('`git ls-files` failed in ${context.scope}');
-    }
     Glob glob(String g) => Glob(g, context: p.posix);
     final include = [
       for (final g in stringList(context.parameters['include'], const ['**']))
@@ -278,13 +256,12 @@ class RetiredBuildReferencesRule extends CheckRule {
     ];
     final prefix = context.scope.path.isEmpty ? '' : '${context.scope.path}/';
     final out = <RuleFinding>[];
-    for (final rel in '${r.stdout}'.split('\x00')) {
-      if (rel.isEmpty) continue;
+    for (final rel in gitTrackedFiles(dir)) {
       if (!include.any((g) => g.matches(rel)) ||
           exclude.any((g) => g.matches(rel))) {
         continue;
       }
-      final text = _readText(File(p.join(dir, rel)));
+      final text = readTrackedText(File(p.join(dir, rel)));
       for (final (family, line, found) in retiredReferences(rel, text)) {
         out.add(
           RuleFinding(

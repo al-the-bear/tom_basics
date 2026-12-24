@@ -184,6 +184,33 @@ export 'src/check/rules/markdown_lint_rule.dart'
         markdownlintInstallDir,
         parseMarkdownlintLine;
 export 'src/check/rules/rule_process.dart' show dartNatures;
+export 'src/check/rules/artifact_rules.dart'
+    show
+        DocsRunnerOutputRule,
+        MachinePathsRule,
+        machinePaths,
+        runnerOutputReason;
+export 'src/check/rules/docspecs_rule.dart'
+    show DocSpecsRule, docspecDeclaration, docspecSchemaFile;
+export 'src/check/rules/table_paths_rule.dart' show TablePathsRule;
+export 'src/check/rules/code_pattern_rules.dart'
+    show
+        AnalyzerExcludesRule,
+        ForbiddenPattern,
+        ForbiddenPatternsRule,
+        analyzerExcludes,
+        analyzerGlob,
+        blankCommentsAndStrings;
+export 'src/check/rules/generator_skew_rule.dart'
+    show
+        GeneratorSkewRule,
+        bridgeConsumers,
+        bridgeWriters,
+        compareGeneratorVersions,
+        generatorSkew,
+        resolvedGenerator;
+export 'src/check/rules/tracked_files.dart'
+    show gitTrackedFiles, readTrackedText;
 export 'src/check/markdown.dart'
     show
         MarkdownCodeBlock,

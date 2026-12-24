@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.20.0
+
+### Added
+
+- Seven rules ported from the agent container's `_bin` documentation and
+  code checks (doc/check_runner.md, Committed files and code patterns):
+  `docs.runner-output` (project: no runner output tracked under a package's
+  `doc/`), `docs.docspecs` (repository: a document declaring a DocSpecs
+  schema validates against it, by `tom_som_dart_runtime`'s validator),
+  `docs.table-paths` (workspace: the paths a configured table column names
+  exist), `files.machine-paths` (repository: no tracked file names an
+  absolute path of one fleet machine), `code.forbidden-patterns` (project:
+  a configured code shape is used only by its owners), `code.analyzer-excludes`
+  (project: an analyzer exclusion of the package's own `lib/` says what it
+  hides) and `code.generator-skew` (workspace, warnings: a bridge consumer
+  behind the newest bridge generator; mixed stamps only with
+  `mixedWriters: true`). Tests AIBBAS-CAR-1..20, AIBBAS-DOC-13 (webwork's
+  overview bullets as an R-API document), AIBBAS-MRK-11 (webwork's wave
+  counts as R-FIG figures over the feature list's rows).
+- `gitTrackedFiles` and `readTrackedText`: the tracked files of a folder and
+  their text, shared by the rules that judge what a commit carries.
+
+### Changed
+
+- Depends on `tom_som_dart_runtime` ^1.35.0 (the DocSpecs validator); the
+  SDK floor is 3.11.4.
+- `tableColumn` reads the document's first table when neither a marker nor a
+  heading names one.
+- `retired.build-references` reads its files through `gitTrackedFiles`.
+
 ## 0.19.0
 
 ### Changed

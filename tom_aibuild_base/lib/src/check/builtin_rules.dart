@@ -3,14 +3,18 @@ library;
 
 import 'rule.dart';
 import 'rules/api_names_rule.dart';
+import 'rules/artifact_rules.dart';
 import 'rules/build_file_rules.dart';
+import 'rules/code_pattern_rules.dart';
 import 'rules/config_reference_rule.dart';
 import 'rules/current_state_rules.dart';
 import 'rules/dart_analyze_rule.dart';
 import 'rules/dartdoc_references_rule.dart';
 import 'rules/dart_format_rule.dart';
+import 'rules/docspecs_rule.dart';
 import 'rules/fork_rules.dart';
 import 'rules/generated_fresh_rule.dart';
+import 'rules/generator_skew_rule.dart';
 import 'rules/link_rules.dart';
 import 'rules/lock_rules.dart';
 import 'rules/markdown_lint_rule.dart';
@@ -20,6 +24,7 @@ import 'rules/project_identity.dart';
 import 'rules/quest_record_rules.dart';
 import 'rules/retired_references_rule.dart';
 import 'rules/schemas_fresh_rule.dart';
+import 'rules/table_paths_rule.dart';
 import 'rules/test_roots_rule.dart';
 import 'rules/todo_rules.dart';
 import 'rules/vanished_names_rule.dart';
@@ -67,4 +72,11 @@ const List<CheckRule> builtinRules = [
   QuestShortDescriptionsRule(),
   TodoModelSchemaRule(),
   TodoBlocksRule(),
+  DocsRunnerOutputRule(),
+  DocSpecsRule(),
+  TablePathsRule(),
+  MachinePathsRule(),
+  ForbiddenPatternsRule(),
+  AnalyzerExcludesRule(),
+  GeneratorSkewRule(),
 ];

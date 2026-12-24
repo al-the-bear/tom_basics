@@ -6,7 +6,7 @@
 /// JSON list, and the path parameters that put files outside the package
 /// into the cache key.
 ///
-/// Test IDs: AIBBAS-DOC-1..12.
+/// Test IDs: AIBBAS-DOC-1..13.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -400,6 +400,40 @@ final x = `TomInFence`;
         [
           'docs.api-names.absent WebworkFuture',
           'docs.api-names.absent markEdited',
+        ],
+      );
+    });
+
+    test('AIBBAS-DOC-13: webwork\'s overview, its package bullets read as '
+        'a document of the core package through `../`: a renamed method is '
+        'absent, a member kept private is private, a name of another '
+        'package of the workspace exists (check_overview_packages.py: its '
+        'ABSENT and PRIVATE verdicts; ELSEWHERE is not judged) '
+        '[2026-12-24]', () async {
+      write('mods/tom_webwork_core/pubspec.yaml', 'name: tom_webwork_core\n');
+      write('mods/tom_webwork_core/lib/core.dart', '''
+class WebworkDocument {
+  void apply() {}
+  void _markEdited() {}
+}
+''');
+      write('mods/tom_webwork_ui/pubspec.yaml', 'name: tom_webwork_ui\n');
+      write('mods/tom_webwork_ui/lib/ui.dart', 'class WebworkOutlinePane {}\n');
+      write('ai/quests/webwork/overview.webwork.md', '''
+# Webwork
+
+- **`tom_webwork_core`** — `WebworkDocument.apply()`, `WebworkDocument.markEdited()`,
+  `WebworkDocument.revealAll()`; shown by `WebworkOutlinePane`.
+''');
+      expect(
+        await run('mods/tom_webwork_core', {
+          'documents': ['../../ai/quests/webwork/overview.webwork.md'],
+          'ownPrefixes': ['Webwork'],
+          'calls': true,
+        }),
+        [
+          'docs.api-names.private WebworkDocument.markEdited',
+          'docs.api-names.absent WebworkDocument.revealAll',
         ],
       );
     });

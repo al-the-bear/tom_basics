@@ -122,6 +122,13 @@ void main() {
       'quests.short-descriptions',
       'todos.model-schema',
       'todos.blocks',
+      'docs.runner-output',
+      'docs.docspecs',
+      'docs.table-paths',
+      'files.machine-paths',
+      'code.forbidden-patterns',
+      'code.analyzer-excludes',
+      'code.generator-skew',
     ]);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);

@@ -29,7 +29,7 @@ scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->34 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->41 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -70,6 +70,13 @@ committed JSON schemas of the build files and of the model's JSON
 | `QuestShortDescriptionsRule` | `quests.short-descriptions` | [Quests and todos](#quests-and-todos) |
 | `TodoModelSchemaRule` | `todos.model-schema` | [Quests and todos](#quests-and-todos) |
 | `TodoBlocksRule` | `todos.blocks` | [Quests and todos](#quests-and-todos) |
+| `DocsRunnerOutputRule` | `docs.runner-output` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `DocSpecsRule` | `docs.docspecs` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `TablePathsRule` | `docs.table-paths` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `MachinePathsRule` | `files.machine-paths` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `ForbiddenPatternsRule` | `code.forbidden-patterns` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `AnalyzerExcludesRule` | `code.analyzer-excludes` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `GeneratorSkewRule` | `code.generator-skew` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 
 <!-- /index -->
 
@@ -319,6 +326,18 @@ dependency has an entry too, cloned on demand (`hosts: []`).
 A repository rule's `repositoryKinds` names the root's own repository `root`. The exceptions of a repository scope (a
 `checks: exceptions:` under an entry of `scopes:`) are relative to the scope's folder, the file's own exceptions to the
 file's folder.
+
+## Committed files and code patterns
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `docs.runner-output` | `project` | no runner output is tracked under the package's `doc/`, which is hand-authored only (`.tracked`): a run folder (`<word>log_*/`), `metrics.txt`, `*.result.json`, `*.log.txt`, `*.console.log`, `last_testrun.json`, a testkit baseline, generated HTML; packages of every language; never cached |
+| `docs.docspecs` | `repository` | every tracked Markdown document declaring a DocSpecs schema on its first line validates against it by the SOM runtime's validator (`tom_som_dart_runtime`): one code per validator rule (`.malformedHeading`, `.unknownSection`, ...), `.header-not-first` (declared below the title, where no runtime reads it), `.unknown-schema`; schemas from `.tom/docspecs-schema/` in each folder from the document up to the Tom root, then `schemaFolders` (relative to the Tom root; the SOM generator's file names its major alone and its `# Schema:` line the full version); `exclude` (test fixtures, history and trail files, quest notes); never cached |
+| `docs.table-paths` | `workspace` | every path a configured table column names exists (`.missing`; `.no-table` for a document or table that is not there): `tables` of `{document, column, base?, heading? \| marker?, none?}`, relative to the workspace folder, `—`, `-` and an empty cell meaning "no path"; never cached |
+| `files.machine-paths` | `repository` (`code`, `workspace`, `root`) | no tracked text file names an absolute path matching `patterns` (the fleet's home roots, configured by the workspace; unset, nothing is read) (`.found`, one per file with the count); binaries and `exclude` globs are not read; never cached |
+| `code.forbidden-patterns` | `project` (`code`, `workspace`) | a configured code shape is used only by its owners (`.<name>` per pattern): `patterns` of `{name, regex (one or a list), files?, exclude?, owners?, exempt?, message}`, read on the code with comments and strings blanked (`.dart`), group 1 the name reported, `owners` the package folders that may use it, `exempt` the note on the line or above that lifts one (default `<name>: ok`); never cached |
+| `code.analyzer-excludes` | `project` (Dart) | an `analyzer: exclude:` entry of `analysis_options.yaml` that hides a `.dart` file of the package's own `lib/` carries a `hides:` note in the comment block above it or its trailing comment (`.unannotated`); measuring what an entry hides stays a manual run (lift it, analyze, count) |
+| `code.generator-skew` | `workspace` (warning) | every package holding generated bridges (`*.b.dart`) resolves the newest bridge generator any of them resolves (`.behind`, from its `.dart_tool/package_config.json`); with `mixedWriters: true` also a package whose bridges carry more than one generator's stamp (`.mixed-writers`: the generator leaves unchanged files untouched, so mixed stamps are normal); never cached |
 
 ## A run
 

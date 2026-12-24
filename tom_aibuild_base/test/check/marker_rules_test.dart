@@ -5,7 +5,7 @@
 /// the extension's catalogue rows, and check_credential_instructions.py's
 /// tests ported.
 ///
-/// Test IDs: AIBBAS-MRK-1..10.
+/// Test IDs: AIBBAS-MRK-1..11.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -226,6 +226,78 @@ That is **<!-- figure: sum acl forms -->4 screens and <!-- figure: sum aclT form
         'docs.figures.mismatch 4 $screens lib/forms_demos/**.dart',
         'docs.figures.mismatch 6 sum acl forms',
       ]);
+    });
+  });
+
+  group('webwork\'s wave counts', () {
+    // The master feature list holds one row table per specification, each
+    // in its region; a build sheet's per-spec counts, totals, partial
+    // entries and reservations are figures over those rows
+    // (check_wave_counts.py).
+    void master() => write('repo/q/webwork_feature_list.md', '''
+### D1 — File format
+
+<!-- d1 -->
+| # | Feature | Flag |
+|---|---|---|
+| 1 | A | **CORE** |
+| 2 | B | **CORE** |
+| 3 | C | EXTENSION |
+<!-- /d1 -->
+
+### D28 — Sync service
+
+<!-- d28 -->
+| # | Feature | Flag |
+|---|---|---|
+| 1 | Relay | EXTENSION (wave 3 — the relay) |
+| 2 | Pull | **CORE** |
+<!-- /d28 -->
+
+### D15 — Integrations (wave 3)
+
+<!-- d15 -->
+| # | Feature | Flag |
+|---|---|---|
+| 1 | Accounts | **CORE** |
+| 2 | OAuth | EXTENSION |
+<!-- /d15 -->
+''');
+
+    const list = '../webwork_feature_list.md';
+
+    test('AIBBAS-MRK-11: per-spec rows and CORE rows, the total as a sum, a '
+        'row reserved to another wave, a CORE row of a later wave claimed '
+        'by wave 1; a drifted count and a missing region '
+        '[2026-12-24]', () async {
+      master();
+      String sheet({int d1Core = 2}) =>
+          '''
+| Spec | Rows | CORE |
+| --- | ---: | ---: |
+| D1 | <!-- figure name=d1: rows $list#d1 -->3 | <!-- figure name=d1c: rows $list#d1 where 3~/CORE/ -->$d1Core |
+| D28 | <!-- figure name=d28: rows $list#d28 -->2 | <!-- figure name=d28c: rows $list#d28 where 3~/CORE/ -->1 |
+| | **<!-- figure: sum d1 d28 -->5** | **<!-- figure: sum d1c d28c -->3** |
+
+D28's relay is wave 3's: <!-- figure: rows $list#d28 where 3~/\\(wave 3/ -->1 row.
+Wave 1 claims <!-- figure: rows $list#d15 where 3~/CORE/ -->**1 reservation** of D15.
+''';
+      write('repo/q/sheets/wave1.feature_list.md', sheet());
+      expect(await run(const DocsFiguresRule()), isEmpty);
+      write('repo/q/sheets/wave1.feature_list.md', sheet(d1Core: 3));
+      // The sum adds the queries' counts, not the stated cells: a drifted
+      // cell is one finding, the total stays right.
+      expect(await run(const DocsFiguresRule()), [
+        'docs.figures.mismatch 3 rows $list#d1 where 3~/CORE/',
+      ]);
+      write(
+        'repo/q/sheets/wave2.feature_list.md',
+        '<!-- figure: rows $list#d99 -->0\n',
+      );
+      expect(
+        (await run(const DocsFiguresRule())).last,
+        'docs.figures.query 1 rows $list#d99',
+      );
     });
   });
 

@@ -115,9 +115,9 @@ List<String>? jsonValues(String text, String pointer) {
 
 /// The cells of column [column] (1-based) of the first table in [text]
 /// between `<!-- marker -->` and `<!-- /marker -->`, or under the heading
-/// containing [heading] (up to the next heading of its level or above):
-/// each cell's first code span (or the cell's text), with its line.
-/// Null when the section is not there.
+/// containing [heading] (up to the next heading of its level or above),
+/// else of the whole document: each cell's first code span (or the cell's
+/// text), with its line. Null when the section is not there.
 List<(int, String)>? tableColumn(
   String text, {
   String? marker,
@@ -147,8 +147,6 @@ List<(int, String)>? tableColumn(
         break;
       }
     }
-  } else {
-    return null;
   }
   final out = <(int, String)>[];
   var inTable = false;

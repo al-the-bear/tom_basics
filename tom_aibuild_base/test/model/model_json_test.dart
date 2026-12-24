@@ -124,6 +124,13 @@ checks:
       'quests.short-descriptions': 'repository',
       'todos.model-schema': 'project',
       'todos.blocks': 'repository',
+      'docs.runner-output': 'project',
+      'docs.docspecs': 'repository',
+      'docs.table-paths': 'workspace',
+      'files.machine-paths': 'repository',
+      'code.forbidden-patterns': 'project',
+      'code.analyzer-excludes': 'project',
+      'code.generator-skew': 'workspace',
     });
     expect(
       (json['repositories']! as List).map((r) => (r as Map)['path']),
