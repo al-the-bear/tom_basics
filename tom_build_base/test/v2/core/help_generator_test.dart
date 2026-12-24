@@ -42,6 +42,45 @@ void main() {
     });
   });
 
+  group('commands with a group', () {
+    const tool = ToolDefinition(
+      name: 'kit',
+      description: 'demo',
+      commands: [
+        CommandDefinition(name: 'build', description: 'Build'),
+        CommandDefinition(
+          name: 'skill-pull',
+          description: 'Pull',
+          group: 'Fleet skills',
+        ),
+        CommandDefinition(name: 'clean', description: 'Clean'),
+        CommandDefinition(
+          name: 'skill-push',
+          description: 'Push',
+          group: 'Fleet skills',
+        ),
+      ],
+    );
+
+    test('BLDBAS-HLP-50: a group is listed under its own heading after the '
+        'ungrouped commands, its commands in the tool\'s order '
+        '[2026-12-24]', () {
+      final help = HelpGenerator.generateToolHelp(tool);
+      final commands = help.indexOf('**Commands**');
+      final fleet = help.indexOf('**Fleet skills**');
+      expect(commands, greaterThanOrEqualTo(0));
+      expect(fleet, greaterThan(commands));
+      expect(help.indexOf(':build'), lessThan(fleet));
+      expect(help.indexOf(':clean'), lessThan(fleet));
+      expect(help.indexOf(':skill-pull'), greaterThan(fleet));
+      expect(
+        help.indexOf(':skill-push'),
+        greaterThan(help.indexOf(':skill-pull')),
+      );
+      expect(help, contains('kit :command --help'));
+    });
+  });
+
   group('HelpGenerator', () {
     group('generateToolHelp', () {
       test('BLDBAS-HLP-1: Includes tool name and version [2026-02-12]', () {
@@ -68,32 +107,38 @@ void main() {
         expect(help, contains('My awesome tool'));
       });
 
-      test('BLDBAS-HLP-3: Includes usage for multi-command tool [2026-02-12]', () {
-        const tool = ToolDefinition(
-          name: 'mytool',
-          description: 'My tool',
-          mode: ToolMode.multiCommand,
-        );
+      test(
+        'BLDBAS-HLP-3: Includes usage for multi-command tool [2026-02-12]',
+        () {
+          const tool = ToolDefinition(
+            name: 'mytool',
+            description: 'My tool',
+            mode: ToolMode.multiCommand,
+          );
 
-        final help = HelpGenerator.generateToolHelp(tool);
+          final help = HelpGenerator.generateToolHelp(tool);
 
-        expect(
-          help,
-          contains('mytool [global-options] :command [command-options]'),
-        );
-      });
+          expect(
+            help,
+            contains('mytool [global-options] :command [command-options]'),
+          );
+        },
+      );
 
-      test('BLDBAS-HLP-4: Includes usage for single-command tool [2026-02-12]', () {
-        const tool = ToolDefinition(
-          name: 'mytool',
-          description: 'My tool',
-          mode: ToolMode.singleCommand,
-        );
+      test(
+        'BLDBAS-HLP-4: Includes usage for single-command tool [2026-02-12]',
+        () {
+          const tool = ToolDefinition(
+            name: 'mytool',
+            description: 'My tool',
+            mode: ToolMode.singleCommand,
+          );
 
-        final help = HelpGenerator.generateToolHelp(tool);
+          final help = HelpGenerator.generateToolHelp(tool);
 
-        expect(help, contains('mytool [options]'));
-      });
+          expect(help, contains('mytool [options]'));
+        },
+      );
 
       test('BLDBAS-HLP-5: Lists global options [2026-02-12]', () {
         const tool = ToolDefinition(
@@ -303,19 +348,22 @@ void main() {
         },
       );
 
-      test('BLDBAS-HLP-17: Mentions per-command filter support [2026-02-12]', () {
-        const cmd = CommandDefinition(
-          name: 'compile',
-          description: 'Compile',
-          supportsPerCommandFilter: true,
-        );
+      test(
+        'BLDBAS-HLP-17: Mentions per-command filter support [2026-02-12]',
+        () {
+          const cmd = CommandDefinition(
+            name: 'compile',
+            description: 'Compile',
+            supportsPerCommandFilter: true,
+          );
 
-        final help = HelpGenerator.generateCommandHelp(cmd);
+          final help = HelpGenerator.generateCommandHelp(cmd);
 
-        expect(help, contains('per-command'));
-        expect(help, contains('--project'));
-        expect(help, contains('--exclude'));
-      });
+          expect(help, contains('per-command'));
+          expect(help, contains('--project'));
+          expect(help, contains('--exclude'));
+        },
+      );
 
       test('BLDBAS-HLP-18: Lists examples [2026-02-12]', () {
         const cmd = CommandDefinition(
@@ -358,25 +406,28 @@ void main() {
         expect(summary, contains('--help'));
       });
 
-      test('BLDBAS-HLP-21: Shows commands for multi-command tool [2026-02-12]', () {
-        const tool = ToolDefinition(
-          name: 'mytool',
-          description: 'My tool',
-          mode: ToolMode.multiCommand,
-          commands: [
-            CommandDefinition(name: 'a', description: 'A'),
-            CommandDefinition(name: 'b', description: 'B'),
-            CommandDefinition(name: 'c', description: 'C'),
-          ],
-        );
+      test(
+        'BLDBAS-HLP-21: Shows commands for multi-command tool [2026-02-12]',
+        () {
+          const tool = ToolDefinition(
+            name: 'mytool',
+            description: 'My tool',
+            mode: ToolMode.multiCommand,
+            commands: [
+              CommandDefinition(name: 'a', description: 'A'),
+              CommandDefinition(name: 'b', description: 'B'),
+              CommandDefinition(name: 'c', description: 'C'),
+            ],
+          );
 
-        final summary = HelpGenerator.generateUsageSummary(tool);
+          final summary = HelpGenerator.generateUsageSummary(tool);
 
-        expect(summary, contains('Commands:'));
-        expect(summary, contains(':a'));
-        expect(summary, contains(':b'));
-        expect(summary, contains(':c'));
-      });
+          expect(summary, contains('Commands:'));
+          expect(summary, contains(':a'));
+          expect(summary, contains(':b'));
+          expect(summary, contains(':c'));
+        },
+      );
 
       test('BLDBAS-HLP-22: Truncates command list [2026-02-12]', () {
         const tool = ToolDefinition(
@@ -444,38 +495,47 @@ void main() {
     });
 
     group('nestedCommandNames grouping', () {
-      test('BLDBAS-HLP-26: Separates native and nested commands [2026-02-22]', () {
-        const tool = ToolDefinition(
-          name: 'buildkit',
-          description: 'Build toolkit',
-          version: '1.0.0',
-          mode: ToolMode.multiCommand,
-          commands: [
-            CommandDefinition(name: 'cleanup', description: 'Clean build'),
-            CommandDefinition(name: 'compile', description: 'Compile project'),
-            CommandDefinition(
-              name: 'buildkittest',
-              description: 'Run tests (nested)',
-            ),
-            CommandDefinition(name: 'astgen', description: 'AST gen (nested)'),
-          ],
-        );
+      test(
+        'BLDBAS-HLP-26: Separates native and nested commands [2026-02-22]',
+        () {
+          const tool = ToolDefinition(
+            name: 'buildkit',
+            description: 'Build toolkit',
+            version: '1.0.0',
+            mode: ToolMode.multiCommand,
+            commands: [
+              CommandDefinition(name: 'cleanup', description: 'Clean build'),
+              CommandDefinition(
+                name: 'compile',
+                description: 'Compile project',
+              ),
+              CommandDefinition(
+                name: 'buildkittest',
+                description: 'Run tests (nested)',
+              ),
+              CommandDefinition(
+                name: 'astgen',
+                description: 'AST gen (nested)',
+              ),
+            ],
+          );
 
-        final help = HelpGenerator.generateToolHelp(
-          tool,
-          nestedCommandNames: {'buildkittest', 'astgen'},
-        );
+          final help = HelpGenerator.generateToolHelp(
+            tool,
+            nestedCommandNames: {'buildkittest', 'astgen'},
+          );
 
-        // Native commands section
-        expect(help, contains('**Commands**'));
-        expect(help, contains(':cleanup'));
-        expect(help, contains(':compile'));
+          // Native commands section
+          expect(help, contains('**Commands**'));
+          expect(help, contains(':cleanup'));
+          expect(help, contains(':compile'));
 
-        // Nested commands section
-        expect(help, contains('**Nested Commands**'));
-        expect(help, contains(':buildkittest'));
-        expect(help, contains(':astgen'));
-      });
+          // Nested commands section
+          expect(help, contains('**Nested Commands**'));
+          expect(help, contains(':buildkittest'));
+          expect(help, contains(':astgen'));
+        },
+      );
 
       test(
         'BLDBAS-HLP-27: All commands native when no nested names [2026-02-22]',
@@ -601,48 +661,54 @@ void main() {
         expect(help, contains('xref'));
       });
 
-      test('BLDBAS-HLP-32: Nested commands do not show aliases [2026-02-22]', () {
-        const tool = ToolDefinition(
-          name: 'mytool',
-          description: 'My tool',
-          version: '1.0.0',
-          mode: ToolMode.multiCommand,
-          commands: [
-            CommandDefinition(
-              name: 'wired',
-              description: 'Wired cmd',
-              aliases: ['w'],
-            ),
-          ],
-        );
+      test(
+        'BLDBAS-HLP-32: Nested commands do not show aliases [2026-02-22]',
+        () {
+          const tool = ToolDefinition(
+            name: 'mytool',
+            description: 'My tool',
+            version: '1.0.0',
+            mode: ToolMode.multiCommand,
+            commands: [
+              CommandDefinition(
+                name: 'wired',
+                description: 'Wired cmd',
+                aliases: ['w'],
+              ),
+            ],
+          );
 
-        final help = HelpGenerator.generateToolHelp(
-          tool,
-          nestedCommandNames: {'wired'},
-        );
+          final help = HelpGenerator.generateToolHelp(
+            tool,
+            nestedCommandNames: {'wired'},
+          );
 
-        // Nested commands section doesn't show aliases (per design)
-        expect(help, contains(':wired'));
-        // The nested section format is just ":name\n      description"
-        // No aliases shown
-      });
+          // Nested commands section doesn't show aliases (per design)
+          expect(help, contains(':wired'));
+          // The nested section format is just ":name\n      description"
+          // No aliases shown
+        },
+      );
 
-      test('BLDBAS-HLP-33: Empty commands produces no sections [2026-02-22]', () {
-        const tool = ToolDefinition(
-          name: 'mytool',
-          description: 'My tool',
-          version: '1.0.0',
-          mode: ToolMode.multiCommand,
-        );
+      test(
+        'BLDBAS-HLP-33: Empty commands produces no sections [2026-02-22]',
+        () {
+          const tool = ToolDefinition(
+            name: 'mytool',
+            description: 'My tool',
+            version: '1.0.0',
+            mode: ToolMode.multiCommand,
+          );
 
-        final help = HelpGenerator.generateToolHelp(
-          tool,
-          nestedCommandNames: {'nonexistent'},
-        );
+          final help = HelpGenerator.generateToolHelp(
+            tool,
+            nestedCommandNames: {'nonexistent'},
+          );
 
-        expect(help, isNot(contains('**Commands**')));
-        expect(help, isNot(contains('**Nested Commands**')));
-      });
+          expect(help, isNot(contains('**Commands**')));
+          expect(help, isNot(contains('**Nested Commands**')));
+        },
+      );
     });
   });
 
@@ -752,7 +818,8 @@ void main() {
     test('BLDBAS-HLP-39: command and option descriptions keep their code '
         'spans [2026-12-12]', () {
       final help = inZone(
-        () => HelpGenerator.generateCommandHelp(tool.commands.first, tool: tool),
+        () =>
+            HelpGenerator.generateCommandHelp(tool.commands.first, tool: tool),
       );
       final out = renderConsoleMarkdown(help, styled: false);
       expect(out, contains('Runs over **/*_test.dart'));

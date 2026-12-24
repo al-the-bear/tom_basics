@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.78.0
+
+### Added
+
+- `CommandDefinition.group`: the heading a command is listed under in the
+  tool's help. The commands of a group follow the ungrouped Commands under
+  their own heading, in the tool's order (buildkit's `Fleet skills`).
+  Test BLDBAS-HLP-50.
+
 ## 2.77.0
 
 ### Fixed

@@ -62,12 +62,15 @@ class HelpGenerator {
       buf.writeln();
     }
 
-    // Split commands into native and nested
+    // Split commands into native, grouped and nested
     final nativeCommands = <CommandDefinition>[];
     final nestedCommands = <CommandDefinition>[];
+    final grouped = <String, List<CommandDefinition>>{};
     for (final cmd in tool.visibleCommands) {
       if (nestedCommandNames.contains(cmd.name)) {
         nestedCommands.add(cmd);
+      } else if (cmd.group != null) {
+        (grouped[cmd.group!] ??= []).add(cmd);
       } else {
         nativeCommands.add(cmd);
       }
@@ -77,6 +80,19 @@ class HelpGenerator {
     if (nativeCommands.isNotEmpty) {
       buf.writeln('<green>**Commands**</green>');
       for (final cmd in nativeCommands) {
+        final aliasStr = cmd.aliases.isNotEmpty
+            ? ' (${cmd.aliases.join(', ')})'
+            : '';
+        buf.writeln('  ${_prefix(tool)}${cmd.name}$aliasStr');
+        buf.writeln('      ${helpText(cmd.description)}');
+      }
+      buf.writeln();
+    }
+
+    // Grouped commands, each group under its own heading
+    for (final MapEntry(key: heading, value: cmds) in grouped.entries) {
+      buf.writeln('<green>**$heading**</green>');
+      for (final cmd in cmds) {
         final aliasStr = cmd.aliases.isNotEmpty
             ? ' (${cmd.aliases.join(', ')})'
             : '';
@@ -96,7 +112,9 @@ class HelpGenerator {
       buf.writeln();
     }
 
-    if (nativeCommands.isNotEmpty || nestedCommands.isNotEmpty) {
+    if (nativeCommands.isNotEmpty ||
+        grouped.isNotEmpty ||
+        nestedCommands.isNotEmpty) {
       buf.writeln(
         helpText(
           '  Use `${tool.name} ${_prefix(tool)}command --help` for '

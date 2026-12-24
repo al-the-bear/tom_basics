@@ -97,6 +97,12 @@ class CommandDefinition {
   /// The command's exit codes and what each means, listed in its help.
   final Map<int, String>? exitCodes;
 
+  /// The heading the command is listed under in the tool's help (`Fleet
+  /// skills`); null lists it under Commands. Commands of one group are
+  /// listed together, in the order of the tool's commands, after the
+  /// ungrouped ones.
+  final String? group;
+
   const CommandDefinition({
     required this.name,
     required this.description,
@@ -118,6 +124,7 @@ class CommandDefinition {
     this.needsEnvironment = true,
     this.details,
     this.exitCodes,
+    this.group,
   });
 
   /// Get all options including traversal options if supported.
