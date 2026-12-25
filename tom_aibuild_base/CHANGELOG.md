@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.27.0
+
+### Added
+
+- The test families of `buildkit.yaml` (build_tom 04_wst9), typed and
+  declared in the buildkit schema: `conformance:` (`ConformanceConfig`: the
+  corpus, a runner per language, the parity table with `runnersFor`),
+  `golden:` (`GoldenConfig`: a writer per language, the reference writer)
+  and `examples:` (`ExamplesConfig`: commands, expected output, exit codes,
+  placeholders) on `ProjectConfig`; the test-profile keys `memcheck:`
+  (`MemcheckTarget`), `companion-app:` (`CompanionApp` with its stages and
+  their D4rt `skip:` callbacks, the idle watchdog) and `platform:`
+  (`PlatformTarget`: a Linux container or Windows under Wine) on
+  `TestProfile` (`runsFamily`). A profile runs one family. Tests
+  AIBBAS-TFM-1..7; doc/test_families.md.
+
 ## 0.26.0
 
 ### Added

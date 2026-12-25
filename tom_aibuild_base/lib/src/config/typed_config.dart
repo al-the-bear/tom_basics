@@ -12,6 +12,7 @@ import 'profiles_config.dart';
 import 'project_tools.dart';
 import 'regenerate_config.dart';
 import 'schema_node.dart';
+import 'test_families.dart';
 import 'test_profiles.dart';
 import 'schemas/buildkit_master_schema.dart';
 import 'schemas/buildkit_schema.dart';
@@ -104,6 +105,9 @@ const projectTypedKeys = {
   runProfilesKey,
   benchKey,
   packageKey,
+  conformanceKey,
+  goldenKey,
+  examplesKey,
 };
 
 /// A repository scope of `buildkit_master.yaml`: the repository's path
@@ -216,6 +220,9 @@ class ProjectConfig {
     this.runProfiles,
     this.bench,
     this.package,
+    this.conformance,
+    this.golden,
+    this.examples,
   );
 
   final ConfigFile file;
@@ -242,6 +249,15 @@ class ProjectConfig {
 
   /// How the project is packaged (`package:`); null without it.
   final PackageConfig? package;
+
+  /// The corpus and its runner per language (`conformance:`); null without.
+  final ConformanceConfig? conformance;
+
+  /// The golden writers and their comparison (`golden:`); null without.
+  final GoldenConfig? golden;
+
+  /// The examples and their expected output (`examples:`); null without.
+  final ExamplesConfig? examples;
 
   /// The project's test profiles (`test-profiles:`), by name.
   final Map<String, TestProfile> testProfiles;
@@ -311,6 +327,17 @@ class ProjectConfig {
     BenchEntry.read(file.raw[benchKey], file: file.path, problems: problems),
     PackageConfig.read(
       file.raw[packageKey],
+      file: file.path,
+      problems: problems,
+    ),
+    ConformanceConfig.read(
+      file.raw[conformanceKey],
+      file: file.path,
+      problems: problems,
+    ),
+    GoldenConfig.read(file.raw[goldenKey], file: file.path, problems: problems),
+    ExamplesConfig.read(
+      file.raw[examplesKey],
       file: file.path,
       problems: problems,
     ),
