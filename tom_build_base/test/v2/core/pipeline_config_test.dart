@@ -319,5 +319,87 @@ buildkit:
         PipelineCommandPrefix.print,
       );
     });
+
+    test('BLDBAS-PLC-13: a project\'s pipelines: are loaded from its '
+        'buildkit.yaml or the nearest one above, below the workspace root '
+        '[2026-12-25]', () {
+      const tool = ToolDefinition(
+        name: 'buildkit',
+        description: 'Build tool',
+        mode: ToolMode.multiCommand,
+      );
+      File(p.join(workspace.path, 'buildkit_master.yaml'))
+        ..createSync()
+        ..writeAsStringSync(
+          'pipelines:\n  ws: {core: [{commands: [print ws]}]}\n',
+        );
+      final project = Directory(p.join(workspace.path, 'app', 'lib'))
+        ..createSync(recursive: true);
+      File(p.join(workspace.path, 'app', 'buildkit.yaml')).writeAsStringSync('''
+pipelines:
+  bundle:
+    global-options: {verbose: "true"}
+    core:
+      - commands:
+          - buildkit :versioner
+          - shell echo bundled
+          - d4rt tool/steps/pack.dart
+''');
+      final loaded = ToolPipelineConfigLoader.loadProject(
+        tool: tool,
+        fromDirectory: project.path,
+        handlers: {'d4rt'},
+      );
+      expect(loaded, isNotNull);
+      expect(loaded!.isProject, isTrue);
+      expect(loaded.sourcePath, p.join(workspace.path, 'app', 'buildkit.yaml'));
+      expect(loaded.pipelines.keys, ['bundle']);
+      final commands = loaded.pipelines['bundle']!.core.single.commands;
+      expect(commands.map((c) => c.prefix), [
+        PipelineCommandPrefix.tool,
+        PipelineCommandPrefix.shell,
+        PipelineCommandPrefix.print,
+      ]);
+      expect(commands.last.handler, 'd4rt');
+      expect(loaded.pipelines['bundle']!.globalOptions, {'verbose': 'true'});
+      expect(
+        ToolPipelineConfigLoader.loadProject(
+          tool: tool,
+          fromDirectory: workspace.path,
+        ),
+        isNull,
+        reason: 'the workspace root is no project',
+      );
+      expect(
+        ToolPipelineConfigLoader.load(
+          tool: tool,
+          fromDirectory: project.path,
+        )!.isProject,
+        isFalse,
+      );
+    });
+
+    test('BLDBAS-PLC-14: a project pipeline with an unprefixed command is '
+        'refused like a workspace one [2026-12-25]', () {
+      const tool = ToolDefinition(
+        name: 'buildkit',
+        description: 'Build tool',
+        mode: ToolMode.multiCommand,
+      );
+      File(
+        p.join(workspace.path, 'buildkit_master.yaml'),
+      ).writeAsStringSync('');
+      Directory(p.join(workspace.path, 'app')).createSync();
+      File(p.join(workspace.path, 'app', 'buildkit.yaml')).writeAsStringSync(
+        'pipelines:\n  bad: {core: [{commands: [rm -rf x]}]}\n',
+      );
+      expect(
+        () => ToolPipelineConfigLoader.loadProject(
+          tool: tool,
+          fromDirectory: p.join(workspace.path, 'app'),
+        ),
+        throwsFormatException,
+      );
+    });
   });
 }

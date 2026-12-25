@@ -1400,10 +1400,18 @@ class ToolRunner {
 
     final ToolPipelineConfig? loaded;
     try {
-      loaded = ToolPipelineConfigLoader.load(
+      // A project's own pipeline (`pipelines:` of its `<tool>.yaml`) wins
+      // over the workspace's of the same name inside that project.
+      final project = ToolPipelineConfigLoader.loadProject(
         tool: _effectiveTool,
         handlers: pipelineStepHandlers.keys.toSet(),
       );
+      loaded = project != null && project.pipelines.containsKey(candidateName)
+          ? project
+          : ToolPipelineConfigLoader.load(
+              tool: _effectiveTool,
+              handlers: pipelineStepHandlers.keys.toSet(),
+            );
     } on FormatException catch (error) {
       // A malformed pipeline command (e.g. an unprefixed, unknown command such
       // as "rm -rf /") is a security rejection, not a crash: surface it on
@@ -2106,6 +2114,21 @@ class ToolRunner {
     if (pipelines.isNotEmpty) {
       output.writeln('Pipelines:');
       for (final name in pipelines.keys) {
+        output.writeln('  $name');
+      }
+    }
+    ToolPipelineConfig? project;
+    try {
+      project = ToolPipelineConfigLoader.loadProject(
+        tool: _effectiveTool,
+        handlers: pipelineStepHandlers.keys.toSet(),
+      );
+    } on FormatException {
+      project = null;
+    }
+    if (project != null && project.hasPipelines) {
+      output.writeln('Pipelines of this project (${project.sourcePath}):');
+      for (final name in project.pipelines.keys) {
         output.writeln('  $name');
       }
     }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.79.0
+
+### Added
+
+- Project pipelines: `pipelines:` in a project's `<tool>.yaml`, with the
+  steps and options of the workspace's (`ToolPipelineConfigLoader.loadProject`,
+  `findProjectFile`, `parsePipelines`; `ToolPipelineConfig.isProject`).
+  `<tool> <name>` inside the project runs the project's pipeline in its
+  folder, before a workspace pipeline of the same name; a project pipeline is
+  never delegated to nested workspaces; `--list` names the project's
+  pipelines too (build_tom 04_wst7, DP-part-commands-3). BLDBAS-PLC-13, 14,
+  BLDBAS-RUN-84, 85.
+
 ## 2.78.0
 
 ### Added
