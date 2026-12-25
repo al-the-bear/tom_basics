@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.24.0
+
+### Added
+
+- The `regenerate:` section of `buildkit.yaml` (`RegenerateEntry`,
+  `regenerateKey`, `regenerateKinds`), typed as `ProjectConfig.regenerate`
+  and declared in the buildkit schema: a project's generated artefacts other
+  than its D4rt bridges and reflection files, each with a kind (`fixtures`,
+  `schemas`, `openapi`, `migrations`, `assets`), its inputs and outputs
+  (globs relative to the project) and its generator (a `command:` or a
+  `tools:` program with `args:`), with an optional `check:` command;
+  `buildkit :regenerate` runs them (build_tom 04_wst6). Tests
+  AIBBAS-RGN-1..4.
+
 ## 0.23.0
 
 ### Added

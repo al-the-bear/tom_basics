@@ -8,6 +8,7 @@ library;
 import '../model/config_file.dart';
 import 'checks_config.dart';
 import 'project_tools.dart';
+import 'regenerate_config.dart';
 import 'schema_node.dart';
 import 'test_profiles.dart';
 import 'schemas/buildkit_master_schema.dart';
@@ -94,6 +95,7 @@ const projectTypedKeys = {
   'navigation',
   checksKey,
   toolsKey,
+  regenerateKey,
   testProfilesKey,
 };
 
@@ -176,6 +178,7 @@ class ProjectConfig {
     this.checks,
     this.tools,
     this.testProfiles,
+    this.regenerate,
   );
 
   final ConfigFile file;
@@ -184,6 +187,9 @@ class ProjectConfig {
 
   /// The project's own programs (`tools:`), by name.
   final Map<String, ProjectTool> tools;
+
+  /// The project's generated artefacts (`regenerate:`), by name.
+  final Map<String, RegenerateEntry> regenerate;
 
   /// The project's test profiles (`test-profiles:`), by name.
   final Map<String, TestProfile> testProfiles;
@@ -227,6 +233,11 @@ class ProjectConfig {
     ProjectTool.read(file.raw[toolsKey], file: file.path, problems: problems),
     TestProfile.read(
       file.raw[testProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
+    RegenerateEntry.read(
+      file.raw[regenerateKey],
       file: file.path,
       problems: problems,
     ),

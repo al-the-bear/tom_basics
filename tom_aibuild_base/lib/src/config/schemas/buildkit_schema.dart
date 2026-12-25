@@ -7,6 +7,8 @@ import 'package:tom_build_base/tom_build_base_v2.dart' show projectIdPattern;
 
 import '../schema_node.dart';
 import '../project_tools.dart' show toolNamePattern, toolsKey;
+import '../regenerate_config.dart'
+    show regenerateKey, regenerateKinds, regenerateNamePattern;
 import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
 import 'checks_schema.dart';
 
@@ -103,6 +105,61 @@ final buildkitSchema = SchemaDocument(
             'freshness': SchemaNode(
               description:
                   'The arguments that make it check, writing nothing, whether its outputs are current (exit 0 when they are): `buildkit :tool <name> --fresh`.',
+              type: 'array',
+              items: SchemaNode(type: 'string'),
+            ),
+          },
+        ),
+      ),
+      regenerateKey: SchemaNode(
+        description:
+            'The project\'s generated artefacts other than its D4rt bridges and reflection files: `buildkit :regenerate` runs each entry\'s generator when the hashes of its inputs, its outputs or the generator changed since its last run (`.dart_tool/buildkit/regenerate.json`), and `--check` says whether the outputs are current, writing none of them.',
+        type: 'object',
+        propertyNames: SchemaNode(pattern: regenerateNamePattern),
+        additionalProperties: SchemaNode(
+          type: 'object',
+          additionalProperties: false,
+          required: ['kind', 'inputs', 'outputs'],
+          properties: {
+            'kind': SchemaNode(
+              description: 'What the entry generates.',
+              enumValues: regenerateKinds,
+            ),
+            'description': SchemaNode(type: 'string'),
+            'inputs': SchemaNode(
+              description: 'The files it reads: globs relative to the project.',
+              type: 'array',
+              minItems: 1,
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'outputs': SchemaNode(
+              description:
+                  'The files it writes: globs relative to the project.',
+              type: 'array',
+              minItems: 1,
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'command': SchemaNode(
+              description:
+                  'The generator as a command (the program and its arguments, no shell), run in the project folder; or `tool`.',
+              type: 'array',
+              minItems: 1,
+              items: SchemaNode(type: 'string'),
+            ),
+            'tool': SchemaNode(
+              description:
+                  'The generator as a program of the project\'s `tools:` section, run compiled as `buildkit :tool` runs it; or `command`.',
+              type: 'string',
+              pattern: toolNamePattern,
+            ),
+            'args': SchemaNode(
+              description: 'The arguments of `tool`.',
+              type: 'array',
+              items: SchemaNode(type: 'string'),
+            ),
+            'check': SchemaNode(
+              description:
+                  'A command that checks, writing nothing, whether the outputs are current (exit 0 when they are); without it a tool\'s `freshness:` arguments, else `--check` regenerates in place, compares and puts the outputs back.',
               type: 'array',
               items: SchemaNode(type: 'string'),
             ),
