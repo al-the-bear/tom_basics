@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.93.1
+
+### Fixed
+
+- `--as-committed`: the freshness check (`:regenerate --check --only bridges
+  --only reflection`) runs after the build, whose `:pubget` has put every
+  locked package into the pub cache; before it, a project whose packages were
+  not fetched yet could not be checked.
+
 ## 1.93.0
 
 ### Added

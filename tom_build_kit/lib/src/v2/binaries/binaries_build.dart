@@ -569,19 +569,6 @@ class SkillBinariesBuild {
       ]);
     }
 
-    // The committed generated files are compiled as they are: whether they
-    // are current is checked, never fixed.
-    if (asCommitted) {
-      await _checkFreshness(
-        all
-            ? const []
-            : {
-                ...generators,
-                for (final b in compiled) p.basename(b.projectDir!),
-              }.toList(),
-      );
-    }
-
     // 2. The release projects (the core ones), or every project.
     final commands = asCommitted ? binAsCommittedCommands : binBuildCommands;
     final List<String> builtDirs;
@@ -604,6 +591,20 @@ class SkillBinariesBuild {
       }
     }
     if (!dryRun && !asCommitted) _reportGeneratorLocks(builtDirs);
+
+    // The committed generated files are compiled as they are: whether they
+    // are current is checked, never fixed. Why after the build: its :pubget
+    // has put every locked package into the pub cache the check reads.
+    if (asCommitted) {
+      await _checkFreshness(
+        all
+            ? const []
+            : {
+                ...generators,
+                for (final b in compiled) p.basename(b.projectDir!),
+              }.toList(),
+      );
+    }
 
     // 3. Every binary this run wrote that is no release binary goes to
     // all/<platform>/; the release ones stay where the compiler wrote them.

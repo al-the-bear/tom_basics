@@ -1032,14 +1032,14 @@ void main() {
       'tom_reflection_generator',
       ...binAsCommittedCommands,
     ]);
-    expect(calls[1], containsAllInOrder(binFreshnessCheck));
-    expect(calls[2], [
+    expect(calls[1], [
       '-p',
       'tom_office_host',
       '-p',
       'tom_test_kit',
       ...binAsCommittedCommands,
     ]);
+    expect(calls[2], containsAllInOrder(binFreshnessCheck));
     expect(calls, hasLength(3), reason: 'no version-stamp step for buildkit');
     for (final e in callEnvironments) {
       expect(e.containsKey(generatorLockEnv), isFalse);
@@ -1061,8 +1061,9 @@ void main() {
     final stale = messages(r.json, 'bin-not-current');
     expect(stale, hasLength(1));
     expect('$stale', contains('bridges NOT CURRENT'));
-    expect(calls[1], binFreshnessCheck, reason: 'the full build checks all');
-    expect(calls[2], binAsCommittedCommands);
+    // After the build's :pubget, so every locked package is in the pub cache.
+    expect(calls[1], binAsCommittedCommands);
+    expect(calls[2], binFreshnessCheck, reason: 'the full build checks all');
     expect(
       File(p.join(tk, 'lib', 'src', 'tk.b.dart')).readAsStringSync(),
       'bridges 1',
@@ -1164,7 +1165,8 @@ void main() {
     expect(c.json!['build']['asCommitted'], isTrue);
     final commands = (c.json!['build']['commands'] as List).cast<String>();
     expect(commands.every((x) => !x.contains(':versioner')), isTrue);
-    expect(commands[2], contains(':pubget --enforce-lockfile :compiler'));
+    expect(commands[1], contains(':pubget --enforce-lockfile :compiler'));
+    expect(commands[2], contains(':regenerate --check'));
   });
 
   test('BK-BIN-22: :pubget --enforce-lockfile enforces a tracked lock and '
