@@ -194,7 +194,12 @@ export 'src/check/rules/todo_rules.dart'
         schemaTodoIdPattern,
         todoModelFindings;
 export 'src/check/rules/lock_rules.dart'
-    show LocksCurrentRule, LocksTrackedRule;
+    show
+        LocksCurrentRule,
+        LocksSdkRule,
+        LocksTrackedRule,
+        SdkLockFinding,
+        sdkLockFindings;
 export 'src/check/rules/markdown_lint_rule.dart'
     show
         MarkdownLintRule,

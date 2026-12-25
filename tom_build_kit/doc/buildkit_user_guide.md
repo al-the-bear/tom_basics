@@ -1283,6 +1283,7 @@ project gets are:
 | `code.analyzer-excludes` | project | an analyzer exclusion that hides a file of the package's own `lib/` says what it hides (`# hides:`) | — |
 | `code.generator-skew` | workspace | warnings: a bridge consumer resolving an older bridge generator than the newest any of them resolves; never cached | `mixedWriters:` |
 | `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
+| `locks.sdk` | project | an application's SDK minimum in `pubspec.yaml` is not below what its tracked lock needs (its `sdks:`); fixed by raising the constraint to the lock's range | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
 `tom_binaries/npm/markdownlint-cli2-<version>/` (the parent folder of `TOM_BINARY_PATH`; npm installs it on the first

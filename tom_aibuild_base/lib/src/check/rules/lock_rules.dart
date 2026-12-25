@@ -2,7 +2,9 @@
 /// DP-part-rules-4): `locks.tracked` — an application tracks its
 /// `pubspec.lock`, a library keeps it ignored — and `locks.current` — an
 /// application's tracked lock is not behind the newest pub.dev version of a
-/// `tom_*` package that its constraint allows.
+/// `tom_*` package that its constraint allows — and `locks.sdk` — an
+/// application's `pubspec.yaml` SDK minimum is not below what its tracked lock
+/// needs.
 library;
 
 import 'dart:io';
@@ -179,4 +181,137 @@ class LocksCurrentRule extends CheckRule {
           ),
     ];
   }
+}
+
+/// `locks.sdk`: an application's SDK constraint (`environment:` `sdk:` and
+/// `flutter:` in `pubspec.yaml`) allows no SDK its tracked lock cannot be
+/// used with: its minimum is not below the lock's (`sdks:` `dart:` and
+/// `flutter:`). Below it, `pub get --enforce-lockfile` fails on the SDKs the
+/// package claims to support, and so do the prerequisites its guide names.
+class LocksSdkRule extends CheckRule {
+  const LocksSdkRule();
+
+  @override
+  String get id => 'locks.sdk';
+
+  @override
+  int get version => 1;
+
+  @override
+  String get title =>
+      'An application\'s SDK minimum is not below what its lock needs';
+
+  @override
+  String get rationale =>
+      'tom_specs rcytrial11 (trial 07_rcy1, T22): a package declared '
+      '`sdk: ^3.11.4` while its committed lock needed 3.13.0, so '
+      '`pub get --enforce-lockfile` failed on the SDKs it named; the '
+      'pubspec is raised to the lock\'s minimum, never the lock re-resolved '
+      'on an older SDK';
+
+  @override
+  RuleRunClass get runClass => RuleRunClass.project;
+
+  @override
+  RuleTarget get target => const RuleTarget(natures: dartNatures);
+
+  @override
+  RuleInputs get inputs => const RuleInputs(
+    globs: ['pubspec.yaml', 'pubspec.lock', 'bin/*.dart', 'lib/main.dart'],
+    tools: ['git'],
+    deterministic: false,
+  );
+
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async {
+    final dir = context.snapshot.absolute(context.scope.path);
+    final tracked = trackedFiles(dir);
+    final app = _applicationOf(context, tracked);
+    if (app == null || !tracked.contains('pubspec.lock')) return const [];
+    final pubspec = '${context.scope.path}/pubspec.yaml';
+    final lock = '${context.scope.path}/pubspec.lock';
+    return [
+      for (final f in sdkLockFindings(
+        pubspecText: context.snapshot.text(pubspec) ?? '',
+        lockText: context.snapshot.text(lock) ?? '',
+      ))
+        RuleFinding(
+          'locks.sdk.below',
+          '${f.sdk} minimum ${f.declared} in pubspec.yaml is below the lock\'s '
+              '${f.needed}: raise the constraint to the lock\'s range',
+          file: pubspec,
+          evidence: f.sdk,
+        ),
+    ];
+  }
+}
+
+/// One SDK whose minimum a pubspec declares below its lock's.
+class SdkLockFinding {
+  /// `dart` or `flutter`.
+  final String sdk;
+
+  /// The pubspec's minimum and the lock's.
+  final String declared, needed;
+
+  /// Every part.
+  const SdkLockFinding(this.sdk, this.declared, this.needed);
+}
+
+/// The SDKs whose minimum [pubspecText] (`environment:` `sdk:` for Dart,
+/// `flutter:`) declares below the minimum [lockText] needs (`sdks:`). A
+/// constraint without a minimum (`any`), or a lock that names no SDK, is no
+/// finding.
+List<SdkLockFinding> sdkLockFindings({
+  required String pubspecText,
+  required String lockText,
+}) {
+  final out = <SdkLockFinding>[];
+  for (final (sdk, key) in [('dart', 'sdk'), ('flutter', 'flutter')]) {
+    final declared = _minimum(_sectionValue(pubspecText, 'environment', key));
+    final needed = _minimum(_sectionValue(lockText, 'sdks', sdk));
+    if (declared == null || needed == null) continue;
+    if (_compareVersions(declared, needed) < 0) {
+      out.add(SdkLockFinding(sdk, declared, needed));
+    }
+  }
+  return out;
+}
+
+/// The value of [key] under the top-level [section] of a YAML [text], its
+/// quotes removed; null when absent.
+String? _sectionValue(String text, String section, String key) {
+  final lines = text.split('\n');
+  final start = lines.indexWhere((l) => l.trimRight() == '$section:');
+  if (start < 0) return null;
+  for (final line in lines.skip(start + 1)) {
+    if (line.isNotEmpty && !line.startsWith(' ') && !line.startsWith('#')) {
+      break;
+    }
+    final m = RegExp(
+      '^\\s+${RegExp.escape(key)}:\\s*(.+?)\\s*\$',
+    ).firstMatch(line);
+    if (m != null) return m.group(1)!.replaceAll(RegExp('^["\']|["\']\$'), '');
+  }
+  return null;
+}
+
+/// The minimum a version constraint allows: `^x.y.z`, `>=x.y.z …`, or a bare
+/// version; null for `any` or a constraint without a lower bound.
+String? _minimum(String? constraint) {
+  if (constraint == null) return null;
+  final m = RegExp(
+    r'^(?:\^|>=\s*)?(\d+\.\d+\.\d+)',
+  ).firstMatch(constraint.trim());
+  return m?.group(1);
+}
+
+/// Semantic comparison of two `x.y.z` versions (the release part only).
+int _compareVersions(String a, String b) {
+  final x = a.split('.').map(int.parse).toList();
+  final y = b.split('.').map(int.parse).toList();
+  for (var i = 0; i < 3; i++) {
+    if (x[i] != y[i]) return x[i].compareTo(y[i]);
+  }
+  return 0;
 }

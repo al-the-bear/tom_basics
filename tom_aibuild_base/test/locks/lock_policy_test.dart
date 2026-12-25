@@ -576,6 +576,57 @@ dependency_overrides:
       expect(i.findings.single.message, contains('^1.0.0'));
     });
 
+    test('AIBBAS-LCK-15: locks.sdk names an SDK minimum below the tracked '
+        'lock\'s and passes once the pubspec is raised; an untracked lock '
+        'is not judged [2026-12-25]', () async {
+      f.write(
+        'wa/pkg/one/pubspec.yaml',
+        'name: one_pkg\nversion: 1.0.0\nenvironment:\n  sdk: ^3.11.4\n'
+            'dependencies:\n  tom_y: ^1.0.0\n',
+      );
+      f.write(
+        'wa/pkg/one/pubspec.lock',
+        consumerLock.replaceFirst('>=3.0.0 <4.0.0', '>=3.13.0 <4.0.0'),
+      );
+      var run = await check(const [LocksSdkRule()]);
+      expect(codes(item(run, 'locks.sdk')), isEmpty);
+      f.write('wa/pkg/one/.gitignore', '!/pubspec.lock\n');
+      git(f.abs('wa/pkg/one'), ['add', '-A']);
+      run = await check(const [LocksSdkRule()]);
+      final i = item(run, 'locks.sdk');
+      expect(i.status, ResultStatus.fail);
+      expect(codes(i), ['locks.sdk.below dart']);
+      expect(i.findings.single.message, contains('3.11.4'));
+      expect(i.findings.single.message, contains('3.13.0'));
+      f.write(
+        'wa/pkg/one/pubspec.yaml',
+        'name: one_pkg\nversion: 1.0.0\nenvironment:\n  sdk: ^3.13.0\n'
+            'dependencies:\n  tom_y: ^1.0.0\n',
+      );
+      run = await check(const [LocksSdkRule()]);
+      expect(item(run, 'locks.sdk').status, ResultStatus.pass);
+    });
+
+    test('AIBBAS-LCK-16: the SDK minimums of a pubspec and a lock: ^, >=, '
+        'quoted, flutter, any [2026-12-25]', () {
+      List<String> f(String pubspec, String lock) => [
+        for (final x in sdkLockFindings(pubspecText: pubspec, lockText: lock))
+          '${x.sdk} ${x.declared} ${x.needed}',
+      ];
+      const lock =
+          'packages: {}\nsdks:\n  dart: ">=3.13.0 <4.0.0"\n'
+          '  flutter: ">=3.38.0"\n';
+      expect(f('environment:\n  sdk: ^3.11.4\n', lock), ['dart 3.11.4 3.13.0']);
+      expect(f('environment:\n  sdk: ">=3.13.0 <4.0.0"\n', lock), isEmpty);
+      expect(f('environment:\n  sdk: ^3.14.0\n', lock), isEmpty);
+      expect(f('environment:\n  sdk: ^3.13.0\n  flutter: ">=3.35.0"\n', lock), [
+        'flutter 3.35.0 3.38.0',
+      ]);
+      expect(f('environment:\n  sdk: any\n', lock), isEmpty);
+      expect(f('name: x\n', lock), isEmpty);
+      expect(f('environment:\n  sdk: ^3.0.0\n', 'packages: {}\n'), isEmpty);
+    });
+
     test('AIBBAS-LCK-14: offline, locks.current cannot run: skip, '
         'cannot-run, with the reason [2026-12-23]', () async {
       f.write('wa/pkg/one/.gitignore', '!/pubspec.lock\n');

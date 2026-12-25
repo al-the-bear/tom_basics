@@ -29,7 +29,7 @@ scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->57 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->58 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -50,6 +50,7 @@ committed JSON schemas of the build files and of the model's JSON
 | `VanishedNamesRule` | `dartdoc.vanished-names` | [The link and reference rules](#the-link-and-reference-rules) |
 | `LocksTrackedRule` | `locks.tracked` | [The lock policy](#the-lock-policy) |
 | `LocksCurrentRule` | `locks.current` | [The lock policy](#the-lock-policy) |
+| `LocksSdkRule` | `locks.sdk` | [The lock policy](#the-lock-policy) |
 | `ConfigReferenceRule` | `docs.config-reference` | [The document rules](#the-document-rules) |
 | `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
@@ -154,6 +155,7 @@ until its count is lowered.
 | --- | --- | --- |
 | `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
 | `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
+| `locks.sdk` | `project` | an application's SDK minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not below what its tracked lock needs (`sdks:`): `.below`, fixed by raising the constraint to the lock's range — below it, `pub get --enforce-lockfile` fails on SDKs the package claims to support |
 
 Which packages are applications is derived from the tracked files, so the set
 follows the packages; `zom_` fixtures, templates, packages in a test or example
@@ -169,7 +171,7 @@ not resolve (a dependency's constraint excluding the locked version, or a
 locked `tom_*` package that excludes it with no published version admitting
 it) holds the
 resolution: `pub upgrade` cannot move it, so it is no finding (`buildkit :locks
---check` lists it as HELD with the constraint). Both rules read git's index and
+--check` lists it as HELD with the constraint). The three rules read git's index and
 are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.

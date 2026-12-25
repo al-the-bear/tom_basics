@@ -102,6 +102,7 @@ void main() {
       'markdown.lint',
       'locks.tracked',
       'locks.current',
+      'locks.sdk',
       'docs.config-reference',
       'docs.api-names',
       'docs.figures',

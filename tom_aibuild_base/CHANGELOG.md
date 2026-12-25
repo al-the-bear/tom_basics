@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.28.0
+
+### Added
+
+- The rule `locks.sdk` (`LocksSdkRule`, in `builtinRules`): an application's
+  SDK minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not
+  below what its tracked `pubspec.lock` needs (`sdks:`); below it,
+  `pub get --enforce-lockfile` fails on SDKs the package claims to support.
+  `sdkLockFindings` is the comparison.
+
 ## 0.27.1
 
 ### Fixed

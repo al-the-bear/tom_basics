@@ -67,6 +67,7 @@ const List<CheckRule> builtinRules = [
   MarkdownLintRule(),
   LocksTrackedRule(),
   LocksCurrentRule(),
+  LocksSdkRule(),
   ConfigReferenceRule(),
   ApiNamesRule(),
   DocsFiguresRule(),

@@ -104,6 +104,7 @@ checks:
       'markdown.lint': 'workspace',
       'locks.tracked': 'project',
       'locks.current': 'project',
+      'locks.sdk': 'project',
       'docs.config-reference': 'project',
       'docs.api-names': 'project',
       'docs.figures': 'repository',
