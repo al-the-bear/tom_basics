@@ -1361,6 +1361,148 @@ kept for the whole run; a chained tool is a `buildkit :<tool>` step.
   ],
 );
 
+const packageCommand = CommandDefinition(
+  name: 'package',
+  description:
+      'Build the project\'s packages (package: of its buildkit.yaml): VSIX, '
+      'Debian, MSIX, macOS',
+  details: '''
+`buildkit :package [--only <kind>] [--platform <p>] [--install]
+[--reinstall-for-testing] [--sign]` builds the packages `package:` of the
+project's `buildkit.yaml` declares (the project of the current folder, or
+the one `-p` names, or the only one that declares any):
+
+- `vsix`: the `prepare:` commands, then per target platform (`platforms:`,
+  `--platform` one of them; none: one universal VSIX) the `binaries:`
+  copied in, `vsce package --target <p> -o <output>`, the copies removed.
+  `--install` installs the host's VSIX (`code --install-extension`);
+  `--reinstall-for-testing` first writes the time into the reinstall
+  marker (`reinstall-marker:`, default `~/.vscode-tom-test-reinstall`).
+- `deb`: per architecture a staging folder with `DEBIAN/control` and the
+  `files:`, built with `dpkg-deb --build --root-owner-group` (in the
+  `container:` image when dpkg-deb is not on the PATH).
+- `msix`: `AppxManifest.xml` and the `files:`, `makeappx pack`; `--sign`
+  signs it with `signtool` and the `certificate:` (its password from
+  TOM_MSIX_CERT_PASSWORD).
+- `macos`: the `app:` zipped with `ditto`; `--sign` signs it first
+  (`codesign`, hardened runtime, `entitlements:`), notarises the zip
+  (`xcrun notarytool`, `notarize-profile:`), staples the app and zips again.
+
+`--dry-run` prints every step and runs none.
+''',
+  exitCodes: {
+    0: 'every package was built',
+    1: 'a step failed',
+    2: 'no selected project declares the package',
+  },
+  options: [
+    OptionDefinition.multi(
+      name: 'only',
+      description: 'Only this kind (vsix, deb, msix, macos); repeatable',
+      valueName: 'kind',
+    ),
+    OptionDefinition.option(
+      name: 'platform',
+      description:
+          'Only this target: a VSIX platform (darwin-arm64, ...) or a Debian '
+          'architecture (amd64, arm64)',
+      valueName: 'p',
+    ),
+    OptionDefinition.flag(
+      name: 'install',
+      description: 'Install the host\'s VSIX in VS Code',
+    ),
+    OptionDefinition.flag(
+      name: 'reinstall-for-testing',
+      description: 'Write the reinstall marker, then install the host\'s VSIX',
+    ),
+    OptionDefinition.flag(
+      name: 'sign',
+      description: 'Sign the MSIX; sign, notarise and staple the macOS app',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :package --only vsix --platform darwin-arm64 --install',
+    'buildkit -p tom_vscode_extension :package --reinstall-for-testing',
+    'buildkit -p tom_secrets_build :package --only deb --dry-run',
+    'buildkit :package --only macos --sign',
+  ],
+);
+
+const releaseCommand = CommandDefinition(
+  name: 'release',
+  description:
+      'Publish a repository\'s release entries of a kind (release: of '
+      'buildkit_master.yaml): snapshot, apt, vsix, website',
+  details: '''
+`buildkit :release --kind <kind> [<name> ...] [--repo <path>]
+[--allow-dirty]` publishes the `release:` entries of that kind: those
+named, else those of the repository `--repo` names, else those of the
+repository holding the current folder, else every entry of the kind. A
+`buildkit_master.yaml` holds the entries of its own repository at its top
+level and those of other repositories in their `scopes:` entry; paths are
+relative to the repository.
+
+- `snapshot` with `url:`: the committed tree of the repository (or its
+  `source:` folder) as ONE commit on `branch:` of the public repository
+  `url:`, its history not published: refused with uncommitted tracked
+  changes, fleet-private names in the tree or gitleaks findings (lines
+  matching `allow:` let through); nothing to do when the public tree is
+  the same. With `workspace:` it runs `buildkit :skill-release
+  <workspace>`.
+- `apt`: the `debs:` included into each of the `suites:` of the APT
+  repository `url:` with reprepro (in an ubuntu:24.04 container, signed
+  with `key:` from the keyring `gnupg:`, default TSM_APT_GNUPGHOME or
+  `~/.tom/apt/gnupg`), the public key exported, the `extra-files:` copied
+  in, pushed as one orphan commit.
+- `vsix`: the repository committed and pushed, then the `files:` uploaded
+  to the GitHub release `tag:` of `repository:` (created when missing,
+  `--clobber`), and to `version-tag:` with the version of `version-file:`.
+- `website`: the `build:` and `test:` commands, then the built `dir:`
+  synced into a clone of `url:` (`clone:` kept, else a temporary one;
+  `.git` and `keep:` stay), committed and pushed; refused when it holds
+  secret files.
+
+`--dry-run` runs every check (clean tree, scans, packages, keyring, clone)
+and publishes nothing.
+''',
+  exitCodes: {
+    0: 'every entry was published (or had nothing new)',
+    1: 'a check refused an entry or a step failed',
+    2: 'no such entry, or no --kind',
+  },
+  options: [
+    OptionDefinition.option(
+      name: 'kind',
+      description: 'snapshot, apt, vsix or website',
+      valueName: 'kind',
+    ),
+    OptionDefinition.option(
+      name: 'repo',
+      description: 'The entries of the repository at this path',
+      valueName: 'path',
+    ),
+    OptionDefinition.flag(
+      name: 'allow-dirty',
+      description: 'A snapshot or vsix release with uncommitted changes',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :release --kind snapshot uam-public --dry-run',
+    'buildkit :release --kind apt --repo app_secrets_manager',
+    'buildkit :release --kind vsix',
+    'buildkit :release --kind website --dry-run',
+  ],
+);
+
 const cleanCommand = CommandDefinition(
   name: 'clean',
   description:
@@ -3593,6 +3735,8 @@ final buildkitTool = ToolDefinition(
     runCommand,
     benchCommand,
     pipelineCommand,
+    packageCommand,
+    releaseCommand,
     configSetCommand,
     configAddCommand,
     configRemoveCommand,

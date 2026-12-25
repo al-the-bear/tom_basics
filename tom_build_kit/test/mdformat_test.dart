@@ -313,7 +313,8 @@ repos:
       }
       final output = '${lint.stdout}${lint.stderr}';
       if (output.contains('could not determine executable') ||
-          output.contains('command not found')) {
+          output.contains('command not found') ||
+          output.contains('npx canceled due to missing packages')) {
         markTestSkipped('markdownlint-cli2 is not installed');
         return;
       }

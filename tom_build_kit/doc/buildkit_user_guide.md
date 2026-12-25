@@ -661,6 +661,8 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
 | `run` | Run a project's `run:` profile: its command, `flutter run` with device and configuration, or `dart run` (see [Run and Bench Commands](#run-and-bench-commands)) |
 | `bench` | Run the `bench:` programs and show their `[PERF]` lines; `--collect` keeps a run, `--compare` compares two (see [Run and Bench Commands](#run-and-bench-commands)) |
+| `package` | Build the project's packages (`package:`): a VSIX per platform, Debian packages, an MSIX, a zipped macOS app; `--install`, `--reinstall-for-testing`, `--sign` (see [Package and Release Commands](#package-and-release-commands)) |
+| `release` | Publish a repository's `release:` entries of a kind: a snapshot, an APT repository, VSIX assets of a GitHub release, a website (see [Package and Release Commands](#package-and-release-commands)) |
 | `pipeline` | Run a pipeline of the project (`pipelines:` of its `buildkit.yaml`) or of the workspace (see [Pipelines](#pipelines)) |
 | `regenerate` | Regenerate the generated artefacts of the selected projects (the `regenerate:` entries — fixtures, schemas, OpenAPI, migrations, assets —, the D4rt bridges and reflection files) whose inputs, outputs or generator changed; `--check` says whether they are current, writing nothing (see [Regenerate Command](#regenerate-command)) |
 | `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
@@ -1600,6 +1602,89 @@ bk :run --profile gateways                          # a run profile of this proj
 bk -p tom_webwork_app :run --profile desktop --config release
 bk :bench --collect --label cache                   # run the benchmarks and keep the runs
 bk :bench --compare --fail-on-regression            # the two newest runs of each benchmark
+```
+
+### Package and Release Commands
+
+**Package.** `package` builds what `package:` of the project's `buildkit.yaml` declares (the project of the current
+folder, the one `-p` names, or the only one that declares any); `--only <kind>` takes one kind, `--platform` one target,
+`--dry-run` prints every step and runs none.
+
+- `vsix`: the `prepare:` commands, then per target platform (`platforms:`; none: one universal VSIX) the `binaries:`
+  copied in (`{platform}` in `from` and `to`), `vsce package --target <p> -o <output>`, the copies removed. `--install`
+  installs the host's VSIX (`code --install-extension --force`); `--reinstall-for-testing` first writes the time into
+  the reinstall marker (`reinstall-marker:`, default `~/.vscode-tom-test-reinstall`), which the extension reads after
+  the reload.
+- `deb`: per architecture (`architectures:`, default `amd64`) a staging folder `<output>/<name>_<version>_<arch>/` with
+  `DEBIAN/control` and the `files:` (`{arch}` allowed), built with `dpkg-deb --build --root-owner-group`, in the
+  `container:` image when dpkg-deb is not on the PATH. The version is `version:`, else the project's pubspec, else its
+  `package.json`.
+- `msix`: `AppxManifest.xml` and the `files:` in `<output>/staging/`, packed with `makeappx`; `--sign` signs it with
+  `signtool` and the `certificate:`, its password from `TOM_MSIX_CERT_PASSWORD` (never printed).
+- `macos`: the `app:` zipped with `ditto` into `<output>` (default `build/macos`); `--sign` first signs it with the
+  hardened runtime (`codesign`, `identity:`, `entitlements:`), notarises the zip (`xcrun notarytool`,
+  `notarize-profile:`), staples the app and zips it again.
+
+```yaml
+package:
+  vsix:
+    platforms: [darwin-arm64, linux-x64, win32-x64]
+    prepare: [npm run compile]
+    binaries:
+      - {from: "../../../tom_binaries/tom/{platform}/tom_bs", to: "bin/{platform}/tom_bs"}
+  deb:
+    name: tom-secrets-manager
+    maintainer: Al the Bear <al@example.com>
+    description: The Tom Secrets Manager.
+    architectures: [amd64, arm64]
+    files: [{from: "build/linux/{arch}/release/bundle", to: /opt/tom-secrets-manager}]
+    container: ubuntu:24.04
+```
+
+**Release.** `release --kind <kind> [<name> ...]` publishes the `release:` entries of that kind: those named, else those
+of the repository `--repo` names, else those of the repository holding the current folder, else every entry of the
+kind. A `buildkit_master.yaml` holds its own repository's entries at its top level and other repositories' in their
+`scopes:` entry; the paths of an entry are relative to its repository. `--dry-run` runs every check and publishes
+nothing.
+
+- `snapshot` with `url:`: the repository's committed tree (or its `source:` folder) as ONE commit on `branch:` (default
+  `main`) of the public repository, its history not published. Refused with uncommitted tracked changes
+  (`--allow-dirty` leaves them out), fleet-private names (from the fleet setup, else macOS home paths) or gitleaks
+  findings; a line matching `allow:` is let through. Nothing is pushed when the public tree is already the same. With
+  `workspace:` it runs `buildkit :skill-release <workspace>`.
+- `apt`: the `debs:` included into each of the `suites:` of the APT repository `url:` with reprepro in an ubuntu:24.04
+  container, signed with `key:` from the keyring `gnupg:` (default `TSM_APT_GNUPGHOME`, else `~/.tom/apt/gnupg`), the
+  public key exported as `<origin>.gpg` and `.asc`, the `extra-files:` copied in, pushed as one orphan commit.
+- `vsix`: the repository committed and pushed, then the `files:` uploaded to the GitHub release `tag:` of
+  `repository:` (created when missing, else `--clobber`), and to `version-tag:` with the version of `version-file:`.
+- `website`: the `build:` and `test:` commands, then the built `dir:` synced into a clone of `url:` (the `clone:`
+  folder, else a temporary one; `.git` and `keep:` stay), committed and pushed. Refused when the built tree holds
+  secret files (`.env`, keys, certificates).
+
+```yaml
+# buildkit_master.yaml
+release:
+  uam-public:
+    kind: snapshot
+    source: tom_uam
+    url: https://github.com/al-the-bear/tom_uam_public.git
+scopes:
+  - scope: tom_ai/vscode
+    release:
+      extension:
+        kind: vsix
+        repository: al-the-bear/tom_binaries
+        tag: vscode-extension-latest
+        files: [tom_vscode_extension/build/vsix/*.vsix]
+        version-tag: vscode-extension-v{version}
+        version-file: tom_vscode_extension/package.json
+```
+
+```bash
+bk -p tom_vscode_extension :package --reinstall-for-testing   # build, mark and install the host's VSIX
+bk :package --only deb --platform arm64 --dry-run             # the steps of one Debian package
+bk :release --kind snapshot uam-public --dry-run              # every check, nothing pushed
+bk :release --kind vsix                                       # the entries of this repository
 ```
 
 ### Mdformat Command

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.90.0
+
+### Added
+
+- `buildkit :package [--only <kind>] [--platform <p>] [--install]
+  [--reinstall-for-testing] [--sign]` (build_tom 04_wst8) on `package:` of a
+  project's `buildkit.yaml`: a VSIX per target platform (prepare commands,
+  the binaries copied in and removed again, `vsce package`, install, the
+  reinstall marker), Debian packages per architecture (`DEBIAN/control`,
+  `dpkg-deb`, in a container when it is not on the PATH), an MSIX
+  (`makeappx`, `signtool` with `--sign`), a macOS app zipped (signed,
+  notarised and stapled with `--sign`).
+- `buildkit :release --kind snapshot|apt|vsix|website [<name> ...] [--repo]
+  [--allow-dirty]` on `release:` of `buildkit_master.yaml` per repository:
+  a snapshot of the committed tree as one public commit (the checks of
+  publish_snapshot.sh: clean tree, fleet-private names, gitleaks, one
+  commit; a workspace through `:skill-release`), an APT repository with
+  reprepro (apt_publish.sh), VSIX assets of a GitHub release
+  (vsix-release.cjs), a built website pushed (the web-content push). A dry
+  run of each kind runs the checks and publishes nothing.
+- tom_aibuild_base 0.26.0 (the sections, typed and in the schemas).
+  BK-PKR-1..16.
+
 ## 1.89.0
 
 ### Added

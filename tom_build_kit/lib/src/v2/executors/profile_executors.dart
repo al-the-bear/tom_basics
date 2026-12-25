@@ -123,7 +123,7 @@ Future<ItemResult> _buildSteps(
   for (final step in profile.steps) {
     out.writeln('  \$ $step');
     if (dryRun) continue;
-    final code = await _shell(step, dir, profile.env, out);
+    final code = await runShell(step, dir, profile.env, out);
     if (code != 0) return fail('`$step` exited with $code');
   }
   if (dryRun) return ok('dry run');
@@ -193,7 +193,7 @@ Future<ItemResult> _buildApplication(
   out.writeln('  \$ ${command.join(' ')}');
   if (dryRun) return ok('dry run');
   Directory(p.join(dir, target)).createSync(recursive: true);
-  final code = await _exec(command, dir, const {}, out);
+  final code = await runCommandLine(command, dir, const {}, out);
   if (code != 0) return fail('`${command.join(' ')}` exited with $code');
   final copied = app.entry == null ? 0 : _bundle(dir, app, target);
   return ok(
@@ -252,8 +252,8 @@ class RunExecutor extends CommandExecutor {
         exitCode: 2,
       );
     }
-    final model = await _model(args);
-    final found = _pickProject(
+    final model = await loadBuildkitModel(args);
+    final found = pickConfiguredProject(
       model,
       args,
       (c) => c.runProfiles.containsKey(name),
@@ -279,7 +279,7 @@ class RunExecutor extends CommandExecutor {
     );
     sink.writeln('${project.id}: \$ ${command.join(' ')}');
     if (args.dryRun) return const ToolResult.success();
-    final code = await _exec(
+    final code = await runCommandLine(
       command,
       project.absolutePath,
       profile.env,
@@ -359,8 +359,8 @@ class BenchExecutor extends CommandExecutor {
       final after = PerfRun.parseCsv(File(positional[1]).readAsStringSync());
       return _compare(sink, before, after, tolerance, floor, failOnRegression);
     }
-    final model = await _model(args);
-    final only = _list(options['only']);
+    final model = await loadBuildkitModel(args);
+    final only = listOption(options['only']);
     final benches = [
       for (final (project, config) in _selected(model, args, options))
         for (final b in config.bench.values)
@@ -427,7 +427,7 @@ class BenchExecutor extends CommandExecutor {
     if (dryRun) return true;
     final started = (clock ?? DateTime.now)();
     final lines = <String>[];
-    final code = await _exec(
+    final code = await runCommandLine(
       bench.command,
       dir,
       bench.env,
@@ -597,8 +597,8 @@ class PipelineExecutor extends CommandExecutor {
     final name = positional.first;
     var from = p.normalize(p.absolute(args.root ?? Directory.current.path));
     if (args.projectPatterns.isNotEmpty) {
-      final model = await _model(args);
-      final found = _pickProject(
+      final model = await loadBuildkitModel(args);
+      final found = pickConfiguredProject(
         model,
         args,
         (c) => true,
@@ -652,7 +652,9 @@ class PipelineExecutor extends CommandExecutor {
 
 // ---------------------------------------------------------------- helpers
 
-Future<WorkspaceModel> _model(CliArgs args) async {
+/// The workspace model of the buildkit workspace holding `--root` (or the
+/// current folder).
+Future<WorkspaceModel> loadBuildkitModel(CliArgs args) async {
   final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
   final root = findWorkspaceRootOrNull(start) ?? start;
   return WorkspaceModel.discover(root, projectRoot: root, log: stderr.writeln);
@@ -661,7 +663,8 @@ Future<WorkspaceModel> _model(CliArgs args) async {
 /// The one project [matches] means: the project holding the current
 /// folder, else the only one among those `-p` selects (or, without `-p`,
 /// among all) that matches.
-({Project? project, ProjectConfig? config, String? error}) _pickProject(
+({Project? project, ProjectConfig? config, String? error})
+pickConfiguredProject(
   WorkspaceModel model,
   CliArgs args,
   bool Function(ProjectConfig) matches,
@@ -714,7 +717,7 @@ List<(Project, ProjectConfig)> _selected(
   Map<String, Object?> options,
 ) {
   final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
-  final paths = _list(options['path']);
+  final paths = listOption(options['path']);
   final all = [
     for (final project in model.projects)
       if (model.projectConfig(project) case final config?) (project, config),
@@ -750,7 +753,8 @@ bool _matches(Project project, List<String> patterns) => patterns.any((g) {
       glob.matches(project.path);
 });
 
-List<String> _list(Object? v) => [
+/// A multi option's values: repeated, comma-separated, or one string.
+List<String> listOption(Object? v) => [
   for (final e in switch (v) {
     final List<dynamic> l => l,
     final String s => [s],
@@ -762,12 +766,12 @@ List<String> _list(Object? v) => [
 
 /// Runs [command] (`sh -c`, `cmd /c` on Windows) in [dir] with [env],
 /// its output to [out].
-Future<int> _shell(
+Future<int> runShell(
   String command,
   String dir,
   Map<String, String> env,
   StringSink out,
-) => _exec(
+) => runCommandLine(
   Platform.isWindows ? ['cmd', '/c', command] : ['sh', '-c', command],
   dir,
   env,
@@ -776,7 +780,7 @@ Future<int> _shell(
 
 /// Runs [command] in [dir] with [env]: its output streamed to [out], or the
 /// terminal's when [inherit].
-Future<int> _exec(
+Future<int> runCommandLine(
   List<String> command,
   String dir,
   Map<String, String> env,
