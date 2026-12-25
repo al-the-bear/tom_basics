@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.0
+
+### Added
+
+- `package:` of `buildkit.yaml`, typed on `ProjectConfig.package`
+  (`PackageConfig` with `VsixPackage`, `DebPackage`, `MsixPackage`,
+  `MacosPackage`) and declared in the buildkit schema (build_tom 04_wst8).
+- `release:` of `buildkit_master.yaml`, at its top level
+  (`WorkspaceConfig.release`) and in each `scopes:` entry
+  (`RepositoryScope.release`): named `ReleaseEntry`s of the kinds
+  `snapshot`, `apt`, `vsix` and `website`, each kind's keys checked by the
+  reader and declared in the master schema. Tests AIBBAS-PKR-1..5.
+
 ## 0.25.0
 
 ### Added

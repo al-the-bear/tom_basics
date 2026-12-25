@@ -74,6 +74,11 @@ folder.
   `ApplicationConfig`, `RunProfile`, `BenchEntry`), which `buildkit :build
   --profile`, `:run --profile` and `:bench` read; a project's `pipelines:` is
   declared with the workspace's.
+- **Packages and releases** — `package:` of a `buildkit.yaml`
+  (`PackageConfig`: `vsix`, `deb`, `msix`, `macos`), which `buildkit
+  :package` builds, and `release:` of a `buildkit_master.yaml`, at its top
+  level and per `scopes:` entry (`ReleaseEntry`: kinds `snapshot`, `apt`,
+  `vsix`, `website`), which `buildkit :release` publishes.
 - **Test profiles** — the `test-profiles:` section of a `buildkit.yaml`
   (`TestProfile`): services from a Docker image or a Compose file, their
   readiness, environment, tags, time zones, PATH, tokens, `all-skipped:` and

@@ -20,6 +20,7 @@ import '../regenerate_config.dart'
     show regenerateKey, regenerateKinds, regenerateNamePattern;
 import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
 import 'checks_schema.dart';
+import 'package_release_schema.dart';
 import 'pipelines_schema.dart';
 
 /// `buildkit.yaml`.
@@ -262,6 +263,7 @@ final buildkitSchema = SchemaDocument(
           },
         ),
       ),
+      'package': packageSchema,
       regenerateKey: SchemaNode(
         description:
             'The project\'s generated artefacts other than its D4rt bridges and reflection files: `buildkit :regenerate` runs each entry\'s generator when the hashes of its inputs, its outputs or the generator changed since its last run (`.dart_tool/buildkit/regenerate.json`), and `--check` says whether the outputs are current, writing none of them.',

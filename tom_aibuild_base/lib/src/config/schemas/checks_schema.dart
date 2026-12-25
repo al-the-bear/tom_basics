@@ -207,6 +207,11 @@ const scopesSchema = SchemaNode(
         minLength: 1,
       ),
       'checks': SchemaNode(ref: '#/definitions/checks'),
+      'release': SchemaNode(
+        ref: '#/definitions/release',
+        description:
+            'The repository\'s release entries (`buildkit :release`); paths relative to the repository.',
+      ),
     },
   ),
 );

@@ -267,6 +267,19 @@ export 'src/config/schema_files.dart'
         writeSchemaFiles;
 export 'src/config/project_tools.dart'
     show ProjectTool, toolNamePattern, toolsKey;
+export 'src/config/package_release_config.dart'
+    show
+        DebPackage,
+        MacosPackage,
+        MsixPackage,
+        PackageConfig,
+        PackageCopy,
+        ReleaseEntry,
+        VsixPackage,
+        packageKey,
+        packageKinds,
+        releaseKey,
+        releaseKinds;
 export 'src/config/profiles_config.dart'
     show
         ApplicationConfig,

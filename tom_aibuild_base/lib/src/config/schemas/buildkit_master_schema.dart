@@ -5,6 +5,7 @@ library;
 
 import '../schema_node.dart';
 import 'checks_schema.dart';
+import 'package_release_schema.dart';
 import 'pipelines_schema.dart';
 
 /// `buildkit_master.yaml`.
@@ -19,6 +20,7 @@ const buildkitMasterSchema = SchemaDocument(
     properties: {
       checksKey: SchemaNode(ref: '#/definitions/checks'),
       scopesKey: scopesSchema,
+      'release': releaseSchema,
       'buildkit': SchemaNode(
         description:
             'buildkit\'s own section: defines persisted by `buildkit :define` (defines, <MODE>-defines) and, when the file has no top-level `pipelines`, the pipelines.',
@@ -390,6 +392,7 @@ const buildkitMasterSchema = SchemaDocument(
     additionalProperties: false,
   ),
   definitions: {
+    'release': releaseSchema,
     'natureDeclarations': natureDeclarationsSchema,
     'checks': checksSchema,
     'checkException': checkExceptionSchema,

@@ -137,7 +137,10 @@ bench:
   test('AIBBAS-PRF-4: the schema of buildkit.yaml declares the sections and '
       'the project\'s pipelines [2026-12-25]', () {
     expect(
-      validateSchema(buildkitSchema, (loadYaml(_project) as Map).cast()),
+      validateSchema(
+        buildkitSchema,
+        (loadYaml(_project) as Map).cast<String, Object?>(),
+      ),
       isEmpty,
     );
     final violations = validateSchema(buildkitSchema, {
@@ -202,7 +205,7 @@ bench:
     _config({
       'build-profiles': 'web',
       'application': 'x',
-      'bench': [],
+      'bench': <Object?>[],
     }, problems);
     expect(problems.map((x) => '${x.key}: ${x.message}'), [
       'build-profiles: not a mapping',
