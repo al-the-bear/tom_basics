@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.25.0
+
+### Added
+
+- The build, run and bench sections of `buildkit.yaml`, typed on
+  `ProjectConfig` and declared in the buildkit schema (build_tom 04_wst7):
+  `build-profiles:` (`BuildProfile`: shell steps, env, outputs),
+  `application:` (`ApplicationConfig`: name, Dart entry, platforms, bundled
+  files, output folder), `run:` (`RunProfile`: target or command, device,
+  configuration, args, env) and `bench:` (`BenchEntry`: a command whose
+  output carries `[PERF]` lines). Tests AIBBAS-PRF-1..6.
+- A project's `pipelines:` declared in the buildkit schema, with the
+  workspace's declaration (`pipelines_schema.dart`, shared by both schemas).
+
+### Fixed
+
+- A pipeline step may be a D4rt script (`d4rt <script>`) in the schemas of
+  both build files; the step handler ran it, but `buildfile.master-schema`
+  refused it.
+
 ## 0.24.0
 
 ### Added

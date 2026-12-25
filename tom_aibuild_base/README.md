@@ -69,6 +69,11 @@ folder.
   (`RegenerateEntry`): fixtures, schemas, OpenAPI documents, migrations and
   assets, each with its inputs, outputs and generator (a command or a
   `tools:` program), which `buildkit :regenerate` runs.
+- **Build, run and bench profiles** — `build-profiles:`, `application:`,
+  `run:` and `bench:` of a `buildkit.yaml` (`BuildProfile`,
+  `ApplicationConfig`, `RunProfile`, `BenchEntry`), which `buildkit :build
+  --profile`, `:run --profile` and `:bench` read; a project's `pipelines:` is
+  declared with the workspace's.
 - **Test profiles** — the `test-profiles:` section of a `buildkit.yaml`
   (`TestProfile`): services from a Docker image or a Compose file, their
   readiness, environment, tags, time zones, PATH, tokens, `all-skipped:` and

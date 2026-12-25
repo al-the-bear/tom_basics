@@ -7,10 +7,20 @@ import 'package:tom_build_base/tom_build_base_v2.dart' show projectIdPattern;
 
 import '../schema_node.dart';
 import '../project_tools.dart' show toolNamePattern, toolsKey;
+import '../profiles_config.dart'
+    show
+        applicationKey,
+        applicationPlatforms,
+        benchKey,
+        buildProfilesKey,
+        profileEntryNamePattern,
+        runConfigurations,
+        runProfilesKey;
 import '../regenerate_config.dart'
     show regenerateKey, regenerateKinds, regenerateNamePattern;
 import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
 import 'checks_schema.dart';
+import 'pipelines_schema.dart';
 
 /// `buildkit.yaml`.
 ///
@@ -107,6 +117,147 @@ final buildkitSchema = SchemaDocument(
                   'The arguments that make it check, writing nothing, whether its outputs are current (exit 0 when they are): `buildkit :tool <name> --fresh`.',
               type: 'array',
               items: SchemaNode(type: 'string'),
+            ),
+          },
+        ),
+      ),
+      'pipelines': SchemaNode(
+        ref: '#/definitions/pipelines',
+        description:
+            'The project\'s own pipelines, with the steps and options of the workspace\'s: `buildkit :pipeline <name>` or `buildkit <name>` in the project runs one in the project folder; inside the project its pipeline wins over the workspace\'s of the same name. A step may be a D4rt script (`d4rt <script>`) or a chained tool (`buildkit :<tool>`).',
+      ),
+      buildProfilesKey: SchemaNode(
+        description:
+            'Named builds of the project: `buildkit :build --profile <name>` runs the steps in order in the project folder (a web compile probe, a packaging script, a platform build) with the environment, then checks that each output exists.',
+        type: 'object',
+        propertyNames: SchemaNode(pattern: profileEntryNamePattern),
+        additionalProperties: SchemaNode(
+          type: 'object',
+          additionalProperties: false,
+          required: ['steps'],
+          properties: {
+            'description': SchemaNode(type: 'string'),
+            'steps': SchemaNode(
+              description:
+                  'Shell commands, run in order in the project folder; the first failure stops the profile.',
+              type: 'array',
+              minItems: 1,
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'env': SchemaNode(
+              type: 'object',
+              additionalProperties: SchemaNode(
+                type: ['string', 'number', 'boolean'],
+              ),
+            ),
+            'outputs': SchemaNode(
+              description:
+                  'What it produces: globs relative to the project, each of which must match a file after the steps.',
+              type: 'array',
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+          },
+        ),
+      ),
+      applicationKey: SchemaNode(
+        description:
+            'The project\'s application: `buildkit :build --profile application` builds it for the host\'s platform, `--profile <platform>` for that platform (a Dart entry with `dart compile`, a Flutter app with `flutter build <platform>`), into `<output>/<platform>/` with the bundled files beside it.',
+        type: 'object',
+        additionalProperties: false,
+        required: ['name'],
+        properties: {
+          'name': SchemaNode(
+            description: 'The application\'s name, and its executable\'s.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'entry': SchemaNode(
+            description:
+                'The Dart entry point (`bin/main.dart`); none for a Flutter app.',
+            type: 'string',
+            pattern: r'\.dart$',
+          ),
+          'platforms': SchemaNode(
+            description: 'The platforms it is built for; default the host\'s.',
+            type: 'array',
+            items: SchemaNode(enumValues: applicationPlatforms),
+          ),
+          'bundle': SchemaNode(
+            description:
+                'Files copied beside the executable: globs relative to the project.',
+            type: 'array',
+            items: SchemaNode(type: 'string', minLength: 1),
+          ),
+          'output': SchemaNode(
+            description: 'The output folder, relative to the project.',
+            type: 'string',
+            defaultValue: 'build/application',
+          ),
+        },
+      ),
+      runProfilesKey: SchemaNode(
+        description:
+            'Named runs of the project\'s program: `buildkit :run --profile <name>` runs it (a Flutter app with `flutter run`, a Dart program with `dart run`, or the command) with the device, configuration, arguments and environment; `--device` and `--config` override the profile\'s.',
+        type: 'object',
+        propertyNames: SchemaNode(pattern: profileEntryNamePattern),
+        additionalProperties: SchemaNode(
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            'description': SchemaNode(type: 'string'),
+            'target': SchemaNode(
+              description:
+                  'The entry point (`bin/server.dart`, `lib/main.dart`); default the package\'s.',
+              type: 'string',
+            ),
+            'command': SchemaNode(
+              description:
+                  'The program and its arguments instead of `target` (no shell).',
+              type: 'array',
+              minItems: 1,
+              items: SchemaNode(type: 'string'),
+            ),
+            'device': SchemaNode(
+              description: 'The Flutter device (`-d`).',
+              type: 'string',
+            ),
+            'configuration': SchemaNode(enumValues: runConfigurations),
+            'args': SchemaNode(
+              type: 'array',
+              items: SchemaNode(type: 'string'),
+            ),
+            'env': SchemaNode(
+              type: 'object',
+              additionalProperties: SchemaNode(
+                type: ['string', 'number', 'boolean'],
+              ),
+            ),
+          },
+        ),
+      ),
+      benchKey: SchemaNode(
+        description:
+            'The project\'s benchmarks: programs whose output carries `[PERF] op=<name> ms=<n> [key=value ...]` lines. `buildkit :bench` runs them and shows the measurements, `--collect` keeps each run as `testlog/bench/<name>_<YYYYMMDD-HHMM>[-<label>].csv`, `--compare` compares two runs op by op.',
+        type: 'object',
+        propertyNames: SchemaNode(pattern: profileEntryNamePattern),
+        additionalProperties: SchemaNode(
+          type: 'object',
+          additionalProperties: false,
+          required: ['command'],
+          properties: {
+            'description': SchemaNode(type: 'string'),
+            'command': SchemaNode(
+              description:
+                  'The program and its arguments (no shell), run in the project folder.',
+              type: 'array',
+              minItems: 1,
+              items: SchemaNode(type: 'string'),
+            ),
+            'env': SchemaNode(
+              type: 'object',
+              additionalProperties: SchemaNode(
+                type: ['string', 'number', 'boolean'],
+              ),
             ),
           },
         ),
@@ -1064,6 +1215,8 @@ final buildkitSchema = SchemaDocument(
         ),
       },
     ),
+    'pipelines': pipelinesSchema,
+    'pipelineSteps': pipelineStepsSchema,
     'stringOrList': SchemaNode(
       oneOf: [
         SchemaNode(type: 'string'),

@@ -267,6 +267,18 @@ export 'src/config/schema_files.dart'
         writeSchemaFiles;
 export 'src/config/project_tools.dart'
     show ProjectTool, toolNamePattern, toolsKey;
+export 'src/config/profiles_config.dart'
+    show
+        ApplicationConfig,
+        BenchEntry,
+        BuildProfile,
+        RunProfile,
+        applicationKey,
+        applicationPlatforms,
+        benchKey,
+        buildProfilesKey,
+        runConfigurations,
+        runProfilesKey;
 export 'src/config/regenerate_config.dart'
     show RegenerateEntry, regenerateKey, regenerateKinds;
 export 'src/config/test_profiles.dart'

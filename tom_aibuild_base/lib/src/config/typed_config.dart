@@ -7,6 +7,7 @@ library;
 
 import '../model/config_file.dart';
 import 'checks_config.dart';
+import 'profiles_config.dart';
 import 'project_tools.dart';
 import 'regenerate_config.dart';
 import 'schema_node.dart';
@@ -97,6 +98,10 @@ const projectTypedKeys = {
   toolsKey,
   regenerateKey,
   testProfilesKey,
+  buildProfilesKey,
+  applicationKey,
+  runProfilesKey,
+  benchKey,
 };
 
 /// A repository scope of `buildkit_master.yaml`: the repository's path
@@ -179,6 +184,10 @@ class ProjectConfig {
     this.tools,
     this.testProfiles,
     this.regenerate,
+    this.buildProfiles,
+    this.application,
+    this.runProfiles,
+    this.bench,
   );
 
   final ConfigFile file;
@@ -190,6 +199,18 @@ class ProjectConfig {
 
   /// The project's generated artefacts (`regenerate:`), by name.
   final Map<String, RegenerateEntry> regenerate;
+
+  /// The project's named builds (`build-profiles:`), by name.
+  final Map<String, BuildProfile> buildProfiles;
+
+  /// The project's application (`application:`); null without one.
+  final ApplicationConfig? application;
+
+  /// The project's named runs (`run:`), by name.
+  final Map<String, RunProfile> runProfiles;
+
+  /// The project's benchmarks (`bench:`), by name.
+  final Map<String, BenchEntry> bench;
 
   /// The project's test profiles (`test-profiles:`), by name.
   final Map<String, TestProfile> testProfiles;
@@ -241,6 +262,22 @@ class ProjectConfig {
       file: file.path,
       problems: problems,
     ),
+    BuildProfile.read(
+      file.raw[buildProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
+    ApplicationConfig.read(
+      file.raw[applicationKey],
+      file: file.path,
+      problems: problems,
+    ),
+    RunProfile.read(
+      file.raw[runProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
+    BenchEntry.read(file.raw[benchKey], file: file.path, problems: problems),
   );
 }
 
