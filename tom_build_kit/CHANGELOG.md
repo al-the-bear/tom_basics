@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.92.0
+
+### Added
+
+- `--as-committed` on `:skill-build-binaries`, `:skill-build-all-binaries`
+  and `:skill-build-core-binaries` (build_tom asbuilt1, BLD-1 (a)): the
+  committed state built, every repository left as it was. No `:versioner`;
+  `:pubget --enforce-lockfile` (a tracked lock enforced, an untracked one
+  resolved as always); no `:d4rtgen` / `:reflectiongenerator` but
+  `:regenerate --check --only bridges --only reflection`, a stale generated
+  file reported (`bin-not-current`); buildkit itself compiled without a
+  version-stamp step, its pub get enforcing its lock; no generator lock
+  moved; no commit: every tracked file the build changed is checked out,
+  every file it added removed, a file changed before the run given its
+  content back, each named (`bin-restored`; `bin-not-restored` when git
+  status still differs). A build without it is unchanged.
+- `:skill-build-core-binaries` (BLD-2 (c)): the core binaries only —
+  buildkit (bk, findproject, wssetup), testkit, issuekit, d4rtgen,
+  reflectiongenerator, astgen, tom_bs.
+- `:pubget --enforce-lockfile` (and `:pubgetall`).
+- `bootstrap_binaries.sh --as-committed` / `.ps1 -AsCommitted`: no
+  versioner run, `dart pub get --enforce-lockfile` when the lock is tracked.
+- `:skill-create-all-binaries --core`; its builds always run
+  `build_binaries.{sh,ps1} --as-committed` (`-AsCommitted`).
+
+### Changed
+
+- `:skill-create-all-binaries` follows `tom_create_all_binaries.sh` again:
+  every builder builds what it has checked out — no reconcile, no
+  pre-build baseline, no versioner pass, no pull, no final convergence;
+  plan, test-tree guard, skill-drift warning, election, parallel builds and
+  pushes, one report. BK-BIN-18..22, BK-FRN-31a/31d/32a.
+
+## 1.91.0
+
+### Changed
+
+- Takes tom_aibuild_base 0.27.0 (build_tom 04_wst9): the model types the
+  test families of `buildkit.yaml` (`conformance:`, `golden:`,
+  `examples:`; the `memcheck:`, `companion-app:` and `platform:` keys of a
+  test profile), and `buildkit :config-schemas` writes them into the
+  buildkit schema.
+
 ## 1.90.0
 
 ### Added

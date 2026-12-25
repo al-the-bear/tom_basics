@@ -294,6 +294,27 @@ export 'src/config/profiles_config.dart'
         runProfilesKey;
 export 'src/config/regenerate_config.dart'
     show RegenerateEntry, regenerateKey, regenerateKinds;
+export 'src/config/test_families.dart'
+    show
+        CompanionApp,
+        CompanionStage,
+        ConformanceConfig,
+        ExampleEntry,
+        ExamplesConfig,
+        FamilyCommand,
+        GoldenConfig,
+        GoldenWriter,
+        MemcheckTarget,
+        PlatformTarget,
+        conformanceKey,
+        defaultDriveCommand,
+        defaultFileTimeout,
+        defaultIdleTimeout,
+        examplesKey,
+        goldenKey,
+        leakCheckers,
+        platformSystems,
+        stageTimes;
 export 'src/config/test_profiles.dart'
     show
         ComposeService,

@@ -5,6 +5,7 @@
 library;
 
 import 'checks_config.dart' show ConfigProblem;
+import 'test_families.dart';
 
 /// The key of the section.
 const testProfilesKey = 'test-profiles';
@@ -119,6 +120,9 @@ class TestProfile {
     this.needsToken = const [],
     this.allSkippedFails = false,
     this.when,
+    this.memcheck = const {},
+    this.companionApp,
+    this.platform,
   });
 
   final String name;
@@ -149,6 +153,23 @@ class TestProfile {
   /// A D4rt eval callback: the profile runs only when it answers true, and
   /// is skipped (with the expression as the reason) otherwise.
   final String? when;
+
+  /// `memcheck:`: native programs checked by their sanitizer build and a
+  /// leak checker, by target name; the profile runs them instead of the
+  /// project's tests.
+  final Map<String, MemcheckTarget> memcheck;
+
+  /// `companion-app:`: an app built and started, test files driving it;
+  /// the profile runs them instead of the project's tests.
+  final CompanionApp? companionApp;
+
+  /// `platform:`: the tests in a Linux container or on Windows under Wine;
+  /// the profile runs it instead of the project's tests.
+  final PlatformTarget? platform;
+
+  /// Whether the profile runs a family instead of the project's tests.
+  bool get runsFamily =>
+      memcheck.isNotEmpty || companionApp != null || platform != null;
 
   /// Reads [raw] (the section's YAML value) of [file]; what breaks the
   /// section's rules goes to [problems] and is left out.
@@ -196,6 +217,9 @@ class TestProfile {
     'needs-token',
     'all-skipped',
     'when',
+    'memcheck',
+    'companion-app',
+    'platform',
   };
 
   static TestProfile? _profile(
@@ -221,6 +245,10 @@ class TestProfile {
     }
     final when = raw['when'];
     if (when != null && when is! String) errors.add('`when` is no string');
+    final families = readProfileFamilies(raw, errors, parseDuration);
+    if (families.platform != null && services.isNotEmpty) {
+      errors.add('a platform profile starts no services');
+    }
     final profile = TestProfile(
       name: name,
       description: raw['description']?.toString() ?? '',
@@ -233,6 +261,9 @@ class TestProfile {
       needsToken: _list(raw['needs-token'], 'needs-token', errors),
       allSkippedFails: allSkipped == 'fail',
       when: when is String ? when : null,
+      memcheck: families.memcheck,
+      companionApp: families.companionApp,
+      platform: families.platform,
     );
     return errors.isEmpty ? profile : null;
   }

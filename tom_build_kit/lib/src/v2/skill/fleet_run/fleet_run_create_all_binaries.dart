@@ -1,30 +1,28 @@
 /// `tom_create_all_binaries` on the fleet run (build_tom 04_wst2): the port
 /// of `.claude/skills/tom_create_all_binaries/tom_create_all_binaries.sh`.
+/// Every builder builds what it has checked out: no reconcile and no pull.
 ///
-/// 1. code reconcile: `tom_reconcile_code` on every online host with every
-///    preflight ([FleetRun.layerPasses]); a decision needed (exit 3) or a
-///    refusing preflight stops the run before anything builds;
-/// 2. election: one builder per platform ([FleetRun.electBuilders]);
-/// 3. builds IN PARALLEL on every elected builder: a baseline of what is
-///    uncommitted (`tom_dirty_work --baseline`), then `build_binaries.{sh,ps1}`
-///    under the per-host watchdog ([FleetRun.runCmdOnHost] with
-///    `watchdogSeconds`), then `tom_push_binaries`; every line prefixed with
-///    the host;
-/// 4. versioner files, one builder after the other:
-///    `tom_reconcile_code --own-since=<its baseline>`;
-/// 5. `tom_pull_binaries` on every host, then the final convergence (code
-///    symmetric, the convergence check, then the AI layer);
-/// 6. ONE run report, the builders and any NOT BUILT platform named.
+/// 1. plan: the hosts of the fleet ([FleetRun.buildPlan]: VPN, reachability,
+///    `--hosts`, the staleness warnings), the test-tree guard on every host
+///    (a refusal stops the run, nothing builds), the skill-drift warning;
+/// 2. election: one builder per platform ([FleetRun.electBuilders]); a
+///    reachable host that is no builder is `skipped`;
+/// 3. builds IN PARALLEL on every elected builder: `build_binaries.{sh,ps1}`
+///    of the committed state (`--as-committed` / `-AsCommitted`, `--core` /
+///    `-Core` with [FleetRunCreateAllBinaries.core]) under the per-host
+///    watchdog ([FleetRun.runCmdOnHost] with `watchdogSeconds`), then
+///    `tom_push_binaries`; every line prefixed with the host;
+/// 4. ONE run report, the builders and any NOT BUILT platform named.
 ///
-/// What a host runs is what the script runs there today, the driver
-/// included: the repository's `build_binaries.sh` (`.ps1` through
-/// PowerShell on a Git Bash host) as a plain command, and the host's own
-/// skill scripts `tom_dirty_work`, `tom_push_binaries`,
-/// `tom_reconcile_code` and `tom_pull_binaries` (which may be the one-line
-/// `exec buildkit :skill-push-binaries` and so on). The build is a process
-/// on the driver too, so the watchdog can kill its whole process tree and
-/// its lines can carry the host's prefix; nothing of `:skill-build-binaries`
-/// or `:skill-push-binaries` is re-implemented here.
+/// The builds leave every repository as it was (buildkit
+/// `--as-committed`); the other platforms' binaries reach a host with its
+/// next `tom_pull_binaries`. What a host runs is what the script runs there:
+/// the repository's `build_binaries.sh` (`.ps1` through PowerShell on a Git
+/// Bash host) as a plain command and the host's own `tom_push_binaries`
+/// (which may be the one-line `exec buildkit :skill-push-binaries`). The
+/// build is a process on the driver too, so the watchdog can kill its whole
+/// process tree and its lines can carry the host's prefix; nothing of
+/// `:skill-build-binaries` or `:skill-push-binaries` is re-implemented here.
 library;
 
 import 'dart:io';
@@ -45,23 +43,27 @@ const skillCreateAllBinariesTimeout = 21600;
 /// with `TOM_BINARY_PATH` pinned to THAT checkout's `<binRel>/tom` (a login
 /// shell over ssh may name another checkout). A Git Bash host runs
 /// `build_binaries.ps1` through PowerShell with a Windows-form path; any
-/// other host `nice -n 10 bash -l <buildSubdir>/build_binaries.sh`.
+/// other host `nice -n 10 bash -l <buildSubdir>/build_binaries.sh`. The
+/// skill always builds the committed state (`--as-committed` /
+/// `-AsCommitted`); [core] builds only the core binaries (`--core` /
+/// `-Core`).
 String fleetRunBuildCommand(
   String shell,
   String root,
   String binRel,
-  String buildSubdir,
-) {
+  String buildSubdir, {
+  bool core = false,
+}) {
   if (shell == 'gitbash') {
     final posix = '$root/$binRel/tom';
     final win =
         '${posix.length > 1 ? posix.substring(1, 2) : ''}:/'
         '${posix.length > 3 ? posix.substring(3) : ''}';
     return "TOM_BINARY_PATH='$win' powershell -ExecutionPolicy Bypass -File "
-        "'$buildSubdir/build_binaries.ps1'";
+        "'$buildSubdir/build_binaries.ps1' -AsCommitted${core ? ' -Core' : ''}";
   }
   return "TOM_BINARY_PATH='$root/$binRel/tom' nice -n 10 bash -l "
-      "'$buildSubdir/build_binaries.sh'";
+      "'$buildSubdir/build_binaries.sh' --as-committed${core ? ' --core' : ''}";
 }
 
 final _nonNegative = RegExp(r'^[0-9]+$');
@@ -208,6 +210,7 @@ class FleetRunCreateAllBinaries {
     required this.buildSubdir,
     required this.forward,
     this.buildTimeout = skillCreateAllBinariesTimeout,
+    this.core = false,
     this.now,
   });
 
@@ -226,6 +229,9 @@ class FleetRunCreateAllBinaries {
   /// `TOM_CAB_BUILD_TIMEOUT`.
   final int buildTimeout;
 
+  /// `--core`: only the core binaries.
+  final bool core;
+
   /// Now (the run id).
   final DateTime? now;
 
@@ -236,48 +242,30 @@ class FleetRunCreateAllBinaries {
   /// host / a platform NOT BUILT, 3 a decision about uncommitted work.
   Future<int> execute() async {
     _log.info(
-      '$_skill: driver=${run.localId} rounds=${run.options.rounds} '
-      'build-timeout=${buildTimeout}s',
+      '$_skill: driver=${run.localId} build-timeout=${buildTimeout}s '
+      'build=${core ? 'core' : 'all'} (as committed)',
     );
     run.notes.reset();
     var overall = 0;
     _log.step(
-      '$_skill: ===== 1. code reconcile (before anything builds) =====',
+      '$_skill: ===== 1. plan (the hosts build what they have checked out) '
+      '=====',
     );
-    final rc = await run.layerPasses(
-      'tom_reconcile_code',
-      false,
-      _skill,
-      forward,
-    );
-    if (rc == 3) {
-      _log.stepDone(
-        _skill,
-        3,
-        'decision needed on uncommitted work - nothing built',
-      );
-      return 3;
+    if (!await run.buildPlan(false)) {
+      _log.stepDone(_skill, 1, 'no plan (VPN down, or no reachable hosts)');
+      return 1;
     }
-    if (rc != 0) {
-      if (run.ledger.isEmpty || run.plan.order.isEmpty) {
-        _log.stepDone(_skill, 1, 'no plan (VPN down, or no reachable hosts)');
-        return 1;
-      }
-      if (run.notes.all.join(' ').contains('pass not run')) {
-        run.runReport(_skill);
-        _log.stepDone(_skill, 1, 'a preflight refused - nothing built');
-        return 1;
-      }
-      _log.warn(
-        '$_skill: the code reconcile was not clean - building anyway, the '
-        'final convergence repeats it',
-      );
-      overall = 1;
+    if (!await run.testTreeGuardPreflight(_skill)) {
+      run.notes.add('build not run: the test-tree guard refused a host');
+      run.markRefused();
+      run.runReport(_skill);
+      _log.stepDone(_skill, 1, 'a preflight refused - nothing built');
+      return 1;
     }
+    await run.skillDriftPreflight();
     final election = run.electBuilders();
     _builderLines(election.lines);
     if (!await _buildAll(election.elected)) overall = 1;
-    if (!await _finalConvergence()) overall = 1;
     for (final line in election.lines) {
       if (line.contains('NOT BUILT')) {
         overall = 1;
@@ -289,7 +277,9 @@ class FleetRunCreateAllBinaries {
     _log.stepDone(
       _skill,
       overall,
-      overall == 0 ? 'built + reconciled' : 'see warnings above',
+      overall == 0
+          ? 'built and pushed (no reconcile, no pull)'
+          : 'see warnings above',
     );
     return overall;
   }
@@ -301,38 +291,35 @@ class FleetRunCreateAllBinaries {
     }
   }
 
-  String _runId() {
-    final t = now ?? DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${t.year}${two(t.month)}${two(t.day)}_'
-        '${two(t.hour)}${two(t.minute)}${two(t.second)}';
-  }
-
-  /// Steps 3 and 4: false when a build or a versioner commit failed.
+  /// Step 3: false when a build failed.
   Future<bool> _buildAll(List<bool> elected) async {
-    final runId = _runId();
     if (run.driverRoot != null) {
       Directory('${run.driverRoot}/ztmp').createSync(recursive: true);
     }
     final plan = run.plan;
-    final builders = [
-      for (final i in plan.order)
-        if (elected[i]) plan.hosts[i],
-    ];
+    final builders = <FleetHost>[];
+    for (final i in plan.order) {
+      if (elected[i]) {
+        builders.add(plan.hosts[i]);
+      } else {
+        // Reachable but no builder this run: nothing to do there.
+        run.ledger.result(plan.hosts[i].id, 'skipped');
+      }
+    }
     _log.step(
       '$_skill: ===== 3. builds, in parallel on ${builders.length} '
       'builder(s) =====',
     );
     final results = await Future.wait([
-      for (final h in builders) _buildPrefixed(h, runId),
+      for (final h in builders) _buildPrefixed(h),
     ]);
     var ok = true;
-    final based = <FleetHost>[];
     for (var i = 0; i < builders.length; i++) {
       final h = builders[i];
       final brc = results[i];
       if (brc == 0) {
         _log.info('  ${h.id}: built and pushed');
+        run.ledger.result(h.id, 'ok');
       } else {
         _log.warn('  ${h.id}: build step failed (exit $brc)');
         run.ledger.result(h.id, 'failed');
@@ -341,33 +328,12 @@ class FleetRunCreateAllBinaries {
           'build: ${h.id} failed (exit $brc${brc == 124 ? ', watchdog' : ''})',
         );
       }
-      if (brc != 2) based.add(h);
-    }
-    _log.step(
-      '$_skill: ===== 4. versioner files (each builder\'s own, then merged) =====',
-    );
-    for (final h in based) {
-      final baseline = _baseline(runId, h.id);
-      _log.info('  [${h.id}] tom_reconcile_code --own-since=$baseline');
-      if (await run.runOnHost(h, 'tom_reconcile_code', [
-            ...forward,
-            '--own-since=$baseline',
-          ]) !=
-          0) {
-        _log.warn('  [${h.id}] committing its versioner files failed');
-        run.ledger.result(h.id, 'failed');
-        ok = false;
-      }
-      await run.captureCmdOnHost(h, "rm -f '$baseline'");
     }
     return ok;
   }
 
-  static String _baseline(String runId, String id) =>
-      'ztmp/tom_dirty_baseline_${runId}_$id.tsv';
-
   /// `( build_one <idx> ) 2>&1 | awk '{ print "  [<id>] " $0 }'`.
-  Future<int> _buildPrefixed(FleetHost h, String runId) async {
+  Future<int> _buildPrefixed(FleetHost h) async {
     final sink = FleetRunPrefixSink(_log.out, '  [${h.id}] ');
     final via = SkillLog(
       out: sink,
@@ -376,27 +342,21 @@ class FleetRunCreateAllBinaries {
       quiet: _log.quiet,
     );
     try {
-      return await _buildOne(h, runId, via);
+      return await _buildOne(h, via);
     } finally {
       sink.close();
     }
   }
 
-  /// `build_one <idx>`: baseline, build under the watchdog, push.
-  Future<int> _buildOne(FleetHost h, String runId, SkillLog via) async {
-    if (await run.runOnHost(h, 'tom_dirty_work', [
-          ...forward,
-          '--baseline',
-          _baseline(runId, h.id),
-        ], via) !=
-        0) {
-      via.warn(
-        'could not record the pre-build baseline - not building here (its '
-        'versioner files could not be told from other work)',
-      );
-      return 2;
-    }
-    final cmd = fleetRunBuildCommand(h.shell, h.root, binRel, buildSubdir);
+  /// `build_one <idx>`: build under the watchdog, push.
+  Future<int> _buildOne(FleetHost h, SkillLog via) async {
+    final cmd = fleetRunBuildCommand(
+      h.shell,
+      h.root,
+      binRel,
+      buildSubdir,
+      core: core,
+    );
     via.info('build_binaries (timeout=${buildTimeout}s): $cmd');
     var rc = await run.runCmdOnHost(
       h,
@@ -421,22 +381,5 @@ class FleetRunCreateAllBinaries {
       if (rc == 0) rc = 1;
     }
     return rc;
-  }
-
-  /// Step 5: false when a pass, the convergence or the AI layer failed.
-  Future<bool> _finalConvergence() async {
-    var ok = true;
-    _log.step('$_skill: ===== 5. tom_pull_binaries on every host =====');
-    if (!await run.runPass('pull', 'tom_pull_binaries', flags: forward)) {
-      ok = false;
-    }
-    _log.step('$_skill: ===== 5. final convergence - code =====');
-    if (!await run.symmetricPasses('tom_reconcile_code', forward)) ok = false;
-    if (!await run.convergenceReport(false)) ok = false;
-    _log.step('$_skill: ===== 5. final convergence - AI =====');
-    if (await run.layerPasses('tom_reconcile_ai', true, _skill, forward) != 0) {
-      ok = false;
-    }
-    return ok;
   }
 }

@@ -29,7 +29,7 @@ scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->41 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->57 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -425,7 +425,11 @@ whole scope through the runner.
 5. **Exceptions.** A finding an exception covers (its rule, its path glob
    relative to the file's folder, its `match` against the finding's subject)
    is reported excepted and does not fail its item. An exception in a
-   `buildkit.yaml` covers only its project. One with a `count` covers exactly
+   `buildkit.yaml` covers only its project: the findings in files below its
+   folder, and every finding of the project's own items, also one in a
+   document outside the folder that a rule judges for the project (a
+   specification `docs.api-names` reads); its `path` then names the file with
+   `..`. One with a `count` covers exactly
    that many findings or none. An exception past its `until` date or whose
    todo is completed is a `checks.expired-exception` finding and covers
    nothing; one that matches nothing is a `checks.stale-exception` finding (a

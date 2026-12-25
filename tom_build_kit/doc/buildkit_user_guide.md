@@ -2710,6 +2710,7 @@ declares is refused by buildkit's parser (exit 1); a skill's own usage errors ex
 | `:skill-todo-corpus-sweep` | The todo-corpus sweep the fleet verify reports. |
 | `:skill-build-binaries` | The release binaries (below). |
 | `:skill-build-all-binaries` | Every binary of every project (the check that everything compiles). |
+| `:skill-build-core-binaries` | The core binaries only: buildkit (`bk`, findproject, wssetup), testkit, issuekit, d4rtgen, reflectiongenerator, astgen, tom_bs. |
 
 ### The Release Binaries
 
@@ -2767,7 +2768,32 @@ binaries:
    `tom_binaries` itself is committed and pushed by `:skill-push-binaries`.
 
 The binaries another tool builds and the bundled ones are named in the report and left as they are.
-`build_binaries.sh` / `.ps1` run the bootstrap, then `:skill-build-all-binaries`.
+`build_binaries.sh` / `.ps1` run the bootstrap, then `:skill-build-all-binaries` (`--core` / `-Core`:
+`:skill-build-core-binaries`; `--as-committed` / `-AsCommitted` passed to both).
+
+**The core binaries.** `:skill-build-core-binaries` builds what buildkit compiles itself of the VS Code
+extension's bundle, plus the generators: buildkit (with `bk`, findproject and wssetup), testkit (`tk`),
+issuekit (`ik`), d4rtgen, reflectiongenerator, astgen and tom_bs, with the same steps. tomspecs,
+md_export and typst are built and copied by the extension's bundling; the rest of the release set is
+built by the other two commands.
+
+**As committed.** `--as-committed` (any of the three commands) builds the state the repositories have
+committed and leaves every repository as it was. The fleet skill `tom_create_all_binaries` builds this
+way on every builder; a build by hand without it behaves as described above.
+
+- No `:versioner`: the committed version stamps are compiled as they are (the bootstrap skips its
+  versioner too).
+- `:pubget --enforce-lockfile`: a project with a tracked `pubspec.lock` gets exactly its lock; one whose
+  lock is untracked resolves as always (an ignored file).
+- No `:d4rtgen` and no `:reflectiongenerator`: `:regenerate --check --only bridges --only reflection`
+  runs instead, and a generated file that is not current is reported (`NOT CURRENT`), never rewritten.
+  No generator lock is moved.
+- buildkit itself is compiled without a version-stamp step, its `pub get` enforcing its lock.
+- No commit: every tracked file the build changed (a Flutter plugin registrant, a lock) is checked out
+  again, every file it added is removed, and a file that had changes before the run gets that content
+  back, so `git status` of every repository walked is what it was. Each is named (`RESTORED`); one that
+  cannot be put back is an error (`NOT RESTORED`). Because it puts back whatever changed during the
+  run, it is meant for a builder no one works on while it builds.
 
 ## The `_ai` Merge Drivers
 

@@ -1226,7 +1226,7 @@ class CheckRunner {
       final findings = <Finding>[];
       final coveredCounts = <CheckException, int>{};
       for (final f in verdict.findings) {
-        final cover = _covering(f, live);
+        final cover = _covering(f, live, item.scope.path);
         if (cover != null) {
           coveredCounts[cover] = (coveredCounts[cover] ?? 0) + 1;
         }
@@ -1366,24 +1366,36 @@ class CheckRunner {
     ];
   }
 
+  /// The exception of [live] that covers [f], a finding of an item whose
+  /// scope is the folder [scope].
+  ///
+  /// An exception of a buildkit.yaml covers only its project: a finding in a
+  /// file below the project's folder, or **any finding of the project's own
+  /// item** — a rule may judge a document outside the project for it (a
+  /// specification `docs.api-names` reads), and such a finding is the
+  /// project's all the same. A `path` is relative to the exception's folder,
+  /// so a file outside it is named with `..`.
   CheckException? _covering(
     RuleFinding f,
     List<({CheckException exception, String base})> live,
+    String scope,
   ) {
     for (final l in live) {
       final x = l.exception;
+      final file = f.file;
+      final own = l.base.isNotEmpty && l.base == scope;
+      final below =
+          l.base.isEmpty ||
+          (file != null && model.paths.isAtOrBelow(l.base, file));
       if (x.path != null) {
-        final file = f.file;
-        if (file == null) continue;
-        if (l.base.isNotEmpty && !model.paths.isAtOrBelow(l.base, file)) {
-          continue;
-        }
-        final rel = l.base.isEmpty ? file : file.substring(l.base.length + 1);
+        if (file == null || !(below || own)) continue;
+        final rel = l.base.isEmpty
+            ? file
+            : below
+            ? file.substring(l.base.length + 1)
+            : p.posix.relative(file, from: l.base);
         if (!Glob(x.path!, context: p.posix).matches(rel)) continue;
-      } else if (l.base.isNotEmpty &&
-          f.file != null &&
-          !model.paths.isAtOrBelow(l.base, f.file!)) {
-        // An exception of a buildkit.yaml covers only its project.
+      } else if (file != null && !(below || own)) {
         continue;
       }
       if (x.match != null &&

@@ -363,6 +363,7 @@ skills to read (`buildkit help skill-json`):
 | `:skill-dirty-scan` | The uncommitted work grouped as `tom_dirty_work` scans it (`--rows`, `--baseline`) |
 | `:skill-build-binaries` | The release binaries into `tom_binaries/tom/<platform>/`, buildkit itself included (`--list`: the set) |
 | `:skill-build-all-binaries` | Every binary of every project; the non-release ones into the ignored `all/<platform>/` |
+| `:skill-build-core-binaries` | The core binaries (buildkit, testkit, issuekit, the generators, tom_bs); `--as-committed` on all three: the committed state, nothing changed or committed (the fleet skill) |
 | `:skill-push-binaries` | Commit and push `tom_binaries`, rebased onto the other platforms; never forced |
 
 ```bash

@@ -103,7 +103,14 @@ class PubGetExecutor extends CommandExecutor {
       print('  Working directory: ${consoleLiteral(context.name)}');
     }
 
-    return _pubGetItem(context, executable);
+    return _pubGetItem(
+      context,
+      executable,
+      enforceLockfile: [
+        'pubget',
+        'pubgetall',
+      ].any((c) => args.optionsFor(c)['enforce-lockfile'] == true),
+    );
   }
 }
 
@@ -354,6 +361,10 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'skill-dirty-scan': SkillDirtyScanExecutor(),
     'skill-build-binaries': SkillBuildBinariesExecutor(all: false),
     'skill-build-all-binaries': SkillBuildBinariesExecutor(all: true),
+    'skill-build-core-binaries': SkillBuildBinariesExecutor(
+      all: false,
+      core: true,
+    ),
     'skill-push-binaries': SkillPushBinariesExecutor(),
     'skill-repos': SkillReposExecutor(),
     'skill-workspaces': SkillWorkspacesExecutor(),
@@ -395,9 +406,14 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
 /// result.
 Future<ItemResult> _pubGetItem(
   CommandContext context,
-  String executable,
-) async {
-  final outcome = await runPubGet(context.path, executable);
+  String executable, {
+  bool enforceLockfile = false,
+}) async {
+  final outcome = await runPubGet(
+    context.path,
+    executable,
+    enforceLockfile: enforceLockfile,
+  );
   if (outcome.exitCode != 0) {
     final command = outcome.upgraded.isEmpty ? 'pub get' : 'pub upgrade';
     return ItemResult.failure(

@@ -18,7 +18,9 @@ import '../profiles_config.dart'
         runProfilesKey;
 import '../regenerate_config.dart'
     show regenerateKey, regenerateKinds, regenerateNamePattern;
+import '../test_families.dart' show conformanceKey, examplesKey, goldenKey;
 import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
+import 'test_families_schema.dart';
 import 'checks_schema.dart';
 import 'package_release_schema.dart';
 import 'pipelines_schema.dart';
@@ -264,6 +266,9 @@ final buildkitSchema = SchemaDocument(
         ),
       ),
       'package': packageSchema,
+      conformanceKey: conformanceSchema,
+      goldenKey: goldenSchema,
+      examplesKey: examplesSchema,
       regenerateKey: SchemaNode(
         description:
             'The project\'s generated artefacts other than its D4rt bridges and reflection files: `buildkit :regenerate` runs each entry\'s generator when the hashes of its inputs, its outputs or the generator changed since its last run (`.dart_tool/buildkit/regenerate.json`), and `--check` says whether the outputs are current, writing none of them.',
@@ -447,6 +452,10 @@ final buildkitSchema = SchemaDocument(
                   'A D4rt eval callback: the profile runs only when it answers true, else it is skipped (`project`, `env`, `tool(name)`, `exists(path)`, `succeeds(command, args)` in scope).',
               type: 'string',
             ),
+
+            'memcheck': memcheckSchema,
+            'companion-app': companionAppSchema,
+            'platform': platformSchema,
           },
         ),
       ),
