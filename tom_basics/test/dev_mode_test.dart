@@ -94,6 +94,50 @@ void main() {
       expect(TomDevMode.permitsDevelopmentFallbacks, isTrue);
     });
 
+    test('DEV-8: a production environment ignores the variable; development '
+        'mode set in code and a development or test environment still '
+        'permit; no environment reads the variable', () {
+      variable = 'TRUE';
+      expect(
+        TomDevMode.permitsDevelopmentFallbacks,
+        isTrue,
+        reason: 'no environment set: the variable decides',
+      );
+      expect(TomDevMode.isVariableIgnored, isFalse);
+
+      // A production environment, whatever its name: neither flag set.
+      TomRuntime.addEnvironment(TomEnvironment('customer-live'));
+      TomRuntime.setCurrentEnvironment('customer-live');
+      expect(TomDevMode.isEnabled, isTrue, reason: 'the mode itself is on');
+      expect(
+        TomDevMode.permitsDevelopmentFallbacks,
+        isFalse,
+        reason: 'a production environment wins over the variable',
+      );
+      expect(TomDevMode.isVariableIgnored, isTrue);
+
+      TomDevMode.enabled = true;
+      expect(
+        TomDevMode.permitsDevelopmentFallbacks,
+        isTrue,
+        reason: 'development mode set in code always wins',
+      );
+      expect(TomDevMode.isVariableIgnored, isFalse);
+      TomDevMode.enabled = null;
+
+      TomRuntime.addEnvironment(TomEnvironment('dev', isDevelopment: true));
+      TomRuntime.setCurrentEnvironment('dev');
+      expect(TomDevMode.permitsDevelopmentFallbacks, isTrue);
+      expect(TomDevMode.isVariableIgnored, isFalse);
+
+      // The fallback a server takes when nobody named an environment.
+      TomRuntime.addEnvironment(TomEnvironment('prod'));
+      TomRuntime.setCurrentEnvironment(null, 'prod');
+      expect(TomDevMode.permitsDevelopmentFallbacks, isFalse);
+      variable = null;
+      expect(TomDevMode.isVariableIgnored, isFalse);
+    });
+
     test('DEV-7: currentEnvironmentOrNull answers without throwing', () {
       expect(TomRuntime.currentEnvironmentOrNull, isNull);
       TomRuntime.addEnvironment(TomEnvironment('dev', isDevelopment: true));

@@ -2,6 +2,7 @@
 /// safety into a warning, for a developer who knows what they are doing.
 library;
 
+import '../logging/logging.dart';
 import 'dev_mode_environment_stub.dart'
     if (dart.library.io) 'dev_mode_environment_io.dart';
 import 'platform_environment_runtime.dart';
@@ -25,6 +26,15 @@ import 'platform_environment_runtime.dart';
 /// with an empty value. `enabled = false` switches the mode off whatever the
 /// variable says. On the web there is no process environment, so only
 /// [enabled] can switch it on.
+///
+/// **A production environment wins over the variable.** When the process
+/// set a [TomRuntime] environment that is neither a development nor a test
+/// one (whatever its name: the flags decide), the variable is ignored and a
+/// warning says so once: a stray `TOM_DEV_MODE=TRUE` left in an image, a pod
+/// spec or a unit must not let a production server sign with tom_crypto's
+/// published sample keys. [enabled] set to `true` in code still wins
+/// everywhere; a process that set no environment (a tool, an example) reads
+/// the variable as before.
 ///
 /// ```dart
 /// TomDevMode.enabled = true;          // or: TOM_DEV_MODE=TRUE dart run ...
@@ -55,18 +65,52 @@ abstract final class TomDevMode {
   }
 
   /// Whether a development fallback may be taken, with a warning, instead of
-  /// refused: development mode is on, or the current [TomRuntime] environment
-  /// is a development or test one.
+  /// refused:
+  ///
+  /// - development mode set in code ([enabled] `true`): always;
+  /// - a current [TomRuntime] environment that is a development or test one:
+  ///   always;
+  /// - any other current environment (a production one, whatever its name):
+  ///   never; the [variable] is ignored ([isVariableIgnored]) and a warning
+  ///   says so once per process;
+  /// - no environment set (a tool, an example): as the [variable] says.
   ///
   /// A process that set no [TomRuntime] environment and is not in development
   /// mode is treated as production: the safe reading of silence is the
   /// strict one.
   static bool get permitsDevelopmentFallbacks {
-    if (isEnabled) return true;
+    if (enabled == true) return true;
     final environment = TomRuntime.currentEnvironmentOrNull;
-    return environment != null &&
-        (environment.isDevelopment || environment.isTest);
+    if (environment == null) return isEnabled;
+    if (environment.isDevelopment || environment.isTest) return true;
+    if (isVariableIgnored && !_ignoredReported) {
+      _ignoredReported = true;
+      tomLog.warn(
+        '$variable=TRUE is ignored: the runtime environment '
+        "'${environment.env}' is neither a development nor a test one, so "
+        'no development fallback (such as signing with published sample keys) '
+        'is taken. Unset $variable, or run under a development environment.',
+      );
+    }
+    return false;
   }
+
+  /// Whether the [variable] asks for development mode but is ignored: it is
+  /// `TRUE`, [enabled] leaves the decision to it, and the current
+  /// [TomRuntime] environment is set and neither a development nor a test
+  /// one.
+  static bool get isVariableIgnored {
+    if (enabled != null) return false;
+    final environment = TomRuntime.currentEnvironmentOrNull;
+    if (environment == null ||
+        environment.isDevelopment ||
+        environment.isTest) {
+      return false;
+    }
+    return parse(environmentReader()).enabled;
+  }
+
+  static bool _ignoredReported = false;
 
   /// The switch and the details of a [variable] value; `null` is off.
   static ({bool enabled, Map<String, String> details}) parse(String? value) {

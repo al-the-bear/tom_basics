@@ -1,3 +1,17 @@
+## 3.8.0
+
+- **Changed: a production environment wins over `TOM_DEV_MODE`.** When the
+  process set a `TomRuntime` environment that is neither a development nor a
+  test one (whatever its name: the flags decide),
+  `TomDevMode.permitsDevelopmentFallbacks` is `false` although
+  `TOM_DEV_MODE=TRUE`, and a warning says once that the variable is ignored. A
+  stray variable left in an image or a pod spec no longer lets a production
+  server sign with tom_crypto's published sample keys. `TomDevMode.enabled =
+  true` set in code still permits everywhere; a process that set no
+  environment reads the variable as before.
+- **Added: `TomDevMode.isVariableIgnored`**, whether the variable asks for
+  development mode but is ignored.
+
 ## 3.7.0
 
 - **Added: `TomClock`**, where Tom code asks what time it is.

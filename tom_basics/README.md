@@ -62,7 +62,7 @@ Add the dependency with its hosted version constraint:
 
 ```yaml
 dependencies:
-  tom_basics: ^3.7.0
+  tom_basics: ^3.8.0
 ```
 
 or from the command line:
@@ -82,7 +82,7 @@ native or Flutter requirement.
 ### Exception handling
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | UUID-stamped exception | `TomBaseException` | Auto-generates a UUIDv4 unless one is supplied. |
 | Request correlation | `requestUuid` | Optional id tying an error to an inbound request. |
 | Structured context | `parameters` | `Map<String, Object?>` of diagnostic values. |
@@ -93,7 +93,7 @@ native or Flutter requirement.
 ### Logging
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | Global logger | `tomLog` | Ready-to-use `TomLogger` singleton. |
 | Severity methods | `trace` `debug` `traffic` `info` `warn` `status` `error` `severe` `fatal` | One method per level. |
 | Bitwise levels | `TomLogLevel` + `-` `matches` | Compose and subtract levels. |
@@ -107,7 +107,7 @@ native or Flutter requirement.
 ### Structured diagnostics
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | The sink port | `TomDiagnostics` | `log(TomDiagnosticEvent)`. |
 | An entry | `TomDiagnosticEvent` | Operation name, level, UTC time, JSON-shaped field map — never a rendered sentence. |
 | Shown and logged | `TomDiagnosticNotice` | One producer emits the field map for the log and the sentence for a person. |
@@ -117,7 +117,7 @@ native or Flutter requirement.
 ### Utilities
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | Cancellation | `TomCancellationToken`, `TomCancellationSource`, `TomOperationCancelled` | The first reason wins; `TomCancellationToken.none` never cancels. |
 | Hash and names | `tomSha256Hex`, `tomSha256OfText`, `tomSlugify`, `tomShortId` | One SHA-256 for content addressing; a filename-safe slug with a fallback. |
 | Text codec | `tomDecodeTextBytes`, `tomEncodeText`, `TomTextEncoding` | Encoding and BOM detected and written back unchanged. |
@@ -130,7 +130,7 @@ native or Flutter requirement.
 ### Native components
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | Bundle, then binaries layer | `TomNativeBinaries.find`, `candidates`, `findInBundle` | A helper program or shared library in the running application's bundle, else in `<TOM_BINARY_PATH>/<platform>/` (`native_binaries.dart`, needs `dart:io`). |
 | Bundle folders | `TomNativeBinaries.bundleFolders`, `TomNativeFileKind` | macOS `Contents/MacOS/` and `Contents/Frameworks/`, Linux the executable's folder and `lib/`, Windows the executable's folder; none under `dart` or `flutter_tester`. |
 | Names | `platformFolder`, `executableFileName`, `libraryFileName`, `binariesLayer`, `binariesRepository` | `darwin-arm64`, `linux-x64`, `win32-x64` ... as `tom_binaries` names them; `.exe`, `lib….dylib` / `.so`, `.dll`. |
@@ -138,7 +138,7 @@ native or Flutter requirement.
 ### Platform abstraction
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | Injectable singleton | `TomPlatformUtils.current` / `setCurrentPlatform` | One seam for all platform detail. |
 | Environment type | `isDesktop` `isMobile` `isWeb` | Coarse-grained checks. |
 | OS detection | `isWindows` `isLinux` `isMacOs` `isFuchsia` `isAndroid` `isIos` | Fine-grained checks. |
@@ -150,18 +150,18 @@ native or Flutter requirement.
 ### Runtime environments and platforms
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | Environment model | `TomEnvironment` | Named, with optional parent + initializer. |
 | Platform model | `TomPlatform` | Named target with an initializer hook. |
 | Runtime registry | `TomRuntime` | Holds current env / platform + hierarchy resolution. |
 | Platform constants | `platformWeb` `platformMacos` `platformWindows` `platformLinux` `platformAndroid` `platformIos` `platformFuchsia` | Predefined targets. |
 | Env constants | `defaultTomEnvironment` `noTomEnvironment` | Defaults / sentinels. |
-| Development mode | `TomDevMode` | `TOM_DEV_MODE=TRUE` (or `TomDevMode.enabled = true`) turns refusals made for safety into warnings. |
+| Development mode | `TomDevMode` | `TOM_DEV_MODE=TRUE` (or `TomDevMode.enabled = true`) turns refusals made for safety into warnings; the variable is ignored under a `TomRuntime` environment that is neither a development nor a test one. |
 
 ### Time
 
 | Capability | Type / member | Notes |
-| ---------- | ------------- | ----- |
+| --- | --- | --- |
 | The clock | `TomClock.current`, `tomNow()` | Where Tom code asks what time it is, in UTC; replaceable while the program runs. |
 | Real time | `TomClock.system`, `tomSystemNow()` | The operating system's clock, for timeouts, waits and file ages. |
 
@@ -190,7 +190,7 @@ void main() {
 
 Running it prints (timestamps and the UUID vary per run):
 
-```
+```text
 2026-06-16 21:27:22.128328 - INFO    Application starting...   [main]
 2026-06-16 21:27:22.140356 - ERROR   Caught: example.run.failed - Something went wrong   [main]
 Exception UUID: aceec92a-90ab-4f7b-896e-595d7f1a94ca
@@ -205,7 +205,7 @@ run it with `dart run example/tom_basics_example.dart`.
 ## Example projects
 
 | Sample | Demonstrates |
-| ------ | ------------ |
+| --- | --- |
 | [`example/tom_basics_example.dart`](example/tom_basics_example.dart) | The 12-line quick start above: logger + tracked exception. |
 | [`tom_basics_sample`](../tom_basics_samples/tom_basics_sample/) | The full exception-handling-with-UUID-tracking model, end to end, with the logger and platform seam. *(article-grade sample, seven runnable examples)* |
 
@@ -317,7 +317,7 @@ void main() {
 Output lines carry the timestamp, isolate name, level, message, and the
 detected origin (the `class.method` that called the logger), e.g.:
 
-```
+```text
 2026-06-16 21:27:22.140 - INFO    Server started on port 8080   [main]
 ```
 
@@ -345,7 +345,7 @@ print(prodNoInfo.matches(TomLogLevel.warn)); // true
 Named presets cover the common cases:
 
 | Preset | Includes |
-| ------ | -------- |
+| --- | --- |
 | `development` | everything, including `trace` |
 | `extended` | production + `debug` + `traffic` |
 | `production` | `info` + `warn` + errors + `status` |
@@ -725,7 +725,7 @@ on.
 `tom_basics` is a set of small, independent modules behind a single barrel export
 ([`lib/tom_basics.dart`](lib/tom_basics.dart)):
 
-```
+```text
                        package:tom_basics/tom_basics.dart
                                      │  (barrel export)
         ┌──────────────┬─────────────┼──────────────────┐
@@ -758,7 +758,7 @@ not re-exported.
 ### Key types
 
 | Type | Responsibility |
-| ---- | -------------- |
+| --- | --- |
 | `TomBaseException` | Minimal exception base with UUID, timestamp, params, cause, and folded stack trace. |
 | `TomLogger` | The logger: severity methods, level + per-name configuration, output dispatch. |
 | `tomLog` | The global `TomLogger` instance. |
@@ -779,7 +779,7 @@ not re-exported.
 | `TomEnvironment` | A named runtime environment with optional parent + initializer. |
 | `TomPlatform` | A named target platform with an initializer hook. |
 | `TomRuntime` | Registry of current environment/platform and hierarchy resolution. |
-| `TomDevMode` | Development mode: `TOM_DEV_MODE` or a flag in code turns safety refusals into warnings. |
+| `TomDevMode` | Development mode: `TOM_DEV_MODE` or a flag in code turns safety refusals into warnings; a production `TomRuntime` environment ignores the variable. |
 | `TomClock` | The current time: `current` (the clock Tom code reads, replaceable) and `system` (the operating system's). |
 
 ---
@@ -789,7 +789,7 @@ not re-exported.
 `tom_basics` sits at the root of the basics layer; the rest of the framework
 imports it, never the other way around.
 
-```
+```text
                       ┌───────────────────────────┐
                       │  tom_core_kernel / server  │   higher-level Tom packages
                       │  tom_core_flutter, d4rt …  │   (TomException, DI, …)

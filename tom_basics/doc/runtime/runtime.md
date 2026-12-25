@@ -266,11 +266,21 @@ tom_crypto signing with its published sample keys) into a warning.
 | `enabled` | Set in code: `true` on, `false` off, `null` (default) as the variable says |
 | `isEnabled` | Whether development mode is on |
 | `details` | The `key=value` details after the switch: `TOM_DEV_MODE=TRUE,tenant=demo` gives `{tenant: demo}` |
-| `permitsDevelopmentFallbacks` | Development mode, or a development or test `TomRuntime` environment; a process with no environment set counts as production |
+| `permitsDevelopmentFallbacks` | Whether a development fallback may be taken: always with `enabled` `true` or under a development or test `TomRuntime` environment; never under any other environment, whatever its name (the variable is ignored, with one warning per process); with no environment set, as the variable says |
+| `isVariableIgnored` | Whether the variable asks for development mode but is ignored: it is `TRUE`, `enabled` is unset, and the current environment is set and neither a development nor a test one |
 | `parse(value)` | The switch and the details of a variable value |
 
 The variable is `TRUE` (any case), alone or as the first comma-separated part.
 On the web there is no process environment, so only `enabled` switches it on.
+
+**A production environment wins over the variable.** Environment names are
+free, so the flags decide: a process whose current `TomRuntime` environment
+has neither `isDevelopment` nor `isTest` takes no development fallback,
+whatever `TOM_DEV_MODE` says, and logs a warning once that the variable is
+ignored. A stray `TOM_DEV_MODE=TRUE` left in an image or a pod spec thus cannot
+let a production server sign with published sample keys. `enabled = true` in
+code still wins everywhere; a process that set no environment (a tool, an
+example) reads the variable as before.
 
 ## Initialization Sequence
 
