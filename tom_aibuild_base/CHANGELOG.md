@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.23.0
+
+### Added
+
+- The `_ai` scope of `:check`: the todo-corpus guard of `_ai/schemas` as rules
+  of the AI state's repository (`repository`, kind `ai`), one per pass —
+  `ai.shape`, `ai.references`, `ai.claims`, `ai.quotations`, `ai.scope`,
+  `ai.artefacts`, `ai.dispatch`, `ai.ownership`, `ai.blocking`, `ai.layout`,
+  `ai.quest-records`, `ai.releases`, `ai.releases-advisory` — and the three
+  that judge a commit: `ai.commit-scope`, `ai.commit-guard`,
+  `ai.commit-guard-advisory`. The engines are pure functions over an
+  `AiCorpus` (on disk, or blobs of the git index), with the guard's `--fix`
+  repairs as `repairHeader` and `resetStatus`. Same findings as the Python
+  guard on the live corpus. The guard's suites ported: AIBBAS-TSH, TRF, TCL,
+  TQU, TSC, TAR, TDP, TOW, TBK, TLY, TQR, TRL, TCS, TGD; the parity runners
+  (`*_parity_test.dart`, AIBBAS-TPA-1) write the live findings for the
+  parity period of the `_ai` hook.
+- `CheckSelection.scopes`: only the items whose scope is at or below a path
+  (`--scope _ai`); `CheckSelection.staged` and `CheckRule.staged`
+  (`StagedUse.skip`, `judge`, `only`): a staged run judges the commit being
+  made with the rules that judge a commit, `ScopeSnapshot.staged` tells them,
+  and nothing is cached (AIBBAS-CRN-16).
+- Depends on `json_schema`: `ai.quest-records` validates each `quest.yaml`
+  against the quest schema with it.
+
 ## 0.22.0
 
 ### Added

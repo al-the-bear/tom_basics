@@ -129,7 +129,35 @@ void main() {
       'code.forbidden-patterns',
       'code.analyzer-excludes',
       'code.generator-skew',
+      'ai.shape',
+      'ai.references',
+      'ai.claims',
+      'ai.quotations',
+      'ai.scope',
+      'ai.artefacts',
+      'ai.dispatch',
+      'ai.ownership',
+      'ai.blocking',
+      'ai.layout',
+      'ai.quest-records',
+      'ai.releases',
+      'ai.releases-advisory',
+      'ai.commit-scope',
+      'ai.commit-guard',
+      'ai.commit-guard-advisory',
     ]);
+    for (final r in builtinRules.where((r) => r.id.startsWith('ai.'))) {
+      expect(r.runClass, RuleRunClass.repository, reason: r.id);
+      expect(r.target.repositoryKinds, {'ai'}, reason: r.id);
+    }
+    expect(
+      [
+        for (final r in builtinRules)
+          if (r.staged == StagedUse.only) r.id,
+      ],
+      ['ai.commit-scope', 'ai.commit-guard', 'ai.commit-guard-advisory'],
+    );
+    expect(builtinRules.where((r) => r.staged == StagedUse.judge), isEmpty);
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.inputs.changedOnly, isTrue);

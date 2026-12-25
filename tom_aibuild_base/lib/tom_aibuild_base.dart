@@ -32,7 +32,26 @@ export 'src/check/rule.dart'
         RuleParameter,
         RuleRunClass,
         RuleScope,
-        RuleTarget;
+        RuleTarget,
+        StagedUse;
+export 'src/check/rules/ai/ai_layout.dart' show AiLayoutRule;
+export 'src/check/rules/ai/commit_scope.dart' show AiCommitScopeRule;
+export 'src/check/rules/ai/corpus.dart'
+    show AiCorpus, AiFinding, TodoParseError, parseTodoYaml, todosOf;
+export 'src/check/rules/ai/document_claims.dart' show AiQuotationsRule;
+export 'src/check/rules/ai/quest_records.dart' show AiQuestRecordsRule;
+export 'src/check/rules/ai/todo_artefacts.dart' show AiArtefactsRule;
+export 'src/check/rules/ai/todo_blocking.dart' show AiBlockingRule;
+export 'src/check/rules/ai/todo_claims.dart' show AiClaimsRule, repairHeader;
+export 'src/check/rules/ai/todo_dispatch.dart' show AiDispatchRule, resetStatus;
+export 'src/check/rules/ai/todo_ownership.dart' show AiOwnershipRule;
+export 'src/check/rules/ai/todo_references.dart' show AiReferencesRule;
+export 'src/check/rules/ai/todo_release.dart'
+    show AiReleasesAdvisoryRule, AiReleasesRule;
+export 'src/check/rules/ai/todo_scope.dart' show AiScopeRule;
+export 'src/check/rules/ai/todo_schema_guard.dart'
+    show AiCommitGuardAdvisoryRule, AiCommitGuardRule;
+export 'src/check/rules/ai/todo_shape.dart' show AiShapeRule;
 export 'src/check/rules/schemas_fresh_rule.dart'
     show SchemasFreshRule, schemaFilePaths;
 export 'src/check/rules/dart_analyze_rule.dart'

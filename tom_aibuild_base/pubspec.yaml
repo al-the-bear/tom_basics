@@ -3,7 +3,7 @@ description: >-
   The workspace model of the Tom build tools: the root, workspace folders,
   repositories, projects and AI state of a Tom workspace, discovered in one
   pass on tom_build_base.
-version: 0.22.0
+version: 0.23.0
 repository: https://github.com/al-the-bear/tom_basics
 homepage: https://github.com/al-the-bear/tom_basics/tree/main/tom_aibuild_base
 topics:
@@ -42,6 +42,8 @@ dependencies:
   tom_som_dart_runtime: ^1.35.0
   # The quests' todo files.
   tom_todo_model: ^8.0.0
+  # The quest schema ai.quest-records validates each quest.yaml against.
+  json_schema: ^5.2.3
   yaml: ^3.1.3
   # Writes to the build files keep their comments and layout.
   yaml_edit: ^2.2.1

@@ -339,6 +339,46 @@ file's folder.
 | `code.analyzer-excludes` | `project` (Dart) | an `analyzer: exclude:` entry of `analysis_options.yaml` that hides a `.dart` file of the package's own `lib/` carries a `hides:` note in the comment block above it or its trailing comment (`.unannotated`); measuring what an entry hides stays a manual run (lift it, analyze, count) |
 | `code.generator-skew` | `workspace` (warning) | every package holding generated bridges (`*.b.dart`) resolves the newest bridge generator any of them resolves (`.behind`, from its `.dart_tool/package_config.json`); with `mixedWriters: true` also a package whose bridges carry more than one generator's stamp (`.mixed-writers`: the generator leaves unchanged files untouched, so mixed stamps are normal); never cached |
 
+## The `_ai` scope: the todo corpus
+
+The todo-corpus guard of `_ai/schemas` (its twelve passes, the commit scope and the commit guard) as rules of the AI
+state's repository (`repository`, kind `ai`): from the Tom root, `buildkit :check --scope _ai` runs them and nothing
+else, `--scope _ai --staged` the three that judge a commit (the `_ai` pre-commit hook). A staged run judges the
+repository its process runs in — `_ai`, or a quest checkout `_ai/quests/<id>` judged as that quest's folder — and `_ai`
+itself when it is started outside `_ai` (from the Tom root); the guard and its advisory share one verdict per state of
+the commit. The corpus is every
+`*.todo.yaml` under the Tom root (the workspace todo files and the fixtures outside `_ai` included; a link is listed and
+read once, by its real path), read once per run and shared by the rules of the batch (`lib/src/check/rules/ai/`,
+`corpus.dart`): strictly UTF-8, YAML 1.1's plain booleans read as booleans, a duplicate mapping key refused. The
+documents are the Markdown files under the Tom root without the trails and histories; the code roots the folders that
+hold `tom_ai/core` (the build-tool tests' workspace clone left out). The rules that read beyond `_ai` (the corpus, the
+documents, the code roots, git, the queue) are never cached. Advisory passes report warnings.
+
+| Rule | Pass | Severity | What it checks |
+| --- | --- | --- | --- |
+| `ai.shape` | 1 | error | each todo file parses and validates against `schemas/yaml/todo.schema.json` (draft-07, `format: date` exactly `YYYY-MM-DD` and a real day): one finding per violation, its code the guard's label (`missing:<key>`, `extra:<key>`, `enum:<field>`, `pattern:<field>`, `type:<field>`, `format:<field>`), `parse-error` for a file that does not read |
+| `ai.references` | 2 | error | every `dependencies` / `blocked_by` / `comprised_of` edge and every qualified `<path>/<file>.todo.yaml/<id>` reference in a document resolves in its file family; no id twice in one file (`stranded`, `duplicate-id`, `ref-*`, ...); the declared debt (`stranded-known`, `ref-illustrative`) is not reported |
+| `ai.claims` | 3 | error | a file's `ACTIVE SET` header matches its todos: the open count, the series, the blocked set, a stale in-progress claim (`claim-count`, `claim-series-count`, `claim-series-set`, `claim-blocked`, `claim-stale-in-progress`, `no-checkable-claim`); `repairHeader` is the guard's `--fix` repair |
+| `ai.quotations` | 4 | error | a code block a document attributes to a source file (a `From` line naming the file in a code span above the block, or the caption `*(from ...)*` below it) is in that file (`quotation-not-in-source`; `quotation-corpus-unread` when no attribution resolves) |
+| `ai.scope` | 5 | warning | a live todo's `scope.files` names files, not a bare directory that hides files other live todos name |
+| `ai.artefacts` | 6 | warning | a path a live todo scopes is on disk (`artefact-elsewhere`: its basename elsewhere in the package; `artefact-unresolved`; `artefact-absent`) |
+| `ai.dispatch` | 7 | warning | an `in-progress` todo has a queue run behind it (`dispatch-abandoned`: its claiming run ended); `resetStatus` is the guard's `--fix` repair |
+| `ai.ownership` | 8 | warning | a todo file outside `_ai` is a workspace root's `workspace.todo.yaml` beside its `.code-workspace` (`stray-todo-file`, `misplaced-workspace-todo`) |
+| `ai.blocking` | 9 | error | `blocking` is the reverse of the live `blocked_by` entries naming the todo |
+| `ai.layout` | 10 | error | every tracked path of `_ai` fits the allow-list of its top level and a quest's (`stray`), and no line of `schemas/ai_layout_exceptions.txt` is stale (`stale-exception`) |
+| `ai.quest-records` | 11 | error | every quest folder has its `quest.yaml`, valid against `.tom/json-schema/ai/quest.schema.json` and naming only repositories of the `repos.yaml` files; descriptors `quest_repos/<id>.quest.yaml` exactly for the repo-based quests (`quest-record`) |
+| `ai.releases` | 12 | error | the release model: pointers resolve (`refDeleted`, `refStale`, `refToRef`, `refCycle`), `phases` against `comprised_of`, one release todo per release and its release phase todos, a group in at most one release, `product` a product of the quest, one candidates group per product |
+| `ai.releases-advisory` | 12 | warning | a `processes` entry against its process and flow facet (`flowDefinitionMissing`, `flowStatusUnknown`, `processPositionUnknown`), a `scope.projects` entry no listed project (`projectUnknown`) |
+| `ai.commit-scope` | scope | error, `--staged` only | the staged paths carry no neighbouring session's work: one quest directory, shared `schemas/` not mixed with quest work, a quest's todo file not with its trail (`multi-quest`, `shared-mixed`, `family-mixed`; `TOM_AI_WIDE_COMMIT=1` lets a deliberate wide commit through), no staged module importing a sibling it leaves behind (`orphan-import`, no hatch) |
+| `ai.commit-guard` | guard | error, `--staged` only | the commit being made, read from the git index against HEAD (never the shared working tree): the staged todo files fit the staged schema (`data`), a schema edit invalidates no valid file (`schema-edit`), the staged files' edges resolve (`reference`), no edge that resolved at HEAD is stranded (`reference-regression`), a modified file drops no id into nowhere (`erasure`), an added path fits the layout (`layout`); a repository path list that does not decode is refused (`paths-unreadable`) |
+| `ai.commit-guard-advisory` | guard | warning, `--staged` only | what the commit does not carry: todo files on disk that do not validate (`disk-invalid`, never blocking: the on-disk read can catch a file mid-write), and the counts of passes 5 and 6 (`advisory`) on a commit that touches the corpus |
+
+The engines are pure functions over an `AiCorpus` (`AiCorpus.onDisk`, or `AiCorpus.fromTexts` for blobs read from the
+git index), so the commit guard runs the same passes on the index and on HEAD. Their tests are the guard's Python
+suites ported (`test/check/ai/`); the parity runners there (`*_parity_test.dart`, skipped unless `TOM_AI_PARITY_OUT`
+is set) write the findings of the live corpus for the parity period of the `_ai` hook, `ai_scope_parity_test.dart` the
+whole scope through the runner.
+
 ## A run
 
 1. **Items.** One item per rule and scope: a `file` or `project` rule per
@@ -406,3 +446,9 @@ file's folder.
 from the cache, and reports only the findings in files changed against HEAD
 (git; unmanaged and tool-owned clones left out) and the findings that are new against the last stored run of the
 workspace folder.
+
+`scopes` (`--scope`) keeps the items whose scope is at or below one of the paths: `_ai` keeps the AI state's
+repository rules, and a workspace rule (its scope the workspace folder) is left out. `staged: true` (`--staged`) judges
+the commit being made: a rule's `staged` (`StagedUse`) says what it does then — `skip` (the default: a staged run
+leaves it out), `judge` (it runs in both kinds of run), `only` (it runs in a staged run and nowhere else); the
+snapshot says `staged`, the rule reads the git index itself, and nothing is served from or written to the cache.
