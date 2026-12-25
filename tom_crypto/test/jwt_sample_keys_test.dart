@@ -149,6 +149,30 @@ void main() {
       );
     });
 
+    test('SK-12: TOM_DEV_MODE=TRUE is ignored under a production runtime '
+        'environment, whatever its name; enabled = true in code still '
+        'permits the sample keys there', () {
+      TomRuntime.addEnvironment(TomEnvironment('customer-live'));
+      TomRuntime.setCurrentEnvironment('customer-live');
+      variable = 'TRUE,keys=sample';
+      expect(
+        () => TomJwtConfiguration.defaultSignConfiguration,
+        _refused('not_configured'),
+      );
+      expect(
+        () => TomServerJwtToken(
+          {'a': 1},
+          signingConfiguration: TomJwtConfiguration.sampleConfiguration,
+        ).getJWT('issuer'),
+        _refused('sample_keys'),
+      );
+      TomDevMode.enabled = true;
+      expect(
+        () => TomServerJwtToken({'a': 1}).getJWT('issuer'),
+        returnsNormally,
+      );
+    });
+
     test('SK-5: a token without a configuration is made, and refused when '
         'it is signed', () {
       final token = TomServerJwtToken({'a': 1});

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.1
+
+- **Changed: `TOM_DEV_MODE` no longer permits the sample keys under a
+  production `TomRuntime` environment.** Requires tom_basics 3.8.0, whose
+  `TomDevMode.permitsDevelopmentFallbacks` ignores the variable under an
+  environment that is neither a development nor a test one; only
+  `TomDevMode.enabled = true` set in code permits them there. The README and
+  the crypto guide say so.
+
 ## 1.15.0
 
 - **Uploaded secret keys** (`key_files.dart`):

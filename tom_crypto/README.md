@@ -50,7 +50,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.15.0
+  tom_crypto: ^1.15.1
 ```
 
 or from the command line:
@@ -402,9 +402,9 @@ TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
 (`TomJwtConfiguration.sampleConfiguration`, `sampleHmacKey`,
 `sampleRsaPrivateKey`, `sampleRsaPublicKey`) for tests and examples, and they
 are published in its sources: anyone can forge a token made with them. So,
-unless development mode is on (`TOM_DEV_MODE=TRUE`, or
-`TomDevMode.enabled = true`) or the `TomRuntime` environment is a development
-or test one:
+unless development mode is on (`TomDevMode.enabled = true`, or
+`TOM_DEV_MODE=TRUE` where no production `TomRuntime` environment is set) or
+the `TomRuntime` environment is a development or test one:
 
 - reading `defaultSignConfiguration` before one is installed throws a
   `TomJwtTokenException` (`jwt_token.error.not_configured`), so does signing or
@@ -669,7 +669,9 @@ are the caveats that matter most:
   public — anyone can forge tokens against them — and tom_crypto refuses them
   outside development mode and development/test runtimes. Install your own
   configuration as `defaultSignConfiguration` before issuing real tokens.
-  Never set `TOM_DEV_MODE` on a production host.
+  Never set `TOM_DEV_MODE` on a production host; under a `TomRuntime`
+  environment that is neither a development nor a test one it is ignored, with
+  a warning.
 - **Store the hash *and* the spec together.** `verifyPassword` cannot work
   without the spec that produced the hash. Tune cost factors
   (`globalSettingDefaultHashSpec`) on production hardware; the defaults target

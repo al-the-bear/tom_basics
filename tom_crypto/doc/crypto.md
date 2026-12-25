@@ -131,6 +131,9 @@ Signing, encrypting or decrypting with a configuration that holds a sample key
 throws `jwt_token.error.sample_keys` outside development mode
 (`TomDevMode`, `TOM_DEV_MODE=TRUE`) and outside a development or test
 `TomRuntime` environment; inside them it logs one warning per operation.
+`TOM_DEV_MODE` is ignored under a `TomRuntime` environment that is neither a
+development nor a test one; only `TomDevMode.enabled = true` set in code
+permits the sample keys there.
 
 **Supported Algorithms:**
 
