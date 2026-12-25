@@ -641,6 +641,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
 | `pubupdate` | Run `dart pub upgrade` on projects |
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
+| `regenerate` | Regenerate the generated artefacts of the selected projects (the `regenerate:` entries — fixtures, schemas, OpenAPI, migrations, assets —, the D4rt bridges and reflection files) whose inputs, outputs or generator changed; `--check` says whether they are current, writing nothing (see [Regenerate Command](#regenerate-command)) |
 | `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
 | `publisher` | Show publishing status for all projects |
 | `git` | Run git commands across all workspace repositories |
@@ -1467,6 +1468,57 @@ The program is found in the project of the current folder, else among the projec
 project declaring that name. It runs in its project folder, and its exit code is the command's (2: no such program,
 several declare it, or it does not compile). testkit's custom testers (`testkit: testers:`) run such a program as a
 test program.
+
+### Regenerate Command
+
+`regenerate` runs the generators of the selected projects (`-p`, `--path`, `--repo`; default every project of the
+workspace folder): the entries of the `regenerate:` section of a project's `buildkit.yaml`, then `d4rtgen` on a
+`d4rt` project and `reflectiongenerator` on a `reflection` project. An entry has a kind (`fixtures`, `schemas`,
+`openapi`, `migrations`, `assets`), the files it reads and writes (globs relative to the project) and its generator: a
+command (no shell, run in the project folder) or a program of the project's `tools:` section (run compiled, as `tool`
+runs it).
+
+```yaml
+# buildkit.yaml
+regenerate:
+  protocol-schemas:
+    kind: schemas
+    inputs: ["lib/src/protocol/**.dart"]
+    outputs: ["schema/*.json"]
+    command: [dart, run, tool/gen_schemas.dart]
+    check: [dart, run, tool/gen_schemas.dart, --check]   # optional: exit 0 when current, writes nothing
+  vectors:
+    kind: fixtures
+    inputs: ["tool/vectors/**"]
+    outputs: ["test/fixtures/*.json"]
+    tool: write-vectors          # a tools: program; its freshness: arguments are its check
+    args: [--seed, "7"]
+```
+
+A step runs only when the hashes of its inputs, its outputs or its generator (the entry as declared and its program's
+sources, a driven generator's version) changed since its last successful run; they are kept in the project's
+`.dart_tool/buildkit/regenerate.json`. Each file a generator changed is named (`generated-changed`); a generator that
+fails has every file it changed put back, and exit code 1.
+
+`--check` writes no file of the project: a step whose hashes are unchanged is current by a lookup; otherwise its own
+check runs (`d4rtgen --dry-run`, `reflectiongenerator --check`, the entry's `check:` command, a tool's `freshness:`
+arguments), and an entry without one is regenerated in place, compared and put back. A file it writes outside its
+`outputs` is a finding (`writes-undeclared`): declare it. A current step's hashes are kept, so the next check is a
+lookup. Exit code 1 when a step is not current or fails.
+
+**Syntax:**
+
+```bash
+bk :regenerate                                        # every step whose inputs changed
+bk -p tom_secrets_protocol :regenerate --only schemas # one project, one kind (or a step name)
+bk :regenerate --check                                # are the generated files current? writes nothing
+bk :regenerate --path tom_ai/d4rt --only bridges      # the D4rt bridges below a path
+bk :regenerate --force                                # every step, whatever the hashes say
+bk :regenerate --dry-run                              # the steps that would run
+```
+
+`--only` takes step names (an entry's, `d4rtgen`, `reflectiongenerator`) and kinds (`bridges` and `reflection` for the
+driven generators). The `generated.fresh` rule of `:check` judges the bridges and reflection files the same way.
 
 ### Mdformat Command
 

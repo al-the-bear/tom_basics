@@ -367,6 +367,42 @@ const toolOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the regenerate command.
+const regenerateOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'check',
+    description:
+        'Say whether the outputs are current, writing none of them '
+        '(exit 1 when a step is not)',
+  ),
+  OptionDefinition.multi(
+    name: 'only',
+    description:
+        'Only this step (an entry\'s name, d4rtgen, reflectiongenerator) or '
+        'kind (fixtures, schemas, openapi, migrations, assets, bridges, '
+        'reflection); repeatable or comma-separated',
+    valueName: 'step',
+  ),
+  OptionDefinition.multi(
+    name: 'path',
+    description:
+        'Only the projects at, below or above this path; repeatable or '
+        'comma-separated',
+    valueName: 'path',
+  ),
+  OptionDefinition.multi(
+    name: 'repo',
+    description:
+        'Only the projects of this repository (its path); repeatable or '
+        'comma-separated',
+    valueName: 'path',
+  ),
+  OptionDefinition.flag(
+    name: 'force',
+    description: 'Run every step, whatever its hashes say',
+  ),
+];
+
 /// Options for the model command.
 const modelOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1389,6 +1425,54 @@ line instead of running it.
     'buildkit :tool gen-tables',
     'buildkit -p tom_core_kernel :tool gen-tables -- --verbose',
     'buildkit :tool gen-tables --fresh',
+  ],
+);
+
+const regenerateCommand = CommandDefinition(
+  name: 'regenerate',
+  description:
+      'Regenerate the generated artefacts (regenerate: entries, D4rt bridges, '
+      'reflection files) whose inputs changed; --check says whether they are '
+      'current',
+  details: '''
+`buildkit :regenerate [-p <project>] [--path <path>] [--repo <path>]
+[--only <step>] [--check] [--force]` runs the generators of the selected
+projects (default: every project of the workspace folder): the entries of
+the `regenerate:` section of their `buildkit.yaml` (kinds `fixtures`,
+`schemas`, `openapi`, `migrations`, `assets`, each with its inputs, outputs
+and generator: a `command:` or a `tools:` program), then `d4rtgen` on a
+`d4rt` project and `reflectiongenerator` on a `reflection` project.
+
+A step runs only when the hashes of its inputs, its outputs or its
+generator (an entry as declared and its program's sources, a driven
+generator's version) changed since its last successful run; the hashes are
+kept in the project's `.dart_tool/buildkit/regenerate.json`. `--force` runs
+every step. Each file a generator changed is named (`generated-changed`); a
+generator that fails has every file it changed put back.
+
+`--check` writes no file of the project: a step whose hashes are unchanged
+is current by a lookup; otherwise its own check runs (`d4rtgen --dry-run`,
+`reflectiongenerator --check`, an entry's `check:` command, a tool's
+`freshness:` arguments), and an entry without one is regenerated in place,
+compared and put back; a file it writes outside its outputs is a finding
+(`writes-undeclared`). A current step's hashes are kept, so the next check
+is a lookup. `--only` takes step names and kinds (`bridges`, `reflection`
+for the driven generators); `--dry-run` names the steps that would run.
+''',
+  exitCodes: {
+    0: 'every step ran or was up to date (with --check: every step is current)',
+    1: 'a step failed (with --check: or is not current)',
+  },
+  options: regenerateOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :regenerate',
+    'buildkit -p tom_secrets_protocol :regenerate --only schemas',
+    'buildkit :regenerate --check',
+    'buildkit :regenerate --path tom_ai/d4rt --only bridges --check',
   ],
 );
 
@@ -3324,6 +3408,7 @@ final buildkitTool = ToolDefinition(
     locksCommand,
     modelCommand,
     toolCommand,
+    regenerateCommand,
     configSetCommand,
     configAddCommand,
     configRemoveCommand,

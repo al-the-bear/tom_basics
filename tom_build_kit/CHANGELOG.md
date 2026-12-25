@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.88.0
+
+### Added
+
+- `buildkit :regenerate` (build_tom 04_wst6, S-9): the generated artefacts
+  of the selected projects (`-p`, `--path`, `--repo`) — the `regenerate:`
+  entries of their `buildkit.yaml` (fixtures, schemas, OpenAPI documents,
+  migrations, assets: inputs, outputs, a `command:` or `tools:` generator)
+  and the D4rt bridges and reflection files of the `d4rt` and `reflection`
+  projects — regenerated only when the hashes of a step's inputs, outputs
+  or generator changed (`.dart_tool/buildkit/regenerate.json`); each changed
+  file named (`generated-changed`), a failed generator's changes put back.
+  `--check` writes nothing: a lookup, else the generator's own check
+  (`d4rtgen --dry-run`, `reflectiongenerator --check`, `check:`, a tool's
+  `freshness:`), else regenerate in place, compare and put back
+  (`writes-undeclared` for a file outside the outputs). `--only <step|kind>`,
+  `--force`, `--dry-run`. BK-RGN-1..14.
+- tom_aibuild_base 0.24.0: the `regenerate:` section.
+
 ## 1.87.0
 
 ### Added
