@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.87.0
+
+### Added
+
+- `buildkit :check --scope <path>`: only the items whose scope is at or below
+  the path; from the Tom root `--scope _ai` runs the AI state's rules (build_tom
+  02_wst10).
+- `buildkit :check --staged`: the commit being made is judged (the git index
+  against HEAD) by the rules that judge a commit, uncached;
+  `buildkit :check --scope _ai --staged` is the run of the `_ai` pre-commit
+  hook. BK-CHK-10.
+- tom_aibuild_base 0.23.0: the todo-corpus guard of `_ai/schemas` as the
+  `ai.*` rules of the `_ai` scope (its twelve passes, the commit scope and the
+  commit guard).
+
 ## 1.86.0
 
 ### Added

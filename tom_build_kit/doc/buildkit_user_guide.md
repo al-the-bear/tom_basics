@@ -1252,6 +1252,8 @@ bk -p tom_core_kernel :check --rule config  # one project, one group of rules
 bk :check --rule docs.as-is,project       # several rules or groups (repeated or comma-separated)
 bk :check --path tom_ai/core --no-cache    # the projects of a path, every item run again
 bk :check --changed                        # the same items, the report narrowed to the change
+bk :check --scope _ai                      # from the Tom root: the AI state's rules only
+bk :check --scope _ai --staged             # the commit being made in _ai (the pre-commit hook)
 bk :check --json                           # the run's record as JSON
 bk :check --timings                        # the parts, each batch and the slowest items
 ```
@@ -1269,6 +1271,11 @@ bk :check --timings                        # the parts, each batch and the slowe
   exception in a `buildkit.yaml` covers only its project.
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
+- `--scope <path>` keeps the items whose scope is at or below the path (relative to the Tom root): `--scope _ai` runs
+  the rules of the AI state's repository and nothing else, the workspace rules included.
+- `--staged` judges the commit being made, as a pre-commit hook does: only the rules that judge a commit run (they
+  declare it: `StagedUse.judge` or `.only`; the `_ai` commit guard and commit scope), they read the git index against
+  HEAD, and nothing is served from or written to the cache. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
 - Written-off links are exceptions with a reason, e.g. `checks: exceptions: [{rule: links.dead, path: _restructuring/**,
   count: 7, reason: "..."}]` in `buildkit_master.yaml`: a `count` holds the area exactly.
 - Every setting example: `checks: settings: dart.analyze: {infos: true}` in `buildkit_master.yaml` (any level the rule

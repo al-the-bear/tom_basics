@@ -423,11 +423,24 @@ const checkOptions = <OptionDefinition>[
         'repeatable or comma-separated',
     valueName: 'path',
   ),
+  OptionDefinition.multi(
+    name: 'scope',
+    description:
+        'Only the items whose scope is at or below this path (`_ai`: the '
+        'AI state\'s rules); repeatable or comma-separated',
+    valueName: 'path',
+  ),
   OptionDefinition.flag(
     name: 'changed',
     description:
         'Run the full selection (served from the cache) and report '
         'the findings in changed files and the new ones',
+  ),
+  OptionDefinition.flag(
+    name: 'staged',
+    description:
+        'Judge the commit being made (the git index against HEAD), with the '
+        'rules that judge a commit, uncached: the pre-commit hook\'s run',
   ),
   OptionDefinition.flag(
     name: 'no-cache',
@@ -1514,7 +1527,8 @@ const checkCommand = CommandDefinition(
       'exceptions and one record',
   details: '''
 `buildkit :check [-p <project>] [--repo <path>] [--path <path>] [--rule <id>]
-[--changed] [--no-cache] [--json] [--timings] [--jobs <n>] [--d4rt-jobs <n>]`
+[--scope <path>] [--changed] [--staged] [--no-cache] [--json] [--timings]
+[--jobs <n>] [--d4rt-jobs <n>]`
 runs the rules of the workspace tooling (tom_aibuild_base) over the workspace
 folder: one item per rule and scope, the items of a project (or repository)
 run as one batch on its snapshot, the batches spread over worker isolates,
@@ -1538,6 +1552,14 @@ todo is completed `checks.expired-exception`.
 `--changed` runs the same items, served from the cache, and reports the
 findings in files changed against HEAD and the new ones elsewhere. The run's
 record (the one result format) is stored in `testlog/results/`.
+
+`--scope <path>` keeps the items whose scope is at or below the path: from the
+Tom root, `--scope _ai` runs the AI state's rules (the todo corpus, its
+documents, the layout, the quest records, the releases) and nothing else.
+`--staged` judges the commit being made, as a pre-commit hook does: only the
+rules that judge a commit run (the commit guard and the commit scope of `_ai`;
+a rule declares it), they read the git index against HEAD, and no verdict is
+cached. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
 ''',
   exitCodes: {0: 'every item passed', 1: 'an item failed'},
   options: checkOptions,
@@ -1550,6 +1572,8 @@ record (the one result format) is stored in `testlog/results/`.
     'buildkit :check --rule config --timings',
     'buildkit -p tom_core_kernel :check --no-cache',
     'buildkit :check --changed --json',
+    'buildkit :check --scope _ai',
+    'buildkit :check --scope _ai --staged',
   ],
 );
 
