@@ -3,7 +3,7 @@
 /// worker isolates, selection, exceptions, settings, `--changed`, and the
 /// first rule (config.schemas-fresh).
 ///
-/// Test IDs: AIBBAS-CRN-1..16.
+/// Test IDs: AIBBAS-CRN-1..17.
 library;
 
 import 'dart:io';
@@ -48,6 +48,35 @@ class TodoMarkerRule extends CheckRule {
             line: n + 1,
             evidence: p.basename(f),
           ),
+  ];
+}
+
+/// A project rule whose finding is in a document outside the project (as
+/// `docs.api-names` reports on a specification the project names): its
+/// evidence is `Name`.
+class OutsideDocumentRule extends CheckRule {
+  const OutsideDocumentRule();
+  @override
+  String get id => 'test.outside-document';
+  @override
+  int get version => 1;
+  @override
+  String get title => 'A document outside the project';
+  @override
+  String get rationale => 'a test rule';
+  @override
+  RuleRunClass get runClass => RuleRunClass.project;
+  @override
+  RuleInputs get inputs => const RuleInputs();
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async => [
+    const RuleFinding(
+      'test.outside-document.absent',
+      '`Name` is named',
+      file: 'wa/docs/spec.md',
+      line: 3,
+      evidence: 'Name',
+    ),
   ];
 }
 
@@ -448,6 +477,55 @@ checks:
       ResultStatus.fail,
     );
   });
+
+  test(
+    'AIBBAS-CRN-17: a project\'s own exception covers its own item\'s '
+    'finding in a document outside the project, by match or by a path '
+    'relative to the project; another project\'s item is not covered',
+    () async {
+      const rules = [OutsideDocumentRule()];
+      f.write('wa/pkg/one/buildkit.yaml', '''
+project_id: ONE
+checks:
+  exceptions:
+    - rule: test.outside-document
+      match: Name
+      reason: "the specification names it on purpose"
+''');
+      f.write('wa/pkg/two/buildkit.yaml', '''
+project_id: TWO
+checks:
+  exceptions:
+    - rule: test.outside-document
+      path: ../../docs/*.md
+      reason: "the specification names it on purpose"
+''');
+      final run = await check(rules: rules);
+      expect(
+        item(run, 'test.outside-document', 'wa/pkg/one').status,
+        ResultStatus.pass,
+      );
+      expect(
+        item(run, 'test.outside-document', 'wa/pkg/two').status,
+        ResultStatus.pass,
+      );
+      expect(
+        run.record.items.where((i) => i.id == 'checks.stale-exception'),
+        isEmpty,
+      );
+
+      f.write('wa/pkg/two/buildkit.yaml', 'project_id: TWO\n');
+      final other = await check(rules: rules);
+      expect(
+        item(other, 'test.outside-document', 'wa/pkg/one').status,
+        ResultStatus.pass,
+      );
+      expect(
+        item(other, 'test.outside-document', 'wa/pkg/two').status,
+        ResultStatus.fail,
+      );
+    },
+  );
 
   test('AIBBAS-CRN-9: an exception matching nothing is '
       'checks.stale-exception; a narrowed run does not judge the '

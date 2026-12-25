@@ -84,6 +84,13 @@ folder.
   readiness, environment, tags, time zones, PATH, tokens, `all-skipped:` and
   a `when:` callback, run by `testkit :test --profile <name>`; see
   [doc/test_profiles.md](doc/test_profiles.md).
+- **Test families** — `conformance:` (a corpus, a runner per language, the
+  parity table), `golden:` (a writer per language, compared byte for byte)
+  and `examples:` (programs and their expected output) of a `buildkit.yaml`,
+  and the `memcheck:`, `companion-app:` and `platform:` keys of a test
+  profile (`ConformanceConfig`, `GoldenConfig`, `ExamplesConfig`,
+  `MemcheckTarget`, `CompanionApp`, `PlatformTarget`), which testkit runs;
+  see [doc/test_families.md](doc/test_families.md).
 - **D4rt** — rules, conditions (eval callbacks) and pipeline steps as Dart
   scripts on the source-based interpreter with DCli and a scripting facade,
   kept warm per isolate, with its guards (a one-second limit for eval

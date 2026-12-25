@@ -36,6 +36,9 @@ schema of `buildkit.yaml` declares it.
 | `needs-token` | `List<String>` | Environment variables the tests need; without one the profile is skipped |
 | `all-skipped` | `fail` / `pass` | `fail`: a run in which every test skipped fails |
 | `when` | eval callback | The profile runs only when it answers true |
+| `memcheck` | `Map<String, MemcheckTarget>` | Native programs and their sanitizer builds checked instead of the tests ([Test Families](test_families.md)) |
+| `companion-app` | `CompanionApp` | An app built, started and driven by test files instead of the tests ([Test Families](test_families.md)) |
+| `platform` | `PlatformTarget` | The tests in a Linux container or on Windows under Wine ([Test Families](test_families.md)) |
 
 ## Services
 

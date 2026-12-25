@@ -3,3 +3,26 @@
 
 project_id: FILSYS
 natures: [tom-framework]
+
+test-profiles:
+  # The local file system's platform-specific parts on Linux, from this machine
+  # (`testkit :test --profile linux`): the kernel check and the suite in a
+  # Debian container with the package's path closure copied in.
+  linux:
+    platform:
+      os: linux
+      dockerfile: tool/platform_check/linux
+      build-args: {DART_VERSION: "{dart-version}"}
+      prepare: ["dart compile kernel tool/platform_check/check.dart -o {out}/check.dill"]
+      closure: true
+      mounts: {tool/platform_check/linux: /platform}
+      command: sh /platform/check.sh
+  # The kernel check on the Windows Dart VM under Wine (`--profile windows`).
+  windows:
+    platform:
+      os: windows
+      dockerfile: tool/platform_check/windows
+      build-args: {DART_VERSION: "{dart-version}"}
+      prepare: ["dart compile kernel tool/platform_check/check.dart -o {out}/check.dill"]
+      mounts: {tool/platform_check/windows: /platform}
+      command: sh /platform/check.sh

@@ -18,4 +18,8 @@ find "$HOME/.local/share/Trash" -maxdepth 2 | sort
 echo "== tom_file_system: dart test"
 cd /work/tom_ai/basics/tom_file_system
 dart pub get >/dev/null
-dart test --reporter compact 2>&1 | tail -15
+# The suite's exit code is the run's; only its last lines are shown.
+rc=0
+dart test --reporter compact > /tmp/tests.log 2>&1 || rc=$?
+tail -15 /tmp/tests.log
+exit $rc
