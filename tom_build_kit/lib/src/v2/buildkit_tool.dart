@@ -1130,7 +1130,6 @@ Runs `dart run build_runner` in each project, for builders that need it
 `:reflectiongenerator` runs the shared reflectiongenerator binary, which
 writes the seeds and segments and checks them (`--check`, `--segment-only`);
 the workspace pipelines (build, buildupdate, setup) run it, not :runner.''',
-  aliases: ['run'],
   options: runnerOptions,
   worksWithNatures: {DartProjectFolder},
   supportsProjectTraversal: true,
@@ -1168,7 +1167,33 @@ const _projectActionNatures = {DartProjectFolder, LanguageProjectFolder};
 
 const buildCommand = CommandDefinition(
   name: 'build',
-  description: 'Build each project with its language\'s tool',
+  description:
+      'Build each project with its language\'s tool, or with --profile a '
+      'build profile or its application',
+  details: '''
+`buildkit :build` builds each selected project with its language's tool (or
+the `build:` step of its `buildkit.yaml`).
+
+`--profile <name>` runs the project's `build-profiles:` entry of that name
+instead: its shell steps in order in the project folder, with its `env:`,
+then each of its `outputs:` must match a file. `--profile application`
+builds the project's `application:` for the host's platform and
+`--profile <platform>` (`macos`, `linux`, `windows`, `web`, `android`,
+`ios`) for that platform: a Dart entry with `dart compile exe` (the host's
+platform) or `dart compile js` (web) into `<output>/<platform>/` with the
+`bundle:` files beside it, a Flutter app with `flutter build <platform>`. A
+project without that profile is passed over; `--dry-run` prints the
+commands.
+''',
+  options: [
+    OptionDefinition.option(
+      name: 'profile',
+      description:
+          'A build-profiles: entry, application (the host\'s platform) or a '
+          'platform of the application',
+      valueName: 'name',
+    ),
+  ],
   worksWithNatures: _projectActionNatures,
   supportsProjectTraversal: true,
   supportsGitTraversal: false,
@@ -1177,6 +1202,162 @@ const buildCommand = CommandDefinition(
   examples: [
     'buildkit -s tom_ai/ai_build -r --project "tom_som_*_runtime" :build',
     'buildkit :build --dry-run',
+    'buildkit -p tom_brain :build --profile application',
+    'buildkit :build --profile web',
+  ],
+);
+
+const runCommand = CommandDefinition(
+  name: 'run',
+  description:
+      'Run a project\'s run: profile (a Flutter app on a device, a Dart '
+      'program, a command)',
+  details: '''
+`buildkit :run --profile <name> [--device <id>] [--config <c>]` runs the
+`run:` profile of that name of the project of the current folder (or the
+one `-p` names, or the only one that has it): its `command:` with its
+`args:`, else `flutter run` for a Flutter app (`-d <device>`, `--debug`,
+`--profile` or `--release`, `-t <target>`), else `dart run [<target>]`, in
+the project folder with the profile's `env:`. `--device` and `--config`
+override the profile's; the exit code is the program's; `--dry-run` prints
+the command line.
+''',
+  exitCodes: {0: 'the program exited with 0', 2: 'no such profile'},
+  options: [
+    OptionDefinition.option(
+      name: 'profile',
+      description: 'The run: profile',
+      valueName: 'name',
+    ),
+    OptionDefinition.option(
+      name: 'device',
+      description: 'The Flutter device, instead of the profile\'s',
+      valueName: 'id',
+    ),
+    OptionDefinition.option(
+      name: 'config',
+      description: 'debug, profile or release, instead of the profile\'s',
+      valueName: 'c',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :run --profile gateways',
+    'buildkit -p tom_webwork_app :run --profile desktop --device macos',
+  ],
+);
+
+const benchCommand = CommandDefinition(
+  name: 'bench',
+  description:
+      'Run the benchmarks (bench:) and their [PERF] lines; --collect keeps a '
+      'run, --compare compares two',
+  details: '''
+`buildkit :bench [--only <name>] [--collect [--label <l>]] [--compare
+[<before.csv> <after.csv>]]` runs the `bench:` programs of the selected
+projects (`-p`, `--path`; default the project of the current folder, else
+every project declaring one) and shows the `[PERF] op=<name> ms=<n>
+[key=value ...]` lines they print.
+
+`--collect` keeps each run as `testlog/bench/<bench>_<YYYYMMDD-HHMM>[-<label>].csv`
+(header: bench, run, started, host, Dart version, commit, command).
+`--compare` compares the two newest runs of each benchmark op by op (or the
+two run files given): before, after, the ratio, and the ops beyond
+`1 ± --tolerance` (default 0.25) named SLOWER or faster; ops under
+`--noise-floor` ms (default 50) in both runs are noise.
+`--fail-on-regression` exits 1 when an op got slower. With `--collect` and
+`--compare` the run is kept and then compared with the one before.
+''',
+  exitCodes: {
+    0: 'the benchmarks ran (with --compare --fail-on-regression: none slower)',
+    1: 'a benchmark failed or printed no [PERF] line, or an op regressed',
+    2: 'no selected project declares a benchmark',
+  },
+  options: [
+    OptionDefinition.multi(
+      name: 'only',
+      description: 'Only this benchmark; repeatable or comma-separated',
+      valueName: 'name',
+    ),
+    OptionDefinition.multi(
+      name: 'path',
+      description: 'Only the projects at, below or above this path',
+      valueName: 'path',
+    ),
+    OptionDefinition.flag(
+      name: 'collect',
+      description: 'Keep each run as a run file in testlog/bench/',
+    ),
+    OptionDefinition.option(
+      name: 'label',
+      description: 'With --collect: appended to the run file\'s name',
+      valueName: 'label',
+    ),
+    OptionDefinition.flag(
+      name: 'compare',
+      description:
+          'Compare the two newest runs of each benchmark (or the two run '
+          'files given)',
+    ),
+    OptionDefinition.option(
+      name: 'tolerance',
+      description: 'The ratio beyond 1 that counts as moved (default 0.25)',
+      valueName: 'x',
+    ),
+    OptionDefinition.option(
+      name: 'noise-floor',
+      description: 'Ops under this many ms in both runs are noise (default 50)',
+      valueName: 'ms',
+    ),
+    OptionDefinition.flag(
+      name: 'fail-on-regression',
+      description: 'With --compare: exit 1 when an op got slower',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :bench',
+    'buildkit -p tom_reflector :bench --collect --label cache',
+    'buildkit :bench --compare --fail-on-regression',
+    'buildkit :bench --compare testlog/bench/a.csv testlog/bench/b.csv',
+  ],
+);
+
+const pipelineCommand = CommandDefinition(
+  name: 'pipeline',
+  description:
+      'Run a pipeline of the project (pipelines: of its buildkit.yaml) or of '
+      'the workspace',
+  details: '''
+`buildkit :pipeline <name>` runs the pipeline of that name of the project of
+the current folder (or the one `-p` names): `pipelines:` of its
+`buildkit.yaml`, with the steps and options of the workspace's pipelines
+(`buildkit <tool command>`, `shell`, `shell-scan`, `stdin`, `print`,
+`d4rt <script>`), run in the project folder; else the workspace's pipeline
+of that name. `buildkit <name>` in the project runs the same; inside the
+project its pipeline wins over the workspace's of the same name. A `d4rt`
+step runs in the process's one D4rt interpreter, created on first use and
+kept for the whole run; a chained tool is a `buildkit :<tool>` step.
+''',
+  exitCodes: {
+    0: 'every step passed',
+    1: 'a step failed',
+    2: 'no such pipeline',
+  },
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :pipeline bundle',
+    'buildkit -p tom_brain :pipeline release',
+    'buildkit bundle',
   ],
 );
 
@@ -3409,6 +3590,9 @@ final buildkitTool = ToolDefinition(
     modelCommand,
     toolCommand,
     regenerateCommand,
+    runCommand,
+    benchCommand,
+    pipelineCommand,
     configSetCommand,
     configAddCommand,
     configRemoveCommand,

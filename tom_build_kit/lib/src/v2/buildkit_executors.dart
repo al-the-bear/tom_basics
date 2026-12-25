@@ -24,6 +24,7 @@ import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
 import 'executors/locks_executor.dart';
 import 'executors/model_executor.dart';
+import 'executors/profile_executors.dart';
 import 'executors/regenerate_executor.dart';
 import 'executors/tool_executor.dart';
 import 'executors/mdformat_executor.dart';
@@ -313,6 +314,9 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     modelCommandName: ModelExecutor(),
     toolCommandName: ToolExecutor(),
     regenerateCommandName: RegenerateExecutor(),
+    runCommandName: RunExecutor(),
+    benchCommandName: BenchExecutor(),
+    pipelineCommandName: PipelineExecutor(),
     configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
     configAddCommandName: ConfigEditExecutor(ConfigEditOp.add),
     configRemoveCommandName: ConfigEditExecutor(ConfigEditOp.remove),

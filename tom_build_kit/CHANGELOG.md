@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.89.0
+
+### Added
+
+- `buildkit :build --profile <name>` (build_tom 04_wst7): a `build-profiles:`
+  entry of the project's `buildkit.yaml` (shell steps with `env:`, the
+  `outputs:` checked), or the `application:` for the host's platform
+  (`application`) or a platform: a Dart entry with `dart compile exe` (host)
+  or `dart compile js` (web) into `<output>/<platform>/` with the `bundle:`
+  files, a Flutter app with `flutter build <platform>`.
+- `buildkit :run --profile <name> [--device <id>] [--config <c>]`: a `run:`
+  profile — its command, `flutter run` with device and configuration, or
+  `dart run` — with its arguments and environment; the program's exit code.
+- `buildkit :bench [--only] [--collect [--label]] [--compare [<a> <b>]]
+  [--tolerance] [--noise-floor] [--fail-on-regression]`: the `bench:`
+  programs and their `[PERF]` lines, run files in `testlog/bench/`, op-by-op
+  comparison (the record format of tom_reflector's perf tools).
+- `buildkit :pipeline <name>` (`-p <project>`): a project's pipeline
+  (`pipelines:` of its `buildkit.yaml`, tom_build_base 2.79.0) in its folder,
+  else the workspace's; `buildkit <name>` in the project runs the same. D4rt
+  steps run on the process's one warm interpreter.
+- tom_aibuild_base 0.25.0 (the sections in the schema), tom_build_base
+  2.79.0 (project pipelines). BK-PRF-1..14.
+
+### Changed
+
+- `:runner` no longer has the alias `run`: `:run` is the run profile command.
+
 ## 1.88.0
 
 ### Added

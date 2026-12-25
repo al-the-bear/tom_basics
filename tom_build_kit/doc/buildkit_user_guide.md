@@ -488,6 +488,24 @@ buildkit build          # Run the "build" pipeline
 buildkit clean build    # Run "clean" then "build" in sequence
 ```
 
+A project may define its own pipelines under `pipelines:` in its `buildkit.yaml`, with the same steps and options. Inside
+the project (its folder or a folder below it), `buildkit <name>` or `buildkit :pipeline <name>` runs the project's
+pipeline in the project folder, and the project's pipeline wins over the workspace's of the same name. `-p <project>`
+with `:pipeline` runs a named project's pipeline from anywhere. A step may be a chained tool (`buildkit :<tool>`) or a
+D4rt script (`d4rt <script> [args]`); every D4rt step of a run uses the process's one interpreter, created on first use
+and kept for the whole run.
+
+```yaml
+# buildkit.yaml of an application
+pipelines:
+  release:
+    core:
+      - commands:
+          - buildkit :versioner
+          - buildkit :build --profile application
+          - d4rt tool/steps/package.dart
+```
+
 ### Direct Commands
 
 Tool commands are invoked with a `:` prefix, bypassing pipeline configuration:
@@ -618,7 +636,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 
 | Command | Description |
 | --- | --- |
-| `build` | Build each project with its language's tool (see [Build, Clean](#build-clean)) |
+| `build` | Build each project with its language's tool; `--profile` a build profile or the application (see [Build, Clean](#build-clean)) |
 | `test` | Run each project's tests with its language's tool |
 | `clean` | Remove each project's build outputs with its language's tool |
 | `versioner` | Generate `version.versioner.dart` files with build metadata |
@@ -641,6 +659,9 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
 | `pubupdate` | Run `dart pub upgrade` on projects |
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
+| `run` | Run a project's `run:` profile: its command, `flutter run` with device and configuration, or `dart run` (see [Run and Bench Commands](#run-and-bench-commands)) |
+| `bench` | Run the `bench:` programs and show their `[PERF]` lines; `--collect` keeps a run, `--compare` compares two (see [Run and Bench Commands](#run-and-bench-commands)) |
+| `pipeline` | Run a pipeline of the project (`pipelines:` of its `buildkit.yaml`) or of the workspace (see [Pipelines](#pipelines)) |
 | `regenerate` | Regenerate the generated artefacts of the selected projects (the `regenerate:` entries — fixtures, schemas, OpenAPI, migrations, assets —, the D4rt bridges and reflection files) whose inputs, outputs or generator changed; `--check` says whether they are current, writing nothing (see [Regenerate Command](#regenerate-command)) |
 | `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
 | `publisher` | Show publishing status for all projects |
@@ -701,6 +722,28 @@ its language's own tool, chosen by the project's nature:
 TypeScript and JavaScript run `npm install` first when the project declares
 dependencies and has no `node_modules/`. A project with several natures (a
 Dart package with a `package.json`) takes the first in the table.
+
+**Build profiles.** `:build --profile <name>` runs a named build of the project instead: an entry of `build-profiles:`
+(its shell steps in order in the project folder with its `env:`, then each of its `outputs:` must match a file), or the
+project's `application:` — `--profile application` for the host's platform, `--profile <platform>` (`macos`, `linux`,
+`windows`, `web`, `android`, `ios`) for that one. A Dart entry is compiled with `dart compile exe` for the host's
+platform (another platform is built on its own host) or `dart compile js` for the web, into `<output>/<platform>/`
+(default `build/application/`) with the `bundle:` files beside it; a Flutter app without an entry is built with
+`flutter build <platform>`. A project without that profile is passed over; `--dry-run` prints the commands.
+
+```yaml
+# buildkit.yaml
+build-profiles:
+  web-probe:
+    steps: [flutter build web --wasm]
+    env: {TOM_WEB: "1"}
+    outputs: [build/web/main.dart.wasm]
+application:
+  name: tom_brain
+  entry: bin/tom_brain.dart
+  platforms: [macos, linux, windows]
+  bundle: [config/*.yaml]
+```
 
 **Tests are testkit's.** buildkit has no `:test`: `testkit :test` runs every
 project's tests in its language, records them in its tracking file and in the
@@ -1519,6 +1562,45 @@ bk :regenerate --dry-run                              # the steps that would run
 
 `--only` takes step names (an entry's, `d4rtgen`, `reflectiongenerator`) and kinds (`bridges` and `reflection` for the
 driven generators). The `generated.fresh` rule of `:check` judges the bridges and reflection files the same way.
+
+### Run and Bench Commands
+
+**Run.** `run --profile <name>` runs the project's `run:` profile of that name (the project of the current folder, the
+one `-p` names, or the only one that has it): its `command:` with its `args:`, else `flutter run` for a Flutter app
+(`-d <device>`, `--debug` / `--profile` / `--release`, `-t <target>`), else `dart run [<target>]`, in the project folder
+with the profile's `env:`. `--device` and `--config` override the profile's; the exit code is the program's.
+
+```yaml
+run:
+  gateways:
+    target: bin/tom_brain.dart
+    args: [--gateways, all]
+    env: {TOM_BRAIN_PORT: "8080"}
+  desktop:
+    device: macos
+    configuration: profile
+```
+
+**Bench.** `bench` runs the `bench:` programs of the selected projects (`-p`, `--path`; default the project of the
+current folder, else every project declaring one) and shows the `[PERF] op=<name> ms=<n> [key=value ...]` lines they
+print. `--collect` keeps each run as `testlog/bench/<bench>_<YYYYMMDD-HHMM>[-<label>].csv` (header: bench, run,
+started, host, Dart version, commit, command); `--compare` compares the two newest runs of each benchmark op by op (or
+two run files given), naming the ops beyond `1 ± --tolerance` (default 0.25) SLOWER or faster, with ops under
+`--noise-floor` ms (default 50) in both runs counted as noise; `--fail-on-regression` exits 1 when an op got slower.
+Compare runs of one machine: a comparison of two hosts carries a warning.
+
+```yaml
+bench:
+  reflection:
+    command: [dart, test, test/reflection/performance_test.dart]
+```
+
+```bash
+bk :run --profile gateways                          # a run profile of this project
+bk -p tom_webwork_app :run --profile desktop --config release
+bk :bench --collect --label cache                   # run the benchmarks and keep the runs
+bk :bench --compare --fail-on-regression            # the two newest runs of each benchmark
+```
 
 ### Mdformat Command
 
@@ -3020,7 +3102,7 @@ Projects with `buildkit_skip.yaml` are automatically skipped. Master YAML `navig
 
 ## Configuration Hierarchy
 
-BuildKit's pipeline execution is implemented by the shared base engine (`tom_build_base`). Pipelines are defined in one place: the top-level `pipelines:` of the workspace's `buildkit_master.yaml`. A project's `buildkit.yaml` holds no pipelines (its schema refuses the key); a project changes what a command does through its own `build:` / `test:` / `clean:` steps and tool sections.
+BuildKit's pipeline execution is implemented by the shared base engine (`tom_build_base`). Pipelines are defined in the top-level `pipelines:` of the workspace's `buildkit_master.yaml` and, for one project, in the `pipelines:` of its `buildkit.yaml` (same steps and options; inside the project its pipeline wins over the workspace's of the same name). A project changes what a command does through its own `build:` / `test:` / `clean:` steps and tool sections.
 
 **Pipeline option precedence** (command > invocation > pipeline-level):
 
