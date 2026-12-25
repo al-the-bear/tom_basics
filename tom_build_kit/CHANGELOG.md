@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.91.0
+
+### Changed
+
+- Takes tom_aibuild_base 0.27.0 (build_tom 04_wst9): the model types the
+  test families of `buildkit.yaml` (`conformance:`, `golden:`,
+  `examples:`; the `memcheck:`, `companion-app:` and `platform:` keys of a
+  test profile), and `buildkit :config-schemas` writes them into the
+  buildkit schema.
+
 ## 1.90.0
 
 ### Added
