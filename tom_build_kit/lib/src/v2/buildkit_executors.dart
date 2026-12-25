@@ -24,6 +24,9 @@ import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
 import 'executors/locks_executor.dart';
 import 'executors/model_executor.dart';
+import 'executors/package_release_executors.dart';
+import 'executors/profile_executors.dart';
+import 'executors/regenerate_executor.dart';
 import 'executors/tool_executor.dart';
 import 'executors/mdformat_executor.dart';
 import 'executors/stats_executor.dart';
@@ -43,7 +46,17 @@ import 'binaries/binaries_executors.dart';
 import 'skill/skill_dirty_scan.dart';
 import 'skill/skill_fleet_executors.dart';
 import 'skill/skill_reconcile_code.dart';
+import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverExecutors;
 import 'skill/skill_status.dart';
+import 'ws/ws_install_command.dart' show WsInstallExecutor;
+import 'skill/dirty/dirty_commands.dart' show dirtySkillExecutors;
+import 'skill/stash/stash_commands.dart' show stashSkillExecutors;
+import 'skill/fleet_status/fleet_status_commands.dart'
+    show fleetStatusSkillExecutors;
+import 'skill/fleet_run/fleet_run_commands.dart' show fleetRunSkillExecutors;
+import 'skill/code/code_commands.dart' show codeSkillExecutors;
+import 'skill/ai/ai_commands.dart' show aiSkillExecutors;
+import 'skill/misc/misc_commands.dart' show miscSkillExecutors;
 import 'ws/ws_repo_cleanup.dart';
 import 'ws/ws_update.dart';
 import 'executors/findproject_executor.dart';
@@ -301,6 +314,12 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     locksCommandName: LocksExecutor(),
     modelCommandName: ModelExecutor(),
     toolCommandName: ToolExecutor(),
+    regenerateCommandName: RegenerateExecutor(),
+    runCommandName: RunExecutor(),
+    benchCommandName: BenchExecutor(),
+    pipelineCommandName: PipelineExecutor(),
+    packageCommandName: PackageExecutor(),
+    releaseCommandName: ReleaseExecutor(),
     configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
     configAddCommandName: ConfigEditExecutor(ConfigEditOp.add),
     configRemoveCommandName: ConfigEditExecutor(ConfigEditOp.remove),
@@ -329,6 +348,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'ws-push': WsPushExecutor(),
     'ws-update': WsUpdateExecutor(),
     'ws-repo-cleanup': WsRepoCleanupExecutor(),
+    'ws-install': WsInstallExecutor(),
     'skill-reconcile-code': SkillReconcileExecutor(),
     'skill-status': SkillStatusExecutor(),
     'skill-dirty-scan': SkillDirtyScanExecutor(),
@@ -338,6 +358,14 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'skill-repos': SkillReposExecutor(),
     'skill-workspaces': SkillWorkspacesExecutor(),
     'skill-setup-workspace': SkillSetupWorkspaceExecutor(),
+    ...mergeDriverExecutors(),
+    ...dirtySkillExecutors(),
+    ...stashSkillExecutors(),
+    ...fleetStatusSkillExecutors(),
+    ...fleetRunSkillExecutors(),
+    ...codeSkillExecutors(),
+    ...aiSkillExecutors(),
+    ...miscSkillExecutors(),
     'gitpull': GitPullExecutor(),
     'gitbranch': GitBranchExecutor(),
     'gittag': GitTagExecutor(),

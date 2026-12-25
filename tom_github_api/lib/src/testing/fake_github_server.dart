@@ -310,13 +310,13 @@ class FakeGitHubServer {
   DateTime get _now => _clock = _clock.add(const Duration(seconds: 1));
 
   /// Status codes to answer the next requests with before serving normally.
-  /// Used to exercise the rate-limit and 5xx backoff paths.
+  /// They drive the rate-limit and 5xx backoff paths in tests.
   final List<http.Response> canned = [];
 
   /// While true, issue and comment **writes** are refused with a
   /// content-creation block, and everything else is served.
   ///
-  /// That is the shape GitHub was measured to give a block (woneprpc126):
+  /// That is the shape GitHub was measured to give a block:
   /// reads and git-data writes went through while one was in force. [canned]
   /// cannot model it, since it answers the next request whatever it is, and a
   /// block that refused the read before a write would test a block GitHub

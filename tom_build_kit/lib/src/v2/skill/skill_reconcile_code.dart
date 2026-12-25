@@ -28,6 +28,12 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ws/ws_common.dart';
+import 'code/skill_code_push.dart' show SkillDirtyPreflight;
+import 'code/skill_code_reconcile.dart';
+import 'code/skill_git.dart';
+import 'code/skill_log.dart';
+import 'code/skill_repo_steps.dart';
+import 'dirty/dirty_preflight.dart' show skillDirtyPreflightHook;
 import 'skill_common.dart';
 import 'skill_messages.dart';
 
@@ -705,6 +711,16 @@ class SkillReconcileExecutor extends CommandExecutor {
         );
       }
     }
+    // Without --json the command is the skill tom_reconcile_code (its
+    // entry point `exec buildkit :skill-reconcile-code "$@"`): the script's
+    // steps around the run, and the run read back as the script read it.
+    final skill = json
+        ? null
+        : _skillSteps(args, set, sink, opts['quiet'] == true);
+    if (skill != null) {
+      final pre = await skill.prelude(dirty);
+      if (pre != null) return _exitOf(pre);
+    }
     final run = SkillReconcileRun(
       set: set,
       hold: dirty == 'hold',
@@ -718,17 +734,114 @@ class SkillReconcileExecutor extends CommandExecutor {
           '1',
     );
     await run.run();
-    sink.writeln(
-      json
-          ? skillJson(run.report, 'reconcile', run.toJson())
-          : run.report.renderText(verbose: args.verbose),
-    );
+    final report = skillJson(run.report, 'reconcile', run.toJson());
+    if (skill != null) {
+      return _exitOf(await skill.epilogue(report, run.exitCode, started));
+    }
+    sink.writeln(report);
     final code = run.exitCode;
-    return code == 0
-        ? const ToolResult.success()
-        : ToolResult.failure(
-            ':skill-reconcile-code: exit $code',
-            exitCode: code,
-          );
+    return _exitOf(code);
+  }
+
+  ToolResult _exitOf(int code) => code == 0
+      ? const ToolResult.success()
+      : ToolResult.failure(':skill-reconcile-code: exit $code', exitCode: code);
+
+  _SkillSteps _skillSteps(
+    CliArgs args,
+    RepoSet set,
+    StringSink sink,
+    bool quiet,
+  ) => _SkillSteps(
+    args: args,
+    set: set,
+    log: SkillLog(out: sink, dryRun: args.dryRun, quiet: quiet),
+    environment: gitEnvironment,
+  );
+}
+
+/// What the skill tom_reconcile_code does around the run (build_tom
+/// 04_wst2): the test-tree guard, the merge drivers, the lock safety net,
+/// the step line and the workspaces before it; the report saved to
+/// `ztmp/tom_reconcile_code_<timestamp>_<pid>.json`, checked against the
+/// exit code and rendered after it, and on exit 3 the decision document.
+class _SkillSteps {
+  _SkillSteps({
+    required this.args,
+    required this.set,
+    required this.log,
+    this.environment,
+  }) : steps = SkillRepoSteps(
+         root: set.root,
+         host: set.host,
+         git: SkillGit(log, environment: environment, root: set.root),
+         environment: environment,
+       );
+
+  final CliArgs args;
+  final RepoSet set;
+  final SkillLog log;
+  final Map<String, String>? environment;
+  final SkillRepoSteps steps;
+
+  Map<String, String> get _env => environment ?? Platform.environment;
+
+  late final SkillDirtyPreflight _preflight = skillDirtyPreflightHook(
+    root: set.root,
+    host: set.host,
+    log: log,
+    environment: environment,
+  );
+
+  /// Null to go on, else the exit code.
+  Future<int?> prelude(String dirty) async {
+    final refusal = skillTestTreeRefusal(
+      skillTomRoot(set.root, _env) ?? set.root,
+      _env,
+      who: skillReconcileCodeName,
+    );
+    if (refusal != null) {
+      refusal.forEach(log.error);
+      return 2;
+    }
+    final pre = await skillReconcileCodePrelude(
+      steps,
+      dirty: dirty,
+      preflight: _preflight,
+    );
+    if (pre != null) return pre;
+    log.step(
+      '$skillReconcileCodeName on ${set.host}: ${set.root}'
+      '${args.dryRun ? ' (dry run)' : ''} - buildkit :skill-reconcile-code',
+    );
+    steps.logWorkspaces(skillReconcileCodeName);
+    return null;
+  }
+
+  Future<int> epilogue(String report, int rc, DateTime started) async {
+    final file = p.join(
+      set.root,
+      'ztmp',
+      'tom_reconcile_code_${_stamp(started)}_$pid.json',
+    );
+    try {
+      Directory(p.dirname(file)).createSync(recursive: true);
+      File(file).writeAsStringSync('$report\n');
+    } on FileSystemException {
+      // The report still reaches the agreement check below.
+    }
+    return skillReconcileCodeEpilogue(
+      steps,
+      report,
+      rc,
+      jsonFile: file,
+      preflight: _preflight,
+    );
+  }
+
+  static String _stamp(DateTime t) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}${two(t.month)}${two(t.day)}_'
+        '${two(t.hour)}${two(t.minute)}${two(t.second)}';
   }
 }

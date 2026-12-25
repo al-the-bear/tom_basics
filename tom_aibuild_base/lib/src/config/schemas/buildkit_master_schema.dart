@@ -5,6 +5,8 @@ library;
 
 import '../schema_node.dart';
 import 'checks_schema.dart';
+import 'package_release_schema.dart';
+import 'pipelines_schema.dart';
 
 /// `buildkit_master.yaml`.
 const buildkitMasterSchema = SchemaDocument(
@@ -18,6 +20,7 @@ const buildkitMasterSchema = SchemaDocument(
     properties: {
       checksKey: SchemaNode(ref: '#/definitions/checks'),
       scopesKey: scopesSchema,
+      'release': releaseSchema,
       'buildkit': SchemaNode(
         description:
             'buildkit\'s own section: defines persisted by `buildkit :define` (defines, <MODE>-defines) and, when the file has no top-level `pipelines`, the pipelines.',
@@ -389,6 +392,7 @@ const buildkitMasterSchema = SchemaDocument(
     additionalProperties: false,
   ),
   definitions: {
+    'release': releaseSchema,
     'natureDeclarations': natureDeclarationsSchema,
     'checks': checksSchema,
     'checkException': checkExceptionSchema,
@@ -412,58 +416,8 @@ const buildkitMasterSchema = SchemaDocument(
       type: ['object', 'null'],
       additionalProperties: SchemaNode(type: ['string', 'number', 'boolean']),
     ),
-    'pipelines': SchemaNode(
-      description: 'Pipeline name -> pipeline; `buildkit <name>` runs one.',
-      type: 'object',
-      additionalProperties: SchemaNode(
-        type: 'object',
-        properties: {
-          'executable': SchemaNode(
-            description:
-                'false: only runnable through another pipeline\'s runBefore / runAfter.',
-            type: 'boolean',
-            defaultValue: true,
-          ),
-          'description': SchemaNode(
-            description: 'Not read by the tools (documentation only).',
-            type: 'string',
-          ),
-          'runBefore': SchemaNode(ref: '#/definitions/stringOrList'),
-          'runAfter': SchemaNode(ref: '#/definitions/stringOrList'),
-          'global-options': SchemaNode(
-            description:
-                'Lowest-priority option values for the pipeline\'s commands.',
-            type: 'object',
-            additionalProperties: SchemaNode(
-              type: ['string', 'number', 'boolean'],
-            ),
-          ),
-          'precore': SchemaNode(ref: '#/definitions/pipelineSteps'),
-          'core': SchemaNode(ref: '#/definitions/pipelineSteps'),
-          'postcore': SchemaNode(ref: '#/definitions/pipelineSteps'),
-        },
-        additionalProperties: false,
-      ),
-    ),
-    'pipelineSteps': SchemaNode(
-      type: 'array',
-      items: SchemaNode(
-        type: 'object',
-        properties: {
-          'commands': SchemaNode(
-            type: 'array',
-            items: SchemaNode(
-              description:
-                  'Starts with the tool\'s name (buildkit), shell, shell-scan, stdin (multi-line: the rest is stdin) or print.',
-              type: 'string',
-              pattern: '^\\s*(buildkit|shell|shell-scan|stdin|print)(\\s|\$)',
-            ),
-          ),
-        },
-        additionalProperties: false,
-        required: ['commands'],
-      ),
-    ),
+    'pipelines': pipelinesSchema,
+    'pipelineSteps': pipelineStepsSchema,
     'versioner': SchemaNode(
       type: ['object', 'null'],
       properties: {

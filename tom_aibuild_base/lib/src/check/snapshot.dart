@@ -133,7 +133,13 @@ class ScopeSnapshot {
     required this.scopePath,
     required this.files,
     this.changed = const [],
+    this.staged = false,
   });
+
+  /// `--staged`: the run judges the commit being made (the git index
+  /// against HEAD) rather than the working tree; a rule that judges a
+  /// commit ([CheckRule.staged]) reads the index itself.
+  final bool staged;
 
   /// The files of the scope changed against HEAD (modified, staged or
   /// untracked), relative to the Tom root, sorted; filled for a batch with a

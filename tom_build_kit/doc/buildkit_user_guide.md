@@ -71,11 +71,13 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Adding Persistent Defines](#adding-persistent-defines)
   - [Using Persistent Defines in Configuration](#using-persistent-defines-in-configuration)
   - [Managing Persistent Defines](#managing-persistent-defines)
+- [Setting Up a New Host: `:ws-install`](#setting-up-a-new-host-ws-install)
 - [Setting Up a Tree: `wssetup`](#setting-up-a-tree-wssetup)
 - [Workspace Commands: `:ws-*`](#workspace-commands-ws-)
   - [The Report](#the-report)
 - [Fleet Skill Commands: `:skill-*`](#fleet-skill-commands-skill-)
   - [The Release Binaries](#the-release-binaries)
+- [The `_ai` Merge Drivers](#the-_ai-merge-drivers)
 - [Running Other Tools](#running-other-tools)
 - [Git Operations](#git-operations)
 - [Shell Commands](#shell-commands)
@@ -486,6 +488,24 @@ buildkit build          # Run the "build" pipeline
 buildkit clean build    # Run "clean" then "build" in sequence
 ```
 
+A project may define its own pipelines under `pipelines:` in its `buildkit.yaml`, with the same steps and options. Inside
+the project (its folder or a folder below it), `buildkit <name>` or `buildkit :pipeline <name>` runs the project's
+pipeline in the project folder, and the project's pipeline wins over the workspace's of the same name. `-p <project>`
+with `:pipeline` runs a named project's pipeline from anywhere. A step may be a chained tool (`buildkit :<tool>`) or a
+D4rt script (`d4rt <script> [args]`); every D4rt step of a run uses the process's one interpreter, created on first use
+and kept for the whole run.
+
+```yaml
+# buildkit.yaml of an application
+pipelines:
+  release:
+    core:
+      - commands:
+          - buildkit :versioner
+          - buildkit :build --profile application
+          - d4rt tool/steps/package.dart
+```
+
 ### Direct Commands
 
 Tool commands are invoked with a `:` prefix, bypassing pipeline configuration:
@@ -616,7 +636,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 
 | Command | Description |
 | --- | --- |
-| `build` | Build each project with its language's tool (see [Build, Clean](#build-clean)) |
+| `build` | Build each project with its language's tool; `--profile` a build profile or the application (see [Build, Clean](#build-clean)) |
 | `test` | Run each project's tests with its language's tool |
 | `clean` | Remove each project's build outputs with its language's tool |
 | `versioner` | Generate `version.versioner.dart` files with build metadata |
@@ -639,6 +659,12 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
 | `pubupdate` | Run `dart pub upgrade` on projects |
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
+| `run` | Run a project's `run:` profile: its command, `flutter run` with device and configuration, or `dart run` (see [Run and Bench Commands](#run-and-bench-commands)) |
+| `bench` | Run the `bench:` programs and show their `[PERF]` lines; `--collect` keeps a run, `--compare` compares two (see [Run and Bench Commands](#run-and-bench-commands)) |
+| `package` | Build the project's packages (`package:`): a VSIX per platform, Debian packages, an MSIX, a zipped macOS app; `--install`, `--reinstall-for-testing`, `--sign` (see [Package and Release Commands](#package-and-release-commands)) |
+| `release` | Publish a repository's `release:` entries of a kind: a snapshot, an APT repository, VSIX assets of a GitHub release, a website (see [Package and Release Commands](#package-and-release-commands)) |
+| `pipeline` | Run a pipeline of the project (`pipelines:` of its `buildkit.yaml`) or of the workspace (see [Pipelines](#pipelines)) |
+| `regenerate` | Regenerate the generated artefacts of the selected projects (the `regenerate:` entries — fixtures, schemas, OpenAPI, migrations, assets —, the D4rt bridges and reflection files) whose inputs, outputs or generator changed; `--check` says whether they are current, writing nothing (see [Regenerate Command](#regenerate-command)) |
 | `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
 | `publisher` | Show publishing status for all projects |
 | `git` | Run git commands across all workspace repositories |
@@ -698,6 +724,28 @@ its language's own tool, chosen by the project's nature:
 TypeScript and JavaScript run `npm install` first when the project declares
 dependencies and has no `node_modules/`. A project with several natures (a
 Dart package with a `package.json`) takes the first in the table.
+
+**Build profiles.** `:build --profile <name>` runs a named build of the project instead: an entry of `build-profiles:`
+(its shell steps in order in the project folder with its `env:`, then each of its `outputs:` must match a file), or the
+project's `application:` — `--profile application` for the host's platform, `--profile <platform>` (`macos`, `linux`,
+`windows`, `web`, `android`, `ios`) for that one. A Dart entry is compiled with `dart compile exe` for the host's
+platform (another platform is built on its own host) or `dart compile js` for the web, into `<output>/<platform>/`
+(default `build/application/`) with the `bundle:` files beside it; a Flutter app without an entry is built with
+`flutter build <platform>`. A project without that profile is passed over; `--dry-run` prints the commands.
+
+```yaml
+# buildkit.yaml
+build-profiles:
+  web-probe:
+    steps: [flutter build web --wasm]
+    env: {TOM_WEB: "1"}
+    outputs: [build/web/main.dart.wasm]
+application:
+  name: tom_brain
+  entry: bin/tom_brain.dart
+  platforms: [macos, linux, windows]
+  bundle: [config/*.yaml]
+```
 
 **Tests are testkit's.** buildkit has no `:test`: `testkit :test` runs every
 project's tests in its language, records them in its tracking file and in the
@@ -1250,6 +1298,8 @@ bk -p tom_core_kernel :check --rule config  # one project, one group of rules
 bk :check --rule docs.as-is,project       # several rules or groups (repeated or comma-separated)
 bk :check --path tom_ai/core --no-cache    # the projects of a path, every item run again
 bk :check --changed                        # the same items, the report narrowed to the change
+bk :check --scope _ai                      # from the Tom root: the AI state's rules only
+bk :check --scope _ai --staged             # the commit being made in _ai (the pre-commit hook)
 bk :check --json                           # the run's record as JSON
 bk :check --timings                        # the parts, each batch and the slowest items
 ```
@@ -1267,6 +1317,11 @@ bk :check --timings                        # the parts, each batch and the slowe
   exception in a `buildkit.yaml` covers only its project.
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
+- `--scope <path>` keeps the items whose scope is at or below the path (relative to the Tom root): `--scope _ai` runs
+  the rules of the AI state's repository and nothing else, the workspace rules included.
+- `--staged` judges the commit being made, as a pre-commit hook does: only the rules that judge a commit run (they
+  declare it: `StagedUse.judge` or `.only`; the `_ai` commit guard and commit scope), they read the git index against
+  HEAD, and nothing is served from or written to the cache. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
 - Written-off links are exceptions with a reason, e.g. `checks: exceptions: [{rule: links.dead, path: _restructuring/**,
   count: 7, reason: "..."}]` in `buildkit_master.yaml`: a `count` holds the area exactly.
 - Every setting example: `checks: settings: dart.analyze: {infos: true}` in `buildkit_master.yaml` (any level the rule
@@ -1458,6 +1513,179 @@ The program is found in the project of the current folder, else among the projec
 project declaring that name. It runs in its project folder, and its exit code is the command's (2: no such program,
 several declare it, or it does not compile). testkit's custom testers (`testkit: testers:`) run such a program as a
 test program.
+
+### Regenerate Command
+
+`regenerate` runs the generators of the selected projects (`-p`, `--path`, `--repo`; default every project of the
+workspace folder): the entries of the `regenerate:` section of a project's `buildkit.yaml`, then `d4rtgen` on a
+`d4rt` project and `reflectiongenerator` on a `reflection` project. An entry has a kind (`fixtures`, `schemas`,
+`openapi`, `migrations`, `assets`), the files it reads and writes (globs relative to the project) and its generator: a
+command (no shell, run in the project folder) or a program of the project's `tools:` section (run compiled, as `tool`
+runs it).
+
+```yaml
+# buildkit.yaml
+regenerate:
+  protocol-schemas:
+    kind: schemas
+    inputs: ["lib/src/protocol/**.dart"]
+    outputs: ["schema/*.json"]
+    command: [dart, run, tool/gen_schemas.dart]
+    check: [dart, run, tool/gen_schemas.dart, --check]   # optional: exit 0 when current, writes nothing
+  vectors:
+    kind: fixtures
+    inputs: ["tool/vectors/**"]
+    outputs: ["test/fixtures/*.json"]
+    tool: write-vectors          # a tools: program; its freshness: arguments are its check
+    args: [--seed, "7"]
+```
+
+A step runs only when the hashes of its inputs, its outputs or its generator (the entry as declared and its program's
+sources, a driven generator's version) changed since its last successful run; they are kept in the project's
+`.dart_tool/buildkit/regenerate.json`. Each file a generator changed is named (`generated-changed`); a generator that
+fails has every file it changed put back, and exit code 1.
+
+`--check` writes no file of the project: a step whose hashes are unchanged is current by a lookup; otherwise its own
+check runs (`d4rtgen --dry-run`, `reflectiongenerator --check`, the entry's `check:` command, a tool's `freshness:`
+arguments), and an entry without one is regenerated in place, compared and put back. A file it writes outside its
+`outputs` is a finding (`writes-undeclared`): declare it. A current step's hashes are kept, so the next check is a
+lookup. Exit code 1 when a step is not current or fails.
+
+**Syntax:**
+
+```bash
+bk :regenerate                                        # every step whose inputs changed
+bk -p tom_secrets_protocol :regenerate --only schemas # one project, one kind (or a step name)
+bk :regenerate --check                                # are the generated files current? writes nothing
+bk :regenerate --path tom_ai/d4rt --only bridges      # the D4rt bridges below a path
+bk :regenerate --force                                # every step, whatever the hashes say
+bk :regenerate --dry-run                              # the steps that would run
+```
+
+`--only` takes step names (an entry's, `d4rtgen`, `reflectiongenerator`) and kinds (`bridges` and `reflection` for the
+driven generators). The `generated.fresh` rule of `:check` judges the bridges and reflection files the same way.
+
+### Run and Bench Commands
+
+**Run.** `run --profile <name>` runs the project's `run:` profile of that name (the project of the current folder, the
+one `-p` names, or the only one that has it): its `command:` with its `args:`, else `flutter run` for a Flutter app
+(`-d <device>`, `--debug` / `--profile` / `--release`, `-t <target>`), else `dart run [<target>]`, in the project folder
+with the profile's `env:`. `--device` and `--config` override the profile's; the exit code is the program's.
+
+```yaml
+run:
+  gateways:
+    target: bin/tom_brain.dart
+    args: [--gateways, all]
+    env: {TOM_BRAIN_PORT: "8080"}
+  desktop:
+    device: macos
+    configuration: profile
+```
+
+**Bench.** `bench` runs the `bench:` programs of the selected projects (`-p`, `--path`; default the project of the
+current folder, else every project declaring one) and shows the `[PERF] op=<name> ms=<n> [key=value ...]` lines they
+print. `--collect` keeps each run as `testlog/bench/<bench>_<YYYYMMDD-HHMM>[-<label>].csv` (header: bench, run,
+started, host, Dart version, commit, command); `--compare` compares the two newest runs of each benchmark op by op (or
+two run files given), naming the ops beyond `1 ± --tolerance` (default 0.25) SLOWER or faster, with ops under
+`--noise-floor` ms (default 50) in both runs counted as noise; `--fail-on-regression` exits 1 when an op got slower.
+Compare runs of one machine: a comparison of two hosts carries a warning.
+
+```yaml
+bench:
+  reflection:
+    command: [dart, test, test/reflection/performance_test.dart]
+```
+
+```bash
+bk :run --profile gateways                          # a run profile of this project
+bk -p tom_webwork_app :run --profile desktop --config release
+bk :bench --collect --label cache                   # run the benchmarks and keep the runs
+bk :bench --compare --fail-on-regression            # the two newest runs of each benchmark
+```
+
+### Package and Release Commands
+
+**Package.** `package` builds what `package:` of the project's `buildkit.yaml` declares (the project of the current
+folder, the one `-p` names, or the only one that declares any); `--only <kind>` takes one kind, `--platform` one target,
+`--dry-run` prints every step and runs none.
+
+- `vsix`: the `prepare:` commands, then per target platform (`platforms:`; none: one universal VSIX) the `binaries:`
+  copied in (`{platform}` in `from` and `to`), `vsce package --target <p> -o <output>`, the copies removed. `--install`
+  installs the host's VSIX (`code --install-extension --force`); `--reinstall-for-testing` first writes the time into
+  the reinstall marker (`reinstall-marker:`, default `~/.vscode-tom-test-reinstall`), which the extension reads after
+  the reload.
+- `deb`: per architecture (`architectures:`, default `amd64`) a staging folder `<output>/<name>_<version>_<arch>/` with
+  `DEBIAN/control` and the `files:` (`{arch}` allowed), built with `dpkg-deb --build --root-owner-group`, in the
+  `container:` image when dpkg-deb is not on the PATH. The version is `version:`, else the project's pubspec, else its
+  `package.json`.
+- `msix`: `AppxManifest.xml` and the `files:` in `<output>/staging/`, packed with `makeappx`; `--sign` signs it with
+  `signtool` and the `certificate:`, its password from `TOM_MSIX_CERT_PASSWORD` (never printed).
+- `macos`: the `app:` zipped with `ditto` into `<output>` (default `build/macos`); `--sign` first signs it with the
+  hardened runtime (`codesign`, `identity:`, `entitlements:`), notarises the zip (`xcrun notarytool`,
+  `notarize-profile:`), staples the app and zips it again.
+
+```yaml
+package:
+  vsix:
+    platforms: [darwin-arm64, linux-x64, win32-x64]
+    prepare: [npm run compile]
+    binaries:
+      - {from: "../../../tom_binaries/tom/{platform}/tom_bs", to: "bin/{platform}/tom_bs"}
+  deb:
+    name: tom-secrets-manager
+    maintainer: Al the Bear <al@example.com>
+    description: The Tom Secrets Manager.
+    architectures: [amd64, arm64]
+    files: [{from: "build/linux/{arch}/release/bundle", to: /opt/tom-secrets-manager}]
+    container: ubuntu:24.04
+```
+
+**Release.** `release --kind <kind> [<name> ...]` publishes the `release:` entries of that kind: those named, else those
+of the repository `--repo` names, else those of the repository holding the current folder, else every entry of the
+kind. A `buildkit_master.yaml` holds its own repository's entries at its top level and other repositories' in their
+`scopes:` entry; the paths of an entry are relative to its repository. `--dry-run` runs every check and publishes
+nothing.
+
+- `snapshot` with `url:`: the repository's committed tree (or its `source:` folder) as ONE commit on `branch:` (default
+  `main`) of the public repository, its history not published. Refused with uncommitted tracked changes
+  (`--allow-dirty` leaves them out), fleet-private names (from the fleet setup, else macOS home paths) or gitleaks
+  findings; a line matching `allow:` is let through. Nothing is pushed when the public tree is already the same. With
+  `workspace:` it runs `buildkit :skill-release <workspace>`.
+- `apt`: the `debs:` included into each of the `suites:` of the APT repository `url:` with reprepro in an ubuntu:24.04
+  container, signed with `key:` from the keyring `gnupg:` (default `TSM_APT_GNUPGHOME`, else `~/.tom/apt/gnupg`), the
+  public key exported as `<origin>.gpg` and `.asc`, the `extra-files:` copied in, pushed as one orphan commit.
+- `vsix`: the repository committed and pushed, then the `files:` uploaded to the GitHub release `tag:` of
+  `repository:` (created when missing, else `--clobber`), and to `version-tag:` with the version of `version-file:`.
+- `website`: the `build:` and `test:` commands, then the built `dir:` synced into a clone of `url:` (the `clone:`
+  folder, else a temporary one; `.git` and `keep:` stay), committed and pushed. Refused when the built tree holds
+  secret files (`.env`, keys, certificates).
+
+```yaml
+# buildkit_master.yaml
+release:
+  uam-public:
+    kind: snapshot
+    source: tom_uam
+    url: https://github.com/al-the-bear/tom_uam_public.git
+scopes:
+  - scope: tom_ai/vscode
+    release:
+      extension:
+        kind: vsix
+        repository: al-the-bear/tom_binaries
+        tag: vscode-extension-latest
+        files: [tom_vscode_extension/build/vsix/*.vsix]
+        version-tag: vscode-extension-v{version}
+        version-file: tom_vscode_extension/package.json
+```
+
+```bash
+bk -p tom_vscode_extension :package --reinstall-for-testing   # build, mark and install the host's VSIX
+bk :package --only deb --platform arm64 --dry-run             # the steps of one Debian package
+bk :release --kind snapshot uam-public --dry-run              # every check, nothing pushed
+bk :release --kind vsix                                       # the entries of this repository
+```
 
 ### Mdformat Command
 
@@ -2301,6 +2529,41 @@ When `--modes=DEV` is specified, both the global defines and the `DEV`-specific 
 
 ---
 
+## Setting Up a New Host: `:ws-install`
+
+A new host is set up with two steps typed by hand; nothing before them needs a script, Python or Dart:
+
+```bash
+git clone --depth 1 https://github.com/al-the-bear/tom_binaries.git
+tom_binaries/tom/<platform>/buildkit :ws-install <url> <target> [--host <id>] [--only <path>]... [--workspace <name>]
+```
+
+`<url>` is the root's (or a workspace's) repository, `<target>` the folder the tree goes into. The platforms are
+the fleet's: `darwin-arm64`, `linux-x64`, `win32-x64`.
+
+1. **Prerequisites**, before anything is written (each a refusal with what to do, exit 2): git with a user name
+   and e-mail; the URL readable (`git ls-remote`, which proves the SSH key or token); the target empty or absent,
+   or this tree (a re-run); the platform's folder in the `tom_binaries` the command runs from (`--binaries`
+   names another clone); free disk space (`--min-free-gb`, default 5: `repos.yaml` estimates no sizes); on
+   Windows the right to create symbolic links. Node, the Dart SDK and Docker are reported when missing.
+2. **The root**, on its branch; the host id in `.tom/machine_id` (`--host`, else the root's `.tom/fleet.yaml`).
+3. **The workspaces**, round by round.
+4. **`tom_binaries`**: where `repos.yaml` has the entry, a symbolic link at its path to the clone the command
+   runs from; `~/tac` (the folder holding it) when absent.
+5. **Every other entry**, by `wssetup`'s code (below): code and forks on their branch, upstreams at their pin,
+   the ignore blocks. `--only` sets up only the entries named (on-demand ones and other hosts' included).
+6. **The host's parts**: the `_ai` clone, the AI-state clones, the links and the repo-based quests
+   (`--workspace` picks them); every clone's `core.hooksPath`; the merge drivers (`:merge-drivers --register`
+   and the generated-file drivers); the skills' entry points in `~/.tom/bin` (`TOM_BIN_DIR`);
+   `TOM_BINARY_PATH` and the platform folder on `PATH` at the top of `~/.zshenv` and `~/.bashrc` (on Windows
+   the user environment).
+7. **The report**: each entry cloned or not, each host part done or not, the tail of `:skill-repos --check`.
+   Exit 0 set up, 1 a step failed (named), 2 a prerequisite failed.
+
+Run it again on the same tree to repair it: it never pulls. What is cloned is left as it is, what is missing is
+cloned, branches are reported, PATH, hooks, drivers and entry points are written again. `-n` shows the plan
+after the prerequisites and writes nothing.
+
 ## Setting Up a Tree: `wssetup`
 
 `wssetup` (also `buildkit :wssetup`, the same options) sets up the directory tree after a checkout from the
@@ -2396,22 +2659,57 @@ something needs you or a repository was left out; 2: refused before anything cha
 
 ## Fleet Skill Commands: `:skill-*`
 
-The per-host work of the fleet skills, under the skills' rules, for the skills to run on each host and read
-(`--json`: the report plus a section of the command's own, described in `buildkit help skill-json`). One
-command per skill, named after it; buildkit's help lists them under **Fleet skills**. Several of them run on
+Every fleet skill as a buildkit command, named after it (`tom_pull_code` is `:skill-pull-code`), with the
+skill's options, its texts on the same streams and its exit codes, so that a skill's script is one line:
+`exec buildkit :skill-pull-code "$@"`. buildkit's help lists them under **Fleet skills**. Several of them run on
 one command line, in order: `buildkit :skill-repos --query root-branch :skill-setup-workspace --query driver`.
+The per-host commands also answer `--json` (the report plus a section of the command's own, described in
+`buildkit help skill-json`) for the fleet skills that run them on each host.
+
+A fleet run (`:skill-full-reconcile*`, `:skill-create-all-binaries`, `:skill-dirty-work --fleet`) runs each
+host's own skill script over ssh, so a host whose buildkit is older still takes part. An option no command
+declares is refused by buildkit's parser (exit 1); a skill's own usage errors exit 2.
+
+**This host, one layer:**
+
+| Command | The skill |
+| --- | --- |
+| `:skill-pull-code` | `tom_pull_code`: the root first, then every code, fork and upstream entry present or cloned (an entry whose `path` moved is moved, not cloned again), origin re-pointed where `repos.yaml` says otherwise (never in a test tree), each put on its branch and fast-forwarded (merged when it has diverged and holds no uncommitted tracked work; forks only fast-forward), upstreams at their pin; entries a pulled `repos.yaml` adds are walked too. |
+| `:skill-push-code` | `tom_push_code`: hand-committed code pushed per repository, uncommitted work named and never staged, a secret-like path refused. |
+| `:skill-local-push [--dirty=ask\|hold\|commit-all] [<message>]` | `tom_local_push`: this machine's commits pushed per repository; a detached HEAD put back on its branch; uncommitted work asked about (the decision document, exit 3), held, or committed with the message. |
+| `:skill-reconcile-code [--dirty=ask\|hold] [--own-since=<file>] [--quiet]` | `tom_reconcile_code`: the test-tree guard, the merge drivers registered, the application-lock safety net; then an unknown repository stops the run (exit 1), a lone run with uncommitted work stops first (exit 3 with the decision document), the code, fork and upstream entries deepest first and the root merged and pushed (forks fast-forward only, upstreams at their pin, a repository whose files the merge would overwrite held); the report saved to `ztmp/tom_reconcile_code_<time>_<pid>.json` (`TOM_SKILL_JSON=`) and checked against the exit code. `--own-since` commits only the files written after that baseline. With `--json`, the bare report for a fleet skill. |
+| `:skill-pull-ai`, `:skill-push-ai`, `:skill-reconcile-ai` | `tom_pull_ai`, `tom_push_ai`, `tom_reconcile_ai`: every `_ai` clone and repo-based quest of this host (missing clones and links healed); the snapshot commits every change in `_ai`; the `_ai` merge drivers registered and checked. |
+| `:skill-pull-binaries` | `tom_pull_binaries`: `tom_binaries` fast-forwarded to origin; a clone with unrelated history refused. |
+| `:skill-push-binaries` | `tom_push_binaries`: `tom_binaries` committed (`chore: refresh binaries (<platforms>) at <iso time>`), rebased onto what the other platforms pushed (a path both changed is taken from this build), pushed; never forced. A clone whose history is unrelated to origin's is refused. |
+| `:skill-pull`, `:skill-push`, `:skill-reconcile` | `tom_pull`, `tom_push`, `tom_reconcile`: the layers above in the skill's order. |
+
+**The fleet:**
+
+| Command | The skill |
+| --- | --- |
+| `:skill-full-reconcile-code`, `:skill-full-reconcile-ai`, `:skill-full-reconcile` | `tom_full_reconcile_code`, `tom_full_reconcile_ai`, `tom_full_reconcile`: the plan from `.tom/fleet.yaml` (`--hosts`, `--from`, `--strict`), the VPN preflight, the staleness, skill-drift, merge-driver, test-tree and uncommitted-work preflights (`--dirty=ask\|hold`), the symmetric passes (`--rounds`, default 2), the convergence check and one report per run; the todo-corpus sweep once on the driver. |
+| `:skill-create-all-binaries [--build-timeout <s>]` | `tom_create_all_binaries`: the fleet reconciled, one builder elected per platform, the builds in parallel under the watchdog, the binaries pushed and the fleet converged; a platform not built is named. |
+| `:skill-fleet-status [--layer ai\|code\|all] [--hosts …]` | `tom_fleet_status`: per host and repository how far behind it is, unpushed work, missing clones, off-pin upstreams. |
+| `:skill-fleet-verify` | `tom_fleet_verify`: the todo guard's toolchain versions and verdict per host; an unreachable host is named. |
+| `:skill-dirty-work --scan\|--fleet\|--apply <doc>\|--baseline <file>` | `tom_dirty_work`: the uncommitted work of this host or of every host, one decision document for all of them, and what you decided carried out per group (commit, stash, leave), each group checked against its fingerprint. |
+| `:skill-clone <target>` | `tom_clone`: a tree cloned from its root by `repos.yaml` (`--host`, `--only`, `--workspace`). |
+| `:skill-release <workspace>` | `tom_release`: a workspace's public release, its private names and secrets refused. |
+
+**Reads and checks:**
 
 | Command | The skill part it does |
 | --- | --- |
-| `:skill-reconcile-code [--dirty=ask\|hold] [--own-since=<file>]` | `tom_reconcile_code` on this host: an unknown repository stops the run (exit 1), so do unregistered merge drivers; a lone run with uncommitted work stops first (exit 3, `skill-decision`; the skill writes the decision document); then the code, fork and upstream entries deepest first and the root, merged and pushed (forks fast-forward only, upstreams at their pin, a repository whose files the merge would overwrite held). `--own-since` commits only the files written after that baseline. |
 | `:skill-status` | What `status_probe.sh` answers: per repository its state (`ok`, `missing`, `offpin`, `nobranch`), commits behind and ahead with the age of the oldest, uncommitted files, the last sync; unmerged run branches; old trees beside the root. `--rows` prints the probe's rows byte for byte. |
-| `:skill-dirty-scan` | The scan behind `tom_dirty_work`: every uncommitted path of the code, fork and upstream entries, their run worktrees and the root, grouped into secret, generated, modified and new with each group's fingerprint; the unknown repositories. `--rows` prints the scan's rows byte for byte; `--baseline <file>` writes the baseline `--own-since` reads. |
+| `:skill-dirty-scan` | The scan behind `tom_dirty_work`: every uncommitted path of the code, fork and upstream entries, their run worktrees and the root, grouped into secret, generated, modified and new with each group's fingerprint; the unknown repositories. A generated file is one of the model's generated kinds (tom_aibuild_base `generatedKinds`), named with the step that writes it (`--json`: `kind`, `step`). `--rows` prints the scan's rows byte for byte; `--baseline <file>` writes the baseline `--own-since` reads. |
+| `:skill-repos [--query <q>\|--branch-of <path>\|--check\|--apply\|--split] [--root <path>]` | The reads of `repos.py` and the skill `tom_repos`, byte for byte. `--query` prints the rows `repos_lib.sh` asks for: `entries` (`--host`, `--kind`, `--all-hosts`, `--all-workspaces`, `--with-workspace`), `links`, `unknown`, `workspaces`, `ai-rows`, `ai-plain`, `ai-url`, `binaries`, `binaries-url`, `root-branch`, `root-url`, `validate` (exit 3 for an invalid `repos.yaml`); `--branch-of` the branch an entry follows (`tom_repo_branch`). Without them it is `tom_repos`: `--check` (the default) reports every difference between `repos.yaml` and the tree for this host and exits 1 on one, `--apply` writes the parents' generated ignore blocks, `--split` moves the rows below a workspace into its own `repos.yaml` (a dry run without `--apply`). The root: `--root`, `-R`, else the Tom root above the folder you start in. |
+| `:skill-workspaces [--list [--json]\|--add <ws>\|--register <path> --url <url>\|--remove <ws>\|--resolve <ws>]` | The skill `tom_workspaces`: the list (present or absent, branch, clean, ahead / behind, the repositories below present), cloning a workspace with its entries for this host (`--add`), registering a workspace entry in the parent `repos.yaml` (committed there with its ignore block, not pushed; `-n` prints the row), removing a workspace's folder when everything in it is clean and pushed and its name is typed (`--yes-delete <name>` without a terminal), the path an entry's name resolves to. Without an option it prints its usage (exit 2). |
+| `:skill-setup-workspace [--show\|--this-host\|--check\|--write <json>\|--root-url <url>\|--query <q>]` | The skill `tom_setup_workspace` and the fleet setup `.tom/fleet.yaml` as every skill reads it: the setup and its findings (`--show`, the default), this machine's facts, `--check` (exit 1 while incomplete), `--write` (written after the check), `--root-url` (a `repos.yaml` with only its root row); `--query machine` (this host's id), `hosts`, `driver`, `check` (every finding; exit 3), `private-re` (what `tom_release` refuses to publish). |
+| `:skill-stash-triage [--export <dir>] [--drop-upstream] [--repo <path>]` | `tom_stash_triage`: every stash on this machine exported and judged (already upstream, applies cleanly, conflicts; trail, generated, whitespace, format-only or substantive); `--drop-upstream` drops, by sha, the stashes that carry nothing. |
+| `:skill-app-locks [--check\|--apply\|--enforce\|--refresh\|--upgrade-for <pkg>]` | `tom_app_locks` with its texts and walk; the lock tool itself is `:locks`. |
+| `:skill-ai-quests rows <ai> [--workspace <w>] \| check <ai>` | The repo-based quests of an `_ai` as `ai_quests.py` reads them. |
+| `:skill-todo-corpus-sweep` | The todo-corpus sweep the fleet verify reports. |
 | `:skill-build-binaries` | The release binaries (below). |
 | `:skill-build-all-binaries` | Every binary of every project (the check that everything compiles). |
-| `:skill-repos [--query <q>\|--branch-of <path>\|--check\|--apply\|--split]` | The reads of `repos.py` and the skill `tom_repos`, byte for byte. `--query` prints the rows `repos_lib.sh` asks for: `entries` (`--host`, `--kind`, `--all-hosts`, `--all-workspaces`, `--with-workspace`), `links`, `unknown`, `workspaces`, `ai-rows`, `ai-plain`, `ai-url`, `binaries`, `binaries-url`, `root-branch`, `root-url`, `validate` (exit 3 for an invalid `repos.yaml`); `--branch-of` the branch an entry follows (`tom_repo_branch`). Without them it is `tom_repos`: `--check` (the default) reports every difference between `repos.yaml` and the tree for this host and exits 1 on one, `--apply` writes the parents' generated ignore blocks, `--split` moves the rows below a workspace into its own `repos.yaml` (a dry run without `--apply`). |
-| `:skill-workspaces [--json] [--register <path> --url <url>\|--remove <ws>\|--resolve <ws>]` | The skill `tom_workspaces` (but `--add`, which clones with the skills' library): the list (present or absent, branch, clean, ahead / behind, the repositories below present), registering a workspace entry in the parent `repos.yaml` (committed there with its ignore block, not pushed; `-n` prints the row), removing a workspace's folder when everything in it is clean and pushed and its name is typed (`--yes-delete <name>` without a terminal), the path an entry's name resolves to. |
-| `:skill-setup-workspace [--query <q>\|--write <json>]` | The fleet setup `.tom/fleet.yaml` as `fleet_setup.py` reads it for every skill: `--query machine` (this host's id), `hosts` (one row per host), `driver`, `check` (every finding; exit 3), `private-re` (what `tom_release` refuses to publish); `--write` writes the setup after the check. |
-| `:skill-push-binaries` | `tom_binaries` committed (`chore: refresh binaries (<platforms>) at <iso time>`), rebased onto what the other platforms pushed (a path both changed is taken from this build), pushed; never forced. A clone whose history is unrelated to origin's is refused. |
 
 ### The Release Binaries
 
@@ -2470,6 +2768,30 @@ binaries:
 
 The binaries another tool builds and the bundled ones are named in the report and left as they are.
 `build_binaries.sh` / `.ps1` run the bootstrap, then `:skill-build-all-binaries`.
+
+## The `_ai` Merge Drivers
+
+The six merge drivers of the `_ai` state repository, in buildkit. Git runs
+them from the global git configuration:
+
+```text
+"<buildkit>" :merge-driver <driver> %O %A %B %L %P
+```
+
+| Driver | Files (`_ai/.gitattributes`) | Merge |
+| --- | --- | --- |
+| `ai-yaml-smart` | todo files, extension configs | key by key: a collision goes to the side with the larger `updated`, else ours; `id`-lists by item `id`; every entry the merge does not touch keeps its text byte for byte |
+| `ai-md-sections` | overview, deferred, open topics, references, progress, memory | by `##` section; a section both sides changed merged line by line, conflict markers inside it where both changed the same lines (exit 1) |
+| `ai-trail` | live and summary trails | union by block, the longer body wins, sorted by time; a header inside fenced code is no header |
+| `ai-block-history` | `compacted_history.md` | blocks by `created`, the larger `modified` wins |
+| `ai-history-json`, `ai-history-md` | session histories | turns by timestamp, the longer one wins |
+
+Exit 0 means merged (%A written with LF line endings) or ours kept; exit 1
+leaves git's conflict markers. `buildkit :merge-drivers --register` writes the
+six drivers into the global git configuration, run through this buildkit's
+absolute path (`--command` names another, `-n` shows the lines); `--check`
+registers them and probes each one by behaviour: a small three-way merge through
+the command line git runs, which must keep both sides and write LF.
 
 ## Running Other Tools
 
@@ -2865,7 +3187,7 @@ Projects with `buildkit_skip.yaml` are automatically skipped. Master YAML `navig
 
 ## Configuration Hierarchy
 
-BuildKit's pipeline execution is implemented by the shared base engine (`tom_build_base`). Pipelines are defined in one place: the top-level `pipelines:` of the workspace's `buildkit_master.yaml`. A project's `buildkit.yaml` holds no pipelines (its schema refuses the key); a project changes what a command does through its own `build:` / `test:` / `clean:` steps and tool sections.
+BuildKit's pipeline execution is implemented by the shared base engine (`tom_build_base`). Pipelines are defined in the top-level `pipelines:` of the workspace's `buildkit_master.yaml` and, for one project, in the `pipelines:` of its `buildkit.yaml` (same steps and options; inside the project its pipeline wins over the workspace's of the same name). A project changes what a command does through its own `build:` / `test:` / `clean:` steps and tool sections.
 
 **Pipeline option precedence** (command > invocation > pipeline-level):
 

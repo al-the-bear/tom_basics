@@ -1283,6 +1283,89 @@ pipelines:
         }
       });
 
+      test('BLDBAS-RUN-84: inside a project, `testtool <name>` runs the '
+          'project\'s own pipeline in its folder, before a workspace one of '
+          'the same name [2026-12-25]', () async {
+        final tempRoot = await Directory.systemTemp.createTemp('bb_pipe_prj_');
+        final workspace = _workspace(tempRoot);
+        File('${workspace.path}/testtool_master.yaml').writeAsStringSync('''
+pipelines:
+  ci: {core: [{commands: [shell echo ws > ws.txt]}]}
+  other: {core: [{commands: [shell echo other > other.txt]}]}
+''');
+        final project = Directory('${workspace.path}/app')..createSync();
+        File('${project.path}/testtool.yaml').writeAsStringSync('''
+pipelines:
+  ci:
+    core:
+      - commands:
+        - shell echo project > project.txt
+        - d4rt tool/steps/a.dart
+''');
+        final previousCwd = Directory.current.path;
+        final output = StringBuffer();
+        final dirs = <String>[];
+        try {
+          Directory.current = project.path;
+          final runner = ToolRunner(
+            tool: testTool,
+            output: output,
+            pipelineStepHandlers: {
+              'd4rt': (r) async {
+                dirs.add(r.workspaceDir);
+                return true;
+              },
+            },
+          );
+          expect(
+            (await runner.run(['ci'])).success,
+            isTrue,
+            reason: output.toString(),
+          );
+          expect(File('${project.path}/project.txt').existsSync(), isTrue);
+          expect(File('${workspace.path}/ws.txt').existsSync(), isFalse);
+          expect(dirs.map((d) => Directory(d).resolveSymbolicLinksSync()), [
+            project.resolveSymbolicLinksSync(),
+          ]);
+          // A name the project does not define is the workspace's.
+          expect((await runner.run(['other'])).success, isTrue);
+          expect(File('${workspace.path}/other.txt').existsSync(), isTrue);
+        } finally {
+          Directory.current = previousCwd;
+          if (tempRoot.existsSync()) {
+            await tempRoot.delete(recursive: true);
+          }
+        }
+      });
+
+      test('BLDBAS-RUN-85: --list names the project\'s pipelines beside the '
+          'workspace\'s [2026-12-25]', () async {
+        final tempRoot = await Directory.systemTemp.createTemp('bb_pipe_lst_');
+        final workspace = _workspace(tempRoot);
+        File('${workspace.path}/testtool_master.yaml').writeAsStringSync(
+          'pipelines:\n  ci: {core: [{commands: [print ci]}]}\n',
+        );
+        final project = Directory('${workspace.path}/app')..createSync();
+        File('${project.path}/testtool.yaml').writeAsStringSync(
+          'pipelines:\n  bundle: {core: [{commands: [print b]}]}\n',
+        );
+        final previousCwd = Directory.current.path;
+        final output = StringBuffer();
+        try {
+          Directory.current = project.path;
+          final runner = ToolRunner(tool: testTool, output: output);
+          expect((await runner.run(['--list'])).success, isTrue);
+          expect(output.toString(), contains('Pipelines:\n  ci'));
+          expect(output.toString(), contains('Pipelines of this project ('));
+          expect(output.toString(), contains('  bundle'));
+        } finally {
+          Directory.current = previousCwd;
+          if (tempRoot.existsSync()) {
+            await tempRoot.delete(recursive: true);
+          }
+        }
+      });
+
       test(
         'BLDBAS-RUN-58: pipeline rejects unprefixed unknown command on stdout '
         '[2026-06-29]',

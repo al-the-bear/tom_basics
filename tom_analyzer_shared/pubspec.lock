@@ -573,10 +573,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_build_base
-      sha256: "59dcd7a2c4462a516bc49e9ffad13da8045755f0426909b9b9d2d1be6203818b"
+      sha256: "7f32be9ee196de38a0b757224a51430428c0aaeb671a36ce6c6ff979343aed6c"
       url: "https://pub.dev"
     source: hosted
-    version: "2.77.0"
+    version: "2.79.0"
   tom_dcli:
     dependency: transitive
     description:

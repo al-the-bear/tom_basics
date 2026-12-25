@@ -3,7 +3,7 @@
 /// over a workspace, the cache, the selection, the report, `--json`,
 /// `--timings`, and the run's own record in `testlog/results/`.
 ///
-/// Test IDs: BK-CHK-1..9.
+/// Test IDs: BK-CHK-1..10.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -43,6 +43,29 @@ class _DescriptionRule extends CheckRule {
           file: f,
           evidence: context.scope.projectId,
         ),
+  ];
+}
+
+/// A project rule that judges a commit only: it runs with `--staged`.
+class _StagedRule extends CheckRule {
+  const _StagedRule();
+  @override
+  String get id => 'test.staged';
+  @override
+  int get version => 1;
+  @override
+  String get title => 'a commit rule';
+  @override
+  String get rationale => 'a test rule';
+  @override
+  RuleRunClass get runClass => RuleRunClass.project;
+  @override
+  StagedUse get staged => StagedUse.only;
+  @override
+  RuleInputs get inputs => const RuleInputs(deterministic: false);
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async => [
+    RuleFinding('test.staged.seen', 'staged ${context.snapshot.staged}'),
   ];
 }
 
@@ -411,5 +434,34 @@ checks:
     expect(text, contains('config.schemas-fresh'));
     expect(text, contains('project.id-unique'));
     expect(text, isNot(contains('dart.analyze')));
+  });
+
+  test('BK-CHK-10: --scope keeps the items at or below a path; --staged runs '
+      'only the rules that judge a commit [2026-12-25]', () async {
+    const rules = [_DescriptionRule(), _StagedRule()];
+    final (_, scoped) = await buildkit([
+      ':check',
+      '--scope',
+      'ws/b',
+      '--json',
+      '--jobs',
+      '1',
+    ], rules: rules);
+    final record = RunRecord.fromJson(
+      jsonDecode(scoped) as Map<String, Object?>,
+    );
+    expect(record.items.map((i) => i.id).toSet(), {'test.description'});
+    expect(record.items.map((i) => i.scope.path).toSet(), {'b'});
+    expect(record.selection, '--scope ws/b');
+    final (code, staged) = await buildkit([
+      ':check',
+      '--staged',
+      '--jobs',
+      '1',
+    ], rules: rules);
+    expect(code, 1);
+    expect(staged, contains('test.staged'));
+    expect(staged, contains('staged true'));
+    expect(staged, isNot(contains('test.description')));
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import '../workspace_utils.dart';
@@ -61,7 +62,16 @@ class ToolPipelineConfig {
   final String sourcePath;
   final Map<String, PipelineDefinition> pipelines;
 
-  const ToolPipelineConfig({required this.sourcePath, required this.pipelines});
+  /// The pipelines of one project (`pipelines:` of its `<tool>.yaml`,
+  /// [ToolPipelineConfigLoader.loadProject]): they run in the project's
+  /// folder and are never delegated to nested workspaces.
+  final bool isProject;
+
+  const ToolPipelineConfig({
+    required this.sourcePath,
+    required this.pipelines,
+    this.isProject = false,
+  });
 
   bool get hasPipelines => pipelines.isNotEmpty;
 }
@@ -174,22 +184,80 @@ class ToolPipelineConfigLoader {
       );
     }
 
+    return ToolPipelineConfig(
+      sourcePath: masterFile.path,
+      pipelines: parsePipelines(
+        pipelinesNode,
+        toolPrefix: tool.pipelineName,
+        handlers: handlers,
+      ),
+    );
+  }
+
+  /// The `pipelines:` of the project holding [fromDirectory] (default the
+  /// current folder): the `<tool>.yaml` of that folder or the nearest one
+  /// above it, below the workspace root; null when there is no such project
+  /// file. Same steps and options as the workspace's pipelines.
+  static ToolPipelineConfig? loadProject({
+    required ToolDefinition tool,
+    String? fromDirectory,
+    Set<String> handlers = const {},
+  }) {
+    if (tool.mode != ToolMode.multiCommand) return null;
+    final file = findProjectFile(
+      tool.name,
+      fromDirectory ?? Directory.current.path,
+    );
+    if (file == null) return null;
+    final parsed = loadYaml(file.readAsStringSync());
+    final node = parsed is YamlMap ? _extractPipelinesMap(parsed) : null;
+    return ToolPipelineConfig(
+      sourcePath: file.path,
+      pipelines: node == null
+          ? const {}
+          : parsePipelines(
+              node,
+              toolPrefix: tool.pipelineName,
+              handlers: handlers,
+            ),
+      isProject: true,
+    );
+  }
+
+  /// The `<toolName>.yaml` of [fromDirectory] or the nearest folder above
+  /// it, strictly below the workspace root (`<toolName>_master.yaml`); null
+  /// outside a workspace or a project.
+  static File? findProjectFile(String toolName, String fromDirectory) {
+    final root = findWorkspaceRootOrNull(fromDirectory);
+    if (root == null) return null;
+    final rootDir = p.normalize(p.absolute(root));
+    var dir = p.normalize(p.absolute(fromDirectory));
+    while (dir != rootDir && p.isWithin(rootDir, dir)) {
+      final file = File(p.join(dir, '$toolName.yaml'));
+      if (file.existsSync()) return file;
+      dir = p.dirname(dir);
+    }
+    return null;
+  }
+
+  /// The pipelines of a `pipelines:` map, by name; a step command that is
+  /// none of the allowed prefixes throws [FormatException].
+  static Map<String, PipelineDefinition> parsePipelines(
+    YamlMap node, {
+    required String toolPrefix,
+    Set<String> handlers = const {},
+  }) {
     final pipelines = <String, PipelineDefinition>{};
-    for (final entry in pipelinesNode.entries) {
-      final pipelineName = entry.key.toString();
+    for (final entry in node.entries) {
       final value = entry.value;
       if (value is! YamlMap) continue;
-      pipelines[pipelineName] = _parsePipeline(
+      pipelines[entry.key.toString()] = _parsePipeline(
         value,
-        tool.pipelineName,
+        toolPrefix,
         handlers,
       );
     }
-
-    return ToolPipelineConfig(
-      sourcePath: masterFile.path,
-      pipelines: pipelines,
-    );
+    return pipelines;
   }
 
   static File? _findMasterFile(String toolName, String fromDirectory) {

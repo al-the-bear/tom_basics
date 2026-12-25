@@ -511,6 +511,12 @@ const _pipelinesContent = r'''
   under a pipelines: key. Each pipeline has a name and can contain
   steps divided into three phases.
 
+  A project may define its own pipelines: under the same key of its
+  {TOOL}.yaml, with the same steps and options. `{TOOL} <name>` in the
+  project (its folder or a folder below it) runs the project's pipeline
+  in the project folder; inside the project it wins over the
+  workspace's pipeline of the same name. `{TOOL} --list` names both.
+
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 <green>**Pipeline Structure**</green>

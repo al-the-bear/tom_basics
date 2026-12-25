@@ -2,6 +2,20 @@
 library;
 
 import 'rule.dart';
+import 'rules/ai/ai_layout.dart';
+import 'rules/ai/commit_scope.dart';
+import 'rules/ai/document_claims.dart';
+import 'rules/ai/quest_records.dart';
+import 'rules/ai/todo_artefacts.dart';
+import 'rules/ai/todo_blocking.dart';
+import 'rules/ai/todo_claims.dart';
+import 'rules/ai/todo_dispatch.dart';
+import 'rules/ai/todo_ownership.dart';
+import 'rules/ai/todo_references.dart';
+import 'rules/ai/todo_release.dart';
+import 'rules/ai/todo_scope.dart';
+import 'rules/ai/todo_schema_guard.dart';
+import 'rules/ai/todo_shape.dart';
 import 'rules/api_names_rule.dart';
 import 'rules/artifact_rules.dart';
 import 'rules/build_file_rules.dart';
@@ -35,8 +49,9 @@ import 'rules/version_stamp_rule.dart';
 /// link and reference rules, the lock policy, the document rules
 /// (configuration reference, API names, figures, indexes, prerequisites),
 /// the current-state rules, the project-id rules, the repository,
-/// build-file and todo rules of the agent container's `_bin` checks, and the
-/// workspace's own.
+/// build-file and todo rules of the agent container's `_bin` checks, the
+/// workspace's own, and the `_ai` scope's: the todo-corpus guard of
+/// `_ai/schemas` (its twelve passes, the commit guard and the commit scope).
 const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
@@ -79,4 +94,20 @@ const List<CheckRule> builtinRules = [
   ForbiddenPatternsRule(),
   AnalyzerExcludesRule(),
   GeneratorSkewRule(),
+  AiShapeRule(),
+  AiReferencesRule(),
+  AiClaimsRule(),
+  AiQuotationsRule(),
+  AiScopeRule(),
+  AiArtefactsRule(),
+  AiDispatchRule(),
+  AiOwnershipRule(),
+  AiBlockingRule(),
+  AiLayoutRule(),
+  AiQuestRecordsRule(),
+  AiReleasesRule(),
+  AiReleasesAdvisoryRule(),
+  AiCommitScopeRule(),
+  AiCommitGuardRule(),
+  AiCommitGuardAdvisoryRule(),
 ];

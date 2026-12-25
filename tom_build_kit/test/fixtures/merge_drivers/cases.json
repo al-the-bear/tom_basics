@@ -1,0 +1,348 @@
+{
+ "trail probe": {
+  "driver": "ai-trail",
+  "ancestor": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nbase\n",
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nbase\n\n## 🚀 PROMPT 20261027_110000 x\n\noursentry\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nbase\n\n## 🚀 PROMPT 20261027_120000 x\n\ntheirsentry\n"
+ },
+ "trail interleaved, out of order": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_130000 x\n\nc\n\n## 🚀 PROMPT 20261027_100000 x\n\na\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_120000 x\n\nb\n\n## 🚀 PROMPT 20261027_090000 x\n\nz\n"
+ },
+ "trail collision: longer body wins": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nshort\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nthe longer body\nwith two lines\n"
+ },
+ "trail collision: code points, not UTF-16": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\n🚀🚀\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nabc\n"
+ },
+ "trail body-less header heals": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nfull\n"
+ },
+ "trail preamble only in theirs": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "## 🚀 PROMPT 20261027_100000 x\n\nours\n",
+  "theirs": "<!-- banner -->\n\n## 🚀 PROMPT 20261027_110000 x\n\ntheirs\n"
+ },
+ "trail summary format": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "=== PROMPT r1 2026-10-27T10:00:00.000Z 1 ===\np1\n\n=== ANSWER r1 2026-10-27T10:00:00.000Z 1 ===\na1\n",
+  "theirs": "=== PROMPT r2 2026-10-27T11:00:00.000Z 1 ===\np2\n\n=== ANSWER r1 2026-10-27T10:00:00.000Z 1 ===\na1 longer\n"
+ },
+ "trail CRLF lines": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\r\n\r\n## 🚀 PROMPT 20261027_100000 x\r\n\r\na\r\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_110000 x\n\nb\n"
+ },
+ "trail unrecognised": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "just text\n",
+  "theirs": "other text\n"
+ },
+ "trail ours empty": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\nt\n"
+ },
+ "trail theirs empty": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261027_100000 x\n\no\n",
+  "theirs": "  \n"
+ },
+ "trail both missing": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": null,
+  "theirs": null
+ },
+ "block probe": {
+  "driver": "ai-block-history",
+  "ancestor": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-01\" -->\nbase\n<!-- /tom:block -->\n",
+  "ours": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-01\" -->\nbase\n<!-- /tom:block -->\n<!-- tom:block created=\"2026-10-02\" modified=\"2026-10-02\" -->\noursentry\n<!-- /tom:block -->\n",
+  "theirs": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-01\" -->\nbase\n<!-- /tom:block -->\n<!-- tom:block created=\"2026-10-03\" modified=\"2026-10-03\" -->\ntheirsentry\n<!-- /tom:block -->\n"
+ },
+ "block collision: newer modified wins": {
+  "driver": "ai-block-history",
+  "ancestor": null,
+  "ours": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-05\" -->\nours newer\n<!-- /tom:block -->\n",
+  "theirs": "<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-02\" -->\ntheirs older\n<!-- /tom:block -->\n\n\n<!-- tom:block created=\"2026-09-01\" modified=\"2026-09-01\" -->\nfirst\n<!-- /tom:block -->\n"
+ },
+ "block unterminated": {
+  "driver": "ai-block-history",
+  "ancestor": null,
+  "ours": "<!-- tom:block created=\"a\" modified=\"b\" -->\nbody\n",
+  "theirs": "<!-- tom:block created=\"x\" modified=\"y\" -->\nz\n<!-- /tom:block -->\n"
+ },
+ "block both empty": {
+  "driver": "ai-block-history",
+  "ancestor": null,
+  "ours": "",
+  "theirs": ""
+ },
+ "block surrounding text dropped": {
+  "driver": "ai-block-history",
+  "ancestor": null,
+  "ours": "intro\n<!-- tom:block created=\"2026-10-01\" modified=\"2026-10-01\" -->\n\n\nspaced\n\n\n<!-- /tom:block -->\n",
+  "theirs": "<!-- tom:block created=\"2026-10-02\" modified=\"2026-10-02\" -->\né ü 🚀\n<!-- /tom:block -->\n"
+ },
+ "json probe": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"base\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"oursentry\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"base\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"theirsentry\",\n        \"timestamp\": \"2026-10-27T12:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json collision and summaries": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"ours summary\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"short\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"c\",\n        \"timestamp\": \"2026-10-27T12:00:00.000Z\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T12:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"theirs summary\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"the longer one\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      },\n      {\n        \"role\": \"user\",\n        \"content\": \"b 🚀\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json only ours new": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"new\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"old\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json only theirs new": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"old\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"x\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"new\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json both old": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"a\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"b\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json one side missing summary": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"a\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"only theirs\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"b\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json invalid ours": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{ not json",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"b\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "json unicode content": {
+  "driver": "ai-history-json",
+  "ancestor": null,
+  "ours": "{\n  \"savedAt\": \"2026-10-27T10:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"ä\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"naïve — “quotes” 🚀\\ttab\\u0001\",\n        \"timestamp\": \"2026-10-27T10:00:00.000Z\"\n      }\n    ]\n  }\n}\n",
+  "theirs": "{\n  \"savedAt\": \"2026-10-27T11:00:00.000Z\",\n  \"messages\": {\n    \"compactedSummary\": \"\",\n    \"rawTurns\": [\n      {\n        \"role\": \"user\",\n        \"content\": \"line\\nbreak \\\\ backslash / slash\",\n        \"timestamp\": \"2026-10-27T11:00:00.000Z\"\n      }\n    ]\n  }\n}\n"
+ },
+ "md probe": {
+  "driver": "ai-history-md",
+  "ancestor": null,
+  "ours": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 2 messages\n\n### [1] user — 2026-10-27T10:00:00.000Z — 4 chars\n\nbase\n\n### [2] user — 2026-10-27T11:00:00.000Z — 9 chars\n\noursentry\n\n",
+  "theirs": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 2 messages\n\n### [1] user — 2026-10-27T10:00:00.000Z — 4 chars\n\nbase\n\n### [2] user — 2026-10-27T12:00:00.000Z — 11 chars\n\ntheirsentry\n\n"
+ },
+ "md collision, summaries, newer meta": {
+  "driver": "ai-history-md",
+  "ancestor": null,
+  "ours": "# Session history — `probe`\n\n_Saved at 2026-10-27T11:00:00.000Z._\n\n## Compacted summary — 8 chars\n\nours sum\n## Raw turns — 2 messages\n\n### [1] user — 2026-10-27T10:00:00.000Z — 5 chars\n\nshort\n\n### [2] user — 2026-10-27T12:00:00.000Z — 6 chars\n\nc 🚀🚀\n\n",
+  "theirs": "# Session history — `probe`\n\n_Saved at 2026-10-27T12:00:00.000Z._\n\n## Compacted summary — 10 chars\n\ntheirs sum\n## Raw turns — 2 messages\n\n### [1] user — 2026-10-27T10:00:00.000Z — 16 chars\n\nlonger body here\n\n### [2] user — 2026-10-27T11:00:00.000Z — 1 chars\n\nb\n\n"
+ },
+ "md only theirs new": {
+  "driver": "ai-history-md",
+  "ancestor": null,
+  "ours": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 3 chars\n\nold\n\n",
+  "theirs": "# Session history — `probe`\n\n_Saved at 2026-10-27T11:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 2026-10-27T11:00:00.000Z — 3 chars\n\nnew\n\n"
+ },
+ "md both old": {
+  "driver": "ai-history-md",
+  "ancestor": null,
+  "ours": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 1 chars\n\na\n\n",
+  "theirs": "# Session history — `probe`\n\n_Saved at 2026-10-27T11:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 1 chars\n\nb\n\n"
+ },
+ "md CRLF and odd line breaks": {
+  "driver": "ai-history-md",
+  "ancestor": null,
+  "ours": "# Session history — `probe`\r\n\r\n_Saved at 2026-10-27T10:00:00.000Z._\r\n\r\n## Compacted summary — 1 chars\r\n\r\ns\r\n## Raw turns — 1 messages\r\n\r\n### [1] user — 2026-10-27T10:00:00.000Z — 3 chars\r\n\r\na b\r\n\r\n",
+  "theirs": "# Session history — `probe`\n\n_Saved at 2026-10-27T11:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 2026-10-27T11:00:00.000Z — 3 chars\n\nc\fd\n\n"
+ },
+ "md ours blank": {
+  "driver": "ai-history-md",
+  "ancestor": null,
+  "ours": "\n",
+  "theirs": "# Session history — `probe`\n\n_Saved at 2026-10-27T10:00:00.000Z._\n\n## Compacted summary — 0 chars\n\n\n## Raw turns — 1 messages\n\n### [1] user — 2026-10-27T10:00:00.000Z — 1 chars\n\nx\n\n"
+ },
+ "yaml probe": {
+  "driver": "ai-yaml-smart",
+  "ancestor": "todos:\n  - {id: base, updated: x}\n",
+  "ours": "todos:\n  - {id: base, updated: x}\n  - {id: oursentry, updated: y}\n",
+  "theirs": "todos:\n  - {id: base, updated: x}\n  - {id: theirsentry, updated: z}\n"
+ },
+ "yaml todo file collisions by updated": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "todos:\n- id: a\n  title: ours a\n  updated: 2026-10-02\n- id: b\n  title: ours b\n  updated: 2026-10-05\n- id: c\n  title: only ours\n",
+  "theirs": "todos:\n- id: b\n  title: theirs b\n  updated: 2026-10-04\n- id: a\n  title: theirs a\n  updated: 2026-10-03\n- id: d\n  title: only theirs\n- title: no id\n"
+ },
+ "yaml timestamps (PyYAML rewrites them)": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "todos:\n  - {id: base, updated: 2026-10-27T10:00:00.000Z}\n  - {id: o, updated: 2026-10-27T11:00:00.000Z}\n",
+  "theirs": "todos:\n  - {id: base, updated: 2026-10-27T12:00:00.000Z}\n  - {id: t, updated: 2026-10-27T12:00:00.000Z}\n"
+ },
+ "yaml top-level keys by updated": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "a: {v: 1, updated: \"2026-01-02\"}\nb: {v: ours}\nkeep: 1\n",
+  "theirs": "a: {v: 2, updated: \"2026-01-03\"}\nb: {v: theirs}\nnew: [1, 2]\n"
+ },
+ "yaml top-level list": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "- {id: 1, v: o}\n- plain\n",
+  "theirs": "- {id: 1, v: t, updated: z}\n- {id: 2}\n"
+ },
+ "yaml mismatched shapes": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "a: 1\n",
+  "theirs": "- 1\n"
+ },
+ "yaml invalid": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "a: [1\n",
+  "theirs": "a: 1\n"
+ },
+ "yaml ours empty": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "",
+  "theirs": "a: 1\n"
+ },
+ "yaml unicode and multiline": {
+  "driver": "ai-yaml-smart",
+  "ancestor": null,
+  "ours": "todos:\n- id: u\n  description: |-\n    Zeile 1 — ä\n    line 2 🚀\n",
+  "theirs": "todos:\n- id: v\n  title: \"quoted: colon\"\n"
+ },
+ "one side changed a section, the other added one": {
+  "driver": "ai-md-sections",
+  "ancestor": "# T\n\n## A\n\na1\n\n## B\n\nb1\n",
+  "ours": "# T\n\n## A\n\na2\n\n## B\n\nb1\n",
+  "theirs": "# T\n\n## A\n\na1\n\n## B\n\nb1\n\n## C\n\nc1\n",
+  "display": null,
+  "want": "# T\n\n## A\n\na2\n\n## B\n\nb1\n\n## C\n\nc1\n",
+  "code": 0
+ },
+ "both changed one section, different lines": {
+  "driver": "ai-md-sections",
+  "ancestor": "## A\n\nl1\nl2\nl3\n",
+  "ours": "## A\n\nL1\nl2\nl3\n",
+  "theirs": "## A\n\nl1\nl2\nL3\n",
+  "display": null,
+  "want": "## A\n\nL1\nl2\nL3\n",
+  "code": 0
+ },
+ "both changed the same line: markers in the section, exit 1": {
+  "driver": "ai-md-sections",
+  "ancestor": "## A\n\nx\n\n## B\n\nb\n",
+  "ours": "## A\n\nours\n\n## B\n\nb\n",
+  "theirs": "## A\n\ntheirs\n\n## B\n\nb2\n",
+  "display": null,
+  "want": "## A\n\n<<<<<<< ours\nours\n=======\ntheirs\n>>>>>>> theirs\n\n## B\n\nb2\n",
+  "code": 1
+ },
+ "new sections of both sides, in order": {
+  "driver": "ai-md-sections",
+  "ancestor": "# T\n\n## A\n\na\n",
+  "ours": "# T\n\n## A\n\na\n\n## O\n\no\n",
+  "theirs": "# T\n\n## N\n\nn\n\n## A\n\na\n",
+  "display": null,
+  "want": "# T\n\n## N\n\nn\n\n## A\n\na\n\n## O\n\no\n",
+  "code": 0
+ },
+ "removed on one side, unchanged on the other": {
+  "driver": "ai-md-sections",
+  "ancestor": "## A\n\na\n\n## B\n\nb\n",
+  "ours": "## A\n\na\n",
+  "theirs": "## A\n\na\n\n## B\n\nb\n",
+  "display": null,
+  "want": "## A\n\na\n",
+  "code": 0
+ },
+ "removed on one side, changed on the other: a conflict, nothing lost": {
+  "driver": "ai-md-sections",
+  "ancestor": "## A\n\na\n\n## B\n\nb\n",
+  "ours": "## A\n\na\n",
+  "theirs": "## A\n\na\n\n## B\n\nb changed\n",
+  "display": null,
+  "want": "## A\n\na\n\n<<<<<<< ours\n=======\n## B\n\nb changed\n>>>>>>> theirs\n",
+  "code": 1
+ },
+ "progress: the newest dated section first": {
+  "driver": "ai-md-sections",
+  "ancestor": "# Progress\n\n## 2026-11-20 one\n\nx\n",
+  "ours": "# Progress\n\n## 2026-11-24 ours\n\no\n\n## 2026-11-20 one\n\nx\n",
+  "theirs": "# Progress\n\n## 2026-11-25 theirs\n\nt\n\n## 2026-11-20 one\n\nx\n",
+  "display": "progress.q.md",
+  "want": "# Progress\n\n## 2026-11-25 theirs\n\nt\n\n## 2026-11-24 ours\n\no\n\n## 2026-11-20 one\n\nx\n",
+  "code": 0
+ },
+ "a ## line in fenced code is no section": {
+  "driver": "ai-md-sections",
+  "ancestor": "## A\n\n```\n## not a heading\n```\n",
+  "ours": "## A\n\n```\n## not a heading\n```\nours\n",
+  "theirs": "## A\n\n```\n## not a heading\n```\n\n## B\n\ntheirsentry\n",
+  "display": null,
+  "want": "## A\n\n```\n## not a heading\n```\nours\n\n## B\n\ntheirsentry\n",
+  "code": 0
+ },
+ "no ancestor: both added the same section alike": {
+  "driver": "ai-md-sections",
+  "ancestor": null,
+  "ours": "## A\n\nsame\n",
+  "theirs": "## A\n\nsame\n",
+  "display": null,
+  "want": "## A\n\nsame\n",
+  "code": 0
+ },
+ "spacing kept: two blank lines, none, blank lines at the end": {
+  "driver": "ai-md-sections",
+  "ancestor": "# T\n\n\n## A\n\na\n## B\n\nb\n\n\n",
+  "ours": "# T\n\n\n## A\n\na\n## B\n\nb\n\n\n",
+  "theirs": "# T\n\n\n## A\n\na2\n## B\n\nb\n\n\n",
+  "display": null,
+  "want": "# T\n\n\n## A\n\na2\n## B\n\nb\n\n\n",
+  "code": 0
+ },
+ "CRLF read as LF, written LF": {
+  "driver": "ai-md-sections",
+  "ancestor": "## A\r\n\r\na\r\n",
+  "ours": "## A\r\n\r\na\r\n\r\n## O\r\n\r\no\r\n",
+  "theirs": "## A\n\na\n\n## T\n\nt\n",
+  "display": null,
+  "want": "## A\n\na\n\n## O\n\no\n\n## T\n\nt\n",
+  "code": 0
+ },
+ "trail: a quoted header in fenced code": {
+  "driver": "ai-trail",
+  "ancestor": null,
+  "ours": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261117_100000 x\n\nread another trail:\n\n````text\n## 🚀 PROMPT 20200101_000000 old\n\n```json\n{}\n```\n````\n\nafter the fence\n",
+  "theirs": "<!-- tom-ai live-trail -->\n\n## 🚀 PROMPT 20261117_110000 x\n\ntheirs\n",
+  "display": null
+ }
+}

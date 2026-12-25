@@ -17,6 +17,20 @@ import 'snapshot.dart';
 /// repositories and runs once over the whole selection.
 enum RuleRunClass { file, project, repository, workspace }
 
+/// What a rule does in a `--staged` run, which judges the commit being made
+/// (the git index against HEAD), as a pre-commit hook does.
+enum StagedUse {
+  /// It judges the working tree only: a staged run leaves it out.
+  skip,
+
+  /// It runs in both kinds of run (reading the index itself when
+  /// [ScopeSnapshot.staged] is set).
+  judge,
+
+  /// It judges a commit only: it runs in a staged run and nowhere else.
+  only,
+}
+
 /// What a rule applies to: repository kinds, project natures and the file
 /// kinds it looks at. An empty set means any.
 class RuleTarget {
@@ -152,6 +166,9 @@ abstract class CheckRule {
 
   /// Whether it runs where it applies without being switched on.
   bool get defaultOn => true;
+
+  /// What it does in a `--staged` run (a pre-commit hook's).
+  StagedUse get staged => StagedUse.skip;
 
   /// Whether it runs in the D4rt interpreter: the runner keeps its batches
   /// on the workers whose interpreter is already warm.

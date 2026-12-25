@@ -60,6 +60,8 @@ This ensures standalone tools (like `astgen`, `d4rtgen`) never expose multi-comm
 
 Pipelines are named, multi-step workflows defined in `<tool>_master.yaml`. Pipeline handling is owned by `tom_build_base` and is available uniformly across all eligible tools.
 
+A project may define its own pipelines under the `pipelines:` key of its `<tool>.yaml`, with the same steps and options (`ToolPipelineConfigLoader.loadProject`): `<tool> <name>` in the project — its folder or a folder below it, below the workspace root — runs the project's pipeline in the project folder, and inside the project it wins over the workspace's pipeline of the same name. A project pipeline is never delegated to nested workspaces. `<tool> --list` names the project's pipelines beside the workspace's.
+
 ### Pipeline Structure
 
 Pipelines are defined under the `pipelines:` key in the tool section of `<tool>_master.yaml`:

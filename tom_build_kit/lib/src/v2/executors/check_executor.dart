@@ -37,7 +37,9 @@ class CheckExecutor extends CommandExecutor {
       ItemResult.failure(
         path: context.path,
         name: context.name,
-        error: ':check selects its own scopes (-p, --repo, --path, --rule)',
+        error:
+            ':check selects its own scopes (-p, --repo, --path, --scope, '
+            '--rule)',
       );
 
   @override
@@ -71,6 +73,8 @@ class CheckExecutor extends CommandExecutor {
           paths: _list(options['path']),
           rules: _list(options['rule']),
           changed: options['changed'] == true,
+          scopes: _list(options['scope']),
+          staged: options['staged'] == true,
         ),
         useCache: options['no-cache'] != true,
         jobs: jobs,

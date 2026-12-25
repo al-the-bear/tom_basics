@@ -1,5 +1,172 @@
 # Changelog
 
+## 1.90.0
+
+### Added
+
+- `buildkit :package [--only <kind>] [--platform <p>] [--install]
+  [--reinstall-for-testing] [--sign]` (build_tom 04_wst8) on `package:` of a
+  project's `buildkit.yaml`: a VSIX per target platform (prepare commands,
+  the binaries copied in and removed again, `vsce package`, install, the
+  reinstall marker), Debian packages per architecture (`DEBIAN/control`,
+  `dpkg-deb`, in a container when it is not on the PATH), an MSIX
+  (`makeappx`, `signtool` with `--sign`), a macOS app zipped (signed,
+  notarised and stapled with `--sign`).
+- `buildkit :release --kind snapshot|apt|vsix|website [<name> ...] [--repo]
+  [--allow-dirty]` on `release:` of `buildkit_master.yaml` per repository:
+  a snapshot of the committed tree as one public commit (the checks of
+  publish_snapshot.sh: clean tree, fleet-private names, gitleaks, one
+  commit; a workspace through `:skill-release`), an APT repository with
+  reprepro (apt_publish.sh), VSIX assets of a GitHub release
+  (vsix-release.cjs), a built website pushed (the web-content push). A dry
+  run of each kind runs the checks and publishes nothing.
+- tom_aibuild_base 0.26.0 (the sections, typed and in the schemas).
+  BK-PKR-1..16.
+
+## 1.89.0
+
+### Added
+
+- `buildkit :build --profile <name>` (build_tom 04_wst7): a `build-profiles:`
+  entry of the project's `buildkit.yaml` (shell steps with `env:`, the
+  `outputs:` checked), or the `application:` for the host's platform
+  (`application`) or a platform: a Dart entry with `dart compile exe` (host)
+  or `dart compile js` (web) into `<output>/<platform>/` with the `bundle:`
+  files, a Flutter app with `flutter build <platform>`.
+- `buildkit :run --profile <name> [--device <id>] [--config <c>]`: a `run:`
+  profile — its command, `flutter run` with device and configuration, or
+  `dart run` — with its arguments and environment; the program's exit code.
+- `buildkit :bench [--only] [--collect [--label]] [--compare [<a> <b>]]
+  [--tolerance] [--noise-floor] [--fail-on-regression]`: the `bench:`
+  programs and their `[PERF]` lines, run files in `testlog/bench/`, op-by-op
+  comparison (the record format of tom_reflector's perf tools).
+- `buildkit :pipeline <name>` (`-p <project>`): a project's pipeline
+  (`pipelines:` of its `buildkit.yaml`, tom_build_base 2.79.0) in its folder,
+  else the workspace's; `buildkit <name>` in the project runs the same. D4rt
+  steps run on the process's one warm interpreter.
+- tom_aibuild_base 0.25.0 (the sections in the schema), tom_build_base
+  2.79.0 (project pipelines). BK-PRF-1..14.
+
+### Changed
+
+- `:runner` no longer has the alias `run`: `:run` is the run profile command.
+
+## 1.88.0
+
+### Added
+
+- `buildkit :regenerate` (build_tom 04_wst6, S-9): the generated artefacts
+  of the selected projects (`-p`, `--path`, `--repo`) — the `regenerate:`
+  entries of their `buildkit.yaml` (fixtures, schemas, OpenAPI documents,
+  migrations, assets: inputs, outputs, a `command:` or `tools:` generator)
+  and the D4rt bridges and reflection files of the `d4rt` and `reflection`
+  projects — regenerated only when the hashes of a step's inputs, outputs
+  or generator changed (`.dart_tool/buildkit/regenerate.json`); each changed
+  file named (`generated-changed`), a failed generator's changes put back.
+  `--check` writes nothing: a lookup, else the generator's own check
+  (`d4rtgen --dry-run`, `reflectiongenerator --check`, `check:`, a tool's
+  `freshness:`), else regenerate in place, compare and put back
+  (`writes-undeclared` for a file outside the outputs). `--only <step|kind>`,
+  `--force`, `--dry-run`. BK-RGN-1..14.
+- tom_aibuild_base 0.24.0: the `regenerate:` section.
+
+## 1.87.0
+
+### Added
+
+- `buildkit :check --scope <path>`: only the items whose scope is at or below
+  the path; from the Tom root `--scope _ai` runs the AI state's rules (build_tom
+  02_wst10).
+- `buildkit :check --staged`: the commit being made is judged (the git index
+  against HEAD) by the rules that judge a commit, uncached;
+  `buildkit :check --scope _ai --staged` is the run of the `_ai` pre-commit
+  hook. BK-CHK-10.
+- tom_aibuild_base 0.23.0: the todo-corpus guard of `_ai/schemas` as the
+  `ai.*` rules of the `_ai` scope (its twelve passes, the commit scope and the
+  commit guard).
+
+## 1.86.0
+
+### Added
+
+- `buildkit :ws-install <url> <target> [--host <id>] [--only <path>]...
+  [--workspace <name>]` (build_tom 04_wst4, workspace_tooling part Bootstrap,
+  BP-5, BP-6): the second of a new host's two steps, after cloning
+  `tom_binaries`. Prerequisites first (git and its user, the URL readable, the
+  target empty or this tree, the platform folder, disk space, symbolic-link
+  rights on Windows; Node, Dart and Docker reported), then the root, the
+  workspaces, `tom_binaries` linked to the clone the command runs from, every
+  entry by wssetup in-process, the `_ai` state, links and quests, the hooks,
+  the merge drivers (`:merge-drivers --register`), the skills' entry points,
+  `TOM_BINARY_PATH` and the PATH block (on Windows the user environment),
+  `~/tac`, and a report. A re-run repairs and never pulls. Tests BK-WSI-1..7.
+
+## 1.85.0
+
+### Added
+
+- The six `_ai` merge drivers in Dart (build_tom 04_wst3, decision
+  DP-part-bootstrap-5 (a)): `buildkit :merge-driver <driver> %O %A %B %L %P`
+  with `ai-yaml-smart`, `ai-block-history`, `ai-trail`, `ai-history-json`,
+  `ai-history-md` and `ai-md-sections`, ported from the TypeScript bundle.
+  The five text drivers give the bundle's bytes; `ai-yaml-smart` gives its
+  merged values and keeps every entry the merge does not touch byte for byte
+  (the bundle re-writes the whole file).
+- `buildkit :merge-drivers --register` / `--check`: the drivers in the global
+  git configuration, run through this buildkit; `--check` probes each one by
+  behaviour through the command line git runs.
+- Tests BK-MRG-1..12 on the TypeScript drivers' fixtures, the Python golden
+  results and the Node bundle's results (live when Node and the bundle are
+  here).
+
+## 1.84.0
+
+### Added
+
+- Every remaining fleet skill as a buildkit command, named after it, with the
+  skill's options, texts and exit codes, so a skill's script becomes
+  `exec buildkit :skill-<name> "$@"` (build_tom 04_wst2):
+  - this host: `:skill-pull-code`, `:skill-push-code`, `:skill-local-push`,
+    `:skill-pull-ai`, `:skill-push-ai`, `:skill-reconcile-ai`,
+    `:skill-pull-binaries`, `:skill-pull`, `:skill-push`, `:skill-reconcile`;
+  - the fleet: `:skill-full-reconcile-code`, `:skill-full-reconcile-ai`,
+    `:skill-full-reconcile`, `:skill-create-all-binaries`,
+    `:skill-fleet-status`, `:skill-fleet-verify`, `:skill-dirty-work`,
+    `:skill-clone`, `:skill-release`;
+  - reads and checks: `:skill-stash-triage`, `:skill-app-locks`,
+    `:skill-ai-quests`, `:skill-todo-corpus-sweep`.
+- The libraries under them, ported from the skills' `_lib`: git on one
+  repository (`git_lib.sh`), the repository steps of `repos_lib.sh` and
+  `core_lib.sh`, the fleet walk, the fleet-run engine (plan, preflights,
+  symmetric passes, convergence, builder election, watchdog), the `_ai`
+  paths, quests and todo-corpus sweep, and the dirty-work decision document
+  (`dirty_work.py`).
+- The dirty-work scan names each generated file's kind and writing step from
+  tom_aibuild_base's table (`generatedKinds`); the decision document offers
+  "commit as generated" for a group only when the `generated.fresh` rule
+  confirms every file in it, and a file that fails the check is listed as
+  changed. Push and reconcile keep their safety net only for application
+  locks.
+- Tests BK-STT, BK-FST, BK-CSK, BK-DWK, BK-FRN, BK-AIS, BK-MSK, BK-PBS and
+  BK-SKF-16, with parity against the skill scripts on fixture fleets.
+
+### Changed
+
+- `:skill-reconcile-code` without `--json` is the skill `tom_reconcile_code`
+  (test-tree guard, merge drivers, lock safety net, the report saved and
+  checked, the decision document on exit 3; `--quiet`); `--json` is
+  unchanged.
+- `:skill-workspaces` takes the skill's `--list` and `--add`; without an
+  option it prints the skill's usage (exit 2). `:skill-setup-workspace`
+  takes the skill's `--show`, `--this-host`, `--check` and `--root-url`, and
+  `--write` answers in the skill's form (exit 1 on a finding).
+- `:skill-repos --check` checks `--root`, `-R`, else the Tom root above the
+  folder started in.
+- The scan's generated group follows the model's table: plugin registrants,
+  `Podfile.lock`, `package-lock.json` and reflection segments are generated
+  too.
+- tom_aibuild_base ^0.22.0.
+
 ## 1.83.0
 
 ### Added

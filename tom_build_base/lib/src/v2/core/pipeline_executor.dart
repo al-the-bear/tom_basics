@@ -91,6 +91,7 @@ class ToolPipelineExecutor {
       cliArgs: cliArgs,
     );
     if (!success) return false;
+    if (config.isProject) return true;
 
     final nestedWorkspaces = _discoverNestedWorkspaces(
       rootDir: workspaceRoot,
