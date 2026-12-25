@@ -7,7 +7,7 @@
 /// ignored folder are checked in seconds; the real build is run by hand on
 /// each platform.
 ///
-/// Test IDs: BK-BIN-1..17.
+/// Test IDs: BK-BIN-1..22.
 @TestOn('vm')
 @Timeout(Duration(minutes: 3))
 library;
@@ -25,6 +25,7 @@ import 'package:tom_build_kit/src/v2/binaries/release_set.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
 import 'package:tom_build_kit/src/v2/incremental/generator_lock.dart';
+import 'package:tom_build_kit/src/v2/pub_get_runner.dart';
 
 late Directory base;
 late String ws;
@@ -151,6 +152,9 @@ final outputs = {
 Set<String> skip = {};
 var failStep = -1;
 
+/// Whether the fake `:regenerate --check` reports a stale generated file.
+var staleCheck = false;
+
 Future<BinStepResult> fakeBuildkit(
   List<String> args, {
   required Map<String, String> environment,
@@ -172,6 +176,9 @@ Future<BinStepResult> fakeBuildkit(
     }
   }
   onBuild?.call(args);
+  if (args.contains(':regenerate') && staleCheck) {
+    return (exitCode: 1, output: 'tom_test_kit: bridges NOT CURRENT');
+  }
   if (calls.length - 1 == failStep) {
     return (exitCode: 1, output: 'boom\nerror: it broke');
   }
@@ -215,6 +222,15 @@ Future<({int exit, String text, Map<String, dynamic>? json})> bk(
             ),
             'skill-build-all-binaries': SkillBuildBinariesExecutor(
               all: true,
+              out: buffer,
+              buildkit: fakeBuildkit,
+              compileSelf: fakeSelf,
+              progress: StringBuffer(),
+              platform: platform,
+            ),
+            'skill-build-core-binaries': SkillBuildBinariesExecutor(
+              all: false,
+              core: true,
               out: buffer,
               buildkit: fakeBuildkit,
               compileSelf: fakeSelf,
@@ -289,6 +305,7 @@ void main() {
     selfBuilt.clear();
     skip = {};
     failStep = -1;
+    staleCheck = false;
     workspace();
   });
   tearDown(() => base.deleteSync(recursive: true));
@@ -932,6 +949,262 @@ void main() {
     expect(
       held,
       contains('tools/tom_test_kit/lib/src/bridges/tk_bridges.b.dart'),
+    );
+  });
+
+  /// The workspace as one committed git repository (tom_binaries ignored),
+  /// with a version stamp, a tracked lock, a tracked Flutter plugin registrant
+  /// and a tracked bridge.
+  String committedWorkspace() {
+    final tk = p.join(ws, 'tools', 'tom_test_kit');
+    write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v1');
+    write(p.join(tk, 'pubspec.lock'), 'lock 1');
+    write(p.join(tk, 'lib', 'src', 'tk.b.dart'), 'bridges 1');
+    write(
+      p.join(tk, 'macos', 'Flutter', 'GeneratedPluginRegistrant.swift'),
+      'registrant 1',
+    );
+    write(p.join(ws, '.gitignore'), 'tom_binaries/\n');
+    git(ws, ['init', '-q', '-b', 'main']);
+    git(ws, ['add', '-A']);
+    git(ws, ['commit', '-qm', 'seed']);
+    return tk;
+  }
+
+  test('BK-BIN-18: --as-committed: no :versioner, no regeneration, the '
+      'tracked locks enforced, no lock moves; what the build touched is put '
+      'back byte for byte and nothing is committed [2026-12-25]', () async {
+    binaries();
+    final tk = committedWorkspace();
+    // Another session's change, before the run: it keeps its content.
+    write(p.join(tk, 'lib', 'other.dart'), 'theirs');
+    final head = out(ws, ['rev-parse', 'HEAD']);
+    final statusBefore = out(ws, ['status', '--porcelain', '-uall']);
+    onBuild = (args) {
+      // What a build of a Flutter project writes back, and more.
+      write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v2');
+      write(p.join(tk, 'pubspec.lock'), 'lock 2');
+      write(
+        p.join(tk, 'macos', 'Flutter', 'GeneratedPluginRegistrant.swift'),
+        'registrant 2',
+      );
+      write(p.join(tk, 'lib', 'src', 'new_from_build.dart'), 'added');
+      write(p.join(tk, 'lib', 'other.dart'), 'overwritten by the build');
+    };
+
+    final r = await bk('skill-build-binaries', ['--as-committed']);
+    expect(r.exit, 0, reason: r.text);
+
+    expect(out(ws, ['rev-parse', 'HEAD']), head, reason: 'no commit');
+    expect(out(ws, ['status', '--porcelain', '-uall']), statusBefore);
+    expect(
+      File(
+        p.join(tk, 'lib', 'src', 'version.versioner.dart'),
+      ).readAsStringSync(),
+      'v1',
+    );
+    expect(File(p.join(tk, 'pubspec.lock')).readAsStringSync(), 'lock 1');
+    expect(
+      File(
+        p.join(tk, 'macos', 'Flutter', 'GeneratedPluginRegistrant.swift'),
+      ).readAsStringSync(),
+      'registrant 1',
+    );
+    expect(File(p.join(tk, 'lib', 'other.dart')).readAsStringSync(), 'theirs');
+    expect(
+      File(p.join(tk, 'lib', 'src', 'new_from_build.dart')).existsSync(),
+      isFalse,
+    );
+    final restored = '${messages(r.json, 'bin-restored')}';
+    expect(restored, contains('tools/tom_test_kit/pubspec.lock (put back)'));
+    expect(restored, contains('new_from_build.dart (removed'));
+    expect(restored, contains('other.dart (its content from before the run)'));
+    expect(messages(r.json, 'bin-not-restored'), isEmpty);
+
+    final all = [for (final c in calls) ...c];
+    expect(all, isNot(contains(':versioner')));
+    expect(all, isNot(contains(':d4rtgen')));
+    expect(all, isNot(contains(':reflectiongenerator')));
+    expect(calls.first, [
+      '-p',
+      'tom_d4rt_generator',
+      '-p',
+      'tom_reflection_generator',
+      ...binAsCommittedCommands,
+    ]);
+    expect(calls[1], containsAllInOrder(binFreshnessCheck));
+    expect(calls[2], [
+      '-p',
+      'tom_office_host',
+      '-p',
+      'tom_test_kit',
+      ...binAsCommittedCommands,
+    ]);
+    expect(calls, hasLength(3), reason: 'no version-stamp step for buildkit');
+    for (final e in callEnvironments) {
+      expect(e.containsKey(generatorLockEnv), isFalse);
+    }
+    expect(selfBuilt, [
+      'tom_build_kit:bin/buildkit.dart',
+      'tom_build_kit:bin/findproject.dart',
+    ]);
+    expect(File(tom('testkit')).readAsStringSync(), 'new testkit');
+  });
+
+  test('BK-BIN-19: --as-committed: a stale generated file is reported '
+      '(not-current), never rewritten [2026-12-25]', () async {
+    binaries();
+    final tk = committedWorkspace();
+    staleCheck = true;
+    final r = await bk('skill-build-all-binaries', ['--as-committed']);
+    expect(r.exit, 0, reason: r.text);
+    final stale = messages(r.json, 'bin-not-current');
+    expect(stale, hasLength(1));
+    expect('$stale', contains('bridges NOT CURRENT'));
+    expect(calls[1], binFreshnessCheck, reason: 'the full build checks all');
+    expect(calls[2], binAsCommittedCommands);
+    expect(
+      File(p.join(tk, 'lib', 'src', 'tk.b.dart')).readAsStringSync(),
+      'bridges 1',
+    );
+    expect(out(ws, ['status', '--porcelain']), isEmpty);
+  });
+
+  test('BK-BIN-20: without --as-committed the build is unchanged: '
+      ':versioner, regeneration, lock moves and the commit of what it wrote '
+      '[2026-12-25]', () async {
+    binaries();
+    final tk = committedWorkspace();
+    onBuild = (args) {
+      if (!args.contains('tom_test_kit')) return;
+      write(p.join(tk, 'lib', 'src', 'version.versioner.dart'), 'v2');
+    };
+    final r = await bk('skill-build-binaries', []);
+    expect(r.exit, 0, reason: r.text);
+    expect(calls[1], [
+      '-p',
+      'tom_office_host',
+      '-p',
+      'tom_test_kit',
+      ...binBuildCommands,
+    ]);
+    expect([for (final c in calls) ...c], isNot(contains(':regenerate')));
+    expect([
+      for (final c in calls) ...c,
+    ], isNot(contains('--enforce-lockfile')));
+    expect(calls.last, ['-p', 'tom_build_kit', ':versioner', ':pubget']);
+    for (final e in callEnvironments) {
+      expect(e[generatorLockEnv], '1');
+    }
+    expect(
+      out(ws, ['show', '--name-only', '--format=', 'HEAD']),
+      'tools/tom_test_kit/lib/src/version.versioner.dart',
+    );
+    expect(messages(r.json, 'bin-restored'), isEmpty);
+  });
+
+  test('BK-BIN-21: :skill-build-core-binaries builds exactly the core '
+      'binaries of the release set, their short names, nothing else '
+      '[2026-12-25]', () async {
+    binaries();
+    final r = await bk('skill-build-core-binaries', []);
+    expect(r.exit, 0, reason: r.text);
+    expect(calls.first, [
+      '-p',
+      'tom_d4rt_generator',
+      '-p',
+      'tom_reflection_generator',
+      ':versioner',
+      ':pubget',
+      ':compiler',
+    ]);
+    expect(calls[1], ['-p', 'tom_test_kit', ...binBuildCommands]);
+    expect([for (final c in calls) ...c], isNot(contains('tom_office_host')));
+    expect(selfBuilt, [
+      'tom_build_kit:bin/buildkit.dart',
+      'tom_build_kit:bin/findproject.dart',
+    ]);
+    expect(
+      r.json!['summary']['repositories'],
+      5,
+      reason: 'buildkit, findproject, testkit, d4rtgen, reflectiongenerator',
+    );
+    final done = doneOf(r.json).keys.toSet();
+    expect(
+      done,
+      containsAll([
+        'tom/$plat/buildkit',
+        'tom/$plat/findproject',
+        'tom/$plat/testkit',
+        'tom/$plat/d4rtgen',
+        'tom/$plat/reflectiongenerator',
+      ]),
+    );
+    expect(done.where((d) => d.contains('tom_office_host')), isEmpty);
+    expect(Link(tom('bk')).targetSync(), 'buildkit');
+    expect(Link(tom('tk')).targetSync(), 'testkit');
+    expect(File(tom('tom_office_host')).existsSync(), isFalse);
+    expect(messages(r.json, 'bin-not-built'), isEmpty);
+    expect(binCoreBinaries, {
+      'buildkit',
+      'findproject',
+      'wssetup',
+      'testkit',
+      'issuekit',
+      'd4rtgen',
+      'reflectiongenerator',
+      'astgen',
+      'tom_bs',
+    });
+    // The same --as-committed.
+    calls.clear();
+    final c = await bk('skill-build-core-binaries', ['--as-committed', '-n']);
+    expect(c.exit, 0, reason: c.text);
+    expect(c.json!['build']['core'], isTrue);
+    expect(c.json!['build']['asCommitted'], isTrue);
+    final commands = (c.json!['build']['commands'] as List).cast<String>();
+    expect(commands.every((x) => !x.contains(':versioner')), isTrue);
+    expect(commands[2], contains(':pubget --enforce-lockfile :compiler'));
+  });
+
+  test('BK-BIN-22: :pubget --enforce-lockfile enforces a tracked lock and '
+      'resolves an untracked one as always [2026-12-25]', () async {
+    final a = p.join(base.path, 'pkg_a');
+    final b = p.join(base.path, 'pkg_b');
+    write(
+      p.join(b, 'pubspec.yaml'),
+      'name: pkg_b\nenvironment:\n  sdk: ^3.0.0\n',
+    );
+    write(
+      p.join(a, 'pubspec.yaml'),
+      'name: pkg_a\nenvironment:\n  sdk: ^3.0.0\n',
+    );
+    final first = await Process.run('dart', [
+      'pub',
+      'get',
+      '--offline',
+    ], workingDirectory: a);
+    expect(first.exitCode, 0, reason: '${first.stderr}');
+    git(a, ['init', '-q', '-b', 'main']);
+    git(a, ['add', '-A']);
+    git(a, ['commit', '-qm', 'seed']);
+    final lock = File(p.join(a, 'pubspec.lock')).readAsStringSync();
+    // A dependency the committed lock does not hold.
+    write(
+      p.join(a, 'pubspec.yaml'),
+      'name: pkg_a\nenvironment:\n  sdk: ^3.0.0\ndependencies:\n'
+      '  pkg_b:\n    path: ../pkg_b\n',
+    );
+    final enforced = await runPubGet(a, 'dart', enforceLockfile: true);
+    expect(enforced.exitCode, isNot(0), reason: 'the lock is enforced');
+    expect(File(p.join(a, 'pubspec.lock')).readAsStringSync(), lock);
+    // Untracked: resolved as always.
+    git(a, ['rm', '-q', '--cached', 'pubspec.lock']);
+    final plain = await runPubGet(a, 'dart', enforceLockfile: true);
+    expect(plain.exitCode, 0);
+    expect(
+      File(p.join(a, 'pubspec.lock')).readAsStringSync(),
+      contains('pkg_b'),
     );
   });
 }

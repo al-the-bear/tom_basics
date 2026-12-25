@@ -220,42 +220,42 @@ const skillCreateAllBinariesCommand = CommandDefinition(
   name: 'skill-create-all-binaries',
   group: fleetSkillsGroup,
   description:
-      'The fleet reconciled, every platform built once (in parallel, one '
-      'builder per platform), the binaries and versioner files published and '
-      'the fleet converged, as tom_create_all_binaries does',
+      'Every platform built once from what its builder has checked out (in '
+      'parallel, one builder per platform, the committed state, no '
+      'reconcile, no pull) and its binaries pushed, as tom_create_all_binaries '
+      'does',
   details: '''
-The skill tom_create_all_binaries:
+The skill tom_create_all_binaries builds what each builder has checked out:
+it runs no reconcile and no pull (bring the hosts to another state first
+with a pull or a reconcile skill).
 
-1. Code reconcile: tom_reconcile_code on every online host, the symmetric
-   double round-trip, with every preflight. Uncommitted work: exit 3 with ONE
-   decision document before anything builds (--dirty=hold goes on); a
-   refusing preflight stops the run, nothing builds on an unreconciled tree.
+1. Plan: the hosts of the fleet (VPN, reachability, --hosts, the staleness
+   warnings), the test-tree guard on every host (a refusal stops the run,
+   nothing builds), the skill-drift warning.
 2. Election: one builder per platform among the online hosts (the preferred
    builder, build: true, else another online host of that platform). A
-   platform with no reachable host is NOT BUILT and fails the run.
-3. Builds IN PARALLEL on every builder: a baseline of what is uncommitted
-   (tom_dirty_work --baseline), build_binaries.sh (build_binaries.ps1 on a
-   Git Bash host; at the top of the one repository of repos.yaml that has it)
-   with TOM_BINARY_PATH pinned to the host's tom_binaries/tom, under the
-   watchdog (--build-timeout, default 21600 s; 0 off; a killed build fails
-   that host only), then tom_push_binaries. Each line carries the host.
-4. Versioner files, one builder after the other: tom_reconcile_code
-   --own-since=<its baseline> commits only what its build wrote.
-5. tom_pull_binaries on every host, then the final convergence: code
-   symmetric, then AI symmetric (the ai:true hosts, the todo-corpus sweep
-   once on the driver).
-6. ONE run report, the builders and any NOT BUILT platform named.
+   platform with no reachable host is NOT BUILT and fails the run; a
+   reachable host that is no builder is skipped.
+3. Builds IN PARALLEL on every builder: build_binaries.sh --as-committed
+   (build_binaries.ps1 -AsCommitted on a Git Bash host; at the top of the one
+   repository of repos.yaml that has it; --core adds --core / -Core: only the
+   core binaries) with TOM_BINARY_PATH pinned to the host's tom_binaries/tom,
+   under the watchdog (--build-timeout, default 21600 s; 0 off; a killed
+   build fails that host only), then tom_push_binaries. Each line carries the
+   host. The build compiles the committed state and leaves every repository
+   as it was (buildkit --as-committed: no versioner, the tracked locks
+   enforced, nothing regenerated, nothing committed).
+4. ONE run report, the builders and any NOT BUILT platform named.
 
-Every host runs what the bash skill ran there: the build script as a plain
-command and the host's own skill scripts. No repository of repos.yaml with
-build_binaries.sh, more than one, or no `kind: binaries` entry: exit 2.
+Every host runs what the bash skill runs there: the build script as a plain
+command and the host's own tom_push_binaries. No repository of repos.yaml
+with build_binaries.sh, more than one, or no `kind: binaries` entry: exit 2.
 
 $_fleetDetails''',
   exitCodes: {
-    0: 'everything built and converged',
+    0: 'every platform built and pushed',
     1: 'a failure, an uncovered host, or a platform NOT BUILT',
     2: 'a usage error, no fleet setup, a refusal, or the build paths are not clear',
-    3: 'a decision about uncommitted work is needed (nothing built)',
   },
   options: [
     ...fleetRunOptionDefinitions,
@@ -265,6 +265,12 @@ $_fleetDetails''',
           'The per-host build watchdog in seconds (default 21600; 0 off; '
           'TOM_CAB_BUILD_TIMEOUT)',
       valueName: 'seconds',
+    ),
+    OptionDefinition.flag(
+      name: 'core',
+      description:
+          'Build only the core binaries (buildkit :skill-build-core-binaries); '
+          'every build is of the committed state (--as-committed)',
     ),
   ],
   supportsProjectTraversal: false,
@@ -276,6 +282,7 @@ $_fleetDetails''',
     'buildkit :skill-create-all-binaries',
     'buildkit :skill-create-all-binaries --dry-run',
     'buildkit :skill-create-all-binaries --hosts mac1,linux1 --build-timeout 7200',
+    'buildkit :skill-create-all-binaries --core',
   ],
 );
 
@@ -849,21 +856,23 @@ class SkillCreateAllBinariesExecutor extends _FleetRunExecutor {
   });
 
   int _timeout = skillCreateAllBinariesTimeout;
+  var _core = false;
 
   @override
   String get command => 'skill-create-all-binaries';
   @override
   String get skill => skillCreateAllBinariesName;
   @override
-  Set<String> get declared => {...super.declared, 'build-timeout'};
+  Set<String> get declared => {...super.declared, 'build-timeout', 'core'};
 
   @override
   ({List<String> unknown, String? error}) ownFlags(List<String> rest) {
     final fromEnv = env['TOM_CAB_BUILD_TIMEOUT'] ?? '';
-    final r = fleetRunParseBuildTimeout(
-      rest,
-      fallback: fromEnv.isEmpty ? '$skillCreateAllBinariesTimeout' : fromEnv,
-    );
+    _core = rest.contains('--core');
+    final r = fleetRunParseBuildTimeout([
+      for (final a in rest)
+        if (a != '--core') a,
+    ], fallback: fromEnv.isEmpty ? '$skillCreateAllBinariesTimeout' : fromEnv);
     _timeout = r.seconds;
     return (unknown: r.unknown, error: r.error);
   }
@@ -881,6 +890,7 @@ class SkillCreateAllBinariesExecutor extends _FleetRunExecutor {
       buildSubdir: paths.buildSubdir,
       forward: fwd,
       buildTimeout: _timeout,
+      core: _core,
       now: now,
     ).execute();
   }

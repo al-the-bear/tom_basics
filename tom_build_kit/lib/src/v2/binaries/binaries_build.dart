@@ -25,6 +25,14 @@
 ///
 /// The binaries another tool builds and the bundled ones are named and left
 /// as they are. `--list` prints the set and where each entry is declared.
+///
+/// `:skill-build-core-binaries` builds the core binaries only
+/// ([binCoreBinaries]). `--as-committed` (any of the three; the fleet skill
+/// `tom_create_all_binaries` builds this way) builds the committed state and
+/// leaves every repository walked as it was: no `:versioner`, `:pubget
+/// --enforce-lockfile`, no `:d4rtgen` / `:reflectiongenerator` (a
+/// `:regenerate --check` instead: a stale generated file is reported, not
+/// rewritten), no commit; what the build touched is put back and named.
 library;
 
 import 'dart:async';
@@ -37,6 +45,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../../platform_utils.dart';
 import '../incremental/generator_lock.dart';
 import '../incremental/generator_steps.dart' show generatorVersion;
+import '../pub_get_runner.dart' show isTrackedFile;
 import 'binaries_messages.dart';
 import 'release_set.dart';
 
@@ -71,6 +80,41 @@ const binBuildCommands = [
   '--no-cache',
   ':compiler',
 ];
+
+/// The core binaries (BLD-2 (c)): what buildkit compiles itself of the VS
+/// Code extension's bundle, plus the generators. The extension's bundling
+/// builds and copies the rest it needs (tomspecs, md_export, typst).
+const binCoreBinaries = {
+  'buildkit',
+  'findproject',
+  'wssetup',
+  'testkit',
+  'issuekit',
+  'd4rtgen',
+  'reflectiongenerator',
+  'astgen',
+  'tom_bs',
+};
+
+/// The commands of a build of the committed state (`--as-committed`): no
+/// `:versioner`, no regeneration, the tracked locks enforced.
+const binAsCommittedCommands = [':pubget', '--enforce-lockfile', ':compiler'];
+
+/// The check an as-committed build runs instead of regenerating: whether the
+/// committed bridges and reflection files are current. It writes no project
+/// file.
+const binFreshnessCheck = [
+  ':regenerate',
+  '--check',
+  '--only',
+  'bridges',
+  '--only',
+  'reflection',
+];
+
+/// What a repository had changed before an as-committed run: each changed or
+/// untracked path (relative, `/`) with its content (null: not a file).
+typedef BinSnapshot = Map<String, Map<String, List<int>?>>;
 
 /// Whether [name] is a file a swap set aside (`<name>.old`, `<name>.old.<n>`).
 bool binIsOld(String name) =>
@@ -153,13 +197,23 @@ BinBuildkitRunner binDefaultBuildkit(StringSink progress) =>
       return binRunStreamed(command, environment, workingDirectory, progress);
     };
 
-/// `dart pub get` once per project, then `dart compile exe`.
-BinSelfCompiler binDefaultSelfCompiler(StringSink progress) {
+/// `dart pub get` once per project, then `dart compile exe`; with
+/// [enforceLockfile] the pub get of a project with a tracked lock enforces it.
+BinSelfCompiler binDefaultSelfCompiler(
+  StringSink progress, {
+  bool enforceLockfile = false,
+}) {
   final got = <String>{};
   return (projectDir, dartFile, output) async {
     if (got.add(projectDir)) {
       final r = await binRunStreamed(
-        ['dart', 'pub', 'get'],
+        [
+          'dart',
+          'pub',
+          'get',
+          if (enforceLockfile && isTrackedFile(projectDir, 'pubspec.lock'))
+            '--enforce-lockfile',
+        ],
         Platform.environment,
         projectDir,
         progress,
@@ -309,6 +363,8 @@ class SkillBinariesBuild {
     required this.set,
     required this.binaries,
     required this.all,
+    this.core = false,
+    this.asCommitted = false,
     String? platform,
     this.dryRun = false,
     DateTime? now,
@@ -321,7 +377,9 @@ class SkillBinariesBuild {
        now = now ?? DateTime.now(),
        _progress = progress ?? stderr {
     _buildkit = buildkit ?? binDefaultBuildkit(_progress);
-    _compileSelf = compileSelf ?? binDefaultSelfCompiler(_progress);
+    _compileSelf =
+        compileSelf ??
+        binDefaultSelfCompiler(_progress, enforceLockfile: asCommitted);
   }
 
   final ReleaseSet set;
@@ -329,6 +387,12 @@ class SkillBinariesBuild {
   /// The tom_binaries clone.
   final String binaries;
   final bool all;
+
+  /// Only the core binaries ([binCoreBinaries]).
+  final bool core;
+
+  /// Build the committed state and leave the repositories as they were.
+  final bool asCommitted;
   final String platform;
   final bool dryRun;
   final DateTime now;
@@ -343,8 +407,11 @@ class SkillBinariesBuild {
   /// The commands run (or, with -n, that would run).
   final planned = <String>[];
 
-  String get command =>
-      all ? ':skill-build-all-binaries' : ':skill-build-binaries';
+  String get command => all
+      ? ':skill-build-all-binaries'
+      : core
+      ? ':skill-build-core-binaries'
+      : ':skill-build-binaries';
   String get _tom => p.join(binaries, 'tom', platform);
   String get _all => p.join(binaries, 'all', platform);
   bool get _win => platform.startsWith('win32');
@@ -411,8 +478,9 @@ class SkillBinariesBuild {
       ...Platform.environment,
       'TOM_BINARY_PATH': p.join(binaries, 'tom'),
       // :d4rtgen moves each consumer's generator lock to the installed
-      // generator before regenerating it (generator_lock.dart).
-      generatorLockEnv: '1',
+      // generator before regenerating it (generator_lock.dart); a build of
+      // the committed state moves no lock.
+      if (!asCommitted) generatorLockEnv: '1',
       'PATH': '$_tom$sep${Platform.environment['PATH'] ?? ''}',
     };
   }
@@ -441,7 +509,15 @@ class SkillBinariesBuild {
   }
 
   Future<void> _build() async {
-    final release = set.forPlatform(platform);
+    final full = set.forPlatform(platform);
+    final release = core
+        ? [
+            for (final b in full)
+              if (binCoreBinaries.contains(b.name) &&
+                  b.kind == ReleaseKind.compiled)
+                b,
+          ]
+        : full;
     final compiled = [
       for (final b in release)
         if (b.kind == ReleaseKind.compiled) b,
@@ -470,8 +546,10 @@ class SkillBinariesBuild {
       }
     }
 
-    // What every repository had changed before the run: never committed.
+    // What every repository had changed before the run: never committed;
+    // an as-committed run puts every repository back to it.
     final before = dryRun ? const <String, Set<String>>{} : _changedPaths();
+    final snapshot = dryRun || !asCommitted ? null : _snapshot();
 
     // 1. The generators.
     final generators = [
@@ -481,16 +559,34 @@ class SkillBinariesBuild {
     if (generators.isNotEmpty) {
       await _step('the generators', [
         for (final g in generators) ...['-p', g],
-        ':versioner',
-        ':pubget',
-        ':compiler',
+        if (asCommitted)
+          ...binAsCommittedCommands
+        else ...[
+          ':versioner',
+          ':pubget',
+          ':compiler',
+        ],
       ]);
     }
 
-    // 2. The release projects, or every project.
+    // The committed generated files are compiled as they are: whether they
+    // are current is checked, never fixed.
+    if (asCommitted) {
+      await _checkFreshness(
+        all
+            ? const []
+            : {
+                ...generators,
+                for (final b in compiled) p.basename(b.projectDir!),
+              }.toList(),
+      );
+    }
+
+    // 2. The release projects (the core ones), or every project.
+    final commands = asCommitted ? binAsCommittedCommands : binBuildCommands;
     final List<String> builtDirs;
     if (all) {
-      await _step('the full build', binBuildCommands);
+      await _step('the full build', commands);
       builtDirs = releaseProjects(set.root);
     } else {
       final projects = <String>{
@@ -501,18 +597,18 @@ class SkillBinariesBuild {
           if (projects.contains(p.basename(b.projectDir!))) b.projectDir!,
       ];
       if (projects.isNotEmpty) {
-        await _step('the release projects', [
+        await _step(core ? 'the core projects' : 'the release projects', [
           for (final x in projects.toList()..sort()) ...['-p', x],
-          ...binBuildCommands,
+          ...commands,
         ]);
       }
     }
-    if (!dryRun) _reportGeneratorLocks(builtDirs);
+    if (!dryRun && !asCommitted) _reportGeneratorLocks(builtDirs);
 
     // 3. Every binary this run wrote that is no release binary goes to
     // all/<platform>/; the release ones stay where the compiler wrote them.
     final keep = <String>{
-      for (final b in release) ...[
+      for (final b in full) ...[
         b.name,
         ...b.builtFiles(platform),
         ...b.shortFiles(platform),
@@ -588,7 +684,7 @@ class SkillBinariesBuild {
     final selfProjects = <String>{
       for (final b in selfBuilt) p.basename(b.projectDir!),
     };
-    if (selfProjects.isNotEmpty) {
+    if (selfProjects.isNotEmpty && !asCommitted) {
       await _step('buildkit itself (version stamp)', [
         for (final x in selfProjects.toList()..sort()) ...['-p', x],
         ':versioner',
@@ -662,8 +758,15 @@ class SkillBinariesBuild {
       );
     }
 
-    // 7. What the build wrote into the repositories: committed by path.
-    if (!dryRun) _commitBuildOutputs(before);
+    // 7. What the build wrote into the repositories: committed by path; a
+    // build of the committed state puts it all back instead.
+    if (!dryRun) {
+      if (asCommitted) {
+        _restore(snapshot!);
+      } else {
+        _commitBuildOutputs(before);
+      }
+    }
 
     if (all && !dryRun) {
       final rest = Directory(_all).existsSync()
@@ -676,6 +779,136 @@ class SkillBinariesBuild {
         ReportDone('all/$platform', [
           '$rest other binaries (no release binary; ignored by git)',
         ]),
+      );
+    }
+  }
+
+  /// The freshness check of an as-committed build over [projects] (none:
+  /// every project): a generated file that is not current is a finding.
+  Future<void> _checkFreshness(List<String> projects) async {
+    final args = [
+      for (final x in projects.toList()..sort()) ...['-p', x],
+      ...binFreshnessCheck,
+    ];
+    planned.add('buildkit ${args.join(' ')}');
+    if (dryRun) return;
+    _progress.writeln('=== the generated files: buildkit ${args.join(' ')}');
+    final r = await _buildkit(
+      args,
+      environment: _environment,
+      workingDirectory: set.root,
+    );
+    if (r.exitCode == 0) return;
+    report.add(
+      binNotCurrent.raise(
+        finding:
+            'buildkit ${args.join(' ')} exited ${r.exitCode}: a committed '
+            'generated file is not current (or the check could not run).',
+        evidence: [
+          ReportEvidence('output', r.output.split('\n'), label: 'Output:'),
+        ],
+        state: 'Nothing was regenerated: the committed files were compiled.',
+      ),
+    );
+  }
+
+  /// Every walked repository's changed and untracked paths with their
+  /// content, before an as-committed run.
+  BinSnapshot _snapshot() => {
+    for (final repo in _buildRepositories())
+      repo: {for (final f in binChangedPaths(repo)) f: _bytes(repo, f)},
+  };
+
+  static List<int>? _bytes(String repo, String path) {
+    final file = File(p.joinAll([repo, ...p.posix.split(path)]));
+    return file.existsSync() ? file.readAsBytesSync() : null;
+  }
+
+  static bool _sameBytes(List<int>? a, List<int>? b) {
+    if (a == null || b == null) return a == b;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Puts every repository of [snapshot] back as it was before the run: a
+  /// tracked file the build changed is checked out, a file it added is
+  /// removed, a file changed before the run gets that content back. Each is
+  /// named (`restored`); a repository whose git status still differs is an
+  /// error (`not-restored`).
+  void _restore(BinSnapshot snapshot) {
+    final restored = <String>[];
+    final failed = <String>[];
+    for (final MapEntry(key: repo, value: was) in snapshot.entries) {
+      final rel = p.relative(repo, from: set.root);
+      final name = rel == '.' ? p.basename(repo) : rel;
+      for (final f in binChangedPaths(repo)) {
+        if (was.containsKey(f)) continue;
+        if (isTrackedFile(repo, f)) {
+          final r = Process.runSync('git', [
+            'checkout',
+            '--',
+            f,
+          ], workingDirectory: repo);
+          if (r.exitCode == 0) {
+            restored.add('$name: $f (put back)');
+          } else {
+            failed.add('$name: $f: ${'${r.stderr}'.trim()}');
+          }
+          continue;
+        }
+        try {
+          File(p.joinAll([repo, ...p.posix.split(f)])).deleteSync();
+          restored.add('$name: $f (removed: the build added it)');
+        } on FileSystemException catch (e) {
+          failed.add('$name: $f: ${e.message}');
+        }
+      }
+      for (final MapEntry(key: f, value: bytes) in was.entries) {
+        final file = File(p.joinAll([repo, ...p.posix.split(f)]));
+        if (_sameBytes(bytes, _bytes(repo, f))) continue;
+        try {
+          if (bytes == null) {
+            file.deleteSync();
+          } else {
+            file.parent.createSync(recursive: true);
+            file.writeAsBytesSync(bytes);
+          }
+          restored.add('$name: $f (its content from before the run)');
+        } on FileSystemException catch (e) {
+          failed.add('$name: $f: ${e.message}');
+        }
+      }
+      final after = binChangedPaths(repo);
+      final lost = was.keys.toSet().difference(after);
+      final extra = after.difference(was.keys.toSet());
+      if (lost.isNotEmpty || extra.isNotEmpty) {
+        failed.add(
+          '$name: git status differs from before the run '
+          '(${[...extra.map((f) => '+$f'), ...lost.map((f) => '-$f')].join(', ')})',
+        );
+      }
+    }
+    if (restored.isNotEmpty) {
+      restored.sort();
+      report.add(
+        binRestored.raise(
+          finding:
+              '${restored.length} file(s) the build changed were put back:',
+          evidence: [ReportEvidence('files', restored)],
+          state: 'Every repository is as it was before the run; no commit.',
+        ),
+      );
+    }
+    if (failed.isNotEmpty) {
+      report.add(
+        binNotRestored.raise(
+          finding: '${failed.length} file(s) could not be put back:',
+          evidence: [ReportEvidence('files', failed)],
+          state: 'Restore them by hand (git checkout -- <file>).',
+        ),
       );
     }
   }
@@ -903,6 +1136,8 @@ class SkillBinariesBuild {
     'platform': platform,
     'binaries': binaries,
     'all': all,
+    'core': core,
+    'asCommitted': asCommitted,
     'commands': planned,
   };
 }

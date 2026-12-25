@@ -1,5 +1,9 @@
 param(
-  [string]$Platform
+  [string]$Platform,
+  # Compile the committed state and change no tracked file (the fleet skill
+  # tom_create_all_binaries): no versioner run, `dart pub get
+  # --enforce-lockfile` when pubspec.lock is tracked.
+  [switch]$AsCommitted
 )
 
 $ErrorActionPreference = 'Stop'
@@ -167,9 +171,14 @@ if (Test-Path '.dart_tool') {
 }
 
 Write-Host 'Resolving dependencies...'
-dart pub get
+$pubArgs = @('pub', 'get')
+if ($AsCommitted) {
+  git ls-files --error-unmatch -- pubspec.lock *> $null
+  if ($LASTEXITCODE -eq 0) { $pubArgs += '--enforce-lockfile' }
+}
+dart @pubArgs
 if ($LASTEXITCODE -ne 0) {
-  throw 'dart pub get failed. Check pubspec.yaml and network connectivity.'
+  throw "dart $($pubArgs -join ' ') failed. Check pubspec.yaml and network connectivity."
 }
 
 if (-not (Test-Path 'lib/src/version.versioner.dart')) {
@@ -195,15 +204,19 @@ class BuildkitVersionInfo {
 
 # Versioner is best-effort during bootstrap: a failure must not abort the build,
 # we simply keep whatever version file already exists.
-Write-Host 'Running versioner...'
-$env:TOM_BOOTSTRAP_ALLOW_MISSING_SETUP = '1'
-try {
-  dart run bin/buildkit.dart --scan . --not-recursive :versioner --variable-prefix buildkit
-  if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" }
-} catch {
-  Write-Warn "Versioner step failed during bootstrap ($_); continuing with existing version file."
-} finally {
-  Remove-Item Env:\TOM_BOOTSTRAP_ALLOW_MISSING_SETUP -ErrorAction SilentlyContinue
+if ($AsCommitted) {
+  Write-Host 'Versioner skipped (-AsCommitted): the committed version stamp is compiled.'
+} else {
+  Write-Host 'Running versioner...'
+  $env:TOM_BOOTSTRAP_ALLOW_MISSING_SETUP = '1'
+  try {
+    dart run bin/buildkit.dart --scan . --not-recursive :versioner --variable-prefix buildkit
+    if ($LASTEXITCODE -ne 0) { throw "exit $LASTEXITCODE" }
+  } catch {
+    Write-Warn "Versioner step failed during bootstrap ($_); continuing with existing version file."
+  } finally {
+    Remove-Item Env:\TOM_BOOTSTRAP_ALLOW_MISSING_SETUP -ErrorAction SilentlyContinue
+  }
 }
 
 $tools = @('buildkit', 'findproject', 'wssetup')

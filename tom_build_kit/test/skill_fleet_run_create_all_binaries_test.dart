@@ -1,6 +1,6 @@
 // :skill-create-all-binaries (build_tom 04_wst2): the cases of
-// test_create_all_binaries.sh (order, watchdog, notbuilt, dirty, nobuild,
-// nobinaries) on three hermetic hosts behind the stand-in ssh, the REAL
+// test_create_all_binaries.sh (asis, core, watchdog, notbuilt, dirty,
+// nobuild, nobinaries) on three hermetic hosts behind the stand-in ssh, the REAL
 // sub-skills on every host and only build_binaries.sh a stub; the fleet-build
 // part of test_push_binaries_per_platform.sh (each builder pushes only its
 // platform, origin keeps all of them, no history rewritten); the dry run
@@ -75,6 +75,7 @@ class _BuildFleet {
 #!/usr/bin/env bash
 root="$h"
 ${_now('start.host$n')}
+echo "\$*" > '$marks/args.host$n'
 $first
 [ -f '$marks/hang.host$n' ] && sleep 600
 sleep 2
@@ -105,6 +106,10 @@ ${_now('end.host$n')}
       ]).exitCode ==
       0;
 
+  /// The arguments build_binaries.sh of host [n] was started with.
+  String argsOf(int n) =>
+      File(p.join(marks, 'args.host$n')).readAsStringSync().trim();
+
   bool get started => Directory(
     marks,
   ).listSync().any((e) => p.basename(e.path).startsWith('start.'));
@@ -124,11 +129,13 @@ ${_now('end.host$n')}
 
 void main() {
   group('BK-FRN-30 the pure parts', () {
-    test('BK-FRN-30a the build command of a bash and a Git Bash host', () {
+    test('BK-FRN-30a the build command of a bash and a Git Bash host: '
+        'always the committed state, --core for the core binaries '
+        '[2026-12-25]', () {
       expect(
         fleetRunBuildCommand('bash', '/srv/r', 'bin/tom_binaries', '.'),
         "TOM_BINARY_PATH='/srv/r/bin/tom_binaries/tom' nice -n 10 bash -l "
-        "'./build_binaries.sh'",
+        "'./build_binaries.sh' --as-committed",
       );
       expect(
         fleetRunBuildCommand(
@@ -138,7 +145,15 @@ void main() {
           'code',
         ),
         "TOM_BINARY_PATH='c:/work/r/bin/tom_binaries/tom' powershell "
-        "-ExecutionPolicy Bypass -File 'code/build_binaries.ps1'",
+        "-ExecutionPolicy Bypass -File 'code/build_binaries.ps1' -AsCommitted",
+      );
+      expect(
+        fleetRunBuildCommand('bash', '/srv/r', 'b', '.', core: true),
+        endsWith("'./build_binaries.sh' --as-committed --core"),
+      );
+      expect(
+        fleetRunBuildCommand('gitbash', '/c/r', 'b', '.', core: true),
+        endsWith("'./build_binaries.ps1' -AsCommitted -Core"),
       );
     });
 
@@ -174,7 +189,8 @@ void main() {
 
   group('BK-FRN-31 tom_create_all_binaries on three builders', () {
     test(
-      'BK-FRN-31a order: reconciled first, parallel builds, merged, level',
+      'BK-FRN-31a asis: each host builds what it has checked out (no '
+      'reconcile, no pull), in parallel, as committed [2026-12-25]',
       () async {
         final b = _BuildFleet();
         addTearDown(b.dispose);
@@ -192,10 +208,38 @@ void main() {
               "[ -f '${f.host(1)}/libs/lib/from_host3.txt' ] && touch "
               "'${b.marks}/seen.1'",
         );
+        String heads() => [
+          for (var n = 1; n <= 3; n++)
+            for (final r in ['code/app', 'libs/lib'])
+              f.head(p.join(f.host(n), r)),
+        ].join(' ');
+        final before = heads();
         final r = await b.cab();
         final all = '${r.out}${r.err}';
         expect(r.exit, 0, reason: all);
-        expect(File(p.join(b.marks, 'seen.1')).existsSync(), isTrue);
+        expect(File(p.join(b.marks, 'seen.1')).existsSync(), isFalse);
+        expect(
+          all,
+          isNot(
+            contains(
+              RegExp(
+                'tom_reconcile_code|tom_reconcile_ai|tom_pull_code|'
+                'tom_pull_binaries|tom_pull_ai',
+              ),
+            ),
+          ),
+        );
+        expect(heads(), before);
+        for (var n = 1; n <= 3; n++) {
+          final st = Process.runSync('git', [
+            'status',
+            '--porcelain',
+            '--',
+            'lib/app.versioner.dart',
+          ], workingDirectory: p.join(f.host(n), 'code/app'));
+          expect('${st.stdout}', startsWith(' M'), reason: 'host$n');
+          expect(b.argsOf(n), '--as-committed', reason: 'host$n');
+        }
         expect(b.overlapped, isTrue);
         for (var n = 1; n <= 3; n++) {
           expect(b.onOrigin('tom/plat$n/tool'), isTrue, reason: 'plat$n');
@@ -213,25 +257,6 @@ void main() {
           ]).exitCode,
           0,
         );
-        final v = f.fx.git(f.remotes, [
-          '--git-dir',
-          'app.git',
-          'show',
-          'main:lib/app.versioner.dart',
-        ]);
-        expect(v, contains('buildNumber = '));
-        for (var n = 1; n <= 3; n++) {
-          expect(
-            File(
-              p.join(f.host(n), 'code/app/lib/app.versioner.dart'),
-            ).readAsStringSync().trim(),
-            v,
-          );
-        }
-        expect(v, isNot(contains('<<<<<<<')));
-        expect(f.level('code/app', 'app'), isTrue);
-        expect(f.level('libs/lib', 'lib'), isTrue);
-        expect(f.level('bin/tom_binaries', 'bin'), isTrue);
         expect(RegExp('FLEET RUN REPORT').allMatches(all), hasLength(1));
         expect(all, contains('covered     : 3'));
         expect(all, contains('plat2: host2'));
@@ -249,6 +274,19 @@ void main() {
       },
       skip: _skip,
     );
+
+    test('BK-FRN-31d core: every build is started --as-committed --core '
+        '[2026-12-25]', () async {
+      final b = _BuildFleet();
+      addTearDown(b.dispose);
+      final r = await b.cab(['--core']);
+      final all = '${r.out}${r.err}';
+      expect(r.exit, 0, reason: all);
+      for (var n = 1; n <= 3; n++) {
+        expect(b.argsOf(n), '--as-committed --core', reason: 'host$n');
+      }
+      expect(all, contains('build=core (as committed)'));
+    }, skip: _skip);
 
     test(
       'BK-FRN-31b watchdog: host2 killed and failed, the others built',
@@ -294,17 +332,24 @@ void main() {
     );
   });
 
-  group('BK-FRN-32 nothing builds', () {
-    test('BK-FRN-32a dirty: exit 3 with the decision document', () async {
+  group('BK-FRN-32 dirty work and nothing to build', () {
+    test('BK-FRN-32a dirty: uncommitted work does not stop the build and '
+        'is left as it was [2026-12-25]', () async {
       final b = _BuildFleet();
       addTearDown(b.dispose);
-      File(
-        p.join(b.f.host(2), 'libs/lib/wip.txt'),
-      ).writeAsStringSync('work in progress\n');
+      final wip = File(p.join(b.f.host(2), 'libs/lib/wip.txt'))
+        ..writeAsStringSync('work in progress\n');
       final r = await b.cab();
-      expect(r.exit, 3);
-      expect(r.out, contains('TOM_DIRTY_DECISION_DOC='));
-      expect(b.started, isFalse);
+      expect(r.exit, 0, reason: '${r.out}${r.err}');
+      expect(File(p.join(b.marks, 'end.host2')).existsSync(), isTrue);
+      expect(wip.readAsStringSync(), 'work in progress\n');
+      final st = Process.runSync('git', [
+        'status',
+        '--porcelain',
+        '--',
+        'wip.txt',
+      ], workingDirectory: p.join(b.f.host(2), 'libs/lib'));
+      expect('${st.stdout}', startsWith('??'));
     }, skip: _skip);
 
     test('BK-FRN-32b nobuild and nobinaries: exit 2, named', () async {

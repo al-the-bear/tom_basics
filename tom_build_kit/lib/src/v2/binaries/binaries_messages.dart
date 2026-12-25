@@ -170,3 +170,42 @@ final binAllMessages = MessageCatalog([
   binUnrelated,
   binPushFailed,
 ]);
+
+/// `bin-not-current`: an as-committed build found a stale generated file.
+const binNotCurrent = MessageDefinition(
+  code: 'bin-not-current',
+  level: MessageLevel.warning,
+  label: 'NOT CURRENT',
+  summary: 'A committed generated file is not current.',
+  description:
+      'A build of the committed state (--as-committed) regenerates nothing: '
+      ':regenerate --check found a bridge or reflection file whose inputs '
+      'changed since it was written. The committed file was compiled as it '
+      'is; regenerate and commit it (buildkit :regenerate) on a working '
+      'machine.',
+);
+
+/// `bin-restored`: what an as-committed build changed, put back.
+const binRestored = MessageDefinition(
+  code: 'bin-restored',
+  level: MessageLevel.warning,
+  label: 'RESTORED',
+  summary: 'Files the build changed were put back.',
+  description:
+      'A build of the committed state (--as-committed) leaves every '
+      'repository as it was: each tracked file the build changed (a Flutter '
+      'plugin registrant, a lock) was checked out again, each file it added '
+      'removed, each file changed before the run given that content back.',
+);
+
+/// `bin-not-restored`: a file an as-committed build could not put back.
+const binNotRestored = MessageDefinition(
+  code: 'bin-not-restored',
+  level: MessageLevel.error,
+  label: 'NOT RESTORED',
+  summary: 'Files the build changed could not be put back.',
+  description:
+      'A build of the committed state (--as-committed) must leave every '
+      'repository as it was; these files, or the git status of a repository, '
+      'still differ. Restore them by hand.',
+);

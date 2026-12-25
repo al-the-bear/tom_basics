@@ -141,11 +141,16 @@ fi
 
 PLATFORM_ARG=""
 SETUP_SHELL=""
+# --as-committed: compile the committed state and change no tracked file (the
+# fleet skill tom_create_all_binaries): no versioner run, `dart pub get
+# --enforce-lockfile` when pubspec.lock is tracked.
+AS_COMMITTED=0
 for arg in "$@"; do
     case "$arg" in
         --setup-shell) SETUP_SHELL=y ;;
         --no-setup-shell) SETUP_SHELL=n ;;
-        -*) echo "Unknown option: $arg"; echo "Usage: $0 [--setup-shell|--no-setup-shell] [platform]"; exit 2 ;;
+        --as-committed) AS_COMMITTED=1 ;;
+        -*) echo "Unknown option: $arg"; echo "Usage: $0 [--setup-shell|--no-setup-shell] [--as-committed] [platform]"; exit 2 ;;
         *) PLATFORM_ARG="$arg" ;;
     esac
 done
@@ -243,8 +248,12 @@ if [[ -d .dart_tool ]]; then
 fi
 
 echo "Resolving dependencies..."
-if ! dart pub get; then
-    echo "Error: dart pub get failed. Check pubspec.yaml and network connectivity."
+PUB_GET=(dart pub get)
+if [[ "$AS_COMMITTED" == 1 ]] && "$SYSTEM_GIT" ls-files --error-unmatch -- pubspec.lock >/dev/null 2>&1; then
+    PUB_GET+=(--enforce-lockfile)
+fi
+if ! "${PUB_GET[@]}"; then
+    echo "Error: ${PUB_GET[*]} failed. Check pubspec.yaml and network connectivity."
     exit 1
 fi
 
@@ -269,10 +278,14 @@ class BuildkitVersionInfo {
 EOF
 fi
 
-echo "Running versioner..."
-if ! TOM_BOOTSTRAP_ALLOW_MISSING_SETUP=1 \
-    dart run bin/buildkit.dart --scan . --not-recursive :versioner --variable-prefix buildkit; then
-    warn "Versioner step failed during bootstrap; continuing with existing version file."
+if [[ "$AS_COMMITTED" == 1 ]]; then
+    echo "Versioner skipped (--as-committed): the committed version stamp is compiled."
+else
+    echo "Running versioner..."
+    if ! TOM_BOOTSTRAP_ALLOW_MISSING_SETUP=1 \
+        dart run bin/buildkit.dart --scan . --not-recursive :versioner --variable-prefix buildkit; then
+        warn "Versioner step failed during bootstrap; continuing with existing version file."
+    fi
 fi
 
 TOOLS=(buildkit findproject wssetup)

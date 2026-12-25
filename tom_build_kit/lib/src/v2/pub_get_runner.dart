@@ -25,7 +25,22 @@ typedef PubGetOutcome = ({int exitCode, List<String> upgraded});
 /// retries once with `<executable> pub upgrade <git packages>` when it failed
 /// on version solving, the project's `pubspec.lock` is not tracked by git and
 /// it pins git packages.
-Future<PubGetOutcome> runPubGet(String projectPath, String executable) async {
+/// With [enforceLockfile] a project whose `pubspec.lock` is tracked gets
+/// `pub get --enforce-lockfile` (exactly its committed lock, never a retry);
+/// one whose lock is untracked resolves as always.
+Future<PubGetOutcome> runPubGet(
+  String projectPath,
+  String executable, {
+  bool enforceLockfile = false,
+}) async {
+  if (enforceLockfile && isTrackedFile(projectPath, 'pubspec.lock')) {
+    final enforced = await _pub(executable, [
+      'pub',
+      'get',
+      '--enforce-lockfile',
+    ], projectPath);
+    return (exitCode: enforced.exitCode, upgraded: const <String>[]);
+  }
   final get = await _pub(executable, ['pub', 'get'], projectPath);
   if (get.exitCode == 0) return (exitCode: 0, upgraded: const <String>[]);
 
@@ -36,7 +51,7 @@ Future<PubGetOutcome> runPubGet(String projectPath, String executable) async {
   final gitPackages = failedOnSolving
       ? gitPackagesInLock(lockPath)
       : const <String>[];
-  if (gitPackages.isEmpty || _isTracked(projectPath, 'pubspec.lock')) {
+  if (gitPackages.isEmpty || isTrackedFile(projectPath, 'pubspec.lock')) {
     return (exitCode: get.exitCode, upgraded: const <String>[]);
   }
 
@@ -73,7 +88,7 @@ List<String> gitPackagesInLock(String lockPath) {
 
 /// Whether git tracks [file] in [dir]. Outside a git repository nothing is
 /// tracked.
-bool _isTracked(String dir, String file) {
+bool isTrackedFile(String dir, String file) {
   try {
     final r = Process.runSync('git', [
       'ls-files',

@@ -23,10 +23,12 @@ ToolResult _result(String command, int code) => code == 0
     ? const ToolResult.success()
     : ToolResult.failure('$command: exit $code', exitCode: code);
 
-/// `:skill-build-binaries` ([all] false) and `:skill-build-all-binaries`.
+/// `:skill-build-binaries` ([all] false), `:skill-build-all-binaries` and
+/// `:skill-build-core-binaries` ([core]).
 class SkillBuildBinariesExecutor extends CommandExecutor {
   SkillBuildBinariesExecutor({
     required this.all,
+    this.core = false,
     this.out,
     this.now,
     this.buildkit,
@@ -37,6 +39,9 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
   });
 
   final bool all;
+
+  /// Only the core binaries ([binCoreBinaries]).
+  final bool core;
   final StringSink? out;
   final DateTime? now;
   final BinBuildkitRunner? buildkit;
@@ -47,7 +52,11 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
   /// What a generator binary answers to `--version` (tests).
   final String Function(String binary)? generatorVersionOf;
 
-  String get _name => all ? 'skill-build-all-binaries' : 'skill-build-binaries';
+  String get _name => all
+      ? 'skill-build-all-binaries'
+      : core
+      ? 'skill-build-core-binaries'
+      : 'skill-build-binaries';
 
   /// `--list` prints the release set.
   @override
@@ -97,6 +106,8 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
       set: set,
       binaries: binTomBinaries(root, given: opts['binaries'] as String?),
       all: all,
+      core: core,
+      asCommitted: opts['as-committed'] == true,
       platform: plat,
       dryRun: args.dryRun,
       now: now,

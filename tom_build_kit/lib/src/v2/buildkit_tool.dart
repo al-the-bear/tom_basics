@@ -248,6 +248,18 @@ const pubOptions = <OptionDefinition>[
   OptionDefinition.flag(name: 'offline', description: 'Use cached packages'),
 ];
 
+/// Options for the pubget commands.
+const pubgetOptions = <OptionDefinition>[
+  ...pubOptions,
+  OptionDefinition.flag(
+    name: 'enforce-lockfile',
+    description:
+        'pub get --enforce-lockfile where pubspec.lock is tracked: exactly '
+        'the committed lock, never a write or an upgrade (an untracked lock '
+        'resolves as always)',
+  ),
+];
+
 /// Options for status command.
 /// Options for the boundaries command.
 const boundariesOptions = <OptionDefinition>[
@@ -2197,7 +2209,7 @@ const pubgetCommand = CommandDefinition(
       'with git packages in an untracked lock is retried once with pub '
       'upgrade of those packages)',
   aliases: ['pg'],
-  options: pubOptions,
+  options: pubgetOptions,
   worksWithNatures: {DartProjectFolder},
   supportsProjectTraversal: true,
   supportsGitTraversal: false,
@@ -2210,7 +2222,7 @@ const pubgetallCommand = CommandDefinition(
   name: 'pubgetall',
   description: 'Shortcut for :pubget (defaults to recursive)',
   aliases: ['pga'],
-  options: pubOptions,
+  options: pubgetOptions,
   worksWithNatures: {DartProjectFolder},
   requiresTraversal: true,
   supportsProjectTraversal: true,
@@ -3212,6 +3224,15 @@ const skillbuildbinariesOptions = <OptionDefinition>[
     name: 'json',
     description: 'The report (or the --list) as one JSON document',
   ),
+  OptionDefinition.flag(
+    name: 'as-committed',
+    description:
+        'Build the committed state and leave every repository as it was: no '
+        ':versioner, pub get --enforce-lockfile, no :d4rtgen or '
+        ':reflectiongenerator (a stale generated file is reported), no '
+        'commit; what the build touched is put back (the fleet skill '
+        'tom_create_all_binaries builds this way)',
+  ),
 ];
 
 const _skillBuildDetails = '''
@@ -3255,6 +3276,27 @@ prints it and where each entry is declared, and builds nothing.
 The binaries another tool builds (tom_bs's extension copy, tomspecs, the
 Tom Secrets Manager) and the bundled ones (MarkText, pdfium, sqlite_vec) are
 named and left as they are. -n shows the commands and changes nothing.
+
+--as-committed builds the state the repositories have committed and leaves
+them as they were (the fleet skill tom_create_all_binaries builds this way;
+a build by hand without it behaves as described above):
+
+- no :versioner: the committed version stamps are compiled as they are;
+- :pubget --enforce-lockfile (a project with a tracked pubspec.lock gets
+  exactly its lock; one whose lock is untracked resolves as always);
+- no :d4rtgen and no :reflectiongenerator: :regenerate --check --only
+  bridges --only reflection runs instead, and a generated file that is not
+  current is reported (not-current), never rewritten;
+- buildkit itself is compiled without a :versioner, its pub get enforcing
+  its lock;
+- no commit (step 6): every tracked file the build changed is put back and
+  every file it added is removed, so git status of every repository walked
+  is what it was before the run; each is named (restored). A file that was
+  already changed before the run gets its earlier content back.
+
+:skill-build-core-binaries builds the core binaries only (buildkit with
+findproject and wssetup, testkit, issuekit, d4rtgen, reflectiongenerator,
+astgen, tom_bs), with the same steps and the same --as-committed.
 ''';
 
 const skillbuildbinariesCommand = CommandDefinition(
@@ -3300,6 +3342,29 @@ const skillbuildallbinariesCommand = CommandDefinition(
   examples: [
     'buildkit :skill-build-all-binaries',
     'buildkit :skill-build-all-binaries -n',
+  ],
+);
+
+const skillbuildcorebinariesCommand = CommandDefinition(
+  name: 'skill-build-core-binaries',
+  group: fleetSkillsGroup,
+  description:
+      'Build the core binaries into tom_binaries/tom/<platform>/: buildkit (bk, findproject, wssetup), testkit, issuekit, d4rtgen, reflectiongenerator, astgen, tom_bs',
+  details: _skillBuildDetails,
+  exitCodes: {
+    0: 'every core binary of this platform was built and is in place',
+    1: 'a build step failed or a core binary was not written',
+    2: 'refused (the release set does not add up, no tom_binaries, all/ not ignored)',
+  },
+  options: skillbuildbinariesOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :skill-build-core-binaries',
+    'buildkit :skill-build-core-binaries --as-committed',
+    'buildkit :skill-build-core-binaries -n',
   ],
 );
 
@@ -3771,6 +3836,7 @@ final buildkitTool = ToolDefinition(
     skilldirtyscanCommand,
     skillbuildbinariesCommand,
     skillbuildallbinariesCommand,
+    skillbuildcorebinariesCommand,
     skillpushbinariesCommand,
     skillreposCommand,
     skillworkspacesCommand,
