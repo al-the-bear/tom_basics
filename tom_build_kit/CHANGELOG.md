@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.93.0
+
+### Added
+
+- The check `locks.sdk` (tom_aibuild_base 0.28.0): an application's SDK
+  minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not below
+  what its tracked `pubspec.lock` needs (`sdks:`); `buildkit :check --rule
+  locks.sdk` names each one, fixed by raising the constraint to the lock's
+  range (tom_specs rcytrial11).
+
 ## 1.92.0
 
 ### Added
