@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.27.1
+
+### Fixed
+
+- A `checks: exceptions:` entry of a project's `buildkit.yaml` covers every
+  finding of the project's own items, also one in a document outside the
+  project's folder that a rule judges for it (a specification
+  `docs.api-names` reads, webwork doccheck1); before, such a finding was never
+  covered and the exception reported stale. A `path` is still relative to the
+  file's folder and names such a document with `..`. An exception still never
+  covers another project's items.
+
 ## 0.27.0
 
 ### Added

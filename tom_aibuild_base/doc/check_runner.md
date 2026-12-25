@@ -425,7 +425,11 @@ whole scope through the runner.
 5. **Exceptions.** A finding an exception covers (its rule, its path glob
    relative to the file's folder, its `match` against the finding's subject)
    is reported excepted and does not fail its item. An exception in a
-   `buildkit.yaml` covers only its project. One with a `count` covers exactly
+   `buildkit.yaml` covers only its project: the findings in files below its
+   folder, and every finding of the project's own items, also one in a
+   document outside the folder that a rule judges for the project (a
+   specification `docs.api-names` reads); its `path` then names the file with
+   `..`. One with a `count` covers exactly
    that many findings or none. An exception past its `until` date or whose
    todo is completed is a `checks.expired-exception` finding and covers
    nothing; one that matches nothing is a `checks.stale-exception` finding (a
