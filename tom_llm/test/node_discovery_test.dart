@@ -21,7 +21,7 @@ import 'package:tom_llm/tom_llm.dart';
 class _Machine implements LlmNodeHost {
   _Machine({
     this.path = const [],
-    this.home = '/Users/alexis',
+    this.home = '/Users/tester',
     this.windows = false,
     Map<String, String?> executables = const {},
     Map<String, List<String>> directories = const {},
@@ -62,7 +62,7 @@ class _Machine implements LlmNodeHost {
   }
 }
 
-const _nvm = '/Users/alexis/.nvm/versions/node';
+const _nvm = '/Users/tester/.nvm/versions/node';
 
 /// The measured machine (mbp, 2026-10-05): a v16 in `/usr/local/bin`, nvm
 /// holding v16 through v25, no Homebrew Node, and Finder's `PATH`.

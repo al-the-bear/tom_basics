@@ -9,6 +9,13 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
+import 'misc/misc_commands.dart'
+    show
+        skillSetupRequestOf,
+        skillSetupWorkspaceRun,
+        skillWorkspacesIsSkillLine,
+        skillWorkspacesRequestOf,
+        skillWorkspacesRun;
 import 'skill_fleet.dart';
 import 'skill_repos.dart';
 import 'skill_workspaces.dart';
@@ -103,8 +110,17 @@ class SkillReposExecutor extends CommandExecutor {
       }
     }
 
-    // tom_repos: --check (default), --apply, --split [--apply].
-    final root = args.root != null ? start : skillFindReposRoot(start);
+    // tom_repos: --check (default), --apply, --split [--apply]. The root:
+    // `--root` (the skill's option), `-R`, else the Tom root the folder
+    // started in lies in — the skill checks the root that holds
+    // `.claude/skills` from any folder (tom_repos.sh) — else the nearest
+    // repos.yaml (tom_repos.py run on its own).
+    final givenRoot = _str(opts['root']);
+    final root = givenRoot != null
+        ? p.normalize(p.absolute(givenRoot))
+        : args.root != null
+        ? start
+        : findTomRootMarker(start) ?? skillFindReposRoot(start);
     if (root == null) {
       e.writeln('tom_repos: no repos.yaml found (give --root)');
       return _exit(2, 'no repos.yaml');
@@ -166,6 +182,13 @@ class SkillWorkspacesExecutor extends CommandExecutor {
     final o = out ?? stdout;
     final e = err ?? stderr;
     final opts = args.optionsFor('skill-workspaces');
+    // The skill's command line (`--list`, `--add`, a positional, or nothing):
+    // tom_workspaces.sh as it is, its entry point
+    // `exec buildkit :skill-workspaces "$@"` (build_tom 04_wst2).
+    final skillLine = skillWorkspacesRequestOf(args);
+    if (skillWorkspacesIsSkillLine(skillLine)) {
+      return skillWorkspacesRun(args, skillLine, out: o, err: e);
+    }
     final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
     final root = args.root != null ? start : skillFindReposRoot(start);
     if (root == null) {
@@ -243,6 +266,18 @@ class SkillSetupWorkspaceExecutor extends CommandExecutor {
   Future<ToolResult> executeWithoutTraversal(CliArgs args) async {
     final o = out ?? stdout;
     final e = err ?? stderr;
+    // Every mode but `--query` is tom_setup_workspace.sh as it is, its entry
+    // point `exec buildkit :skill-setup-workspace "$@"` (build_tom 04_wst2).
+    final skillLine = skillSetupRequestOf(args);
+    if (skillLine != null) {
+      return skillSetupWorkspaceRun(
+        args,
+        skillLine,
+        out: o,
+        err: e,
+        hostname: hostname,
+      );
+    }
     final opts = args.optionsFor('skill-setup-workspace');
     final root = p.normalize(
       p.absolute(

@@ -1,0 +1,768 @@
+/// `:package` and `:release` on a fixture workspace. The external programs
+/// (vsce, code, dpkg-deb, docker, makeappx, signtool, codesign, ditto,
+/// xcrun, gitleaks, gh) are stood in for by a recording runner; git and the
+/// shell run for real, the public repositories are local bare ones.
+///
+/// Test IDs: BK-PKR-1..16.
+@Timeout(Duration(minutes: 5))
+library;
+
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+import 'package:tom_build_base/tom_build_base_v2.dart';
+import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
+import 'package:tom_build_kit/src/v2/buildkit_runner.dart';
+import 'package:tom_build_kit/src/v2/executors/package_release_executors.dart';
+
+/// Records every command; runs git and the shell, stands in for the rest.
+class _Recorder {
+  final commands = <List<String>>[];
+
+  /// What each stand-in saw when it ran (e.g. the binaries vsce found).
+  final seen = <String>[];
+
+  /// Exit codes by program, for the stand-ins (default 0).
+  final codes = <String, int>{};
+
+  Future<int> call(
+    List<String> command,
+    String dir,
+    Map<String, String> env,
+    StringSink out,
+  ) async {
+    commands.add(command);
+    final program = command.first;
+    if (program == 'git' || program == 'sh' || program == 'tar') {
+      return defaultCommandRunner(command, dir, env, out);
+    }
+    switch (program) {
+      case 'npx':
+        final o = command[command.indexOf('-o') + 1];
+        final bins = Directory(p.join(dir, 'bin'));
+        seen.add(
+          'vsce ${p.basename(o)}: ${bins.existsSync() ? (bins.listSync(recursive: true).whereType<File>().map((f) => p.relative(f.path, from: dir)).toList()..sort()).join(',') : '-'}',
+        );
+        File(p.join(dir, o))
+          ..parent.createSync(recursive: true)
+          ..writeAsStringSync('vsix');
+      case 'gitleaks':
+        File(command[command.indexOf('--report-path') + 1])
+          ..parent.createSync(recursive: true)
+          ..writeAsStringSync('[]');
+      case 'docker':
+        if (command.contains('dpkg-deb')) {
+          final mount = command[command.indexOf('-v') + 1];
+          final staging = p.join(
+            mount.substring(0, mount.lastIndexOf(':')),
+            command[command.length - 2],
+          );
+          seen.add(
+            File(p.join(staging, 'DEBIAN', 'control')).readAsStringSync(),
+          );
+        }
+    }
+    return codes[program] ?? 0;
+  }
+
+  /// The commands of [program], each joined.
+  List<String> of(String program) => [
+    for (final c in commands)
+      if (c.first == program) c.join(' '),
+  ];
+}
+
+void main() {
+  late Directory root;
+  late String ws;
+  late String app;
+  late String previous;
+  late _Recorder recorder;
+
+  void write(String rel, String text) => File(p.join(root.path, rel))
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync(text);
+
+  Future<String> git(String dir, List<String> args) async {
+    final r = await Process.run('git', args, workingDirectory: dir);
+    if (r.exitCode != 0) fail('git ${args.join(' ')}: ${r.stderr}');
+    return '${r.stdout}'.trim();
+  }
+
+  /// A repository at [rel] with its files committed.
+  Future<String> repo(String rel, Map<String, String> files) async {
+    final dir = p.join(root.path, rel);
+    for (final f in files.entries) {
+      write(p.join(rel, f.key), f.value);
+    }
+    await git(dir, ['init', '-q', '-b', 'main']);
+    await git(dir, ['config', 'user.email', 'test@example.com']);
+    await git(dir, ['config', 'user.name', 'Test']);
+    await git(dir, ['add', '.']);
+    await git(dir, ['commit', '-q', '-m', 'init']);
+    return dir;
+  }
+
+  /// A bare repository at [rel].
+  Future<String> bare(String rel) async {
+    final dir = p.join(root.path, rel);
+    Directory(dir).createSync(recursive: true);
+    await git(dir, ['init', '-q', '--bare', '-b', 'main']);
+    return dir;
+  }
+
+  setUp(() {
+    previous = Directory.current.path;
+    root = Directory(
+      p.join(
+        Directory.systemTemp
+            .createTempSync('bk_pkr_')
+            .resolveSymbolicLinksSync(),
+        'root',
+      ),
+    );
+    write('.tom/tom_root.yaml', 'version: 1\n');
+    write('ws/buildkit_master.yaml', 'navigation: {}\n');
+    write(
+      'ws/app/package.json',
+      '{"name": "demo", "version": "1.4.2", "publisher": "tom"}\n',
+    );
+    write('ws/app/pubspec.yaml', 'name: app\nversion: 2.1.0+7\n');
+    ws = p.join(root.path, 'ws');
+    app = p.join(ws, 'app');
+    recorder = _Recorder();
+    Directory.current = app;
+  });
+  tearDown(() {
+    Directory.current = previous;
+    root.parent.deleteSync(recursive: true);
+  });
+
+  void buildkitYaml(String body) =>
+      write('ws/app/buildkit.yaml', 'project_id: APP\n$body');
+  void masterYaml(String body) => write('ws/buildkit_master.yaml', body);
+
+  Future<(int, String)> buildkit(
+    List<String> args, {
+    Map<String, String> env = const {},
+  }) async {
+    final out = StringBuffer();
+    exitCode = 0;
+    final runOut = StringBuffer();
+    final environment = {'HOME': p.join(root.path, 'home'), ...env};
+    await createBuildkitRunner(
+      output: runOut,
+      executors: {
+        ...createBuildkitExecutors(),
+        packageCommandName: PackageExecutor(
+          out: out,
+          runner: recorder.call,
+          environment: environment,
+          now: () => DateTime.utc(2026, 12, 25, 10),
+        ),
+        releaseCommandName: ReleaseExecutor(
+          out: out,
+          runner: recorder.call,
+          environment: environment,
+          now: () => DateTime.utc(2026, 12, 25, 10),
+        ),
+      },
+      recorder: RunRecorder(tool: 'buildkit', readLoad: false),
+    ).runToCompletion(args);
+    final code = exitCode;
+    exitCode = 0;
+    return (code, '$out$runOut');
+  }
+
+  group(':package', () {
+    test('BK-PKR-1: vsix runs prepare, then per platform copies the '
+        'binaries in, packages and removes them [2026-12-25]', () async {
+      write('ws/bins/darwin-arm64/tool', 'mac');
+      write('ws/bins/linux-x64/tool', 'linux');
+      buildkitYaml('''
+package:
+  vsix:
+    platforms: [darwin-arm64, linux-x64]
+    prepare: [echo prepared > prepared.txt]
+    binaries:
+      - {from: "../bins/{platform}/tool", to: "bin/{platform}/tool"}
+''');
+      final (code, out) = await buildkit([':package']);
+      expect(code, 0, reason: out);
+      expect(File(p.join(app, 'prepared.txt')).existsSync(), isTrue);
+      expect(recorder.of('npx'), [
+        'npx --yes @vscode/vsce package --target darwin-arm64 -o build/vsix/demo-darwin-arm64.vsix',
+        'npx --yes @vscode/vsce package --target linux-x64 -o build/vsix/demo-linux-x64.vsix',
+      ]);
+      expect(recorder.seen, [
+        'vsce demo-darwin-arm64.vsix: bin/darwin-arm64/tool',
+        'vsce demo-linux-x64.vsix: bin/linux-x64/tool',
+      ]);
+      expect(File(p.join(app, 'bin/darwin-arm64/tool')).existsSync(), isFalse);
+      expect(recorder.of('code'), isEmpty);
+    });
+
+    test('BK-PKR-2: --platform narrows the VSIX; --reinstall-for-testing '
+        'writes the marker, then installs it [2026-12-25]', () async {
+      buildkitYaml('''
+package:
+  vsix:
+    platforms: [darwin-arm64, linux-x64]
+    reinstall-marker: ~/.marker
+''');
+      final (code, out) = await buildkit([
+        ':package',
+        '--platform',
+        'linux-x64',
+        '--reinstall-for-testing',
+      ]);
+      expect(code, 0, reason: out);
+      expect(recorder.of('npx'), hasLength(1));
+      expect(
+        File(p.join(root.path, 'home', '.marker')).readAsStringSync(),
+        '${DateTime.utc(2026, 12, 25, 10).millisecondsSinceEpoch ~/ 1000}\n',
+      );
+      expect(recorder.of('code'), [
+        'code --install-extension build/vsix/demo-linux-x64.vsix --force',
+      ]);
+      final (bad, badOut) = await buildkit([
+        ':package',
+        '--platform',
+        'win32-x64',
+      ]);
+      expect(bad, 1);
+      expect(badOut, contains('not win32-x64'));
+    });
+
+    test('BK-PKR-3: deb writes DEBIAN/control and the files per '
+        'architecture and builds in the container [2026-12-25]', () async {
+      write('ws/app/build/linux/amd64/bundle/app', 'binary');
+      write('ws/app/build/linux/arm64/bundle/app', 'binary');
+      buildkitYaml('''
+package:
+  deb:
+    name: tom-demo
+    maintainer: Tom <tom@example.com>
+    description: A demo.
+    architectures: [amd64, arm64]
+    depends: [libsecret-1-0]
+    files:
+      - {from: "build/linux/{arch}/bundle", to: "/opt/tom-demo"}
+    container: ubuntu:24.04
+''');
+      final dpkg = await Process.run('which', ['dpkg-deb']);
+      final (code, out) = await buildkit([':package', '--only', 'deb']);
+      expect(code, 0, reason: out);
+      final built = dpkg.exitCode == 0
+          ? recorder.of('dpkg-deb')
+          : recorder.of('docker');
+      expect(built, hasLength(2));
+      expect(
+        File(
+          p.join(app, 'build/deb/tom-demo_2.1.0_arm64/opt/tom-demo/app'),
+        ).existsSync(),
+        isTrue,
+      );
+      expect(
+        File(
+          p.join(app, 'build/deb/tom-demo_2.1.0_amd64/DEBIAN/control'),
+        ).readAsStringSync(),
+        'Package: tom-demo\nVersion: 2.1.0\nSection: utils\n'
+        'Priority: optional\nArchitecture: amd64\n'
+        'Maintainer: Tom <tom@example.com>\nDepends: libsecret-1-0\n'
+        'Description: A demo.\n',
+      );
+    });
+
+    test('BK-PKR-4: msix writes its manifest and packs; --sign needs the '
+        'password and never prints it [2026-12-25]', () async {
+      write('ws/app/build/windows/runner/demo.exe', 'exe');
+      buildkitYaml('''
+package:
+  msix:
+    identity: Tom.Demo
+    publisher: CN=Tom
+    display-name: Tom Demo
+    executable: demo.exe
+    files: [{from: build/windows/runner/demo.exe, to: demo.exe}]
+    certificate: signing.pfx
+''');
+      final (refused, refusedOut) = await buildkit([':package', '--sign']);
+      expect(refused, 1);
+      expect(refusedOut, contains('TOM_MSIX_CERT_PASSWORD'));
+      final (code, out) = await buildkit(
+        [':package', '--sign'],
+        env: {'TOM_MSIX_CERT_PASSWORD': 's3cret'},
+      );
+      expect(code, 0, reason: out);
+      final manifest = File(
+        p.join(app, 'build/msix/staging/AppxManifest.xml'),
+      ).readAsStringSync();
+      expect(manifest, contains('Name="Tom.Demo"'));
+      expect(manifest, contains('Version="2.1.0.0"'));
+      expect(manifest, contains('Executable="demo.exe"'));
+      expect(
+        File(p.join(app, 'build/msix/staging/demo.exe')).existsSync(),
+        isTrue,
+      );
+      expect(
+        recorder.of('makeappx').single,
+        contains('Tom.Demo_2.1.0.0_x64.msix'),
+      );
+      expect(recorder.of('signtool').single, contains('/p s3cret'));
+      expect(out, isNot(contains('s3cret')));
+    });
+
+    test('BK-PKR-5: macos --sign signs, zips, notarises, staples and zips '
+        'again; without --sign only zips [2026-12-25]', () async {
+      write('ws/app/build/Demo.app/Contents/Info.plist', '<plist/>');
+      buildkitYaml('''
+package:
+  macos:
+    app: build/Demo.app
+    identity: "Developer ID Application: Tom (T1)"
+    notarize-profile: tom-notary
+''');
+      expect((await buildkit([':package'])).$1, 0);
+      expect(recorder.commands.map((c) => c.first), ['ditto']);
+      recorder.commands.clear();
+      final (code, out) = await buildkit([':package', '--sign']);
+      expect(code, 0, reason: out);
+      expect(
+        [
+          for (final c in recorder.commands)
+            c.first == 'xcrun' ? '${c[0]} ${c[1]}' : c.first,
+        ],
+        ['codesign', 'ditto', 'xcrun notarytool', 'xcrun stapler', 'ditto'],
+      );
+      expect(recorder.of('codesign').single, contains('--options runtime'));
+      expect(
+        recorder.of('xcrun').first,
+        contains('--keychain-profile tom-notary --wait'),
+      );
+    });
+
+    test('BK-PKR-6: a dry run of each package kind prints its steps and '
+        'runs and writes nothing [2026-12-25]', () async {
+      write('ws/bins/tool', 'x');
+      write('ws/app/out/app', 'binary');
+      buildkitYaml('''
+package:
+  vsix:
+    binaries: [{from: ../bins/tool, to: bin/tool}]
+  deb:
+    name: tom-demo
+    maintainer: Tom <tom@example.com>
+    description: A demo.
+    files: [{from: out, to: /opt/demo}]
+  msix:
+    identity: Tom.Demo
+    publisher: CN=Tom
+    display-name: Tom Demo
+    executable: demo.exe
+  macos:
+    app: build/Demo.app
+''');
+      final (code, out) = await buildkit([':package', '--dry-run']);
+      expect(code, 0, reason: out);
+      expect(recorder.commands, isEmpty);
+      expect(
+        out,
+        contains(
+          'npx --yes @vscode/vsce package -o build/vsix/demo-universal.vsix',
+        ),
+      );
+      expect(out, contains('dpkg-deb --build --root-owner-group'));
+      expect(out, contains('makeappx pack'));
+      expect(out, contains('ditto -c -k --keepParent'));
+      expect(Directory(p.join(app, 'build')).existsSync(), isFalse);
+      expect(File(p.join(app, 'bin/tool')).existsSync(), isFalse);
+    });
+
+    test(
+      'BK-PKR-7: no project with the package is exit 2 [2026-12-25]',
+      () async {
+        buildkitYaml('package:\n  macos: {app: x.app}\n');
+        final (code, out) = await buildkit([':package', '--only', 'vsix']);
+        expect(code, 2);
+      },
+    );
+  });
+
+  group(':release', () {
+    Future<(String, String)> snapshotFixture({String allow = ''}) async {
+      final source = await repo('ws/pub', {
+        'README.md': '# Public\n',
+        'lib/a.dart': 'const a = 1;\n',
+      });
+      final public = await bare('remote/pub_public.git');
+      masterYaml('''
+release:
+  pub-public:
+    kind: snapshot
+    source: pub
+    url: $public
+$allow''');
+      return (source, public);
+    }
+
+    test('BK-PKR-8: a snapshot publishes the committed tree as one commit, '
+        'and nothing when the public tree is the same [2026-12-25]', () async {
+      final (source, public) = await snapshotFixture();
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'snapshot',
+        'pub-public',
+      ]);
+      expect(code, 0, reason: out);
+      expect(out, contains('no fleet-private names'));
+      expect(out, contains('gitleaks: no findings'));
+      expect(
+        await git(public, ['rev-parse', 'main^{tree}']),
+        await git(source, ['rev-parse', 'HEAD^{tree}']),
+      );
+      expect(await git(public, ['rev-list', '--count', 'main']), '1');
+      expect(
+        await git(public, ['log', '-1', '--format=%B', 'main']),
+        startsWith('Publish pub at '),
+      );
+      write('ws/pub/lib/b.dart', 'const b = 2;\n');
+      await git(source, ['add', '.']);
+      await git(source, ['commit', '-q', '-m', 'b']);
+      expect(
+        (await buildkit([':release', '--kind', 'snapshot', 'pub-public'])).$1,
+        0,
+      );
+      expect(await git(public, ['rev-list', '--count', 'main']), '2');
+      final (again, againOut) = await buildkit([
+        ':release',
+        '--kind',
+        'snapshot',
+        'pub-public',
+      ]);
+      expect(again, 0);
+      expect(againOut, contains('nothing to publish'));
+      expect(await git(public, ['rev-list', '--count', 'main']), '2');
+    });
+
+    test(
+      'BK-PKR-9: a snapshot is refused with uncommitted changes or a '
+      'fleet-private name; allow: lets a line through [2026-12-25]',
+      () async {
+        final (source, public) = await snapshotFixture();
+        write('ws/pub/README.md', '# changed\n');
+        final (dirty, dirtyOut) = await buildkit([
+          ':release',
+          '--kind',
+          'snapshot',
+          'pub-public',
+        ]);
+        expect(dirty, 1);
+        expect(dirtyOut, contains('uncommitted changes'));
+        write('ws/pub/README.md', 'see /Users/someone/x\n');
+        await git(source, ['commit', '-q', '-am', 'leak']);
+        final (leak, leakOut) = await buildkit([
+          ':release',
+          '--kind',
+          'snapshot',
+          'pub-public',
+        ]);
+        expect(leak, 1);
+        expect(leakOut, contains('README.md:1: /Users/someone/'));
+        expect(await git(public, ['branch', '--list']), isEmpty);
+        masterYaml(
+          '${File(p.join(ws, 'buildkit_master.yaml')).readAsStringSync()}'
+          '    allow: "see /Users"\n',
+        );
+        expect(
+          (await buildkit([':release', '--kind', 'snapshot', 'pub-public'])).$1,
+          0,
+        );
+      },
+    );
+
+    test(
+      'BK-PKR-10: a snapshot dry run checks everything and pushes '
+      'nothing; a workspace snapshot runs :skill-release [2026-12-25]',
+      () async {
+        final (_, public) = await snapshotFixture();
+        final (code, out) = await buildkit([
+          ':release',
+          '--kind',
+          'snapshot',
+          'pub-public',
+          '--dry-run',
+        ]);
+        expect(code, 0, reason: out);
+        expect(out, contains('snapshot commit'));
+        expect(out, contains('dry run: nothing pushed'));
+        expect(await git(public, ['branch', '--list']), isEmpty);
+        masterYaml('''
+release:
+  container:
+    kind: snapshot
+    workspace: tom_agent_container
+    allow: "UAM-"
+''');
+        expect(
+          (await buildkit([':release', '--kind', 'snapshot', '--dry-run'])).$1,
+          0,
+        );
+        expect(recorder.of('buildkit'), [
+          'buildkit :skill-release tom_agent_container --dry-run --allow UAM-',
+        ]);
+      },
+    );
+
+    Future<String> aptFixture() async {
+      write('ws/out/tom-demo_1.0.0_amd64.deb', 'deb');
+      write('ws/tool/index.html', '<html/>');
+      Directory(p.join(root.path, 'gnupg')).createSync();
+      final public = await bare('remote/apt.git');
+      final seed = await repo('seed', {'README.md': 'apt\n'});
+      await git(seed, ['push', '-q', public, 'main']);
+      masterYaml('''
+release:
+  apt:
+    kind: apt
+    url: $public
+    origin: tom
+    suites: [stable, testing]
+    key: ABCD1234
+    debs: [out/*.deb]
+    extra-files: [{from: tool/index.html, to: index.html}]
+''');
+      return public;
+    }
+
+    test('BK-PKR-11: an apt release includes the packages per suite in the '
+        'container and pushes one orphan commit [2026-12-25]', () async {
+      final public = await aptFixture();
+      final (code, out) = await buildkit(
+        [':release', '--kind', 'apt'],
+        env: {'TSM_APT_GNUPGHOME': p.join(root.path, 'gnupg')},
+      );
+      expect(code, 0, reason: out);
+      final docker = recorder.commands.singleWhere((c) => c.first == 'docker');
+      expect(
+        docker.last,
+        contains('reprepro -b /repo includedeb stable /debs/*.deb'),
+      );
+      expect(
+        docker.last,
+        contains('reprepro -b /repo includedeb testing /debs/*.deb'),
+      );
+      expect(
+        docker.last,
+        contains('gpg --armor --export ABCD1234 > /repo/tom.asc'),
+      );
+      expect(await git(public, ['rev-list', '--count', 'main']), '1');
+      final files = await git(public, ['ls-tree', '--name-only', '-r', 'main']);
+      expect(
+        files.split('\n'),
+        containsAll([
+          '.nojekyll',
+          'conf/distributions',
+          'index.html',
+          'README.md',
+        ]),
+      );
+      expect(
+        await git(public, ['show', 'main:conf/distributions']),
+        contains(
+          'Suite: testing\nCodename: testing\nArchitectures: amd64 arm64',
+        ),
+      );
+    });
+
+    test('BK-PKR-12: an apt dry run checks packages and keyring and '
+        'publishes nothing [2026-12-25]', () async {
+      final public = await aptFixture();
+      final (missing, missingOut) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--dry-run',
+      ]);
+      expect(missing, 1);
+      expect(missingOut, contains('the signing keyring'));
+      final (code, out) = await buildkit(
+        [':release', '--kind', 'apt', '--dry-run'],
+        env: {'TSM_APT_GNUPGHOME': p.join(root.path, 'gnupg')},
+      );
+      expect(code, 0, reason: out);
+      expect(out, contains('package out/tom-demo_1.0.0_amd64.deb'));
+      expect(out, contains('SignWith: ABCD1234'));
+      expect(recorder.of('docker'), isEmpty);
+      expect(await git(public, ['rev-list', '--count', 'main']), '1');
+      expect(out, contains('dry run: nothing published'));
+    });
+
+    Future<String> vsixFixture() async {
+      final remote = await bare('remote/ext.git');
+      final ext = await repo('ws/ext', {
+        'package.json': '{"version": "3.2.1"}\n',
+        '.gitignore': 'build/\n',
+      });
+      await git(ext, ['remote', 'add', 'origin', remote]);
+      await git(ext, ['push', '-q', '-u', 'origin', 'main']);
+      write('ws/ext/build/demo-darwin-arm64.vsix', 'vsix');
+      masterYaml('''
+scopes:
+  - scope: ext
+    release:
+      extension:
+        kind: vsix
+        repository: al-the-bear/tom_binaries
+        tag: vscode-extension-latest
+        files: [build/*.vsix]
+        version-tag: vscode-extension-v{version}
+        version-file: package.json
+''');
+      return ext;
+    }
+
+    test('BK-PKR-13: a vsix release needs a pushed tree, then creates or '
+        'uploads to the latest and the version release [2026-12-25]', () async {
+      final ext = await vsixFixture();
+      recorder.codes['gh'] = 1;
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'vsix',
+        '--repo',
+        ext,
+      ]);
+      expect(code, 1, reason: out);
+      expect(out, contains('`gh release create'));
+      recorder.codes.remove('gh');
+      recorder.commands.clear();
+      final (ok, okOut) = await buildkit([
+        ':release',
+        '--kind',
+        'vsix',
+        'extension',
+      ]);
+      expect(ok, 0, reason: okOut);
+      expect(recorder.of('gh'), [
+        'gh release view vscode-extension-latest -R al-the-bear/tom_binaries',
+        'gh release upload vscode-extension-latest ${p.join(ext, 'build/demo-darwin-arm64.vsix')} -R al-the-bear/tom_binaries --clobber',
+        'gh release view vscode-extension-v3.2.1 -R al-the-bear/tom_binaries',
+        'gh release upload vscode-extension-v3.2.1 ${p.join(ext, 'build/demo-darwin-arm64.vsix')} -R al-the-bear/tom_binaries --clobber',
+      ]);
+      write('ws/ext/NOTES.md', 'n\n');
+      await git(ext, ['add', '.']);
+      await git(ext, ['commit', '-q', '-m', 'unpushed']);
+      final (unpushed, unpushedOut) = await buildkit([
+        ':release',
+        '--kind',
+        'vsix',
+        'extension',
+        '--dry-run',
+      ]);
+      expect(unpushed, 1);
+      expect(unpushedOut, contains('1 unpushed commit(s)'));
+    });
+
+    test('BK-PKR-14: a vsix dry run checks the tree and the files and '
+        'uploads nothing [2026-12-25]', () async {
+      await vsixFixture();
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'vsix',
+        'extension',
+        '--dry-run',
+      ]);
+      expect(code, 0, reason: out);
+      expect(recorder.of('gh'), isEmpty);
+      expect(out, contains('gh release create vscode-extension-v3.2.1'));
+      expect(out, contains('dry run: nothing uploaded'));
+    });
+
+    Future<String> websiteFixture() async {
+      final deploy = await bare('remote/site.git');
+      final seed = await repo('seed_site', {
+        'CNAME': 'example.com\n',
+        'old.html': 'old\n',
+      });
+      await git(seed, ['push', '-q', deploy, 'main']);
+      await repo('ws/site', {'README.md': 'site\n', '.gitignore': 'out/\n'});
+      masterYaml('''
+scopes:
+  - scope: site
+    release:
+      web:
+        kind: website
+        build: [mkdir -p out, echo hello > out/index.html]
+        test: [test -f out/index.html]
+        dir: out
+        url: $deploy
+        keep: [CNAME]
+''');
+      return deploy;
+    }
+
+    test('BK-PKR-15: a website release builds, tests and pushes the built '
+        'tree, keeping keep:, refusing secret files [2026-12-25]', () async {
+      final deploy = await websiteFixture();
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'website',
+        'web',
+      ]);
+      expect(code, 0, reason: out);
+      final files = await git(deploy, ['ls-tree', '--name-only', 'main']);
+      expect(files.split('\n')..sort(), ['CNAME', 'index.html']);
+      expect(await git(deploy, ['show', 'main:index.html']), 'hello');
+      final (same, sameOut) = await buildkit([
+        ':release',
+        '--kind',
+        'website',
+        'web',
+      ]);
+      expect(same, 0);
+      expect(sameOut, contains('nothing to publish'));
+      masterYaml(
+        File(
+          p.join(ws, 'buildkit_master.yaml'),
+        ).readAsStringSync().replaceFirst('test: [', 'test: [touch out/.env, '),
+      );
+      final (secret, secretOut) = await buildkit([
+        ':release',
+        '--kind',
+        'website',
+        'web',
+      ]);
+      expect(secret, 1);
+      expect(secretOut, contains('secret files: .env'));
+    });
+
+    test('BK-PKR-16: a website dry run runs no build and pushes nothing; '
+        'an unknown kind or name is exit 2 [2026-12-25]', () async {
+      final deploy = await websiteFixture();
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'website',
+        'web',
+        '--dry-run',
+      ]);
+      expect(code, 0, reason: out);
+      expect(File(p.join(ws, 'site/out/index.html')).existsSync(), isFalse);
+      expect(out, contains('out is not built yet'));
+      expect(await git(deploy, ['show', 'main:old.html']), 'old');
+      expect((await buildkit([':release', '--kind', 'ftp'])).$1, 2);
+      final (none, noneOut) = await buildkit([
+        ':release',
+        '--kind',
+        'website',
+        'nope',
+      ]);
+      expect(none, 2);
+    });
+  });
+}

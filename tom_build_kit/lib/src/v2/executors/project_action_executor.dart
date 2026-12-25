@@ -24,6 +24,7 @@ import 'package:tom_build_base/tom_build_base.dart'
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
+import 'profile_executors.dart' show runBuildProfile;
 import 'tom_resources_executor.dart';
 
 /// The actions that behave the same in every language.
@@ -272,6 +273,19 @@ class ProjectActionExecutor extends CommandExecutor {
 
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
+    // `:build --profile <name>`: a build profile or the application, not
+    // the language's build.
+    final profile = action == ProjectAction.build
+        ? args.optionsFor('build')['profile']?.toString()
+        : null;
+    if (profile != null && profile.isNotEmpty) {
+      return runBuildProfile(
+        context.path,
+        context.name,
+        profile,
+        dryRun: args.dryRun || args.listOnly,
+      );
+    }
     final ActionStep? step;
     try {
       step = actionStepFor(action, context.path, context.natures);

@@ -68,7 +68,7 @@ class GitHubApiClient {
   /// Rate limit info from the most recent API call.
   GitHubRateLimit? get lastRateLimit => _http.lastRateLimit;
 
-  /// The **points** budget the last GraphQL reply reported (woneprpc78).
+  /// The **points** budget the last GraphQL reply reported.
   ///
   /// A second field rather than a wider one, because REST and GraphQL bill in
   /// different currencies — 5000 requests an hour against 5000 points, where
@@ -279,7 +279,7 @@ class GitHubApiClient {
   /// number or by a label alone does not survive it.
   // --- GraphQL ---
 
-  /// Posts a GraphQL document and returns what came back (woneprpc78).
+  /// Posts a GraphQL document and returns what came back.
   ///
   /// The REST surface cannot reach everything GitHub offers — Projects v2 is
   /// GraphQL-only, REST Projects classic having been sunset on 2025-04-01 — so

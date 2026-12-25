@@ -7,7 +7,10 @@ library;
 
 import '../model/config_file.dart';
 import 'checks_config.dart';
+import 'package_release_config.dart';
+import 'profiles_config.dart';
 import 'project_tools.dart';
+import 'regenerate_config.dart';
 import 'schema_node.dart';
 import 'test_profiles.dart';
 import 'schemas/buildkit_master_schema.dart';
@@ -81,7 +84,7 @@ class NavigationConfig {
 }
 
 /// The keys of `buildkit_master.yaml` the model types.
-const workspaceTypedKeys = {'navigation', checksKey, scopesKey};
+const workspaceTypedKeys = {'navigation', checksKey, scopesKey, releaseKey};
 
 /// The keys of `buildkit.yaml` the model types.
 const projectTypedKeys = {
@@ -94,27 +97,46 @@ const projectTypedKeys = {
   'navigation',
   checksKey,
   toolsKey,
+  regenerateKey,
   testProfilesKey,
+  buildProfilesKey,
+  applicationKey,
+  runProfilesKey,
+  benchKey,
+  packageKey,
 };
 
 /// A repository scope of `buildkit_master.yaml`: the repository's path
-/// (relative to the file's folder) and its `checks:`.
+/// (relative to the file's folder), its `checks:` and its `release:`.
 class RepositoryScope {
-  const RepositoryScope(this.scope, this.checks);
+  const RepositoryScope(this.scope, this.checks, {this.release = const {}});
 
   final String scope;
   final ChecksConfig checks;
+
+  /// The repository's release entries, by name.
+  final Map<String, ReleaseEntry> release;
 }
 
 /// A `buildkit_master.yaml`, typed.
 class WorkspaceConfig {
-  WorkspaceConfig._(this.file, this.navigation, this.checks, this.scopes);
+  WorkspaceConfig._(
+    this.file,
+    this.navigation,
+    this.checks,
+    this.scopes,
+    this.release,
+  );
 
   /// The file as read (path, raw YAML, schema reference).
   final ConfigFile file;
   final NavigationConfig navigation;
   final ChecksConfig checks;
   final List<RepositoryScope> scopes;
+
+  /// The release entries of the repository holding the file (`release:`),
+  /// by name.
+  final Map<String, ReleaseEntry> release;
 
   /// The sections the model does not type, as read.
   Map<String, Object?> get rawSections => {
@@ -149,6 +171,12 @@ class WorkspaceConfig {
               key: '$at.$checksKey',
               problems: problems,
             ),
+            release: ReleaseEntry.read(
+              s[releaseKey],
+              file: file.path,
+              key: '$at.$releaseKey',
+              problems: problems,
+            ),
           ),
         );
       }
@@ -164,6 +192,12 @@ class WorkspaceConfig {
         problems: problems,
       ),
       scopes,
+      ReleaseEntry.read(
+        file.raw[releaseKey],
+        file: file.path,
+        key: releaseKey,
+        problems: problems,
+      ),
     );
   }
 }
@@ -176,6 +210,12 @@ class ProjectConfig {
     this.checks,
     this.tools,
     this.testProfiles,
+    this.regenerate,
+    this.buildProfiles,
+    this.application,
+    this.runProfiles,
+    this.bench,
+    this.package,
   );
 
   final ConfigFile file;
@@ -184,6 +224,24 @@ class ProjectConfig {
 
   /// The project's own programs (`tools:`), by name.
   final Map<String, ProjectTool> tools;
+
+  /// The project's generated artefacts (`regenerate:`), by name.
+  final Map<String, RegenerateEntry> regenerate;
+
+  /// The project's named builds (`build-profiles:`), by name.
+  final Map<String, BuildProfile> buildProfiles;
+
+  /// The project's application (`application:`); null without one.
+  final ApplicationConfig? application;
+
+  /// The project's named runs (`run:`), by name.
+  final Map<String, RunProfile> runProfiles;
+
+  /// The project's benchmarks (`bench:`), by name.
+  final Map<String, BenchEntry> bench;
+
+  /// How the project is packaged (`package:`); null without it.
+  final PackageConfig? package;
 
   /// The project's test profiles (`test-profiles:`), by name.
   final Map<String, TestProfile> testProfiles;
@@ -227,6 +285,32 @@ class ProjectConfig {
     ProjectTool.read(file.raw[toolsKey], file: file.path, problems: problems),
     TestProfile.read(
       file.raw[testProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
+    RegenerateEntry.read(
+      file.raw[regenerateKey],
+      file: file.path,
+      problems: problems,
+    ),
+    BuildProfile.read(
+      file.raw[buildProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
+    ApplicationConfig.read(
+      file.raw[applicationKey],
+      file: file.path,
+      problems: problems,
+    ),
+    RunProfile.read(
+      file.raw[runProfilesKey],
+      file: file.path,
+      problems: problems,
+    ),
+    BenchEntry.read(file.raw[benchKey], file: file.path, problems: problems),
+    PackageConfig.read(
+      file.raw[packageKey],
       file: file.path,
       problems: problems,
     ),

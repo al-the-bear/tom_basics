@@ -1,5 +1,5 @@
 /// GitHub's GraphQL surface: one response, three error classes, and a budget
-/// that is a different currency from REST's (woneprpc78).
+/// that is a different currency from REST's.
 ///
 /// The client has posted GraphQL since `transferIssue` landed, privately, for
 /// that one caller. Everything else in the workspace that needed GraphQL built

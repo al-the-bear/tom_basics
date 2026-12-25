@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.26.0
+
+### Added
+
+- `package:` of `buildkit.yaml`, typed on `ProjectConfig.package`
+  (`PackageConfig` with `VsixPackage`, `DebPackage`, `MsixPackage`,
+  `MacosPackage`) and declared in the buildkit schema (build_tom 04_wst8).
+- `release:` of `buildkit_master.yaml`, at its top level
+  (`WorkspaceConfig.release`) and in each `scopes:` entry
+  (`RepositoryScope.release`): named `ReleaseEntry`s of the kinds
+  `snapshot`, `apt`, `vsix` and `website`, each kind's keys checked by the
+  reader and declared in the master schema. Tests AIBBAS-PKR-1..5.
+
+## 0.25.0
+
+### Added
+
+- The build, run and bench sections of `buildkit.yaml`, typed on
+  `ProjectConfig` and declared in the buildkit schema (build_tom 04_wst7):
+  `build-profiles:` (`BuildProfile`: shell steps, env, outputs),
+  `application:` (`ApplicationConfig`: name, Dart entry, platforms, bundled
+  files, output folder), `run:` (`RunProfile`: target or command, device,
+  configuration, args, env) and `bench:` (`BenchEntry`: a command whose
+  output carries `[PERF]` lines). Tests AIBBAS-PRF-1..6.
+- A project's `pipelines:` declared in the buildkit schema, with the
+  workspace's declaration (`pipelines_schema.dart`, shared by both schemas).
+
+### Fixed
+
+- A pipeline step may be a D4rt script (`d4rt <script>`) in the schemas of
+  both build files; the step handler ran it, but `buildfile.master-schema`
+  refused it.
+
+## 0.24.0
+
+### Added
+
+- The `regenerate:` section of `buildkit.yaml` (`RegenerateEntry`,
+  `regenerateKey`, `regenerateKinds`), typed as `ProjectConfig.regenerate`
+  and declared in the buildkit schema: a project's generated artefacts other
+  than its D4rt bridges and reflection files, each with a kind (`fixtures`,
+  `schemas`, `openapi`, `migrations`, `assets`), its inputs and outputs
+  (globs relative to the project) and its generator (a `command:` or a
+  `tools:` program with `args:`), with an optional `check:` command;
+  `buildkit :regenerate` runs them (build_tom 04_wst6). Tests
+  AIBBAS-RGN-1..4.
+
+## 0.23.0
+
+### Added
+
+- The `_ai` scope of `:check`: the todo-corpus guard of `_ai/schemas` as rules
+  of the AI state's repository (`repository`, kind `ai`), one per pass —
+  `ai.shape`, `ai.references`, `ai.claims`, `ai.quotations`, `ai.scope`,
+  `ai.artefacts`, `ai.dispatch`, `ai.ownership`, `ai.blocking`, `ai.layout`,
+  `ai.quest-records`, `ai.releases`, `ai.releases-advisory` — and the three
+  that judge a commit: `ai.commit-scope`, `ai.commit-guard`,
+  `ai.commit-guard-advisory`. The engines are pure functions over an
+  `AiCorpus` (on disk, or blobs of the git index), with the guard's `--fix`
+  repairs as `repairHeader` and `resetStatus`. Same findings as the Python
+  guard on the live corpus. The guard's suites ported: AIBBAS-TSH, TRF, TCL,
+  TQU, TSC, TAR, TDP, TOW, TBK, TLY, TQR, TRL, TCS, TGD; the parity runners
+  (`*_parity_test.dart`, AIBBAS-TPA-1) write the live findings for the
+  parity period of the `_ai` hook.
+- `CheckSelection.scopes`: only the items whose scope is at or below a path
+  (`--scope _ai`); `CheckSelection.staged` and `CheckRule.staged`
+  (`StagedUse.skip`, `judge`, `only`): a staged run judges the commit being
+  made with the rules that judge a commit, `ScopeSnapshot.staged` tells them,
+  and nothing is cached (AIBBAS-CRN-16).
+- Depends on `json_schema`: `ai.quest-records` validates each `quest.yaml`
+  against the quest schema with it.
+
 ## 0.22.0
 
 ### Added

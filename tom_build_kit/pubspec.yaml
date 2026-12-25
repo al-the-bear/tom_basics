@@ -1,6 +1,6 @@
 name: tom_build_kit
 description: Build orchestration tool with pipelines that integrates Tom build tools.
-version: 1.83.0
+version: 1.90.0
 repository: https://github.com/al-the-bear/tom_basics
 
 environment:
@@ -23,9 +23,9 @@ dependencies:
   crypto: ^3.0.6
   # :docsite renders each package README to HTML.
   markdown: ^7.3.1
-  tom_build_base: ^2.78.0
+  tom_build_base: ^2.79.0
   # The workspace model: :projects --all lists the model's projects.
-  tom_aibuild_base: ^0.21.0
+  tom_aibuild_base: ^0.26.0
   # :tom-resources reads the packages' authorization files and the
   # application's policy with the parser the application loads them with at
   # run time (TomCatalogueAuthorization; pure Dart).

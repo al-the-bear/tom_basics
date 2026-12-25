@@ -11,7 +11,17 @@ import 'executors/git_executors.dart' show gitstatusMessages;
 import 'binaries/binaries_messages.dart' show binAllMessages;
 import 'skill/skill_messages.dart' show skillAllMessages, skillJsonTopic;
 import 'ws/ws_messages.dart' show wsAllMessages;
+import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverCommands;
+import 'ws/ws_install_command.dart' show wsinstallCommand;
 import 'ws/ws_topics.dart';
+import 'skill/dirty/dirty_commands.dart' show dirtySkillCommands;
+import 'skill/stash/stash_commands.dart' show stashSkillCommands;
+import 'skill/fleet_status/fleet_status_commands.dart'
+    show fleetStatusSkillCommands;
+import 'skill/fleet_run/fleet_run_commands.dart' show fleetRunSkillCommands;
+import 'skill/code/code_commands.dart' show codeSkillCommands;
+import 'skill/ai/ai_commands.dart' show aiSkillCommands;
+import 'skill/misc/misc_commands.dart' show miscSkillCommands;
 
 // =============================================================================
 // Common Options
@@ -357,6 +367,42 @@ const toolOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the regenerate command.
+const regenerateOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'check',
+    description:
+        'Say whether the outputs are current, writing none of them '
+        '(exit 1 when a step is not)',
+  ),
+  OptionDefinition.multi(
+    name: 'only',
+    description:
+        'Only this step (an entry\'s name, d4rtgen, reflectiongenerator) or '
+        'kind (fixtures, schemas, openapi, migrations, assets, bridges, '
+        'reflection); repeatable or comma-separated',
+    valueName: 'step',
+  ),
+  OptionDefinition.multi(
+    name: 'path',
+    description:
+        'Only the projects at, below or above this path; repeatable or '
+        'comma-separated',
+    valueName: 'path',
+  ),
+  OptionDefinition.multi(
+    name: 'repo',
+    description:
+        'Only the projects of this repository (its path); repeatable or '
+        'comma-separated',
+    valueName: 'path',
+  ),
+  OptionDefinition.flag(
+    name: 'force',
+    description: 'Run every step, whatever its hashes say',
+  ),
+];
+
 /// Options for the model command.
 const modelOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -413,11 +459,24 @@ const checkOptions = <OptionDefinition>[
         'repeatable or comma-separated',
     valueName: 'path',
   ),
+  OptionDefinition.multi(
+    name: 'scope',
+    description:
+        'Only the items whose scope is at or below this path (`_ai`: the '
+        'AI state\'s rules); repeatable or comma-separated',
+    valueName: 'path',
+  ),
   OptionDefinition.flag(
     name: 'changed',
     description:
         'Run the full selection (served from the cache) and report '
         'the findings in changed files and the new ones',
+  ),
+  OptionDefinition.flag(
+    name: 'staged',
+    description:
+        'Judge the commit being made (the git index against HEAD), with the '
+        'rules that judge a commit, uncached: the pre-commit hook\'s run',
   ),
   OptionDefinition.flag(
     name: 'no-cache',
@@ -1071,7 +1130,6 @@ Runs `dart run build_runner` in each project, for builders that need it
 `:reflectiongenerator` runs the shared reflectiongenerator binary, which
 writes the seeds and segments and checks them (`--check`, `--segment-only`);
 the workspace pipelines (build, buildupdate, setup) run it, not :runner.''',
-  aliases: ['run'],
   options: runnerOptions,
   worksWithNatures: {DartProjectFolder},
   supportsProjectTraversal: true,
@@ -1109,7 +1167,33 @@ const _projectActionNatures = {DartProjectFolder, LanguageProjectFolder};
 
 const buildCommand = CommandDefinition(
   name: 'build',
-  description: 'Build each project with its language\'s tool',
+  description:
+      'Build each project with its language\'s tool, or with --profile a '
+      'build profile or its application',
+  details: '''
+`buildkit :build` builds each selected project with its language's tool (or
+the `build:` step of its `buildkit.yaml`).
+
+`--profile <name>` runs the project's `build-profiles:` entry of that name
+instead: its shell steps in order in the project folder, with its `env:`,
+then each of its `outputs:` must match a file. `--profile application`
+builds the project's `application:` for the host's platform and
+`--profile <platform>` (`macos`, `linux`, `windows`, `web`, `android`,
+`ios`) for that platform: a Dart entry with `dart compile exe` (the host's
+platform) or `dart compile js` (web) into `<output>/<platform>/` with the
+`bundle:` files beside it, a Flutter app with `flutter build <platform>`. A
+project without that profile is passed over; `--dry-run` prints the
+commands.
+''',
+  options: [
+    OptionDefinition.option(
+      name: 'profile',
+      description:
+          'A build-profiles: entry, application (the host\'s platform) or a '
+          'platform of the application',
+      valueName: 'name',
+    ),
+  ],
   worksWithNatures: _projectActionNatures,
   supportsProjectTraversal: true,
   supportsGitTraversal: false,
@@ -1118,6 +1202,304 @@ const buildCommand = CommandDefinition(
   examples: [
     'buildkit -s tom_ai/ai_build -r --project "tom_som_*_runtime" :build',
     'buildkit :build --dry-run',
+    'buildkit -p tom_brain :build --profile application',
+    'buildkit :build --profile web',
+  ],
+);
+
+const runCommand = CommandDefinition(
+  name: 'run',
+  description:
+      'Run a project\'s run: profile (a Flutter app on a device, a Dart '
+      'program, a command)',
+  details: '''
+`buildkit :run --profile <name> [--device <id>] [--config <c>]` runs the
+`run:` profile of that name of the project of the current folder (or the
+one `-p` names, or the only one that has it): its `command:` with its
+`args:`, else `flutter run` for a Flutter app (`-d <device>`, `--debug`,
+`--profile` or `--release`, `-t <target>`), else `dart run [<target>]`, in
+the project folder with the profile's `env:`. `--device` and `--config`
+override the profile's; the exit code is the program's; `--dry-run` prints
+the command line.
+''',
+  exitCodes: {0: 'the program exited with 0', 2: 'no such profile'},
+  options: [
+    OptionDefinition.option(
+      name: 'profile',
+      description: 'The run: profile',
+      valueName: 'name',
+    ),
+    OptionDefinition.option(
+      name: 'device',
+      description: 'The Flutter device, instead of the profile\'s',
+      valueName: 'id',
+    ),
+    OptionDefinition.option(
+      name: 'config',
+      description: 'debug, profile or release, instead of the profile\'s',
+      valueName: 'c',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :run --profile gateways',
+    'buildkit -p tom_webwork_app :run --profile desktop --device macos',
+  ],
+);
+
+const benchCommand = CommandDefinition(
+  name: 'bench',
+  description:
+      'Run the benchmarks (bench:) and their [PERF] lines; --collect keeps a '
+      'run, --compare compares two',
+  details: '''
+`buildkit :bench [--only <name>] [--collect [--label <l>]] [--compare
+[<before.csv> <after.csv>]]` runs the `bench:` programs of the selected
+projects (`-p`, `--path`; default the project of the current folder, else
+every project declaring one) and shows the `[PERF] op=<name> ms=<n>
+[key=value ...]` lines they print.
+
+`--collect` keeps each run as `testlog/bench/<bench>_<YYYYMMDD-HHMM>[-<label>].csv`
+(header: bench, run, started, host, Dart version, commit, command).
+`--compare` compares the two newest runs of each benchmark op by op (or the
+two run files given): before, after, the ratio, and the ops beyond
+`1 ± --tolerance` (default 0.25) named SLOWER or faster; ops under
+`--noise-floor` ms (default 50) in both runs are noise.
+`--fail-on-regression` exits 1 when an op got slower. With `--collect` and
+`--compare` the run is kept and then compared with the one before.
+''',
+  exitCodes: {
+    0: 'the benchmarks ran (with --compare --fail-on-regression: none slower)',
+    1: 'a benchmark failed or printed no [PERF] line, or an op regressed',
+    2: 'no selected project declares a benchmark',
+  },
+  options: [
+    OptionDefinition.multi(
+      name: 'only',
+      description: 'Only this benchmark; repeatable or comma-separated',
+      valueName: 'name',
+    ),
+    OptionDefinition.multi(
+      name: 'path',
+      description: 'Only the projects at, below or above this path',
+      valueName: 'path',
+    ),
+    OptionDefinition.flag(
+      name: 'collect',
+      description: 'Keep each run as a run file in testlog/bench/',
+    ),
+    OptionDefinition.option(
+      name: 'label',
+      description: 'With --collect: appended to the run file\'s name',
+      valueName: 'label',
+    ),
+    OptionDefinition.flag(
+      name: 'compare',
+      description:
+          'Compare the two newest runs of each benchmark (or the two run '
+          'files given)',
+    ),
+    OptionDefinition.option(
+      name: 'tolerance',
+      description: 'The ratio beyond 1 that counts as moved (default 0.25)',
+      valueName: 'x',
+    ),
+    OptionDefinition.option(
+      name: 'noise-floor',
+      description: 'Ops under this many ms in both runs are noise (default 50)',
+      valueName: 'ms',
+    ),
+    OptionDefinition.flag(
+      name: 'fail-on-regression',
+      description: 'With --compare: exit 1 when an op got slower',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :bench',
+    'buildkit -p tom_reflector :bench --collect --label cache',
+    'buildkit :bench --compare --fail-on-regression',
+    'buildkit :bench --compare testlog/bench/a.csv testlog/bench/b.csv',
+  ],
+);
+
+const pipelineCommand = CommandDefinition(
+  name: 'pipeline',
+  description:
+      'Run a pipeline of the project (pipelines: of its buildkit.yaml) or of '
+      'the workspace',
+  details: '''
+`buildkit :pipeline <name>` runs the pipeline of that name of the project of
+the current folder (or the one `-p` names): `pipelines:` of its
+`buildkit.yaml`, with the steps and options of the workspace's pipelines
+(`buildkit <tool command>`, `shell`, `shell-scan`, `stdin`, `print`,
+`d4rt <script>`), run in the project folder; else the workspace's pipeline
+of that name. `buildkit <name>` in the project runs the same; inside the
+project its pipeline wins over the workspace's of the same name. A `d4rt`
+step runs in the process's one D4rt interpreter, created on first use and
+kept for the whole run; a chained tool is a `buildkit :<tool>` step.
+''',
+  exitCodes: {
+    0: 'every step passed',
+    1: 'a step failed',
+    2: 'no such pipeline',
+  },
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :pipeline bundle',
+    'buildkit -p tom_brain :pipeline release',
+    'buildkit bundle',
+  ],
+);
+
+const packageCommand = CommandDefinition(
+  name: 'package',
+  description:
+      'Build the project\'s packages (package: of its buildkit.yaml): VSIX, '
+      'Debian, MSIX, macOS',
+  details: '''
+`buildkit :package [--only <kind>] [--platform <p>] [--install]
+[--reinstall-for-testing] [--sign]` builds the packages `package:` of the
+project's `buildkit.yaml` declares (the project of the current folder, or
+the one `-p` names, or the only one that declares any):
+
+- `vsix`: the `prepare:` commands, then per target platform (`platforms:`,
+  `--platform` one of them; none: one universal VSIX) the `binaries:`
+  copied in, `vsce package --target <p> -o <output>`, the copies removed.
+  `--install` installs the host's VSIX (`code --install-extension`);
+  `--reinstall-for-testing` first writes the time into the reinstall
+  marker (`reinstall-marker:`, default `~/.vscode-tom-test-reinstall`).
+- `deb`: per architecture a staging folder with `DEBIAN/control` and the
+  `files:`, built with `dpkg-deb --build --root-owner-group` (in the
+  `container:` image when dpkg-deb is not on the PATH).
+- `msix`: `AppxManifest.xml` and the `files:`, `makeappx pack`; `--sign`
+  signs it with `signtool` and the `certificate:` (its password from
+  TOM_MSIX_CERT_PASSWORD).
+- `macos`: the `app:` zipped with `ditto`; `--sign` signs it first
+  (`codesign`, hardened runtime, `entitlements:`), notarises the zip
+  (`xcrun notarytool`, `notarize-profile:`), staples the app and zips again.
+
+`--dry-run` prints every step and runs none.
+''',
+  exitCodes: {
+    0: 'every package was built',
+    1: 'a step failed',
+    2: 'no selected project declares the package',
+  },
+  options: [
+    OptionDefinition.multi(
+      name: 'only',
+      description: 'Only this kind (vsix, deb, msix, macos); repeatable',
+      valueName: 'kind',
+    ),
+    OptionDefinition.option(
+      name: 'platform',
+      description:
+          'Only this target: a VSIX platform (darwin-arm64, ...) or a Debian '
+          'architecture (amd64, arm64)',
+      valueName: 'p',
+    ),
+    OptionDefinition.flag(
+      name: 'install',
+      description: 'Install the host\'s VSIX in VS Code',
+    ),
+    OptionDefinition.flag(
+      name: 'reinstall-for-testing',
+      description: 'Write the reinstall marker, then install the host\'s VSIX',
+    ),
+    OptionDefinition.flag(
+      name: 'sign',
+      description: 'Sign the MSIX; sign, notarise and staple the macOS app',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :package --only vsix --platform darwin-arm64 --install',
+    'buildkit -p tom_vscode_extension :package --reinstall-for-testing',
+    'buildkit -p tom_secrets_build :package --only deb --dry-run',
+    'buildkit :package --only macos --sign',
+  ],
+);
+
+const releaseCommand = CommandDefinition(
+  name: 'release',
+  description:
+      'Publish a repository\'s release entries of a kind (release: of '
+      'buildkit_master.yaml): snapshot, apt, vsix, website',
+  details: '''
+`buildkit :release --kind <kind> [<name> ...] [--repo <path>]
+[--allow-dirty]` publishes the `release:` entries of that kind: those
+named, else those of the repository `--repo` names, else those of the
+repository holding the current folder, else every entry of the kind. A
+`buildkit_master.yaml` holds the entries of its own repository at its top
+level and those of other repositories in their `scopes:` entry; paths are
+relative to the repository.
+
+- `snapshot` with `url:`: the committed tree of the repository (or its
+  `source:` folder) as ONE commit on `branch:` of the public repository
+  `url:`, its history not published: refused with uncommitted tracked
+  changes, fleet-private names in the tree or gitleaks findings (lines
+  matching `allow:` let through); nothing to do when the public tree is
+  the same. With `workspace:` it runs `buildkit :skill-release
+  <workspace>`.
+- `apt`: the `debs:` included into each of the `suites:` of the APT
+  repository `url:` with reprepro (in an ubuntu:24.04 container, signed
+  with `key:` from the keyring `gnupg:`, default TSM_APT_GNUPGHOME or
+  `~/.tom/apt/gnupg`), the public key exported, the `extra-files:` copied
+  in, pushed as one orphan commit.
+- `vsix`: the repository committed and pushed, then the `files:` uploaded
+  to the GitHub release `tag:` of `repository:` (created when missing,
+  `--clobber`), and to `version-tag:` with the version of `version-file:`.
+- `website`: the `build:` and `test:` commands, then the built `dir:`
+  synced into a clone of `url:` (`clone:` kept, else a temporary one;
+  `.git` and `keep:` stay), committed and pushed; refused when it holds
+  secret files.
+
+`--dry-run` runs every check (clean tree, scans, packages, keyring, clone)
+and publishes nothing.
+''',
+  exitCodes: {
+    0: 'every entry was published (or had nothing new)',
+    1: 'a check refused an entry or a step failed',
+    2: 'no such entry, or no --kind',
+  },
+  options: [
+    OptionDefinition.option(
+      name: 'kind',
+      description: 'snapshot, apt, vsix or website',
+      valueName: 'kind',
+    ),
+    OptionDefinition.option(
+      name: 'repo',
+      description: 'The entries of the repository at this path',
+      valueName: 'path',
+    ),
+    OptionDefinition.flag(
+      name: 'allow-dirty',
+      description: 'A snapshot or vsix release with uncommitted changes',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :release --kind snapshot uam-public --dry-run',
+    'buildkit :release --kind apt --repo app_secrets_manager',
+    'buildkit :release --kind vsix',
+    'buildkit :release --kind website --dry-run',
   ],
 );
 
@@ -1369,6 +1751,54 @@ line instead of running it.
   ],
 );
 
+const regenerateCommand = CommandDefinition(
+  name: 'regenerate',
+  description:
+      'Regenerate the generated artefacts (regenerate: entries, D4rt bridges, '
+      'reflection files) whose inputs changed; --check says whether they are '
+      'current',
+  details: '''
+`buildkit :regenerate [-p <project>] [--path <path>] [--repo <path>]
+[--only <step>] [--check] [--force]` runs the generators of the selected
+projects (default: every project of the workspace folder): the entries of
+the `regenerate:` section of their `buildkit.yaml` (kinds `fixtures`,
+`schemas`, `openapi`, `migrations`, `assets`, each with its inputs, outputs
+and generator: a `command:` or a `tools:` program), then `d4rtgen` on a
+`d4rt` project and `reflectiongenerator` on a `reflection` project.
+
+A step runs only when the hashes of its inputs, its outputs or its
+generator (an entry as declared and its program's sources, a driven
+generator's version) changed since its last successful run; the hashes are
+kept in the project's `.dart_tool/buildkit/regenerate.json`. `--force` runs
+every step. Each file a generator changed is named (`generated-changed`); a
+generator that fails has every file it changed put back.
+
+`--check` writes no file of the project: a step whose hashes are unchanged
+is current by a lookup; otherwise its own check runs (`d4rtgen --dry-run`,
+`reflectiongenerator --check`, an entry's `check:` command, a tool's
+`freshness:` arguments), and an entry without one is regenerated in place,
+compared and put back; a file it writes outside its outputs is a finding
+(`writes-undeclared`). A current step's hashes are kept, so the next check
+is a lookup. `--only` takes step names and kinds (`bridges`, `reflection`
+for the driven generators); `--dry-run` names the steps that would run.
+''',
+  exitCodes: {
+    0: 'every step ran or was up to date (with --check: every step is current)',
+    1: 'a step failed (with --check: or is not current)',
+  },
+  options: regenerateOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :regenerate',
+    'buildkit -p tom_secrets_protocol :regenerate --only schemas',
+    'buildkit :regenerate --check',
+    'buildkit :regenerate --path tom_ai/d4rt --only bridges --check',
+  ],
+);
+
 const modelCommand = CommandDefinition(
   name: 'model',
   description:
@@ -1504,7 +1934,8 @@ const checkCommand = CommandDefinition(
       'exceptions and one record',
   details: '''
 `buildkit :check [-p <project>] [--repo <path>] [--path <path>] [--rule <id>]
-[--changed] [--no-cache] [--json] [--timings] [--jobs <n>] [--d4rt-jobs <n>]`
+[--scope <path>] [--changed] [--staged] [--no-cache] [--json] [--timings]
+[--jobs <n>] [--d4rt-jobs <n>]`
 runs the rules of the workspace tooling (tom_aibuild_base) over the workspace
 folder: one item per rule and scope, the items of a project (or repository)
 run as one batch on its snapshot, the batches spread over worker isolates,
@@ -1528,6 +1959,14 @@ todo is completed `checks.expired-exception`.
 `--changed` runs the same items, served from the cache, and reports the
 findings in files changed against HEAD and the new ones elsewhere. The run's
 record (the one result format) is stored in `testlog/results/`.
+
+`--scope <path>` keeps the items whose scope is at or below the path: from the
+Tom root, `--scope _ai` runs the AI state's rules (the todo corpus, its
+documents, the layout, the quest records, the releases) and nothing else.
+`--staged` judges the commit being made, as a pre-commit hook does: only the
+rules that judge a commit run (the commit guard and the commit scope of `_ai`;
+a rule declares it), they read the git index against HEAD, and no verdict is
+cached. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
 ''',
   exitCodes: {0: 'every item passed', 1: 'an item failed'},
   options: checkOptions,
@@ -1540,6 +1979,8 @@ record (the one result format) is stored in `testlog/results/`.
     'buildkit :check --rule config --timings',
     'buildkit -p tom_core_kernel :check --no-cache',
     'buildkit :check --changed --json',
+    'buildkit :check --scope _ai',
+    'buildkit :check --scope _ai --staged',
   ],
 );
 
@@ -2313,6 +2754,10 @@ const skillreconcileOptions = <OptionDefinition>[
     name: 'json',
     description: 'The report as one JSON document (buildkit help skill-json)',
   ),
+  OptionDefinition.flag(
+    name: 'quiet',
+    description: 'Without --json: leave out the [info] lines of the skill',
+  ),
 ];
 
 const skillreconcileCommand = CommandDefinition(
@@ -2408,6 +2853,12 @@ const skillreposOptions = <OptionDefinition>[
     description:
         'entries: a 7th column, the workspace whose file lists the entry (`.` the root\'s)',
   ),
+  OptionDefinition.option(
+    name: 'root',
+    description:
+        'The root to check (--check, --apply, --split); default -R, else the Tom root above the folder started in, else the nearest repos.yaml',
+    valueName: 'path',
+  ),
   OptionDefinition.flag(
     name: 'check',
     description:
@@ -2481,6 +2932,18 @@ the rows below a workspace into its own repos.yaml.
 
 /// Options for skill-workspaces (build_tom 04_wst1).
 const skillworkspacesOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'list',
+    description:
+        "Every workspace entry: present / absent, branch, clean, ahead / behind, repositories (the skill's --list)",
+  ),
+  OptionDefinition.option(
+    name: 'add',
+    description:
+        'Clone the workspace, then its own entries for this host round by round, and its links',
+    valueName: 'workspace',
+  ),
+  OptionDefinition.flag(name: 'quiet', description: 'No [info] lines'),
   OptionDefinition.flag(name: 'json', description: 'The list as JSON'),
   OptionDefinition.option(
     name: 'host',
@@ -2569,6 +3032,29 @@ a terminal); -n runs the checks only.
 
 /// Options for skill-setup-workspace (build_tom 04_wst1).
 const skillsetupworkspaceOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'show',
+    description: 'The setup and its findings (the default)',
+  ),
+  OptionDefinition.flag(
+    name: 'this-host',
+    description: "This machine's hostname, user, root, shell, platform",
+  ),
+  OptionDefinition.flag(
+    name: 'check',
+    description: 'Exit 1 while the setup is not complete for this machine',
+  ),
+  OptionDefinition.option(
+    name: 'root-url',
+    description: 'Write a repos.yaml with only its root row',
+    valueName: 'url',
+  ),
+  OptionDefinition.option(
+    name: 'branch',
+    description: '--root-url: its branch (default main)',
+    valueName: 'branch',
+  ),
+  OptionDefinition.flag(name: 'quiet', description: 'No [info] lines'),
   OptionDefinition.option(
     name: 'query',
     description:
@@ -2822,12 +3308,17 @@ const skillpushbinariesOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'binaries',
     description:
-        'The tom_binaries clone (default: the binaries entry of repos.yaml, else <workspace>/tom_binaries)',
+        'The tom_binaries clone (default: the kind: binaries entry of repos.yaml for this host)',
     valueName: 'dir',
   ),
   OptionDefinition.flag(
+    name: 'quiet',
+    description: 'No [info] lines (the skills\' --quiet)',
+  ),
+  OptionDefinition.flag(
     name: 'json',
-    description: 'The report as one JSON document',
+    description:
+        'The run report as one JSON document instead of the skill\'s log lines',
   ),
 ];
 
@@ -2837,27 +3328,40 @@ const skillpushbinariesCommand = CommandDefinition(
   description:
       'Commit tom_binaries and push it, rebased onto what the other platforms pushed; never forced',
   details: '''
-As the skill tom_push_binaries: git add -A; nothing staged and nothing
-unpushed is a no-op. One commit "chore: refresh binaries (<platforms>) at
-<iso time>" (the platforms of the staged paths, never the host). Fetch; a
-clone whose history shares no commit with origin's is refused (origin was
-recreated). Rebase onto what the other platforms pushed; a path both sides
-changed (the same platform built elsewhere too) is taken from this build.
-Push, never forced; origin moved meanwhile: fetch, rebase, push again, three
-rounds at most. A host without the clone has nothing to push (exit 0).
+The skill tom_push_binaries on this host's kind: binaries entry of
+repos.yaml, with its log lines and exit codes: git add -A; a clean tree
+without unpushed commits is a no-op. One commit "chore: refresh binaries
+(<platforms>) at <iso time>" (the platforms of the staged paths, never the
+host). Fetch; a clone whose history shares no commit with origin's is
+refused (origin was recreated: delete it and clone it fresh). Behind
+origin, the build is rebased onto what the other platforms pushed; a path
+both sides changed (the same platform built elsewhere too) is taken from
+this build. A rebase git refuses before it starts (on Windows a fresh .exe
+held open) is tried again TOM_BIN_REBASE_TRIES times (default 6),
+TOM_BIN_REBASE_WAIT seconds apart (default 10); the rebase counts only
+when HEAD contains origin/<default branch>. Push, never forced; origin
+moved meanwhile: fetch, rebase, push again, three rounds at most. A host
+without the clone has nothing to push (exit 0). --dry-run logs the
+commands; --quiet leaves out the [info] lines. --json writes the run
+report instead (no fleet setup needed; the clone from --binaries, else
+repos.yaml, else <workspace>/tom_binaries).
 ''',
   exitCodes: {
-    0: 'pushed, or nothing to push',
-    1: 'the rebase or the push failed, or the history is unrelated to origin\'s',
+    0: 'pushed, nothing to push, or not cloned',
+    1: 'the add, commit, fetch, rebase or push failed, the history is unrelated to origin\'s, or repos.yaml names no binaries clone',
+    2: 'no fleet setup naming this machine (without --json)',
   },
   options: skillpushbinariesOptions,
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
   requiresTraversal: false,
   canRunStandalone: true,
+  needsEnvironment: false,
   examples: [
     'buildkit :skill-push-binaries',
-    'buildkit :skill-push-binaries -n',
+    'buildkit :skill-push-binaries --dry-run',
+    'buildkit :skill-push-binaries --quiet',
+    'buildkit :skill-push-binaries --json',
   ],
 );
 
@@ -3227,6 +3731,12 @@ final buildkitTool = ToolDefinition(
     locksCommand,
     modelCommand,
     toolCommand,
+    regenerateCommand,
+    runCommand,
+    benchCommand,
+    pipelineCommand,
+    packageCommand,
+    releaseCommand,
     configSetCommand,
     configAddCommand,
     configRemoveCommand,
@@ -3255,6 +3765,7 @@ final buildkitTool = ToolDefinition(
     wspushCommand,
     wsupdateCommand,
     wsrepocleanupCommand,
+    wsinstallCommand,
     skillreconcileCommand,
     skillstatusCommand,
     skilldirtyscanCommand,
@@ -3264,6 +3775,14 @@ final buildkitTool = ToolDefinition(
     skillreposCommand,
     skillworkspacesCommand,
     skillsetupworkspaceCommand,
+    ...mergeDriverCommands,
+    ...dirtySkillCommands,
+    ...stashSkillCommands,
+    ...fleetStatusSkillCommands,
+    ...fleetRunSkillCommands,
+    ...codeSkillCommands,
+    ...aiSkillCommands,
+    ...miscSkillCommands,
     gitbranchCommand,
     gittagCommand,
     gitcheckoutCommand,

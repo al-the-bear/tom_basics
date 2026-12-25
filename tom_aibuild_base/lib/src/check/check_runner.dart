@@ -33,7 +33,19 @@ class CheckSelection {
     this.paths = const [],
     this.rules = const [],
     this.changed = false,
+    this.scopes = const [],
+    this.staged = false,
   });
+
+  /// `--scope`: only the items whose scope is at or below one of these
+  /// paths (relative to the Tom root, or absolute) — `_ai` runs the AI
+  /// state's repository rules and nothing else.
+  final List<String> scopes;
+
+  /// `--staged`: the commit being made is judged (the git index against
+  /// HEAD), by the rules that judge a commit ([CheckRule.staged]); the
+  /// others do not run, and nothing is served from or written to the cache.
+  final bool staged;
 
   /// Project globs, matched with a project's id, name or path.
   final List<String> projects;
@@ -52,7 +64,8 @@ class CheckSelection {
   /// report keeps the findings in changed files and the new ones elsewhere.
   final bool changed;
 
-  /// Whether anything but the rules narrows the scopes.
+  /// Whether anything but the rules and [scopes] narrows the scopes
+  /// ([scopes] filters the items afterwards).
   bool get narrowsScopes =>
       projects.isNotEmpty || repositories.isNotEmpty || paths.isNotEmpty;
 
@@ -62,7 +75,9 @@ class CheckSelection {
     for (final x in repositories) '--repo $x',
     for (final x in paths) '--path $x',
     for (final x in rules) '--rule $x',
+    for (final x in scopes) '--scope $x',
     if (changed) '--changed',
+    if (staged) '--staged',
   ].join(' ');
 }
 
@@ -152,9 +167,13 @@ class _BatchJob {
     this.files,
     this.items, {
     this.changed = const [],
+    this.staged = false,
   });
 
   final String tomRoot;
+
+  /// `--staged`: the run judges the commit being made.
+  final bool staged;
   final String scopePath;
   final List<String> files;
 
@@ -177,6 +196,7 @@ class _BatchJob {
     files,
     items.sublist(from),
     changed: changed,
+    staged: staged,
   );
 }
 
@@ -257,6 +277,7 @@ ScopeSnapshot _snapshotOf(_BatchJob job) => ScopeSnapshot(
   scopePath: job.scopePath,
   files: job.files,
   changed: job.changed,
+  staged: job.staged,
 );
 
 /// Runs a native batch in this isolate: an item past its timeout is
@@ -422,7 +443,9 @@ class CheckRunner {
       // An item whose condition failed has its verdict already: not cached.
       if (item.off || item.verdict != null) continue;
       item.key = _keyOf(item, hashes, listings);
-      if (options.useCache && item.rule.inputs.deterministic) {
+      if (options.useCache &&
+          !options.selection.staged &&
+          item.rule.inputs.deterministic) {
         final v = cache.read(item.key!);
         if (v != null) {
           item
@@ -441,6 +464,7 @@ class CheckRunner {
           !item.verdict!.timedOut &&
           !item.verdict!.cannotRun &&
           item.rule.inputs.deterministic &&
+          !options.selection.staged &&
           item.key != null) {
         cache.write(item.key!, item.verdict!);
       }
@@ -505,10 +529,12 @@ class CheckRunner {
 
   List<CheckRule> _selectedRules() {
     final wanted = options.selection.rules;
+    final staged = options.selection.staged;
     return [
       for (final r in rules)
-        if (wanted.isEmpty ||
-            wanted.any((w) => r.id == w || r.id.startsWith('$w.')))
+        if ((wanted.isEmpty ||
+                wanted.any((w) => r.id == w || r.id.startsWith('$w.'))) &&
+            (staged ? r.staged != StagedUse.skip : r.staged != StagedUse.only))
           r,
     ];
   }
@@ -544,7 +570,23 @@ class CheckRunner {
     return true;
   }
 
-  List<_Item> _items() {
+  List<_Item> _items() => [
+    for (final item in _allItems())
+      if (_inSelectedScopes(item.scope.path)) item,
+  ];
+
+  /// Whether scope [path] is at or below a `--scope` of the selection (any
+  /// without one).
+  bool _inSelectedScopes(String path) {
+    final scopes = options.selection.scopes;
+    return scopes.isEmpty ||
+        scopes.any(
+          (raw) =>
+              model.paths.isAtOrBelow(model.paths.relative(raw) ?? raw, path),
+        );
+  }
+
+  List<_Item> _allItems() {
     final out = <_Item>[];
     final projects = model.projects.where(_projectSelected).toList();
     for (final rule in _selectedRules()) {
@@ -1007,6 +1049,7 @@ class CheckRunner {
         changed: changedOnly.isEmpty
             ? const []
             : _changedOf(changedOnly.first.scope, listings),
+        staged: options.selection.staged,
       );
       // A worker ended at an item's timeout: the batch goes on from the
       // next item on a fresh one (whose interpreter warms up again).

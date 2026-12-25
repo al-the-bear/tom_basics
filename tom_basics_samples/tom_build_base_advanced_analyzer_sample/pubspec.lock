@@ -415,14 +415,14 @@ packages:
       path: "../../tom_analyzer_shared"
       relative: true
     source: path
-    version: "0.16.0"
+    version: "0.16.2"
   tom_build_base:
     dependency: "direct main"
     description:
       path: "../../tom_build_base"
       relative: true
     source: path
-    version: "2.78.0"
+    version: "2.79.0"
   tom_dcli:
     dependency: transitive
     description:

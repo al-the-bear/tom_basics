@@ -3,7 +3,7 @@
 /// worker isolates, selection, exceptions, settings, `--changed`, and the
 /// first rule (config.schemas-fresh).
 ///
-/// Test IDs: AIBBAS-CRN-1..15.
+/// Test IDs: AIBBAS-CRN-1..16.
 library;
 
 import 'dart:io';
@@ -112,6 +112,32 @@ class BrokenRule extends CheckRule {
       throw StateError('rule broke');
 }
 
+/// Reports its scope, the run's `staged` and how it is used in a staged
+/// run: a repository rule on the AI state.
+class StagedProbeRule extends CheckRule {
+  const StagedProbeRule(this.id, this.staged);
+  @override
+  final String id;
+  @override
+  final StagedUse staged;
+  @override
+  int get version => 1;
+  @override
+  String get title => 'staged probe';
+  @override
+  String get rationale => 'a test rule';
+  @override
+  RuleRunClass get runClass => RuleRunClass.repository;
+  @override
+  RuleTarget get target => const RuleTarget(repositoryKinds: {'ai'});
+  @override
+  RuleInputs get inputs => const RuleInputs();
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async => [
+    RuleFinding('probe', 'staged ${context.snapshot.staged}'),
+  ];
+}
+
 const _rules = [TodoMarkerRule(), ManifestRule()];
 
 void main() {
@@ -147,6 +173,24 @@ void main() {
         jobs: jobs,
         toolVersion: 'test',
         today: today ?? DateTime(2026, 12, 21),
+        cacheFolder: p.join(cache.path, 'verdicts'),
+        hashCacheFile: p.join(cache.path, 'hashes.json'),
+      ),
+    ).run();
+  }
+
+  Future<CheckRun> checkRoot(
+    List<CheckRule> rules,
+    CheckSelection selection,
+  ) async {
+    final model = await WorkspaceModel.discover(f.root, host: 'h1');
+    return CheckRunner(
+      model,
+      rules: rules,
+      options: CheckOptions(
+        selection: selection,
+        toolVersion: 'test',
+        today: DateTime(2026, 12, 21),
         cacheFolder: p.join(cache.path, 'verdicts'),
         hashCacheFile: p.join(cache.path, 'hashes.json'),
       ),
@@ -280,6 +324,51 @@ void main() {
       expect(one.record.selection, '--rule test.manifest');
     },
   );
+
+  test('AIBBAS-CRN-16: --scope keeps the items at or below a path (the '
+      'workspace rules left out); --staged runs only the rules that judge a '
+      'commit, tells them so and caches nothing', () async {
+    const rules = [
+      StagedProbeRule('test.ai-skip', StagedUse.skip),
+      StagedProbeRule('test.ai-judge', StagedUse.judge),
+      StagedProbeRule('test.ai-only', StagedUse.only),
+      ClockRule(),
+    ];
+    final whole = await checkRoot(rules, const CheckSelection());
+    expect(whole.record.items.map((i) => i.id).toSet(), {
+      'test.ai-skip',
+      'test.ai-judge',
+      'test.clock',
+    });
+    final scoped = await checkRoot(
+      rules,
+      const CheckSelection(scopes: ['_ai']),
+    );
+    expect(scoped.record.items.map((i) => i.id).toSet(), {
+      'test.ai-skip',
+      'test.ai-judge',
+    });
+    expect(scoped.record.items.map((i) => i.scope.path).toSet(), {'_ai'});
+    expect(scoped.record.items.first.findings.single.message, 'staged false');
+    final staged = await checkRoot(
+      rules,
+      const CheckSelection(scopes: ['_ai'], staged: true),
+    );
+    expect(staged.record.items.map((i) => i.id).toSet(), {
+      'test.ai-judge',
+      'test.ai-only',
+    });
+    expect(staged.record.items.map((i) => i.findings.single.message).toSet(), {
+      'staged true',
+    });
+    expect(staged.record.items.every((i) => !i.fromCache), isTrue);
+    final again = await checkRoot(
+      rules,
+      const CheckSelection(scopes: ['_ai'], staged: true),
+    );
+    expect(again.record.items.every((i) => !i.fromCache), isTrue);
+    expect(again.record.selection, '--scope _ai --staged');
+  });
 
   test('AIBBAS-CRN-7: an exception covers its findings: reported as '
       'excepted, the item passes', () async {

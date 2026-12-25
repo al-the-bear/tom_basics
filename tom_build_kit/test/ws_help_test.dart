@@ -168,7 +168,10 @@ void main() {
         }
       }
     }
-  });
+    // One help page per message code, each over the whole command set (about
+    // 25 s on mbp with the fleet-skill commands): more than the default 30 s
+    // under load.
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('BK-WSH-6: the footer of a report names `buildkit help <topic>`, and '
       'its block the code that is the topic [2026-11-25]', () {
