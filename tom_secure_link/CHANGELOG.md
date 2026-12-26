@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+- The KK handshake takes a `prologue` (`TomKkInitiator`, `TomKkResponder`,
+  `TomKkLink.connect` / `accept`): bytes both sides hash after the static
+  keys, binding the session to a context only they know (the Tom Secrets
+  Manager's realm). Without one the handshake is as before; two sides with
+  different prologues, or one without, never complete.
+
 ## 0.2.1
 
 - `tomIdentityWords`, `tomKeyWords` and `tomKeyNamedBy` are `tom_crypto`'s

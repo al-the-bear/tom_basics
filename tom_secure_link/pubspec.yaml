@@ -3,7 +3,7 @@ description: >-
   Secure links for Tom applications: SPAKE2 with ML-KEM, Noise KK/NK hybrid
   channels, pairing and invitation handshakes, key-slot envelopes and signed
   objects.
-version: 0.2.1
+version: 0.2.2
 repository: https://github.com/al-the-bear/tom_basics
 topics:
   - cryptography

@@ -145,7 +145,9 @@ final class TomKkLink {
   /// [protocolName] with the responder recorded as [peer], sending
   /// [payload] in message 1; [check] sees the responder's payload and
   /// throws to refuse it. Then `ready`. Throws [TomSecureLinkException]
-  /// when the responder does not hold [peer]'s key.
+  /// when the responder does not hold [peer]'s key. [prologue], when given,
+  /// is hashed into the handshake after the static keys
+  /// ([TomKkInitiator.prologue]).
   static Future<TomKkLink> connect(
     TomLinkChannel channel, {
     required TomLinkKey me,
@@ -156,6 +158,7 @@ final class TomKkLink {
     TomLinkFrameReader? reader,
     TomLinkRandom random = const TomSystemLinkRandom(),
     Duration timeout = const Duration(seconds: 15),
+    List<int>? prologue,
   }) async {
     final frames = reader ?? TomLinkFrameReader(channel);
     try {
@@ -164,6 +167,7 @@ final class TomKkLink {
         peer,
         protocolName: protocolName,
         random: random,
+        prologue: prologue,
       );
       channel.send(tomLinkFrame(await initiator.writeMessage1(payload)));
       final message2 = await frames.next(timeout);
@@ -200,7 +204,8 @@ final class TomKkLink {
   /// payload and give message 2's payload (or throw to refuse), then waits
   /// for `ready`. With [previousMe], an initiator that still holds this
   /// side's previous key is answered under it ([underPreviousKey]). Throws
-  /// [TomSecureLinkException] when no candidate sent message 1.
+  /// [TomSecureLinkException] when no candidate sent message 1. [prologue]
+  /// as on [connect]: both sides hash the same bytes, or nothing completes.
   static Future<TomKkLink> accept(
     TomLinkChannel channel, {
     required TomLinkKey me,
@@ -211,6 +216,7 @@ final class TomKkLink {
     TomLinkFrameReader? reader,
     TomLinkRandom random = const TomSystemLinkRandom(),
     Duration timeout = const Duration(seconds: 15),
+    List<int>? prologue,
   }) async {
     final frames = reader ?? TomLinkFrameReader(channel);
     try {
@@ -231,6 +237,7 @@ final class TomKkLink {
           key,
           protocolName: protocolName,
           random: random,
+          prologue: prologue,
         );
         final Uint8List payload;
         try {

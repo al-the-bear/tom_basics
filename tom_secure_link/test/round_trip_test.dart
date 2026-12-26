@@ -203,6 +203,50 @@ void main() {
       expect(await atB.moveNext(), isFalse, reason: 'the link ends');
     });
 
+    test('RT-KK-P: a prologue both sides hash completes; another, or one '
+        'side without it, is refused', () async {
+      final a = await TomLinkKey.generate();
+      final b = await TomLinkKey.generate();
+      Future<(Object?, Object?)> run(List<int>? mine, List<int>? theirs) async {
+        final (left, right) = await socketPair();
+        final accepted = _settle(
+          TomKkLink.accept(
+            right,
+            me: b,
+            candidates: [a.publicKey],
+            protocolName: _kkName,
+            answer: (_, _) => const [],
+            prologue: theirs,
+          ),
+        );
+        final connected = _settle(
+          TomKkLink.connect(
+            left,
+            me: a,
+            peer: b.publicKey,
+            protocolName: _kkName,
+            payload: const [],
+            prologue: mine,
+          ),
+        );
+        return (await connected, await accepted);
+      }
+
+      final same = await run(utf8.encode('realm-a'), utf8.encode('realm-a'));
+      expect(same.$1, isA<TomKkLink>());
+      expect(same.$2, isA<TomKkLink>());
+      await (same.$1! as TomKkLink).close();
+      for (final (mine, theirs) in [
+        (utf8.encode('realm-a'), utf8.encode('realm-b')),
+        (utf8.encode('realm-a'), null),
+        (null, utf8.encode('realm-a')),
+      ]) {
+        final r = await run(mine, theirs);
+        expect(r.$1, _failed(TomSecureLinkFailure.protocol));
+        expect(r.$2, _failed(TomSecureLinkFailure.protocol));
+      }
+    });
+
     test('RT-KK-2: an initiator with an unrecorded key is refused', () async {
       final a = await TomLinkKey.generate();
       final b = await TomLinkKey.generate();

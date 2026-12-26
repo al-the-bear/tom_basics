@@ -337,7 +337,13 @@ final class TomKkInitiator {
     this.responder, {
     required this.protocolName,
     this.random = const TomSystemLinkRandom(),
+    this.prologue,
   }) : _state = _SymmetricState(protocolName);
+
+  /// Bytes both sides hash after the static keys (`MixHash`), binding the
+  /// session to a context only the two sides know (an application's
+  /// realm); null: none. A responder with other bytes cannot complete.
+  final List<int>? prologue;
 
   /// This side's static key.
   final TomLinkKey me;
@@ -362,6 +368,7 @@ final class TomKkInitiator {
   Future<Uint8List> writeMessage1(List<int> payload) async {
     _mixStatic(_state, me.publicKey);
     _mixStatic(_state, responder);
+    if (prologue case final p?) _state.mixHash(p);
     _e = await random.ephemeralX25519();
     final ePub = (await _e.extractPublicKey()).bytes;
     _state.mixHash(ePub);
@@ -424,7 +431,12 @@ final class TomKkResponder {
     this.initiator, {
     required this.protocolName,
     this.random = const TomSystemLinkRandom(),
+    this.prologue,
   }) : _state = _SymmetricState(protocolName);
+
+  /// The bytes hashed after the static keys, as the initiator's
+  /// ([TomKkInitiator.prologue]); null: none.
+  final List<int>? prologue;
 
   /// This side's static key.
   final TomLinkKey me;
@@ -456,6 +468,7 @@ final class TomKkResponder {
     }
     _mixStatic(_state, initiator);
     _mixStatic(_state, me.publicKey);
+    if (prologue case final p?) _state.mixHash(p);
     _re = message.sublist(0, 32);
     _reKem = message.sublist(32, 32 + _ekLength);
     final c = message.sublist(32 + _ekLength, fixed);

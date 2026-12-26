@@ -1,6 +1,6 @@
 # Tom Secure Link
 
-Published on pub.dev as [`tom_secure_link` 0.2.1](https://pub.dev/packages/tom_secure_link).
+Published on pub.dev as [`tom_secure_link` 0.2.2](https://pub.dev/packages/tom_secure_link).
 
 > Tom Secure Link is part of the **Tom framework** by al-the-bear.
 > Distributed under the terms in this package's license — see
