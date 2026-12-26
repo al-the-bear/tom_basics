@@ -2773,6 +2773,8 @@ The binaries another tool builds and the bundled ones are named in the report an
 `build_binaries.sh` / `.ps1` run the bootstrap, then `:skill-build-all-binaries` (`--core` / `-Core`:
 `:skill-build-core-binaries`; `--as-committed` / `-AsCommitted` passed to both).
 
+**The build baseline.** `build-baseline: {dart, flutter}` in `buildkit_master.yaml` names the exact SDKs every build host builds with. All three build commands compare the host's `dart --version` and `flutter --version --machine` with it before anything runs; a host that differs, newer or older, builds nothing and regenerates nothing (`bin-baseline`, exit 2), so generated files written on one host equal those written on another. Without the key nothing is checked.
+
 **The core binaries.** `:skill-build-core-binaries` builds what buildkit compiles itself of the VS Code
 extension's bundle, plus the generators: buildkit (with `bk`, findproject and wssetup), testkit (`tk`),
 issuekit (`ik`), d4rtgen, reflectiongenerator, astgen and tom_bs, with the same steps. tomspecs,

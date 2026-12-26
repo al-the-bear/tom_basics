@@ -3289,6 +3289,12 @@ the bundled applications and libraries, the binaries another tool builds, the
 short names, the platforms an entry exists on). --list (the common option)
 prints it and where each entry is declared, and builds nothing.
 
+The build baseline: buildkit_master.yaml's `build-baseline: {dart, flutter}`
+names the exact SDKs every build host builds with. A host whose `dart
+--version` or `flutter --version` differs from it, in either direction, builds
+nothing and regenerates nothing (bin-baseline, exit 2), so a generated file is
+never rewritten by another SDK. Without the key nothing is checked.
+
 1. The generators first (tom_d4rt_generator, tom_reflection_generator:
    :versioner :pubget :compiler).
 2. :skill-build-binaries: the projects that compile a release executable;

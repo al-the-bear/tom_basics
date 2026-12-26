@@ -41,6 +41,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
+import 'package:yaml/yaml.dart';
 
 import '../../platform_utils.dart';
 import '../incremental/generator_lock.dart';
@@ -52,21 +53,65 @@ import 'release_set.dart';
 /// What a build step returns.
 typedef BinStepResult = ({int exitCode, String output});
 
+/// The SDK versions of a host: null where the SDK is not there.
+typedef BinSdkVersions = ({String? dart, String? flutter});
+
+/// Answers the host's SDK versions (tests: a fake).
+typedef BinSdkProbe = BinSdkVersions Function();
+
+/// The host's SDKs: `dart --version` and `flutter --version --machine`
+/// (its `frameworkVersion`); on Windows through the shell, where flutter is
+/// a batch file.
+BinSdkVersions binDefaultSdkProbe() {
+  String? run(String exe, List<String> args) {
+    try {
+      final r = Process.runSync(exe, args, runInShell: Platform.isWindows);
+      return r.exitCode == 0 ? '${r.stdout}${r.stderr}' : null;
+    } on ProcessException {
+      return null;
+    }
+  }
+
+  final dart = RegExp(r'Dart SDK version: (\S+)')
+      .firstMatch(run('dart', ['--version']) ?? '')?[1];
+  final machine = run('flutter', ['--version', '--machine']) ?? '';
+  final flutter = RegExp(r'"frameworkVersion"\s*:\s*"([^"]+)"')
+      .firstMatch(machine)?[1];
+  return (dart: dart, flutter: flutter);
+}
+
+/// The build baseline of the workspace at [root]: `build-baseline:` of its
+/// `buildkit_master.yaml` (the exact Dart and Flutter every build host
+/// builds with), or null when it declares none.
+BinSdkVersions? binBuildBaseline(String root) {
+  final file = File(p.join(root, 'buildkit_master.yaml'));
+  if (!file.existsSync()) return null;
+  final Object? doc;
+  try {
+    doc = loadYaml(file.readAsStringSync());
+  } on YamlException {
+    return null;
+  }
+  final b = doc is YamlMap ? doc['build-baseline'] : null;
+  if (b is! YamlMap) return null;
+  String? v(String key) => b[key] == null ? null : '${b[key]}';
+  final baseline = (dart: v('dart'), flutter: v('flutter'));
+  return baseline.dart == null && baseline.flutter == null ? null : baseline;
+}
+
 /// Runs buildkit with [args] in [workingDirectory] with [environment].
-typedef BinBuildkitRunner =
-    Future<BinStepResult> Function(
-      List<String> args, {
-      required Map<String, String> environment,
-      required String workingDirectory,
-    });
+typedef BinBuildkitRunner = Future<BinStepResult> Function(
+  List<String> args, {
+  required Map<String, String> environment,
+  required String workingDirectory,
+});
 
 /// Compiles [dartFile] of [projectDir] to [output].
-typedef BinSelfCompiler =
-    Future<BinStepResult> Function(
-      String projectDir,
-      String dartFile,
-      String output,
-    );
+typedef BinSelfCompiler = Future<BinStepResult> Function(
+  String projectDir,
+  String dartFile,
+  String output,
+);
 
 /// The projects compiled first: the generators the others need on PATH.
 const binGeneratorProjects = ['tom_d4rt_generator', 'tom_reflection_generator'];
@@ -372,7 +417,9 @@ class SkillBinariesBuild {
     BinSelfCompiler? compileSelf,
     StringSink? progress,
     String Function(String binary)? generatorVersionOf,
+    BinSdkProbe? sdkVersions,
   }) : _generatorVersionOf = generatorVersionOf ?? generatorVersion,
+       _sdkVersions = sdkVersions ?? binDefaultSdkProbe,
        platform = platform ?? PlatformUtils.getCurrentPlatform(),
        now = now ?? DateTime.now(),
        _progress = progress ?? stderr {
@@ -400,6 +447,7 @@ class SkillBinariesBuild {
   late final BinBuildkitRunner _buildkit;
   late final BinSelfCompiler _compileSelf;
   final String Function(String binary) _generatorVersionOf;
+  final BinSdkProbe _sdkVersions;
 
   late final RunReport report;
   late final DateTime _started;
@@ -445,6 +493,7 @@ class SkillBinariesBuild {
       );
       return true;
     }
+    if (_offBaseline()) return true;
     if (!Directory(p.join(binaries, '.git')).existsSync() &&
         !File(p.join(binaries, '.git')).existsSync()) {
       report.add(
@@ -470,6 +519,33 @@ class SkillBinariesBuild {
       return true;
     }
     return false;
+  }
+
+  /// The build baseline (`build-baseline:` of buildkit_master.yaml): a host
+  /// whose Dart or Flutter differs from it, in either direction, builds
+  /// nothing, so a generated file is never rewritten by another SDK.
+  bool _offBaseline() {
+    final baseline = binBuildBaseline(set.root);
+    if (baseline == null) return false;
+    final host = _sdkVersions();
+    final off = <String>[
+      if (baseline.dart != null && host.dart != baseline.dart)
+        'Dart ${host.dart ?? 'not found'}, the baseline is ${baseline.dart}',
+      if (baseline.flutter != null && host.flutter != baseline.flutter)
+        'Flutter ${host.flutter ?? 'not found'}, the baseline is '
+            '${baseline.flutter}',
+    ];
+    if (off.isEmpty) return false;
+    report.add(
+      binBaseline.raise(
+        finding:
+            'This host builds with another SDK than the build baseline of '
+            'buildkit_master.yaml:',
+        evidence: [ReportEvidence('sdks', off)],
+        state: 'Nothing was built and nothing was regenerated or rewritten.',
+      ),
+    );
+    return true;
   }
 
   Map<String, String> get _environment {
@@ -1110,9 +1186,8 @@ class SkillBinariesBuild {
           if (File(aside).existsSync()) File(aside).deleteSync();
           File(link).renameSync(aside);
         } on FileSystemException {
-          File(
-            link,
-          ).renameSync('$link.old.${DateTime.now().microsecondsSinceEpoch}');
+          File(link)
+              .renameSync('$link.old.${DateTime.now().microsecondsSinceEpoch}');
         }
       }
       try {

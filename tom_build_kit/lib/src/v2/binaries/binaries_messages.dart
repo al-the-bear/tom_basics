@@ -40,6 +40,21 @@ const binSet = MessageDefinition(
       'built.',
 );
 
+/// `bin-baseline`: the host's SDK is not the build baseline's.
+const binBaseline = MessageDefinition(
+  code: 'bin-baseline',
+  level: MessageLevel.refusal,
+  label: 'BUILD BASELINE',
+  summary: 'This host builds with another Dart or Flutter than the baseline.',
+  description:
+      'buildkit_master.yaml\'s build-baseline names the exact Dart and '
+      'Flutter every build host builds with, so generated files (bridges, '
+      'reflection files) written on one host equal those written on '
+      'another. This host differs from it, in one direction or the other: '
+      'nothing was built. Install the baseline\'s versions here, or, when the '
+      'fleet moves to new SDKs, change the baseline and every host with it.',
+);
+
 /// `bin-build-failed`: a build step failed.
 const binBuildFailed = MessageDefinition(
   code: 'bin-build-failed',
@@ -145,12 +160,16 @@ final binBuildMessages = MessageCatalog([
   binNoClone,
   binNotIgnored,
   binSet,
+  binBaseline,
   binBuildFailed,
   binMissing,
   binNotBuilt,
   binNotRegenerated,
   binHeld,
   binCommitFailed,
+  binNotCurrent,
+  binRestored,
+  binNotRestored,
 ]);
 
 /// The messages of `:skill-push-binaries`.
@@ -161,12 +180,16 @@ final binAllMessages = MessageCatalog([
   binNoClone,
   binNotIgnored,
   binSet,
+  binBaseline,
   binBuildFailed,
   binMissing,
   binNotBuilt,
   binNotRegenerated,
   binHeld,
   binCommitFailed,
+  binNotCurrent,
+  binRestored,
+  binNotRestored,
   binUnrelated,
   binPushFailed,
 ]);

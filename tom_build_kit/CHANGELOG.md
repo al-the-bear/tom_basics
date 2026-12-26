@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.96.0
+
+### Added
+
+- The build baseline: `:skill-build-all-binaries`, `:skill-build-binaries`
+  and `:skill-build-core-binaries` refuse to build (`bin-baseline`, exit 2)
+  on a host whose `dart` or `flutter` differs, in either direction, from
+  `build-baseline: {dart, flutter}` of `buildkit_master.yaml` (schema in
+  tom_aibuild_base 0.30.1). Nothing is built or regenerated there, so a
+  generated file (the D4rt Flutter twins' bridges, reflection files) is never
+  rewritten by another SDK. Without the key nothing is checked.
+
+### Fixed
+
+- `bin-not-current`, `bin-restored` and `bin-not-restored` are help topics
+  and in the build command's message catalog (`buildkit help
+  bin-not-current` answered "unknown topic").
+
 ## 1.95.0
 
 ### Added

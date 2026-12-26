@@ -142,6 +142,15 @@ void Function(List<String> args)? onBuild;
 
 /// What the installed d4rtgen answers to `--version`.
 var generatorAnswer = '?';
+
+/// What the host's SDK probe answers; how often it was asked.
+BinSdkVersions sdkAnswer = (dart: '3.14.3', flutter: '3.50.3');
+var sdkAsked = 0;
+BinSdkVersions fakeSdk() {
+  sdkAsked++;
+  return sdkAnswer;
+}
+
 final outputs = {
   'tom_d4rt_generator': ['d4rtgen'],
   'tom_reflection_generator': ['reflectiongenerator'],
@@ -219,6 +228,7 @@ Future<({int exit, String text, Map<String, dynamic>? json})> bk(
               progress: StringBuffer(),
               platform: platform,
               generatorVersionOf: (_) => generatorAnswer,
+              sdkVersions: fakeSdk,
             ),
             'skill-build-all-binaries': SkillBuildBinariesExecutor(
               all: true,
@@ -227,6 +237,7 @@ Future<({int exit, String text, Map<String, dynamic>? json})> bk(
               compileSelf: fakeSelf,
               progress: StringBuffer(),
               platform: platform,
+              sdkVersions: fakeSdk,
             ),
             'skill-build-core-binaries': SkillBuildBinariesExecutor(
               all: false,
@@ -236,6 +247,7 @@ Future<({int exit, String text, Map<String, dynamic>? json})> bk(
               compileSelf: fakeSelf,
               progress: StringBuffer(),
               platform: platform,
+              sdkVersions: fakeSdk,
             ),
             'skill-push-binaries': SkillPushBinariesExecutor(
               out: buffer,
@@ -306,6 +318,8 @@ void main() {
     skip = {};
     failStep = -1;
     staleCheck = false;
+    sdkAnswer = (dart: '3.14.3', flutter: '3.50.3');
+    sdkAsked = 0;
     workspace();
   });
   tearDown(() => base.deleteSync(recursive: true));
@@ -532,54 +546,49 @@ void main() {
     );
   });
 
-  test(
-    'BK-BIN-6: the self-swap replaces a RUNNING executable; the running '
-    'process goes on; the next run deletes what was set aside [2026-11-25]',
-    () async {
-      final dir = p.join(base.path, 'swap');
-      Directory(dir).createSync();
-      final target = p.join(dir, Platform.isWindows ? 'tool.exe' : 'tool');
-      final Process running;
-      if (Platform.isWindows) {
-        // A copy of the Dart VM, running: Windows refuses to overwrite or
-        // delete a running executable, but lets it be renamed.
-        File(Platform.resolvedExecutable).copySync(target);
-        final script = p.join(dir, 'sleep.dart');
-        write(
-          script,
-          'import "dart:io"; void main() => sleep(const Duration(seconds: 20));',
-        );
-        running = await Process.start(target, [script]);
-      } else {
-        write(target, '#!/bin/sh\nsleep 20\n');
-        Process.runSync('chmod', ['+x', target]);
-        running = await Process.start(target, const []);
-      }
-      await Future<void>.delayed(const Duration(seconds: 1));
-      write('$target.new', 'replacement');
-      binSwapIn('$target.new', target);
-      expect(File(target).readAsStringSync(), 'replacement');
-      expect(File('$target.old').existsSync(), isTrue);
-      expect(File('$target.new').existsSync(), isFalse);
-      // Set aside a second time while the first is still in use.
-      write('$target.new', 'second');
-      binSwapIn('$target.new', target);
-      expect(File(target).readAsStringSync(), 'second');
-      running.kill();
-      await running.exitCode;
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      expect(binDeleteOld(dir), greaterThanOrEqualTo(1));
-      expect(
-        Directory(
-          dir,
-        ).listSync().map((f) => p.basename(f.path)).where(binIsOld),
-        isEmpty,
+  test('BK-BIN-6: the self-swap replaces a RUNNING executable; the running '
+      'process goes on; the next run deletes what was set aside [2026-11-25]', () async {
+    final dir = p.join(base.path, 'swap');
+    Directory(dir).createSync();
+    final target = p.join(dir, Platform.isWindows ? 'tool.exe' : 'tool');
+    final Process running;
+    if (Platform.isWindows) {
+      // A copy of the Dart VM, running: Windows refuses to overwrite or
+      // delete a running executable, but lets it be renamed.
+      File(Platform.resolvedExecutable).copySync(target);
+      final script = p.join(dir, 'sleep.dart');
+      write(
+        script,
+        'import "dart:io"; void main() => sleep(const Duration(seconds: 20));',
       );
-      expect(binIsOld('buildkit.exe.old'), isTrue);
-      expect(binIsOld('buildkit.exe.old.1732'), isTrue);
-      expect(binIsOld('buildkit.exe'), isFalse);
-    },
-  );
+      running = await Process.start(target, [script]);
+    } else {
+      write(target, '#!/bin/sh\nsleep 20\n');
+      Process.runSync('chmod', ['+x', target]);
+      running = await Process.start(target, const []);
+    }
+    await Future<void>.delayed(const Duration(seconds: 1));
+    write('$target.new', 'replacement');
+    binSwapIn('$target.new', target);
+    expect(File(target).readAsStringSync(), 'replacement');
+    expect(File('$target.old').existsSync(), isTrue);
+    expect(File('$target.new').existsSync(), isFalse);
+    // Set aside a second time while the first is still in use.
+    write('$target.new', 'second');
+    binSwapIn('$target.new', target);
+    expect(File(target).readAsStringSync(), 'second');
+    running.kill();
+    await running.exitCode;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(binDeleteOld(dir), greaterThanOrEqualTo(1));
+    expect(
+      Directory(dir).listSync().map((f) => p.basename(f.path)).where(binIsOld),
+      isEmpty,
+    );
+    expect(binIsOld('buildkit.exe.old'), isTrue);
+    expect(binIsOld('buildkit.exe.old.1732'), isTrue);
+    expect(binIsOld('buildkit.exe'), isFalse);
+  });
 
   test(
     'BK-BIN-7: :skill-build-all-binaries builds every project; only release '
@@ -998,16 +1007,14 @@ void main() {
     expect(out(ws, ['rev-parse', 'HEAD']), head, reason: 'no commit');
     expect(out(ws, ['status', '--porcelain', '-uall']), statusBefore);
     expect(
-      File(
-        p.join(tk, 'lib', 'src', 'version.versioner.dart'),
-      ).readAsStringSync(),
+      File(p.join(tk, 'lib', 'src', 'version.versioner.dart'))
+          .readAsStringSync(),
       'v1',
     );
     expect(File(p.join(tk, 'pubspec.lock')).readAsStringSync(), 'lock 1');
     expect(
-      File(
-        p.join(tk, 'macos', 'Flutter', 'GeneratedPluginRegistrant.swift'),
-      ).readAsStringSync(),
+      File(p.join(tk, 'macos', 'Flutter', 'GeneratedPluginRegistrant.swift'))
+          .readAsStringSync(),
       'registrant 1',
     );
     expect(File(p.join(tk, 'lib', 'other.dart')).readAsStringSync(), 'theirs');
@@ -1208,5 +1215,76 @@ void main() {
       File(p.join(a, 'pubspec.lock')).readAsStringSync(),
       contains('pkg_b'),
     );
+  });
+
+  group('the build baseline', () {
+    void baseline(String yaml) {
+      final f = File(p.join(ws, 'buildkit_master.yaml'));
+      f.writeAsStringSync('${f.readAsStringSync()}\nbuild-baseline:\n$yaml');
+    }
+
+    test('BK-BIN-23: a host whose Dart or Flutter differs from the baseline, '
+        'in either direction or not there, builds nothing and regenerates '
+        'nothing; every build command refuses [2026-12-26]', () async {
+      binaries();
+      baseline('  dart: 3.14.3\n  flutter: 3.50.3\n');
+      for (final (answer, named) in [
+        (
+          (dart: '3.15.0', flutter: '3.50.3'),
+          'Dart 3.15.0, the baseline is 3.14.3',
+        ),
+        (
+          (dart: '3.14.3', flutter: '3.47.9'),
+          'Flutter 3.47.9, the baseline is 3.50.3',
+        ),
+        (
+          (dart: '3.14.3', flutter: null),
+          'Flutter not found, the baseline is 3.50.3',
+        ),
+      ]) {
+        sdkAnswer = answer;
+        for (final cmd in [
+          'skill-build-all-binaries',
+          'skill-build-binaries',
+          'skill-build-core-binaries',
+        ]) {
+          calls.clear();
+          selfBuilt.clear();
+          final r = await bk(cmd, []);
+          expect(r.exit, 2, reason: '$cmd ${r.text}');
+          final m = messages(r.json, 'bin-baseline');
+          expect(m, hasLength(1), reason: cmd);
+          expect('${m.single['evidence']}', contains(named));
+          expect(calls, isEmpty, reason: '$cmd: no step ran (no :d4rtgen)');
+          expect(selfBuilt, isEmpty);
+        }
+      }
+    });
+
+    test('BK-BIN-24: on the baseline the build runs; a workspace without a '
+        'baseline is not checked [2026-12-26]', () async {
+      binaries();
+      final master = File(p.join(ws, 'buildkit_master.yaml'));
+      final original = master.readAsStringSync();
+      baseline('  dart: 3.14.3\n  flutter: 3.50.3\n');
+      var r = await bk('skill-build-binaries', []);
+      expect(r.exit, 0, reason: r.text);
+      expect(messages(r.json, 'bin-baseline'), isEmpty);
+      expect(calls, isNotEmpty);
+      expect(sdkAsked, 1);
+      master.writeAsStringSync(original);
+      sdkAsked = 0;
+      sdkAnswer = (dart: '1.0.0', flutter: null);
+      r = await bk('skill-build-binaries', []);
+      expect(r.exit, 0, reason: r.text);
+      expect(sdkAsked, 0, reason: 'no baseline: the SDKs are not asked');
+    });
+
+    test('BK-BIN-25: the baseline is read from buildkit_master.yaml; one '
+        'SDK alone is checked alone [2026-12-26]', () {
+      expect(binBuildBaseline(ws), isNull);
+      baseline('  flutter: 3.50.3\n');
+      expect(binBuildBaseline(ws), (dart: null, flutter: '3.50.3'));
+    });
   });
 }

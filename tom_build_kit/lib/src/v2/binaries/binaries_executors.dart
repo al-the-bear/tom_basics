@@ -36,9 +36,13 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
     this.progress,
     this.platform,
     this.generatorVersionOf,
+    this.sdkVersions,
   });
 
   final bool all;
+
+  /// The host's SDK versions (tests: a fake).
+  final BinSdkProbe? sdkVersions;
 
   /// Only the core binaries ([binCoreBinaries]).
   final bool core;
@@ -115,6 +119,7 @@ class SkillBuildBinariesExecutor extends CommandExecutor {
       compileSelf: compileSelf,
       progress: progress,
       generatorVersionOf: generatorVersionOf,
+      sdkVersions: sdkVersions,
     );
     await run.run();
     sink.writeln(
