@@ -50,7 +50,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.16.0
+  tom_crypto: ^1.17.0
 ```
 
 or from the command line:
@@ -191,6 +191,16 @@ the Tom Secrets Manager's pins): a word never changes its place.
 
 The key, the shares and the opened file stay in memory as `TomProtectedValue`s
 and buffers that are zeroed after use; only wrapped forms leave.
+
+### Certificates and ECDSA — `TomX509Certificate`, `TomX509Chain`, `TomEcdsa`, `TomDerElement`
+
+| Capability | API | Notes |
+| --- | --- | --- |
+| Read a certificate | `TomX509Certificate.fromDer`, `fromPem`, `allFromPem` | Subject, issuer, validity, serial, the public key (`TomSubjectPublicKeyInfo`), extensions by OID, subject alternative names, basic constraints, key usage, extended key usage, SHA-256 fingerprint |
+| Check who signed it | `certificate.isSignedBy(issuer)`, `tomVerifyX509Signature` | ECDSA over P-256 / P-384 with SHA-256/384/512, RSA PKCS #1 v1.5 with SHA-256/384/512 |
+| Check a path to trusted certificates | `TomX509Chain.verify(leaf:, intermediates:, trusted:, at:)` | Validity at the given time, each signature, issuer names, CA flag, key usage and path length, unknown critical extensions; no revocation |
+| Verify an ECDSA signature | `TomEcdsa.verifyDer` (DER `Ecdsa-Sig-Value`), `TomEcdsa.verifyRaw` (`r ‖ s`, JOSE) | Held to Wycheproof's vectors; a key's point is checked to lie on its curve (`TomEcPublicKey`) |
+| Read DER | `TomDerElement.parse` / `readAll`, `tomPemBlocks` | Strict DER: BER forms are refused |
 
 ### Secrets in memory — `TomProtectedValue`
 
@@ -641,6 +651,11 @@ package:tom_crypto/tom_crypto.dart   (the barrel; protected_value.dart is a seco
 ├── key_files.dart          TomKeyFiles                 → pointycastle (PBKDF2, PKCS #12 KDF,
 │                                                          AES, 3DES, RC2)
 │
+├── der.dart                TomDerElement               → tom_basics
+├── ecdsa.dart              TomEcdsa, TomEcPublicKey    → der + pointycastle (EC)
+├── x509.dart               TomX509Certificate          → der + ecdsa + pointycastle (RSA)
+│                           TomX509Chain
+│
 ├── protected_value.dart    TomProtectedValue           → secure_bytes + tom_basics
 │                                                          (tomSha256Hex)
 │
@@ -663,6 +678,9 @@ package:tom_crypto/tom_crypto.dart   (the barrel; protected_value.dart is a seco
 | `TomShamir` / `TomRecoveryShare` | A key split into recovery shares with check codes, and restored |
 | `TomAesKeyWrap` / `TomRsaAesKeyWrap` | Key wrap (RFC 3394, RFC 5649, `CKM_RSA_AES_KEY_WRAP`) |
 | `TomKeyFiles` | Passphrase-protected PKCS #8 and PKCS #12 files opened in memory |
+| `TomDerElement` | A strict DER reader |
+| `TomEcdsa` / `TomEcPublicKey` | ECDSA verification over P-256 and P-384, DER and `r ‖ s` signatures |
+| `TomX509Certificate` / `TomX509Chain` | X.509 certificates read, their signatures and a path to trusted certificates checked |
 
 The JWT layer and the protected value are the parts that reach into
 `tom_basics` (for `TomBaseException` and `tomLog`, and for `tomSha256Hex`); the password and RSA layers depend only on
@@ -754,8 +772,9 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.13.0`). Public API covers password hashing, JWT issuance/parsing, RSA
-encryption/signatures, RSA key management, and secure random bytes.
+Stable (`1.17.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+encryption/signatures, RSA key management, X.509 certificates and ECDSA
+verification, and secure random bytes.
 `dart analyze` is clean. A
 runnable, article-grade project lives in the
 [`tom_crypto_sample`](../tom_basics_samples/tom_crypto_sample/).

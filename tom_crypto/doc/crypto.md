@@ -16,6 +16,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [Authenticated Encryption and Key Derivation](#authenticated-encryption-and-key-derivation)
   - [Key Words](#key-words)
   - [Recovery Shares, Key Wrap and Key Files](#recovery-shares-key-wrap-and-key-files)
+  - [Certificates and ECDSA](#certificates-and-ecdsa)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -559,6 +560,60 @@ A PKCS #12 file holding a secret key and a private key is two keys
 | `crypto.key_file.passphrase_required` | `openKey` of an encrypted PKCS #8 key or a PKCS #12 file without a passphrase |
 | `crypto.key_file.unsupported_key` | `openKey` of a JSON Web Key that is no `oct` key with its `k` |
 
+### Certificates and ECDSA
+
+`TomX509Certificate` reads an X.509 certificate (RFC 5280) through a strict
+DER reader, `TomDerElement`: an encoding DER does not allow, or bytes after
+the certificate, are refused (`TomX509Exception`, `x509.malformed`), and the
+signature algorithm outside the signed part must equal the one inside it.
+
+```dart
+final leaf = TomX509Certificate.fromPem(pem);
+leaf.subject.commonName;          // 'letsencrypt.org'
+leaf.subjectAltNames;             // [dns:letsencrypt.org, ...]
+leaf.publicKey.ecPublicKey;       // a TomEcPublicKey on P-256, or null
+leaf.extension('1.3.6.1.4.1.57264.1.8')?.value; // any extension by OID
+
+final path = TomX509Chain.verify(
+  leaf: leaf,
+  intermediates: TomX509Certificate.allFromPem(chainPem),
+  trusted: [root],
+  at: DateTime.now().toUtc(),
+);
+```
+
+`isSignedBy(issuer)` checks ECDSA (P-256 and P-384, SHA-256/384/512) and RSA
+PKCS #1 v1.5 (SHA-256/384/512) signatures; another algorithm — SHA-1, RSA-PSS,
+another curve — throws `x509.unsupported_algorithm`, and a key of the other
+type answers false. `TomX509Chain.verify` returns the path leaf first and the
+trusted certificate last. It checks every certificate's validity at `at`, each
+signature, that the issuer name matches, that every issuer below the anchor is
+a CA allowed to sign certificates within its path length, and that no
+certificate carries a critical extension it does not process; it fails with
+`x509.chain.untrusted`, `not_valid_at`, `not_ca` or `critical_extension`. A
+trusted certificate is an anchor as it is (its validity is checked, its own
+signature is not). Revocation, name constraints and policies are not checked;
+a caller that needs a purpose reads `extendedKeyUsage` from the leaf.
+
+`TomEcdsa` verifies ECDSA signatures on their own: `verifyDer` takes the DER
+`Ecdsa-Sig-Value` X.509 and WebAuthn carry, `verifyRaw` the `r ‖ s` form of
+JOSE (ES256, ES384). Both answer false for any signature that does not hold,
+malformed ones included. A `TomEcPublicKey` is made only from a point on its
+curve (`fromCoordinates`, or `fromPoint` with a SEC 1 encoding), so an
+invalid-curve key cannot reach the verifier. The verifier passes every vector
+of Project Wycheproof's ECDSA P-256 and P-384 suites.
+
+| Key | When |
+| --- | --- |
+| `der.malformed` | `TomDerException`: bytes that are not the strict DER expected |
+| `ecdsa.invalid_point` | `TomDerException`: an EC point not on its curve, or of the wrong length |
+| `x509.malformed` | `TomX509Exception`: not a certificate (or extension) this reader understands |
+| `x509.unsupported_algorithm` | a signature algorithm or curve `isSignedBy` does not check |
+| `x509.chain.untrusted` | no path to a trusted certificate |
+| `x509.chain.not_valid_at` | a certificate of the path not valid at the time checked |
+| `x509.chain.not_ca` | an issuer that may not issue certificates, or its path length exceeded |
+| `x509.chain.critical_extension` | a critical extension the check does not process |
+
 ---
 
 ## Usage Examples
@@ -776,6 +831,9 @@ crypto/
 ├── shamir.dart            # recovery shares (Shamir over GF(2^8)) with check codes
 ├── key_wrap.dart          # AES key wrap (RFC 3394 / 5649), RSA AES key wrap
 ├── key_files.dart         # encrypted PKCS #8 and PKCS #12 files opened in memory
+├── der.dart               # a strict DER reader, PEM blocks
+├── ecdsa.dart             # ECDSA verification over P-256 and P-384
+├── x509.dart              # X.509 certificates, signatures and chains
 └── tree_head.dart         # signed tree heads, the split-view book
 ```
 

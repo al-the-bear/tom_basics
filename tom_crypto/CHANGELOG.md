@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.17.0
+
+- **Added: X.509 certificates and ECDSA verification, in pure Dart.**
+  `TomX509Certificate` (`fromDer`, `fromPem`, `allFromPem`) reads a
+  certificate — subject and issuer (`TomX509Name`), validity, serial, the
+  public key (`TomSubjectPublicKeyInfo`: `ecPublicKey`, `rsaPublicKey`),
+  extensions by OID, subject alternative names (`TomX509AltName`), basic
+  constraints, key usage, extended key usage, its SHA-256 fingerprint — and
+  checks who signed it (`isSignedBy`, `tomVerifyX509Signature`: ECDSA over
+  P-256 / P-384 and RSA PKCS #1 v1.5, each with SHA-256/384/512).
+  `TomX509Chain.verify` checks a path to trusted certificates at a given
+  time: validity, signatures, issuer names, CA flag, key usage, path length
+  and unknown critical extensions (`TomX509Exception`, `x509.*`).
+- **Added:** `TomEcdsa` (`verifyDer` for a DER `Ecdsa-Sig-Value`, `verifyRaw`
+  for `r ‖ s`, `parseDerSignature`, `encodeDerSignature`), `TomEcPublicKey`
+  (a point checked to lie on its curve), `TomEcCurve` (P-256, P-384) and
+  `TomEcdsaHash`; held to Project Wycheproof's ECDSA vectors.
+- **Added:** `TomDerElement`, a strict DER reader, `TomDerTag`,
+  `TomDerException` and `tomPemBlocks`.
+
 ## 1.16.0
 
 - **Changed: no key is committed any more.** The sample JWT keys published in

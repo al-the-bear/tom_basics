@@ -30,7 +30,9 @@ library;
 
 export 'src/aead.dart';
 export 'src/constant_time.dart';
+export 'src/der.dart';
 export 'src/development_keys.dart';
+export 'src/ecdsa.dart';
 export 'src/hkdf.dart';
 export 'src/jws_signer.dart';
 export 'src/key_files.dart';
@@ -47,6 +49,7 @@ export 'src/secure_bytes.dart';
 export 'src/shamir.dart';
 export 'src/signatures.dart';
 export 'src/tree_head.dart';
+export 'src/x509.dart';
 
 // The types below belong to this package's dependencies but appear in *this*
 // package's public API, so a consumer that cannot name them cannot use the API
