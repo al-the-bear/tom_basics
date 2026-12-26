@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.95.0
+
+### Added
+
+- `:check` has the rule `files.tracked-generated` (tom_aibuild_base 0.30.0):
+  no tracked test log (`testlog/`, `testlogs/`) and no platform file Flutter
+  generates (`Generated.xcconfig`, `flutter_export_environment.sh`,
+  `ephemeral/`, the plugin registrants of `.tom/build_artefacts.yaml`) in
+  our own repositories; forks are not walked. The rules for pull and
+  reconcile, rules 1 and 2 (the root's `repo_skills.md` § 2.4).
+
 ## 1.94.2
 
 ### Fixed

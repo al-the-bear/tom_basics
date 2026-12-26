@@ -1279,6 +1279,7 @@ project gets are:
 | `docs.docspecs` | repository | a tracked document declaring a DocSpecs schema validates against it (the SOM runtime's validator); schemas from the `.tom/docspecs-schema/` folders up the tree and `schemaFolders:`; never cached | `schemaFolders:`, `exclude:` |
 | `docs.table-paths` | workspace | every path a configured table column names exists (a tool table's source folders); never cached | `tables:` |
 | `files.machine-paths` | repository | no tracked text file names an absolute path of one fleet machine (the configured home roots); never cached | `patterns:`, `exclude:` |
+| `files.tracked-generated` | repository | no tracked test log (`testlog/`, `testlogs/`) and no platform file Flutter generates (the plugin registrants of `.tom/build_artefacts.yaml`, `ephemeral/`, `Generated.xcconfig`, `flutter_export_environment.sh`) in our own repositories; forks are not walked; never cached | `exclude:` |
 | `code.forbidden-patterns` | project | a configured code shape is used only by its owners (the workspace's: a hand-rolled undo/redo stack outside `tom_undo`); comments and strings are not code; never cached | `patterns:` |
 | `code.analyzer-excludes` | project | an analyzer exclusion that hides a file of the package's own `lib/` says what it hides (`# hides:`) | — |
 | `code.generator-skew` | workspace | warnings: a bridge consumer resolving an older bridge generator than the newest any of them resolves; never cached | `mixedWriters:` |
