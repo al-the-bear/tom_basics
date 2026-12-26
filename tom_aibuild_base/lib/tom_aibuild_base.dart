@@ -367,6 +367,7 @@ export 'src/model/discovery.dart' show kProjectFileNames, kTomRootFile;
 export 'src/model/discovery_problem.dart'
     show DiscoveryProblem, DiscoveryProblemCode;
 export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
+export 'src/model/build_artefacts.dart';
 export 'src/model/generated_kinds.dart';
 export 'src/model/layout.dart'
     show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;

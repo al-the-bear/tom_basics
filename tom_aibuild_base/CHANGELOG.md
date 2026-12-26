@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.29.0
+
+### Added
+
+- `BuildArtefacts`: the build-artefact kinds of the rules for pull and
+  reconcile (the root's `repo_skills.md` § 2.4, rule 7), read from the Tom
+  root's `.tom/build_artefacts.yaml` (built in when a tree has none):
+  version stamps, D4rt bridges, reflection files and segment manifests, a
+  library's lock, an application's lock on a peer, the Flutter plugin
+  registrants in a fork. `kindOf(path, peer:, fork:, library:)` classifies a
+  file; `isApplicationDirectory` tells an application package from a
+  library.
+
 ## 0.28.0
 
 ### Added
