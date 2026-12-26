@@ -4,7 +4,9 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:tom_crypto/tom_crypto.dart';
@@ -148,6 +150,49 @@ void main() {
       final read = RsaKeyHelper.parsePublicKeyFromPem(pem);
       expect(read.modulus, public.modulus);
       expect(read.exponent, BigInt.from(65537));
+    });
+  });
+
+  group('publicExponentOf / publicKeyOf', () {
+    final lambdaKey = RsaKeyHelper.parsePrivateKeyFromPem(
+      File('test/fixtures/rsa/openssl3_lambda_private.pem').readAsStringSync(),
+    );
+    final lambdaPublic = RsaKeyHelper.parsePublicKeyFromPem(
+      File('test/fixtures/rsa/openssl3_lambda_public.pem').readAsStringSync(),
+    );
+
+    test('PEM-12: an OpenSSL 3 key: pointycastle\'s exponent is wrong, '
+        'publicExponentOf is right', () {
+      expect(lambdaKey.publicExponent, isNot(BigInt.from(65537)));
+      expect(RsaKeyHelper.publicExponentOf(lambdaKey), BigInt.from(65537));
+      final public = RsaKeyHelper.publicKeyOf(lambdaKey);
+      expect(public.modulus, lambdaPublic.modulus);
+      expect(public.exponent, lambdaPublic.exponent);
+    });
+
+    test('PEM-13: the derived public key verifies the key\'s signature', () {
+      final message = Uint8List.fromList(utf8.encode('probe'));
+      final signature = rsaSign(lambdaKey, message);
+      expect(
+        rsaVerify(RsaKeyHelper.publicKeyOf(lambdaKey), message, signature),
+        isTrue,
+      );
+    });
+
+    test('PEM-14: a pointycastle key: both agree', () {
+      expect(RsaKeyHelper.publicExponentOf(private), private.publicExponent);
+    });
+
+    test('PEM-15: the PKCS #1 encoding of an OpenSSL 3 key holds 65537', () {
+      final pem = RsaKeyHelper.encodePrivateKeyToPemPKCS1(lambdaKey);
+      final fields = TomDerElement.readAll(
+        tomPemBlocks(pem, label: 'RSA PRIVATE KEY').single,
+      ).children;
+      expect(fields[2].integer, BigInt.from(65537));
+      expect(
+        () => SecurityContext().usePrivateKeyBytes(pem.codeUnits),
+        returnsNormally,
+      );
     });
   });
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.19.0
+
+- **Added: `RsaKeyHelper.publicExponentOf` and `publicKeyOf`**, a private
+  key's public exponent and public key computed as `d⁻¹ mod lcm(p−1, q−1)`.
+  pointycastle's `RSAPrivateKey.publicExponent` inverts `d` modulo (p−1)(q−1),
+  which is wrong for about every second key whose private exponent was reduced
+  modulo λ(n), as OpenSSL 3 writes them: a public key built from it verifies
+  none of the key's signatures, and BoringSSL refuses to sign with the pair.
+- **Fixed:** `TomDevelopmentKeys` derives its public key with `publicKeyOf`.
+
 ## 1.18.0
 
 - **Fixed: the RSA PEM encoders write what their labels name.**

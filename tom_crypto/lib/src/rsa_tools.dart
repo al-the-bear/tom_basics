@@ -420,10 +420,9 @@ class RsaKeyHelper {
   /// under the PEM label `RSA PRIVATE KEY`, in 64-character lines.
   ///
   /// The form OpenSSL calls "traditional" and BoringSSL reads (a TLS
-  /// `SecurityContext` takes it). The public exponent is computed from the
-  /// private one (`d⁻¹ mod lcm(p−1, q−1)`), so a key whose private exponent
-  /// was reduced modulo λ(n) (OpenSSL's keys) or φ(n) (pointycastle's) is
-  /// written with its true `e`.
+  /// `SecurityContext` takes it). The public exponent is [publicExponentOf],
+  /// so a key whose private exponent was reduced modulo λ(n) (OpenSSL 3's
+  /// keys) or φ(n) (pointycastle's) is written with its true `e`.
   ///
   /// ## Example
   ///
@@ -460,6 +459,27 @@ class RsaKeyHelper {
     return _pem('PUBLIC KEY', spki.encodedBytes);
   }
 
+  /// The public exponent of [key], computed as `d⁻¹ mod lcm(p−1, q−1)`.
+  ///
+  /// Use this instead of pointycastle's `RSAPrivateKey.publicExponent`, which
+  /// inverts `d` modulo φ(n) = (p−1)(q−1). That is right only when the key's
+  /// private exponent was reduced modulo φ(n), as pointycastle's own keys
+  /// are. OpenSSL 3 reduces it modulo λ(n) = lcm(p−1, q−1), and for such a
+  /// key about every second time pointycastle answers a wrong exponent: a
+  /// public key derived from it does not verify the key's signatures, and
+  /// BoringSSL refuses to sign with the pair. Inverting modulo λ(n) answers
+  /// the true exponent for both kinds of key.
+  static BigInt publicExponentOf(RSAPrivateKey key) {
+    final p1 = key.p! - BigInt.one;
+    final q1 = key.q! - BigInt.one;
+    final lambda = p1 * q1 ~/ p1.gcd(q1);
+    return key.privateExponent!.modInverse(lambda);
+  }
+
+  /// The public key of [key]: its modulus and [publicExponentOf].
+  static RSAPublicKey publicKeyOf(RSAPrivateKey key) =>
+      RSAPublicKey(key.modulus!, publicExponentOf(key));
+
   static ASN1Sequence _pkcs1PrivateKey(RSAPrivateKey key) {
     final n = key.modulus!;
     final d = key.privateExponent!;
@@ -467,11 +487,10 @@ class RsaKeyHelper {
     final q = key.q!;
     final p1 = p - BigInt.one;
     final q1 = q - BigInt.one;
-    final lambda = p1 * q1 ~/ p1.gcd(q1);
     return ASN1Sequence()
       ..add(ASN1Integer(BigInt.zero))
       ..add(ASN1Integer(n))
-      ..add(ASN1Integer(d.modInverse(lambda)))
+      ..add(ASN1Integer(publicExponentOf(key)))
       ..add(ASN1Integer(d))
       ..add(ASN1Integer(p))
       ..add(ASN1Integer(q))

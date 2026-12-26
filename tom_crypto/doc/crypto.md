@@ -322,6 +322,19 @@ MIIEvQIBADANBgkqhkiG9w0BAQEFAASC...
 ''');
 ```
 
+#### A Private Key's Public Half
+
+`RsaKeyHelper.publicExponentOf(privateKey)` and `publicKeyOf(privateKey)`
+compute the public exponent as `d⁻¹ mod lcm(p−1, q−1)`. Use them instead of
+pointycastle's `RSAPrivateKey.publicExponent`, which inverts `d` modulo
+(p−1)(q−1): for a key whose private exponent was reduced modulo λ(n), as
+OpenSSL 3 writes them, it answers a wrong exponent about every second time, and
+a public key built from it verifies nothing.
+
+```dart
+final publicKey = RsaKeyHelper.publicKeyOf(privateKey); // e = 65537
+```
+
 #### PEM Encoding
 
 ```dart

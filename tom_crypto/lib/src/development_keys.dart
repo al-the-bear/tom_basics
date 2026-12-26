@@ -174,7 +174,7 @@ final class TomDevelopmentKeys {
       final private = RsaKeyHelper.parsePrivateKeyFromPem(
         json['rsaPrivateKey'] as String,
       );
-      final public = RSAPublicKey(private.modulus!, private.publicExponent!);
+      final public = RsaKeyHelper.publicKeyOf(private);
       return TomDevelopmentKeys._(
         json['hmacSecret'] as String,
         private,

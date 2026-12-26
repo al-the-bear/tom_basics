@@ -50,7 +50,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.18.0
+  tom_crypto: ^1.19.0
 ```
 
 or from the command line:
@@ -118,6 +118,7 @@ import 'package:pointycastle/export.dart';
 | Parse a private key | `parsePrivateKeyFromPem(pem)` | PKCS#1 and PKCS#8 auto-detected |
 | Encode a public key | `encodePublicKeyToPemSpki(key)`, `encodePublicKeyToPemPKCS1(key)` | `PUBLIC KEY` (SPKI) or `RSA PUBLIC KEY` (PKCS #1) |
 | Encode a private key | `encodePrivateKeyToPemPKCS8(key)`, `encodePrivateKeyToPemPKCS1(key)` | `PRIVATE KEY` (PKCS #8) or `RSA PRIVATE KEY` (PKCS #1); OpenSSL and BoringSSL read both |
+| A private key's public half | `publicExponentOf(key)`, `publicKeyOf(key)` | `d⁻¹ mod λ(n)`: right also for OpenSSL 3's keys, where pointycastle's `publicExponent` can be wrong |
 | Sign a string | `sign(plainText, privateKey)` | Base64 SHA-256 signature |
 
 ### Raw randomness — `TomSecureBytes`
@@ -776,7 +777,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.18.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.19.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, X.509 certificates and ECDSA
 verification, and secure random bytes.
 `dart analyze` is clean. A
