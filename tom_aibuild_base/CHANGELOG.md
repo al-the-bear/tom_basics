@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.1
+
+### Added
+
+- `buildkit_master.yaml` takes `build-baseline: {dart, flutter}`: the exact
+  SDK versions every build host builds with (buildkit's binaries builds
+  refuse a host that differs). Schema only; AIBBAS-VAL-5.
+
 ## 0.30.0
 
 ### Added

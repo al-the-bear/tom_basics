@@ -46,6 +46,26 @@ const buildkitMasterSchema = SchemaDocument(
             'Natures the workspace declares, detected in every project folder below it (tom_build_base declared natures); they replace a tool\'s of the same name.',
         ref: '#/definitions/natureDeclarations',
       ),
+      'build-baseline': SchemaNode(
+        description:
+            'The SDKs every build host builds with, exactly: buildkit\'s binaries builds (:skill-build-all-binaries, :skill-build-binaries, :skill-build-core-binaries) refuse to run on a host whose `dart` or `flutter` differs from it, in either direction, so generated files written on one host equal those written on another and nothing is rewritten by a different SDK. Unset, nothing is checked.',
+        type: 'object',
+        properties: {
+          'dart': SchemaNode(
+            description:
+                'The Dart SDK version, e.g. 3.14.3 (`dart --version`).',
+            type: 'string',
+            pattern: r'^\d+\.\d+\.\d+$',
+          ),
+          'flutter': SchemaNode(
+            description:
+                'The Flutter framework version, e.g. 3.50.3 (`flutter --version --machine`: frameworkVersion).',
+            type: 'string',
+            pattern: r'^\d+\.\d+\.\d+$',
+          ),
+        },
+        additionalProperties: false,
+      ),
       'required-environment': SchemaNode(
         description:
             'Checked before every run of the tool (not for help, version, --nested, the setup pipeline, or a run of commands that need no environment such as :projects; not with TOM_BOOTSTRAP_ALLOW_MISSING_SETUP set): an error stops the run and the output says how to fix it; warnings show with -v and in `doctor`. Version tests run in `doctor` only.',

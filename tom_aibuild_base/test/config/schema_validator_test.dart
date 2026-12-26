@@ -118,4 +118,26 @@ void main() {
       isNotEmpty,
     );
   });
+
+  test('AIBBAS-VAL-5: build-baseline takes exact Dart and Flutter versions '
+      'and nothing else [2026-12-26]', () {
+    expect(
+      validateSchema(buildkitMasterSchema, {
+        'build-baseline': {'dart': '3.14.3', 'flutter': '3.50.3'},
+      }),
+      isEmpty,
+    );
+    expect(
+      validateSchema(buildkitMasterSchema, {
+        'build-baseline': {'dart': '^3.14'},
+      }).single.pointer,
+      '/build-baseline/dart',
+    );
+    expect(
+      validateSchema(buildkitMasterSchema, {
+        'build-baseline': {'java': '21.0.1'},
+      }),
+      isNotEmpty,
+    );
+  });
 }
