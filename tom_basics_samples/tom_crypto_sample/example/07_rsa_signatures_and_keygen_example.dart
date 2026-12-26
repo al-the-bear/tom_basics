@@ -19,9 +19,10 @@ import 'dart:typed_data';
 import 'package:tom_crypto/tom_crypto.dart';
 
 Future<void> main() async {
-  // --- Signatures with the published sample keys ---
-  final priv = TomJwtConfiguration.sampleRsaPrivateKey;
-  final pub = TomJwtConfiguration.sampleRsaPublicKey;
+  // --- Signatures with a key pair of this example ---
+  final signing = getRsaKeyPair(RsaKeyHelper.getSecureRandom());
+  final priv = signing.privateKey as RSAPrivateKey;
+  final pub = signing.publicKey as RSAPublicKey;
 
   final data = Uint8List.fromList(utf8.encode('release v1.0.0'));
   final signature = rsaSign(priv, data);
@@ -40,8 +41,10 @@ Future<void> main() async {
   // --- PEM round trip: encode the public key, then parse it back ---
   final pem = RsaKeyHelper.encodePublicKeyToPemPKCS1(genPub);
   final parsed = RsaKeyHelper.parsePublicKeyFromPem(pem);
-  print('PEM header present: '
-      '${pem.startsWith('-----BEGIN PUBLIC KEY-----')}');
+  print(
+    'PEM header present: '
+    '${pem.startsWith('-----BEGIN PUBLIC KEY-----')}',
+  );
   print('parsed modulus matches: ${parsed.modulus == genPub.modulus}');
 
   // --- The generated pair really works end to end ---

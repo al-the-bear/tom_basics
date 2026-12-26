@@ -6,8 +6,8 @@
 /// PointyCastle engine with **OAEP padding** ([rsaEncrypt] / [rsaDecrypt]),
 /// the modern padding that defends against chosen-ciphertext attacks.
 ///
-/// This example encrypts a message to the development public key and decrypts
-/// it with the private key. Because OAEP injects randomness, encrypting the
+/// This example generates a key pair, encrypts a message to its public key and
+/// decrypts it with the private key. Because OAEP injects randomness, encrypting the
 /// same plaintext twice produces *different* ciphertext — both of which still
 /// decrypt to the original. We therefore assert the round trip and the
 /// block size, never the (random) ciphertext bytes.
@@ -27,8 +27,9 @@ bool _bytesEqual(Uint8List a, Uint8List b) {
 }
 
 void main() {
-  final pub = TomJwtConfiguration.sampleRsaPublicKey;
-  final priv = TomJwtConfiguration.sampleRsaPrivateKey;
+  final pair = getRsaKeyPair(RsaKeyHelper.getSecureRandom());
+  final pub = pair.publicKey as RSAPublicKey;
+  final priv = pair.privateKey as RSAPrivateKey;
 
   const plaintext = 'attack at dawn';
   final bytes = Uint8List.fromList(utf8.encode(plaintext));
@@ -42,8 +43,10 @@ void main() {
   // OAEP is randomized: a second encryption differs byte-for-byte, yet decrypts.
   final cipher2 = rsaEncrypt(pub, bytes);
   print('ciphertexts differ: ${!_bytesEqual(cipher, cipher2)}');
-  print('second decrypts too: '
-      '${utf8.decode(rsaDecrypt(priv, cipher2)) == plaintext}');
+  print(
+    'second decrypts too: '
+    '${utf8.decode(rsaDecrypt(priv, cipher2)) == plaintext}',
+  );
 
   // A 2048-bit key produces a 256-byte ciphertext block.
   print('cipher length: ${cipher.length}');

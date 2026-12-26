@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.16.0
+
+- **Changed: no key is committed any more.** The sample JWT keys published in
+  `jwt_token.dart` are gone. A development fallback now signs with the
+  development keys of this user and machine, `TomDevelopmentKeys`: an HS256
+  secret and a 2048-bit RSA pair generated with a secure random source at the
+  first fallback and kept in `~/.tom/dev_keys/jwt_keys.json` (folder 700 with a
+  `.gitignore` ignoring everything, file 600, written under a lock so two
+  processes starting at once share one set). Every later process of the user
+  reads that file, so two development servers of one machine agree; every
+  machine has keys of its own. On the web there are none
+  (`TomDevelopmentKeysException`, `development_keys.unavailable`).
+- **Added:** `TomDevelopmentKeys` (`current`, `existing`, `isDevelopmentKey`,
+  `readOrCreate`, `directory`, `globalSettingDirectory`, `reset`),
+  `TomDevelopmentKeysException`, `TomJwtConfiguration.developmentConfiguration`
+  and `isDevelopmentKey`.
+- **Changed:** the refusal of a development key outside development is
+  `jwt_token.error.development_keys` (was `jwt_token.error.sample_keys`).
+- **Deprecated:** `sampleConfiguration`, `sampleHmacKey`,
+  `sampleRsaPrivateKey`, `sampleRsaPublicKey`, `isSampleKey` and the names
+  before 1.6.0 (`hmacKey`, `rsaPrivKey`, `rsaPubKey`): kept because published
+  packages still use them, each answering the development keys.
+
 ## 1.15.1
 
 - **Changed: `TOM_DEV_MODE` no longer permits the sample keys under a

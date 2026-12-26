@@ -38,9 +38,9 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart' as jwt;
 import 'package:pointycastle/asymmetric/api.dart';
 import 'package:tom_basics/tom_basics.dart';
 
+import 'development_keys.dart';
 import 'jws_signer.dart';
 import 'rsa_encryption.dart';
-import 'rsa_tools.dart';
 
 // =============================================================================
 // Exceptions
@@ -83,26 +83,27 @@ class TomJwtTokenException extends TomBaseException {
 /// [TomJwtConfiguration] holds the cryptographic keys and algorithms used
 /// for signing JWT tokens and encrypting sensitive payload data.
 ///
-/// ## The default configuration and the sample keys
+/// ## The default configuration and the development keys
 ///
 /// [defaultSignConfiguration] is what [TomServerJwtToken] and
 /// [TomClientJwtToken] use when they are given no configuration. An
 /// application installs its own before it issues or reads tokens.
 ///
-/// tom_crypto ships sample keys ([sampleHmacKey], [sampleRsaPrivateKey],
-/// [sampleRsaPublicKey]) for tests and examples. They are published in these
-/// sources, so a token signed with them can be forged by anyone. Outside a
-/// development or test runtime, and outside development mode
+/// No key is committed to tom_crypto. A development fallback signs with this
+/// user's development keys ([TomDevelopmentKeys]): an HS256 secret and an RSA
+/// pair generated on this machine at the first fallback and kept in a file
+/// only the user can read (`~/.tom/dev_keys/`). Outside a development or test
+/// runtime, and outside development mode
 /// ([TomDevMode.permitsDevelopmentFallbacks]), tom_crypto refuses them:
 ///
 /// - reading [defaultSignConfiguration] before one is installed throws a
 ///   [TomJwtTokenException] (`jwt_token.error.not_configured`); in a
 ///   development or test runtime, or in development mode, it answers
-///   [sampleConfiguration];
+///   [developmentConfiguration];
 /// - signing, encrypting or decrypting with a configuration that holds a
-///   sample key ([isDummy]) throws a [TomJwtTokenException]
-///   (`jwt_token.error.sample_keys`); in a development or test runtime, or in
-///   development mode, it logs one warning per process and goes on.
+///   development key ([isDummy]) throws a [TomJwtTokenException]
+///   (`jwt_token.error.development_keys`); in a development or test runtime,
+///   or in development mode, it logs one warning per process and goes on.
 ///
 /// ## Encryption
 ///
@@ -126,83 +127,93 @@ class TomJwtTokenException extends TomBaseException {
 /// ```
 class TomJwtConfiguration {
   // ---------------------------------------------------------------------------
-  // Sample keys (published: tests and examples only)
+  // The development keys
   // ---------------------------------------------------------------------------
 
-  /// The sample HMAC secret for HS256/HS384/HS512, for tests and examples.
+  /// A configuration of this user's development keys ([TomDevelopmentKeys],
+  /// HS256), generated on first use.
   ///
-  /// **Published in these sources:** a token signed with it can be forged by
-  /// anyone. tom_crypto refuses it outside a development or test runtime and
-  /// outside development mode (see the class documentation).
-  static final sampleHmacKey = jwt.SecretKey(_sampleHmacSecret);
+  /// Using it is refused outside a development or test runtime and outside
+  /// development mode, like any configuration holding a development key; see
+  /// the class documentation. Throws [TomDevelopmentKeysException] where
+  /// there is nowhere to keep the keys (the web, no home directory).
+  static TomJwtConfiguration get developmentConfiguration {
+    final keys = TomDevelopmentKeys.current;
+    return TomJwtConfiguration(
+      keys.hmacKey,
+      jwt.JWTAlgorithm.HS256,
+      keys.rsaPrivateKey,
+      keys.rsaPublicKey,
+    );
+  }
 
-  static const String _sampleHmacSecret = 'development-passphrase';
-
-  /// The sample RSA private key, for tests and examples.
-  ///
-  /// **Published in these sources:** refused like [sampleHmacKey].
-  static final sampleRsaPrivateKey = RsaKeyHelper.parsePrivateKeyFromPem('''
------BEGIN PRIVATE KEY-----
-MIIFowIBAAKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+QiFTgBv9Fpuu5YtrnF+oi/dg23MUKPA0yXzHjTyshm3P2uhIRN4c6fVru5HF3HXGh5POR1A6kGW9IGbeKhLCG1yyoNDGzHdrdwNEREw3N6KEKAN4swXOMau7rhaRXTkOWTSyPwhAEI+ZrwTnHBIDsVouqPQ0yAX7vTGK1UFNPGmh7itLECj8WgbxgElyrPgtDknmXmfCzrn3DMJeGbuq9dzl0z5DZysrR3nEqIQB8xnDLkkejjnmn1YOflaZMql3mKSJeJ9KxPUZ+u+6DcwKCAQAvUp9dHBze+t3vOnt0uBa/U05i00P+d24zJri2Jeo7G8aNQ30TKUa1HjnA4RNyJzVDy6SHGZeQZXqltNc6AHsrkJ3hBVCR7Gy8JAPsiYDPPrKOOqYiun+qCAPXG8BHqvbupxwatBz85iw8DiOvKzlx+7hV7ZrfOkBse4YJBWCUySF/T+ZVdM3kqoMtfegnGa2AWmGa09qDoCBt1TAHVtNDAu/1UnbvjlHTJ6NFfboibortCRBicmhAu1jcbW6dn9/J9naXlkYxRK22uItXKunv/dqmDQ+lRE9KuKArexYweenHd3yuExuXGOR9XM8vJtgZqTR8WYRDbeWgNQMwXSoBAoIBAC9Sn10cHN763e86e3S4Fr9TTmLTQ/53bjMmuLYl6jsbxo1DfRMpRrUeOcDhE3InNUPLpIcZl5BleqW01zoAeyuQneEFUJHsbLwkA+yJgM8+so46piK6f6oIA9cbwEeq9u6nHBq0HPzmLDwOI68rOXH7uFXtmt86QGx7hgkFYJTJIX9P5lV0zeSqgy196CcZrYBaYZrT2oOgIG3VMAdW00MC7/VSdu+OUdMno0V9uiJuiu0JEGJyaEC7WNxtbp2f38n2dpeWRjFErba4i1cq6e/92qYND6VET0q4oCt7FjB56cd3fK4TG5cY5H1czy8m2BmpNHxZhENt5aA1AzBdKgECgYEA5QjshbsxGUmtMLSFXPn3Y2KW9e2K0r2itb5A2PRB+28aDiFArPmWVhvRujS8KG78NUBwWq/c2c8bET/6j1y0qIsy/2ZBWmoKTSyIbrxybzalMpOWQ5Y37CKypG73EQtigHmuZ6TN0Tr9vkY/q+o+wilVF+EIzcj39WAherAKHwcCgYEAuiHin+jukcxVNKy4bz8dRkHHbmCoCv12fNSihhemfrE/daCWCY1J+VkCrB1a5iuOx6huDAYHXMWl3jjfkvoTX1/YQjhb5f2bMqrHjkyw86k1j6yMdgfO+AG3sqhIz3fszMaVd6UfE7mwwaqE4QfppAJWBvKS9SQaY7KNN2+8cTUCgYB3qPHp7KL6U0Po7me+69oUUq4MTs74y5r22S+IKhVPB/zU5QqlVMD2vBIW9vZXKaUbLU+GEduQ8GNz37lIrWa1qAQ862+5jS1UpK+jK1GeSS6F/hXDuff9pyMuRctPXGNaPDiibbgaWHe5sXoSl4+yYWXT0/6FhToHOPJE5zRigQKBgQCpx2zTFgI+xVZXNNEK0FQgmLGT0eCWHbpthPs2Ou5ok77hyXfyAImgQvu4CRK37rVPEyhGGV2v1q1EdTYh96+iCGfXh1b0A48D+VkLSJMDvq2XfvmkU90KxW5NLUk0zRwXcXA28UvWj0NWc/a+2JvaOTNFJRC9QJA9rkk3btlBnQKBgQCTT4oMD16jRtyxwK+cczzxPX3P4FtZHuppBetUmuq+2xFTvdB/ivUARXcYhibG09+AC1heYtImy+pRXxMPnKXimFFvimJMT4edBq0w2XA33VDoG+xeYM6G0c3bHbk53DTNk+lr4GirKMSe6kYFV3Fo9kmnvW0N9ttLfFQqds+LUg==
------END PRIVATE KEY-----
-''');
-
-  /// The sample RSA public key (the pair of [sampleRsaPrivateKey]), for tests
-  /// and examples.
-  ///
-  /// **Published in these sources:** refused like [sampleHmacKey].
-  static final sampleRsaPublicKey = RsaKeyHelper.parsePublicKeyFromPem('''
------BEGIN PUBLIC KEY-----
-MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+QiFTgBv9Fpuu5YtrnF+oi/dg23MUKPA0yXzHjTyshm3P2uhIRN4c6fVru5HF3HXGh5POR1A6kGW9IGbeKhLCG1yyoNDGzHdrdwNEREw3N6KEKAN4swXOMau7rhaRXTkOWTSyPwhAEI+ZrwTnHBIDsVouqPQ0yAX7vTGK1UFNPGmh7itLECj8WgbxgElyrPgtDknmXmfCzrn3DMJeGbuq9dzl0z5DZysrR3nEqIQB8xnDLkkejjnmn1YOflaZMql3mKSJeJ9KxPUZ+u+6DcwIDAQAB
------END PUBLIC KEY-----
-''');
+  /// Whether [key] is one of this user's development keys
+  /// ([TomDevelopmentKeys.isDevelopmentKey]): the HS256 secret, or the
+  /// modulus of the RSA pair, however the key is wrapped.
+  static bool isDevelopmentKey(Object? key) =>
+      TomDevelopmentKeys.isDevelopmentKey(key);
 
   // ---------------------------------------------------------------------------
-  // Names before 1.6.0
+  // Names of the committed sample keys, which are gone
   // ---------------------------------------------------------------------------
   //
-  // Why: published packages that accept tom_crypto 1.6 still use them
-  // (tom_core_server 1.3.0 to 1.7.0), and pub resolves those together with it.
-  // They are the sample keys under their old names and refused like them.
+  // Why: published packages that accept this tom_crypto still name them
+  // (tom_core_server up to 1.46.3 falls back to them), and pub resolves those
+  // together with it. No key is committed any more: each name answers this
+  // user's generated development key, refused like it outside development.
 
-  /// The sample HMAC key under its name before 1.6.0: [sampleHmacKey].
-  @Deprecated('Use sampleHmacKey; refused like it outside development.')
-  static jwt.SecretKey get hmacKey => sampleHmacKey;
+  /// This user's development HMAC key; the committed sample key it named is
+  /// gone.
+  @Deprecated('Use TomDevelopmentKeys.current.hmacKey.')
+  static jwt.SecretKey get sampleHmacKey => TomDevelopmentKeys.current.hmacKey;
 
-  /// The sample RSA private key under its name before 1.6.0:
-  /// [sampleRsaPrivateKey].
-  @Deprecated('Use sampleRsaPrivateKey; refused like it outside development.')
-  static RSAPrivateKey get rsaPrivKey => sampleRsaPrivateKey;
+  /// This user's development RSA private key; the committed sample key it
+  /// named is gone.
+  @Deprecated('Use TomDevelopmentKeys.current.rsaPrivateKey.')
+  static RSAPrivateKey get sampleRsaPrivateKey =>
+      TomDevelopmentKeys.current.rsaPrivateKey;
 
-  /// The sample RSA public key under its name before 1.6.0:
-  /// [sampleRsaPublicKey].
-  @Deprecated('Use sampleRsaPublicKey; refused like it outside development.')
-  static RSAPublicKey get rsaPubKey => sampleRsaPublicKey;
+  /// This user's development RSA public key; the committed sample key it
+  /// named is gone.
+  @Deprecated('Use TomDevelopmentKeys.current.rsaPublicKey.')
+  static RSAPublicKey get sampleRsaPublicKey =>
+      TomDevelopmentKeys.current.rsaPublicKey;
+
+  /// [developmentConfiguration] under its earlier name.
+  @Deprecated('Use developmentConfiguration.')
+  static TomJwtConfiguration get sampleConfiguration =>
+      developmentConfiguration;
+
+  /// [isDevelopmentKey] under its earlier name.
+  @Deprecated('Use isDevelopmentKey.')
+  static bool isSampleKey(Object? key) => isDevelopmentKey(key);
+
+  /// The development HMAC key under its name before 1.6.0.
+  @Deprecated('Use TomDevelopmentKeys.current.hmacKey.')
+  static jwt.SecretKey get hmacKey => TomDevelopmentKeys.current.hmacKey;
+
+  /// The development RSA private key under its name before 1.6.0.
+  @Deprecated('Use TomDevelopmentKeys.current.rsaPrivateKey.')
+  static RSAPrivateKey get rsaPrivKey =>
+      TomDevelopmentKeys.current.rsaPrivateKey;
+
+  /// The development RSA public key under its name before 1.6.0.
+  @Deprecated('Use TomDevelopmentKeys.current.rsaPublicKey.')
+  static RSAPublicKey get rsaPubKey => TomDevelopmentKeys.current.rsaPublicKey;
 
   // ---------------------------------------------------------------------------
   // The default configuration
   // ---------------------------------------------------------------------------
 
-  /// A configuration of the sample keys (HS256), for tests and examples.
-  ///
-  /// Using it is refused like any configuration holding a sample key; see the
-  /// class documentation.
-  static TomJwtConfiguration get sampleConfiguration => TomJwtConfiguration(
-    sampleHmacKey,
-    jwt.JWTAlgorithm.HS256,
-    sampleRsaPrivateKey,
-    sampleRsaPublicKey,
-  );
-
   /// The configuration [TomServerJwtToken] and [TomClientJwtToken] use when
   /// they are given none.
   ///
   /// The one installed by assigning it. Before one is installed it is
-  /// [sampleConfiguration] in a development or test runtime or in development
-  /// mode ([TomDevMode.permitsDevelopmentFallbacks]), and anywhere else
-  /// reading it throws a [TomJwtTokenException]
+  /// [developmentConfiguration] in a development or test runtime or in
+  /// development mode ([TomDevMode.permitsDevelopmentFallbacks]), and
+  /// anywhere else reading it throws a [TomJwtTokenException]
   /// (`jwt_token.error.not_configured`): a program that never installed keys
-  /// must not sign with keys anyone can read.
+  /// must not sign with keys it did not choose.
   static TomJwtConfiguration get defaultSignConfiguration {
     final installed = installedSignConfiguration;
     if (installed != null) return installed;
@@ -211,12 +222,12 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
         'jwt_token.error.not_configured',
         'No JWT configuration is installed. Install one with '
             'TomJwtConfiguration.defaultSignConfiguration = '
-            'TomJwtConfiguration(...), or pass one to the token. The bundled '
-            'sample keys are published and are used only in a development or '
-            'test runtime or in development mode (TOM_DEV_MODE=TRUE).',
+            'TomJwtConfiguration(...), or pass one to the token. Development '
+            'keys are generated and used only in a development or test runtime '
+            'or in development mode (TOM_DEV_MODE=TRUE).',
       );
     }
-    return sampleConfiguration;
+    return developmentConfiguration;
   }
 
   /// Installs [configuration] as the default.
@@ -229,45 +240,30 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// removes the installed one (a test restoring the state it found).
   static TomJwtConfiguration? installedSignConfiguration;
 
-  /// Whether [key] is one of the published sample keys: [sampleHmacKey]'s
-  /// secret, or the modulus of the sample RSA pair, however the key is
-  /// wrapped (a `dart_jsonwebtoken` key or a pointycastle one).
-  static bool isSampleKey(Object? key) {
-    final modulus = sampleRsaPrivateKey.modulus;
-    return switch (key) {
-      jwt.SecretKey(:final key) => key == _sampleHmacSecret,
-      jwt.RSAPrivateKey(:final key) => key.modulus == modulus,
-      jwt.RSAPublicKey(:final key) => key.modulus == modulus,
-      RSAPrivateKey(:final modulus?) => modulus == sampleRsaPrivateKey.modulus,
-      RSAPublicKey(:final modulus?) => modulus == sampleRsaPrivateKey.modulus,
-      _ => false,
-    };
-  }
-
   static final Set<String> _warned = {};
 
-  /// Refuses [operation] with a sample key outside a development or test
-  /// runtime and outside development mode; inside them warns once per
+  /// Refuses [operation] with a development key outside a development or
+  /// test runtime and outside development mode; inside them warns once per
   /// operation and process.
-  void _guardSampleKeys(String operation) {
+  void _guardDevelopmentKeys(String operation) {
     if (!isDummy) return;
     if (!TomDevMode.permitsDevelopmentFallbacks) {
       throw TomJwtTokenException(
-        'jwt_token.error.sample_keys',
-        'Refusing to $operation with tom_crypto\'s published sample keys: '
-            'anyone can read them, so a token made with them can be forged. '
+        'jwt_token.error.development_keys',
+        'Refusing to $operation with the development keys of this machine: '
+            'they are a fallback for development, not keys a deployment chose. '
             'Install your own keys (TomJwtConfiguration.defaultSignConfiguration '
-            '= TomJwtConfiguration(...)); the sample keys are allowed only in a '
-            'development or test runtime or in development mode '
+            '= TomJwtConfiguration(...)); development keys are allowed only in '
+            'a development or test runtime or in development mode '
             '(TOM_DEV_MODE=TRUE).',
         parameters: {'operation': operation},
       );
     }
     if (_warned.add(operation)) {
       tomLog.warn(
-        'tom_crypto: ${operation}ing with the published sample keys, allowed '
-        'only because this is a development or test runtime or development '
-        'mode. Never use them for real tokens.',
+        'tom_crypto: ${operation}ing with the development keys of this '
+        'machine (~/.tom/dev_keys), allowed only because this is a development '
+        'or test runtime or development mode. Never use them for real tokens.',
       );
     }
   }
@@ -282,12 +278,12 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// RSA public key for encrypting payload sections.
   RSAPublicKey rsaPublicKey;
 
-  /// Whether this configuration holds one of the published sample keys
-  /// ([isSampleKey]): its signing [key] or its RSA pair.
+  /// Whether this configuration holds one of this user's development keys
+  /// ([isDevelopmentKey]): its signing [key] or its RSA pair.
   bool get isDummy =>
-      isSampleKey(key) ||
-      isSampleKey(rsaPrivateKey) ||
-      isSampleKey(rsaPublicKey);
+      isDevelopmentKey(key) ||
+      isDevelopmentKey(rsaPrivateKey) ||
+      isDevelopmentKey(rsaPublicKey);
 
   /// The secret key used for HMAC-based signing.
   jwt.JWTKey key;
@@ -335,8 +331,8 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// The input [s] is encrypted using the [rsaPublicKey] and returned as
   /// a base64-encoded string.
   ///
-  /// With a sample key ([isDummy]) it throws a [TomJwtTokenException]
-  /// (`jwt_token.error.sample_keys`) outside a development or test runtime and
+  /// With a development key ([isDummy]) it throws a [TomJwtTokenException]
+  /// (`jwt_token.error.development_keys`) outside a development or test runtime and
   /// outside development mode, and warns once inside them.
   ///
   /// ## Example
@@ -345,7 +341,7 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// final encrypted = config.encrypt(jsonEncode({'secret': 'data'}));
   /// ```
   String encrypt(String s) {
-    _guardSampleKeys('encrypt');
+    _guardDevelopmentKeys('encrypt');
     return base64Encode(rsaEncrypt(rsaPublicKey, utf8.encode(s)).toList());
   }
 
@@ -354,8 +350,8 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// The input [s] must be a base64-encoded string that was encrypted
   /// with the corresponding [rsaPublicKey].
   ///
-  /// With a sample key ([isDummy]) it throws a [TomJwtTokenException]
-  /// (`jwt_token.error.sample_keys`) outside a development or test runtime and
+  /// With a development key ([isDummy]) it throws a [TomJwtTokenException]
+  /// (`jwt_token.error.development_keys`) outside a development or test runtime and
   /// outside development mode, and warns once inside them.
   ///
   /// ## Example
@@ -365,7 +361,7 @@ MIIBCgKCAQEApobMwJj9SxpZbk0fcG8Awv9PCiO4/GsPimeH398D+Qt1kUrrMqvm5+AYLh1PcIgE/V+Q
   /// final data = jsonDecode(decrypted);
   /// ```
   String decrypt(String s) {
-    _guardSampleKeys('decrypt');
+    _guardDevelopmentKeys('decrypt');
     return utf8.decode(rsaDecrypt(rsaPrivateKey, base64Decode(s)));
   }
 }
@@ -523,11 +519,11 @@ class TomServerJwtToken {
   /// final jwt = token.getJWT('my-auth-server');
   /// ```
   ///
-  /// Signing with a sample key ([TomJwtConfiguration.isDummy]) throws a
-  /// [TomJwtTokenException] (`jwt_token.error.sample_keys`) outside a
+  /// Signing with a development key ([TomJwtConfiguration.isDummy]) throws a
+  /// [TomJwtTokenException] (`jwt_token.error.development_keys`) outside a
   /// development or test runtime and outside development mode.
   String getJWT(String issuer) {
-    signingConfiguration._guardSampleKeys('sign');
+    signingConfiguration._guardDevelopmentKeys('sign');
     final keyId = signingConfiguration.keyId;
     final jwtToken = jwt.JWT(
       _generateLoad(),
@@ -682,9 +678,9 @@ class TomClientJwtToken {
         tomLog.warn("Token encrypted data was not of type String. Ignoring.");
         return;
       }
-      // Outside the try: a refusal of the sample keys is that refusal, not a
+      // Outside the try: a refusal of the development keys is that refusal, not a
       // decryption failure.
-      signingConfiguration._guardSampleKeys('decrypt');
+      signingConfiguration._guardDevelopmentKeys('decrypt');
       try {
         decrypted = signingConfiguration.decrypt(
           token.payload["encrypted"] as String,

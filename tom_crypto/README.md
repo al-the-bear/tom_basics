@@ -50,7 +50,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.15.1
+  tom_crypto: ^1.16.0
 ```
 
 or from the command line:
@@ -95,7 +95,7 @@ import 'package:pointycastle/export.dart';
 | Read public claims | `.payload`, `.issuer`, `.subject`, `.audience`, `.jwtId` | Standard JWT accessors |
 | Read decrypted claims | `.secretData` | Populated when `decrypt: true` |
 | Configure keys/algorithm | `TomJwtConfiguration(...)`, `defaultSignConfiguration`, `installedSignConfiguration` | Install your keys; there is no usable default outside development and test. `installedSignConfiguration` is the installed one or null, for saving and restoring it |
-| Sample keys (tests, examples) | `sampleConfiguration`, `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey`, `isSampleKey`, `isDummy` (deprecated aliases `hmacKey`, `rsaPrivKey`, `rsaPubKey`) | Published, so refused outside development mode or a development/test runtime |
+| Development keys | `TomDevelopmentKeys` (`current`, `existing`, `isDevelopmentKey`, `readOrCreate`, `directory`), `developmentConfiguration`, `isDevelopmentKey`, `isDummy` | Generated per user and machine into `~/.tom/dev_keys/` (owner-only); refused outside development mode or a development/test runtime. The names of the committed sample keys that are gone (`sampleConfiguration`, `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey`, `isSampleKey`, `hmacKey`, `rsaPrivKey`, `rsaPubKey`) are deprecated and answer the development keys |
 | Name the signing key | `TomJwtConfiguration.keyId` | Written as the `kid` header, for verifiers holding several keys |
 | Name the audience | `audience:` constructor argument | Written as the `aud` claim |
 
@@ -398,28 +398,44 @@ TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
 );
 ```
 
-**There is no usable default.** tom_crypto ships sample keys
-(`TomJwtConfiguration.sampleConfiguration`, `sampleHmacKey`,
-`sampleRsaPrivateKey`, `sampleRsaPublicKey`) for tests and examples, and they
-are published in its sources: anyone can forge a token made with them. So,
-unless development mode is on (`TomDevMode.enabled = true`, or
-`TOM_DEV_MODE=TRUE` where no production `TomRuntime` environment is set) or
-the `TomRuntime` environment is a development or test one:
+**There is no usable default, and no key is committed.** A development
+fallback signs with this user's development keys (`TomDevelopmentKeys`): an
+HS256 secret and a 2048-bit RSA pair generated with a secure random source the
+first time a process of the user needs one, written to
+`~/.tom/dev_keys/jwt_keys.json` — the folder owner-only (700) with a
+`.gitignore` ignoring everything, the file owner-only (600) — and read back by
+every later process of the user. Two development servers of one machine (one
+signing, one verifying) therefore agree without configuration, while every
+machine has keys of its own. `TomDevelopmentKeys.globalSettingDirectory`
+moves the folder (a test that must not touch the home directory); on the web
+there are no development keys. They are still a fallback, so, unless
+development mode is on (`TomDevMode.enabled = true`, or `TOM_DEV_MODE=TRUE`
+where no production `TomRuntime` environment is set) or the `TomRuntime`
+environment is a development or test one:
 
 - reading `defaultSignConfiguration` before one is installed throws a
   `TomJwtTokenException` (`jwt_token.error.not_configured`), so does signing or
   decrypting a token that was given no configuration;
-- signing, encrypting or decrypting with a configuration that holds a sample
-  key (`isDummy`, `TomJwtConfiguration.isSampleKey`) throws
-  `jwt_token.error.sample_keys`, installed as the default or not.
+- signing, encrypting or decrypting with a configuration that holds a
+  development key (`isDummy`, `TomJwtConfiguration.isDevelopmentKey`) throws
+  `jwt_token.error.development_keys`, installed as the default or not.
 
-In development mode or a development/test runtime the default is the sample
-configuration, and using the sample keys logs one warning per operation and
-process. Tests that sign with them say so:
+In development mode or a development/test runtime the default is the
+development configuration, and using the development keys logs one warning per
+operation and process. Tests that need fixed tokens use keys of their own;
+tests that reach the fallback say so, and keep the keys out of the home
+directory:
 
 ```dart
-setUpAll(() => TomDevMode.enabled = true);
-tearDownAll(() => TomDevMode.enabled = null);
+setUpAll(() {
+  TomDevMode.enabled = true;
+  TomDevelopmentKeys.globalSettingDirectory = temporaryFolder.path;
+});
+tearDownAll(() {
+  TomDevMode.enabled = null;
+  TomDevelopmentKeys.globalSettingDirectory = null;
+  TomDevelopmentKeys.reset();
+});
 ```
 
 For asymmetric signing, pass the private key and an RS/ES algorithm, and name
@@ -664,11 +680,12 @@ means a bound cannot go stale in a copy that nobody is reading.
 This package provides correct primitives. Using them safely is on you — these
 are the caveats that matter most:
 
-- **Install your own keys.** The sample keys (`TomJwtConfiguration.sample*`,
-  flagged in `false_secrets:`) exist so tests and examples run. They are
-  public — anyone can forge tokens against them — and tom_crypto refuses them
-  outside development mode and development/test runtimes. Install your own
-  configuration as `defaultSignConfiguration` before issuing real tokens.
+- **Install your own keys.** The development keys (`TomDevelopmentKeys`,
+  generated per machine into `~/.tom/dev_keys/`) exist so a development server
+  runs without configuration; they are a fallback nobody chose, and tom_crypto
+  refuses them outside development mode and development/test runtimes.
+  Install your own configuration as `defaultSignConfiguration` before issuing
+  real tokens.
   Never set `TOM_DEV_MODE` on a production host; under a `TomRuntime`
   environment that is neither a development nor a test one it is ignored, with
   a warning.

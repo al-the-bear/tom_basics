@@ -7,18 +7,22 @@
 ///
 /// The server packs `sessionSecret` and `scopes` into the encrypted section;
 /// the public payload then carries only the opaque blob, never the plaintext.
-/// A client that decrypts recovers them as `secretData`. The example uses
-/// tom_crypto's published sample keys ([TomJwtConfiguration.sampleConfiguration])
-/// and opts into development mode, without which tom_crypto refuses them.
+/// A client that decrypts recovers them as `secretData`. The example builds a
+/// configuration from keys of its own: tom_crypto commits no key.
 library;
 
 import 'package:tom_crypto/tom_crypto.dart';
 
 void main() {
-  // The published sample keys, refused outside development mode: this sample
-  // opts in. A real program builds the configuration from its own keys.
-  TomDevMode.enabled = true;
-  final config = TomJwtConfiguration.sampleConfiguration;
+  // The keys of this example; a real program builds the configuration from
+  // its own keys the same way.
+  final rsa = getRsaKeyPair(RsaKeyHelper.getSecureRandom());
+  final config = TomJwtConfiguration(
+    SecretKey('the shared secret of example 05'),
+    JWTAlgorithm.HS256,
+    rsa.privateKey as RSAPrivateKey,
+    rsa.publicKey as RSAPublicKey,
+  );
 
   final token = TomServerJwtToken(
     {'userId': 'u-9', 'role': 'user'},
@@ -32,11 +36,16 @@ void main() {
 
   // Without decryption, the public payload holds an opaque blob — not the
   // secret values.
-  final raw =
-      TomClientJwtToken(token, signingConfiguration: config, decrypt: false);
+  final raw = TomClientJwtToken(
+    token,
+    signingConfiguration: config,
+    decrypt: false,
+  );
   print('public has encrypted blob: ${raw.payload?.containsKey('encrypted')}');
-  print('public exposes sessionSecret: '
-      '${raw.payload?.containsKey('sessionSecret')}');
+  print(
+    'public exposes sessionSecret: '
+    '${raw.payload?.containsKey('sessionSecret')}',
+  );
 
   // With decryption, secretData is the recovered map.
   final client = TomClientJwtToken(token, signingConfiguration: config);

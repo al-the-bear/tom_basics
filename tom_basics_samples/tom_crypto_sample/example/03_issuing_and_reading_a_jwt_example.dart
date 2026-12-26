@@ -15,16 +15,21 @@ library;
 import 'package:tom_crypto/tom_crypto.dart';
 
 void main() {
-  // The token is signed with tom_crypto's published sample keys, which it
-  // refuses outside development mode: this sample opts in. A real program
-  // installs its own keys (TomJwtConfiguration.defaultSignConfiguration = ...).
-  TomDevMode.enabled = true;
+  // The keys of this example, installed as the default: tom_crypto commits no
+  // key, and a real program installs its own the same way.
+  final rsa = getRsaKeyPair(RsaKeyHelper.getSecureRandom());
+  TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
+    SecretKey('the shared secret of example 03'),
+    JWTAlgorithm.HS256,
+    rsa.privateKey as RSAPrivateKey,
+    rsa.publicKey as RSAPublicKey,
+  );
 
   // Server side: pack public claims and sign.
-  final server = TomServerJwtToken(
-    {'userId': 'u-123', 'role': 'admin'},
-    expiresIn: const Duration(hours: 1),
-  );
+  final server = TomServerJwtToken({
+    'userId': 'u-123',
+    'role': 'admin',
+  }, expiresIn: const Duration(hours: 1));
   final jwtString = server.getJWT('tom-auth');
 
   // A JWT is header.payload.signature — three base64url segments.

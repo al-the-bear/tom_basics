@@ -12,6 +12,8 @@ library;
 
 import 'package:tom_basics/tom_basics.dart' show TomClock;
 import 'package:tom_crypto/tom_crypto.dart';
+
+import 'support/test_keys.dart';
 import 'package:test/test.dart';
 
 /// The `validFrom`/`validUntil` pair of a freshly issued token.
@@ -47,8 +49,9 @@ Map<String, dynamic> _payload({
 ).payload!;
 
 void main() {
-  // These tests sign with tom_crypto's published sample keys (the default
-  // configuration, or the sample pair by name): an explicit opt-in.
+  useTemporaryDevelopmentKeys();
+  // These tests sign with development keys (the default configuration, in a
+  // temporary folder, above): an explicit opt-in.
   setUpAll(() => TomDevMode.enabled = true);
   tearDownAll(() => TomDevMode.enabled = null);
 

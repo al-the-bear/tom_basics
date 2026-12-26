@@ -13,22 +13,28 @@
 /// *trust*.
 library;
 
-import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
+import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart'
+    hide RSAPrivateKey, RSAPublicKey;
 import 'package:tom_crypto/tom_crypto.dart';
 
 void main() {
-  // The token is signed with tom_crypto's published sample keys, which it
-  // refuses outside development mode: this sample opts in. A real program
-  // installs its own keys (TomJwtConfiguration.defaultSignConfiguration = ...).
-  TomDevMode.enabled = true;
+  // The keys of this example, installed as the default: tom_crypto commits no
+  // key, and a real program installs its own the same way.
+  final secret = SecretKey('the shared secret of example 04');
+  final rsa = getRsaKeyPair(RsaKeyHelper.getSecureRandom());
+  TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
+    secret,
+    JWTAlgorithm.HS256,
+    rsa.privateKey as RSAPrivateKey,
+    rsa.publicKey as RSAPublicKey,
+  );
 
-  final token =
-      TomServerJwtToken({'userId': 'u-7'}, expiresIn: const Duration(hours: 1))
-          .getJWT('tom-auth');
+  final token = TomServerJwtToken({
+    'userId': 'u-7',
+  }, expiresIn: const Duration(hours: 1)).getJWT('tom-auth');
 
-  // Correct secret: verification succeeds and returns the decoded token. The
-  // sample signing secret is TomJwtConfiguration.sampleHmacKey.
-  final verified = JWT.verify(token, TomJwtConfiguration.sampleHmacKey);
+  // Correct secret: verification succeeds and returns the decoded token.
+  final verified = JWT.verify(token, secret);
   print('verified issuer: ${verified.issuer}');
 
   // Wrong secret: the signature does not match, so verify throws.

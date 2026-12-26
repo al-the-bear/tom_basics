@@ -50,7 +50,7 @@ naïve code is dangerous:
 `tom_crypto` gives each chore one obvious entry point:
 
 | Chore | API | Primitive |
-| ------- | ----- | ----------- |
+| --- | --- | --- |
 | Hash & verify a password | `TomPasswordHasher.hashPassword` / `verifyPassword` | Argon2id default, UTF-8 of the NFKC form |
 | Issue & read a JWT | `TomServerJwtToken` / `TomClientJwtToken` | HMAC (HS256) or RSA signing |
 | Verify a JWT signature | `JWT.verify` (`dart_jsonwebtoken`) | HS256 over a shared secret |
@@ -63,7 +63,7 @@ naïve code is dangerous:
 ## What you will learn
 
 | # | Example | Concept |
-| --- | --------- | --------- |
+| --- | --- | --- |
 | 1 | [`01_hashing_a_password`](example/01_hashing_a_password_example.dart) | `hashPassword` / `verifyPassword`; salts make equal passwords hash differently |
 | 2 | [`02_the_hash_specification`](example/02_the_hash_specification_example.dart) | The `salt$hash` + spec storage contract; the spec is part of the credential |
 | 3 | [`03_issuing_and_reading_a_jwt`](example/03_issuing_and_reading_a_jwt_example.dart) | `TomServerJwtToken` issues, `TomClientJwtToken` reads public claims |
@@ -100,7 +100,7 @@ tally; it exits non-zero if any example throws — the single command CI needs:
 ## Layout
 
 | Path | What it is |
-| ------ | ------------ |
+| --- | --- |
 | [`example/01..07_*.dart`](example/) | One concept per file, each ending in a verbatim `// expected output` block |
 | [`example/run_all_examples.dart`](example/run_all_examples.dart) | Aggregator: runs all seven, tallies, throws on failure |
 | [`pubspec.yaml`](pubspec.yaml) | `publish_to: none`; path dep on `../../tom_crypto`, plus `dart_jsonwebtoken` and `pointycastle` for the types `tom_crypto` takes but does not re-export |
@@ -213,7 +213,8 @@ key can produce. `tom_crypto` signs with the key in
 shared secret); verification is `dart_jsonwebtoken`'s `JWT.verify`.
 
 ```dart
-final verified = JWT.verify(token, TomJwtConfiguration.sampleHmacKey); // ok
+final secret = SecretKey('the shared secret of example 04'); // installed as the default
+final verified = JWT.verify(token, secret);                   // ok
 try {
   JWT.verify(token, SecretKey('attacker-guess'));                  // throws
 } on JWTException catch (e) {
@@ -242,8 +243,13 @@ as `encryptedData` is RSA-encrypted into a single opaque `encrypted` claim,
 recoverable only with the private key.
 
 ```dart
-TomDevMode.enabled = true; // the sample keys are refused outside development mode
-final config = TomJwtConfiguration.sampleConfiguration;
+final rsa = getRsaKeyPair(RsaKeyHelper.getSecureRandom());
+final config = TomJwtConfiguration(
+  SecretKey('the shared secret of example 05'),
+  JWTAlgorithm.HS256,
+  rsa.privateKey as RSAPrivateKey,
+  rsa.publicKey as RSAPublicKey,
+);
 
 final token = TomServerJwtToken(
   {'userId': 'u-9', 'role': 'user'},
@@ -264,10 +270,8 @@ scopes: [read, write]
 
 The public payload carries an opaque `encrypted` blob and **never** the plaintext
 `sessionSecret`; only a client holding the private key recovers it as
-`secretData`. The example uses tom_crypto's published sample keys
-(`TomJwtConfiguration.sampleConfiguration`), which tom_crypto refuses outside
-development mode, so it switches development mode on; in production you install
-a configuration of your own keys instead.
+`secretData`. The example builds its configuration from keys of its own, as a
+program in production does: tom_crypto commits no key.
 
 ### Example 6 — RSA encrypt / decrypt
 
@@ -352,14 +356,11 @@ written to assert only the stable facts:
   token string and timestamps are never printed; only stable claims (`issuer`,
   `userId`, `role`) and structure (3 segments) are.
 - **No network, no key servers.** Everything runs in-process: Argon2 hashing, JWT
-  signing/verifying, RSA with the published sample keys or a freshly generated
-  pair.
-- **The sample keys are an explicit opt-in.** Examples 3 to 5 sign with
-  tom_crypto's published sample keys, which it refuses outside development mode,
-  so each sets `TomDevMode.enabled = true`. tom_crypto then logs one warning per
-  operation and process (`signing`, `encrypting`, `decrypting` with the
-  published sample keys); those log lines are not part of the expected-output
-  blocks.
+  signing/verifying, RSA with freshly generated pairs.
+- **Every example makes its own keys.** tom_crypto commits no key, so examples 3
+  to 7 generate an RSA pair (and name an HMAC secret) of their own and install
+  or pass it, as a program in production does. None switches development mode
+  on, and none writes development keys into the home directory.
 
 The result: `dart run example/run_all_examples.dart` is hermetic and repeatable,
 and every `// expected output` block matches byte for byte.
@@ -369,18 +370,17 @@ and every `// expected output` block matches byte for byte.
 ## Concept reference
 
 | API | Role | Seen in |
-| ----- | ------ | --------- |
+| --- | --- | --- |
 | `TomPasswordHasher.hashPassword` | Argon2 hash → `(hash, spec)` | 1, 2 |
 | `TomPasswordHasher.verifyPassword` | Re-derive and compare | 1, 2 |
 | `TomPasswordHasher.toHexString` / `toUint8List` | Hex codec for the storage format | 2 |
 | `TomServerJwtToken` | Issue (sign) a token | 3, 4, 5 |
 | `TomClientJwtToken` | Read (decode + decrypt) a token | 3, 5 |
-| `TomJwtConfiguration` | Signing keys + algorithm; the sample keys (`sampleConfiguration`, `sampleHmacKey`) | 4, 5 |
-| `TomDevMode` (`tom_basics`) | Development mode: permits the sample keys, with a warning | 3, 4, 5 |
+| `TomJwtConfiguration` | Signing keys + algorithm, installed as `defaultSignConfiguration` or passed to a token | 3, 4, 5 |
 | `JWT.verify` / `JWT.decode` (`dart_jsonwebtoken`) | Verify signature vs. read only | 4 |
 | `rsaEncrypt` / `rsaDecrypt` | RSA-OAEP confidentiality | 6, 7 |
 | `rsaSign` / `rsaVerify` | RSA + SHA-256 integrity | 7 |
-| `RsaKeyHelper.computeRSAKeyPair` / `getSecureRandom` | Generate a 2048-bit pair | 7 |
+| `RsaKeyHelper.computeRSAKeyPair` / `getRsaKeyPair` / `getSecureRandom` | Generate a 2048-bit pair | 3 to 7 |
 | `RsaKeyHelper.encodePublicKeyToPemPKCS1` / `parsePublicKeyFromPem` | PEM round trip | 7 |
 
 ---
@@ -391,7 +391,8 @@ and every `// expected output` block matches byte for byte.
   full API, including PKCS#1 vs PKCS#8 parsing, RSA-signed (RS256) JWTs, and the
   Argon2 variants.
 - In production, install a `TomJwtConfiguration` of your own keys as
-  `TomJwtConfiguration.defaultSignConfiguration`, and never set `TOM_DEV_MODE`;
-  the examples flag exactly where they opt into the sample keys.
+  `TomJwtConfiguration.defaultSignConfiguration`, as the examples do, and never
+  set `TOM_DEV_MODE`. A development fallback signs with the development keys
+  tom_crypto generates per machine (`TomDevelopmentKeys`).
 - Browse the [samples index](../README.md) for the other `tom_basics` libraries,
   each with a walkthrough in this same shape.

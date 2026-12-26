@@ -5,6 +5,8 @@ import 'package:pointycastle/export.dart';
 import 'package:test/test.dart';
 import 'package:tom_crypto/tom_crypto.dart';
 
+import 'support/test_keys.dart';
+
 /// An engine that computes Argon2 with pointycastle and records what it was
 /// asked — so a test sees the request the hasher builds and that the result
 /// is used.
@@ -69,6 +71,7 @@ class _RecordingSigner implements TomJwsSigner {
 }
 
 void main() {
+  useTemporaryDevelopmentKeys();
   const cheapSpec = 'Argon2;2id,13,1,1024,1,32;utf8-nfkc';
   late String shippedDefault;
 
@@ -230,19 +233,17 @@ void main() {
       final signer = _RecordingSigner();
       TomJws.globalSettingSigner = signer;
       final rs256 = TomJwtConfiguration(
-        jwt.RSAPrivateKey.raw(TomJwtConfiguration.sampleRsaPrivateKey),
+        jwt.RSAPrivateKey.raw(testRsaPrivateKey),
         jwt.JWTAlgorithm.RS256,
-        TomJwtConfiguration.sampleRsaPrivateKey,
-        TomJwtConfiguration.sampleRsaPublicKey,
+        testRsaPrivateKey,
+        testRsaPublicKey,
       );
       final minted = TomServerJwtToken({
         'sub': 'alice',
       }, signingConfiguration: rs256).getJWT('tom');
       expect(signer.calls, ['sign RS256']);
       // A token minted through the signer verifies in Dart as ever.
-      final publicKey = jwt.RSAPublicKey.raw(
-        TomJwtConfiguration.sampleRsaPublicKey,
-      );
+      final publicKey = jwt.RSAPublicKey.raw(testRsaPublicKey);
       jwt.JWT.verify(minted, publicKey, checkExpiresIn: false, issuer: 'tom');
       expect(
         TomJws.verifySignature(minted, publicKey, jwt.JWTAlgorithm.RS256),

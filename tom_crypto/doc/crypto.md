@@ -111,29 +111,45 @@ TomJwtConfiguration.defaultSignConfiguration = TomJwtConfiguration(
   productionPublicKey,
 );
 
-// The published sample keys, for tests and examples only
+// This user's development keys, generated into ~/.tom/dev_keys on first use
 TomDevMode.enabled = true; // or TOM_DEV_MODE=TRUE, or a dev/test TomRuntime
-TomJwtConfiguration.sampleConfiguration;
+TomJwtConfiguration.developmentConfiguration;
 ```
 
 | Member | Description |
 | --- | --- |
-| `defaultSignConfiguration` | The installed configuration; before one is installed, the sample configuration in development mode or a development/test runtime, else it throws `jwt_token.error.not_configured` |
+| `defaultSignConfiguration` | The installed configuration; before one is installed, the development configuration in development mode or a development/test runtime, else it throws `jwt_token.error.not_configured` |
 | `installedSignConfiguration` | The installed configuration or null, without the fallback; assigning null removes it |
-| `sampleConfiguration` | The published sample keys (HS256) |
-| `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey` | The published sample keys |
-| `hmacKey`, `rsaPrivKey`, `rsaPubKey` (deprecated) | The sample keys under their names before 1.6.0, for published packages that still use them |
-| `isSampleKey(key)` | Whether a key is one of them, however wrapped or re-parsed |
-| `isDummy` | Whether the configuration holds a sample key |
+| `developmentConfiguration` | This user's development keys (HS256, `TomDevelopmentKeys.current`) |
+| `isDevelopmentKey(key)` | Whether a key is one of them, however wrapped or re-parsed; false where none were generated |
+| `isDummy` | Whether the configuration holds a development key |
+| `sampleConfiguration`, `sampleHmacKey`, `sampleRsaPrivateKey`, `sampleRsaPublicKey`, `isSampleKey`, `hmacKey`, `rsaPrivKey`, `rsaPubKey` (deprecated) | The names of the committed sample keys, which are gone; each answers the development keys, for published packages that still use the names |
 | `keyId` | Written as the `kid` header |
 
-Signing, encrypting or decrypting with a configuration that holds a sample key
-throws `jwt_token.error.sample_keys` outside development mode
-(`TomDevMode`, `TOM_DEV_MODE=TRUE`) and outside a development or test
+Signing, encrypting or decrypting with a configuration that holds a
+development key throws `jwt_token.error.development_keys` outside development
+mode (`TomDevMode`, `TOM_DEV_MODE=TRUE`) and outside a development or test
 `TomRuntime` environment; inside them it logs one warning per operation.
 `TOM_DEV_MODE` is ignored under a `TomRuntime` environment that is neither a
 development nor a test one; only `TomDevMode.enabled = true` set in code
-permits the sample keys there.
+permits the development keys there.
+
+**`TomDevelopmentKeys`** — the development keys of this user and machine. No
+key is committed to tom_crypto:
+
+| Member | Description |
+| --- | --- |
+| `current` | The keys, read from `jwt_keys.json` in `directory` or generated into it on first use (an HS256 secret of 32 random bytes and a 2048-bit RSA pair); throws `TomDevelopmentKeysException` (`development_keys.unavailable`, `development_keys.unreadable`) |
+| `existing` | The keys when generated already, else null; never generates |
+| `isDevelopmentKey(key)` | Whether a key is one of `existing`'s |
+| `directory`, `globalSettingDirectory` | `~/.tom/dev_keys/` (`%USERPROFILE%\.tom\dev_keys\` on Windows), or the folder set instead; null without a home directory or on the web |
+| `readOrCreate(name, create)` | Reads `name` in the folder, or writes what `create` makes, owner-only — the store tom_core_server keeps its development TLS pair in |
+| `reset()` | Forgets the keys read in this process |
+
+The folder is made owner-only (700) with a `.gitignore` ignoring everything;
+each file is written owner-only (600) under a lock file, so two processes
+starting at once end up with one set. A file this version does not read is
+refused, never replaced: delete it to generate a new set.
 
 **Supported Algorithms:**
 

@@ -30,6 +30,7 @@ library;
 
 export 'src/aead.dart';
 export 'src/constant_time.dart';
+export 'src/development_keys.dart';
 export 'src/hkdf.dart';
 export 'src/jws_signer.dart';
 export 'src/key_files.dart';
@@ -67,7 +68,7 @@ export 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart'
 export 'package:pointycastle/asymmetric/api.dart'
     show RSAPrivateKey, RSAPublicKey;
 
-// `TomJwtConfiguration` refuses its published sample keys unless development
-// mode or a development/test runtime permits them; development mode is the
+// `TomJwtConfiguration` refuses the generated development keys unless
+// development mode or a development/test runtime permits them; development mode is the
 // opt-in its documentation names, so a consumer can switch it on from here.
 export 'package:tom_basics/tom_basics.dart' show TomDevMode;
