@@ -5,7 +5,8 @@
 /// It changes layout only, never text:
 ///
 /// - tables in the compact style (`| a | b |`, `| --- |`), alignment colons
-///   kept, missing cells filled with empty ones;
+///   kept, missing cells filled with empty ones; a table that continues a
+///   list item keeps the indentation of its header row on every row;
 /// - a blank line around headings, fenced code blocks and tables, and before
 ///   a list that follows a paragraph;
 /// - `text` as the language of a fence that names none;
@@ -45,6 +46,11 @@ class _MarkdownFormatter {
   /// follows a blank line.
   bool _listOpen = false;
 
+  /// The same for a list inside a blockquote: open from a quoted item until a
+  /// quoted line at the quote's margin follows a blank one, or the quote
+  /// ends.
+  bool _quoteListOpen = false;
+
   String format() {
     if (_lines.isNotEmpty && _lines.last.isEmpty) _lines.removeLast();
     var i = _frontMatter();
@@ -82,6 +88,10 @@ class _MarkdownFormatter {
     }
     final atMargin = prefix.isEmpty && !body.startsWith(RegExp(r'[ \t]'));
     if (atMargin && _lastIsBlank) _listOpen = false;
+    if (prefix.isEmpty ||
+        (_lastIsBlank && !body.startsWith(RegExp(r'[ \t]')))) {
+      _quoteListOpen = false;
+    }
     final fence = _fenceOpen.firstMatch(body);
     if (fence != null && !(fence[2]![0] == '`' && fence[3]!.contains('`'))) {
       return _fencedBlock(i, prefix, fence);
@@ -101,7 +111,11 @@ class _MarkdownFormatter {
     final ordered = bullet == null ? _orderedItem.firstMatch(body) : null;
     if (bullet != null || (ordered != null && _canStartList(ordered))) {
       if (atMargin && !_listOpen) _separate(prefix);
-      if (prefix.isEmpty) _listOpen = true;
+      if (prefix.isEmpty) {
+        _listOpen = true;
+      } else {
+        _quoteListOpen = true;
+      }
       final text = bullet != null
           ? '$prefix${bullet[1]}-${_markerSpace(bullet[3]!)}'
                 '${_trimEnd(bullet[4]!, i)}'
@@ -164,15 +178,21 @@ class _MarkdownFormatter {
     return true;
   }
 
-  /// A table in the compact style, with a blank line around it.
+  /// A table in the compact style, with a blank line around it. A table that
+  /// continues a list item keeps its header row's indentation on every row:
+  /// without it, it would leave the item.
   int _table(int i, String prefix) {
     _separate(prefix);
-    final header = _cells(_lines[i].substring(prefix.length));
+    final headerBody = _lines[i].substring(prefix.length);
+    final inList = prefix.isEmpty ? _listOpen : _quoteListOpen;
+    final indent = inList ? RegExp(r'^[ \t]*').firstMatch(headerBody)![0]! : '';
+    final at = '$prefix$indent';
+    final header = _cells(headerBody);
     final align = _cells(_lines[i + 1].substring(prefix.length).trim());
     final width = header.length > align.length ? header.length : align.length;
-    _out.add(_row(prefix, header, width));
+    _out.add(_row(at, header, width));
     _out.add(
-      _row(prefix, [
+      _row(at, [
         for (var c = 0; c < width; c++)
           _delimiter(c < align.length ? align[c] : '---'),
       ], width),
@@ -183,8 +203,8 @@ class _MarkdownFormatter {
       if (!l.startsWith(prefix)) break;
       final body = l.substring(prefix.length);
       if (body.trim().isEmpty || !body.contains('|')) break;
-      _out.add(_row(prefix, _cells(body), width));
-      _listOpen = false;
+      _out.add(_row(at, _cells(body), width));
+      if (indent.isEmpty) _listOpen = false;
     }
     if (j < _lines.length && _lines[j].trim().isNotEmpty) _blank(prefix);
     return j;

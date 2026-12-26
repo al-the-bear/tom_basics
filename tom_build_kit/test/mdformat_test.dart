@@ -2,7 +2,7 @@
 // that the workspace's markdownlint configuration accepts, with the
 // workspace's own document forms kept. BK-MDFMT-1..9 call the formatter,
 // 10..12 the file walk, 13 the real executable, 14 markdownlint itself (when
-// `npx markdownlint-cli2` is on the PATH).
+// `npx markdownlint-cli2` is on the PATH), 15..16 tables in list items.
 @TestOn('vm')
 @Timeout(Duration(minutes: 4))
 library;
@@ -126,6 +126,64 @@ void main() {
         'Line one  \nLine two\nLast\n',
       );
       expect(_fmt('Break  \n```\nx\n```\n'), 'Break\n\n```text\nx\n```\n');
+    });
+  });
+
+  group('tables in list items', () {
+    test('BK-MDFMT-15: a table that continues a list item keeps its '
+        'indentation and is normalised inside it; a table at the margin is '
+        'not indented [2026-12-26]', () {
+      const source =
+          '- **Carried commits**, in order:\n'
+          '\n'
+          '  |Commit|Subject|Why|\n'
+          '  |---|:--|---|\n'
+          '  | `abc` |x|\n'
+          '    | `def` | y | z |\n'
+          '\n'
+          '- Next item.\n'
+          '\n'
+          'Text at the margin.\n'
+          '\n'
+          ' |a|b|\n'
+          ' |-|-|\n'
+          ' |1|2|\n';
+      expect(
+        _fmt(source),
+        '- **Carried commits**, in order:\n'
+        '\n'
+        '  | Commit | Subject | Why |\n'
+        '  | --- | :--- | --- |\n'
+        '  | `abc` | x | |\n'
+        '  | `def` | y | z |\n'
+        '\n'
+        '- Next item.\n'
+        '\n'
+        'Text at the margin.\n'
+        '\n'
+        '| a | b |\n'
+        '| --- | --- |\n'
+        '| 1 | 2 |\n',
+      );
+    });
+
+    test('BK-MDFMT-16: a formatted list-nested table is left as it is, also '
+        'in a numbered item and in a blockquote [2026-12-26]', () {
+      const nested =
+          '1. Step one:\n'
+          '\n'
+          '   | a | b |\n'
+          '   | --- | --- |\n'
+          '   | 1 | 2 |\n'
+          '\n'
+          '2. Step two.\n';
+      expect(_fmt(nested), nested);
+      const quoted =
+          '> - item:\n'
+          '>\n'
+          '>   | a | b |\n'
+          '>   | --- | --- |\n';
+      expect(_fmt(quoted), quoted);
     });
   });
 

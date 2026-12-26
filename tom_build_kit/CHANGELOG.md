@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.94.2
+
+### Fixed
+
+- `:mdformat` keeps the indentation of a table that continues a list item
+  (in a blockquote too) and normalises the table inside it; it took the
+  indentation off, which moved the table out of its item (BK-MDFMT-15, 16).
+
 ## 1.94.1
 
 ### Fixed

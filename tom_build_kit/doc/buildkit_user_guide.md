@@ -1707,7 +1707,7 @@ bk :mdformat --exclude "doc/legacy/**" .
 
 | Element | Written as |
 | --- | --- |
-| Tables | The compact style: `\| a \| b \|`, `\| --- \|` (alignment colons kept), missing cells filled with empty ones, a blank line around the table |
+| Tables | The compact style: `\| a \| b \|`, `\| --- \|` (alignment colons kept), missing cells filled with empty ones, a blank line around the table; a table that continues a list item keeps its indentation (the header row's, on every row) |
 | Headings, fenced code blocks | A blank line around them |
 | Fences | A fence without a language gets `text` |
 | Lists | `-` as the bullet marker, one space after a marker, a blank line between a paragraph and the list under it |

@@ -536,6 +536,8 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-MDFMT-12 | Repositories | ✅ | A fork `repos.yaml` lists is left out of a walk, a code repository entered; a fork's file named explicitly is formatted. |
 | BK-MDFMT-13 | The command | ✅ | `--check` lists and exits 1, a run formats and exits 0, a missing path exits 2. |
 | BK-MDFMT-14 | markdownlint | ✅ | `npx markdownlint-cli2` with the workspace's `.markdownlint-cli2.yaml` reports nothing on formatted files. |
+| BK-MDFMT-15 | Table in a list item | ✅ | A table continuing a list item keeps its indentation and is normalised inside it (a mis-indented row aligned); a table at the margin is not indented. |
+| BK-MDFMT-16 | Nested tables kept | ✅ | A formatted table in a numbered item and in a quoted list item is left as it is. |
 
 ### Tom-resources
 
