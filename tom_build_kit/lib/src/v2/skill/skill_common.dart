@@ -9,11 +9,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:tom_aibuild_base/tom_aibuild_base.dart' show generatedKindOf;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show BuildArtefacts, generatedKindOf, isXternalFork;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ws/ws_common.dart';
 import '../ws/ws_messages.dart';
+import 'code/skill_artefacts.dart';
 
 /// One repository a `:skill-*` command walks.
 class SkillEntry {
@@ -193,20 +195,46 @@ class SkillDirtyGroup {
   final String fingerprint;
 }
 
+/// One local commit of the scan that is on no remote and changes real
+/// files (the rules for pull and reconcile, rule 6).
+typedef SkillUnpushed = ({String sha, String subject, List<String> files});
+
 /// One repository of the scan.
 class SkillDirtyRepo {
-  const SkillDirtyRepo(this.abs, this.disp, this.groups);
+  const SkillDirtyRepo(
+    this.abs,
+    this.disp,
+    this.groups, {
+    this.artefacts = const [],
+    this.unpushed = const [],
+  });
   final String abs;
 
   /// Its path from the root; the root's is its folder name.
   final String disp;
   final List<SkillDirtyGroup> groups;
+
+  /// On a peer: the modified build artefacts, left out of [groups] (the
+  /// reconcile puts them back).
+  final List<SkillDirtyFile> artefacts;
+
+  /// The local commits on no remote that change real files, oldest last;
+  /// [SkillUnpushed.files] their real files.
+  final List<SkillUnpushed> unpushed;
   int get files => groups.fold(0, (n, g) => n + g.files.length);
 }
 
 /// The scan of a host (`tom_dw_scan_tree`).
 class SkillDirtyScan {
-  SkillDirtyScan(this.label, this.repos, this.unknown);
+  SkillDirtyScan(
+    this.label,
+    this.repos,
+    this.unknown, {
+    this.role = SkillRole.driver,
+  });
+
+  /// The role the scan ran in (a peer leaves its build artefacts out).
+  final SkillRole role;
 
   /// The root's folder name (the scan rows' `<root-label>`).
   final String label;
@@ -242,19 +270,36 @@ class SkillDirtyScan {
           g.fingerprint,
         ].join('\t'),
       ],
+    if (role == SkillRole.peer)
+      for (final r in repos) ...[
+        for (final f in r.artefacts)
+          ['ARTEFACT', label, r.disp, f.xy, f.path].join('\t'),
+        for (final u in r.unpushed)
+          ['UNPUSHED', label, r.disp, u.sha, u.subject].join('\t'),
+      ],
     for (final u in unknown) ['UNKNOWN', label, u].join('\t'),
     'SCANNED\t${repos.length}',
   ];
 
   Map<String, Object?> toJson() => {
     'label': label,
+    'role': role.name,
     'scanned': repos.length,
     'files': files,
     'repositories': [
       for (final r in repos)
-        if (r.groups.isNotEmpty)
+        if (r.groups.isNotEmpty ||
+            r.artefacts.isNotEmpty ||
+            r.unpushed.isNotEmpty)
           {
             'path': r.disp,
+            'artefacts': [
+              for (final f in r.artefacts) {'xy': f.xy, 'path': f.path},
+            ],
+            'unpushed': [
+              for (final u in r.unpushed)
+                {'sha': u.sha, 'subject': u.subject, 'files': u.files},
+            ],
             'groups': [
               for (final g in r.groups)
                 {
@@ -346,15 +391,34 @@ Future<String> skillFingerprint(WsGit g, String text) async {
   return sha.length >= 12 ? sha.substring(0, 12) : sha;
 }
 
-/// Scans one repository (`tom_dw_scan_repo`).
+/// Scans one repository (`tom_dw_scan_repo`). With [artefacts] of a peer,
+/// a modified tracked build artefact is left out of the groups and listed
+/// in [SkillDirtyRepo.artefacts]; the local commits on no remote that
+/// change real files are listed always.
 Future<SkillDirtyRepo> skillScanRepo(
   String abs,
   String disp,
   int now, {
   Map<String, String>? env,
+  SkillArtefacts? artefacts,
 }) async {
   final g = WsGit(abs, env);
-  final content = await skillContentPorcelain(g);
+  final all = await skillContentPorcelain(g);
+  final putBack = <SkillDirtyFile>[];
+  final content = <String>[];
+  for (final line in all) {
+    final xy = line.substring(0, 2);
+    final path = skillPorcelainPath(line);
+    if (artefacts != null &&
+        artefacts.peer &&
+        xy != '??' &&
+        !xy.contains('A') &&
+        artefacts.isArtefact(path)) {
+      putBack.add(SkillDirtyFile(xy, path, -1));
+    } else {
+      content.add(line);
+    }
+  }
   final groups = <SkillDirtyGroup>[];
   for (final group in skillDirtyGroups) {
     final lines = <(String, String)>[
@@ -387,21 +451,92 @@ Future<SkillDirtyRepo> skillScanRepo(
       SkillDirtyGroup(group, files, newest, await skillFingerprint(g, text)),
     );
   }
-  return SkillDirtyRepo(abs, disp, groups);
+  return SkillDirtyRepo(
+    abs,
+    disp,
+    groups,
+    artefacts: putBack,
+    unpushed: await skillUnpushedReal(g, artefacts),
+  );
 }
 
-/// The scan of this host (`tom_dw_scan_tree`).
+/// The local commits of [g] that are on no remote and change real files
+/// (none of them a build artefact of [artefacts]; without, every file is
+/// real), newest first. A repository without remotes has none.
+Future<List<SkillUnpushed>> skillUnpushedReal(
+  WsGit g,
+  SkillArtefacts? artefacts,
+) async {
+  if ((await g.out(['remote'])).isEmpty) return const [];
+  final log = await g.run([
+    'log',
+    '--no-renames',
+    '--format=%x00%H%x09%s',
+    '--name-only',
+    'HEAD',
+    '--not',
+    '--remotes',
+  ]);
+  if (log.exitCode != 0) return const [];
+  final out = <SkillUnpushed>[];
+  for (final block in '${log.stdout}'.split('\x00')) {
+    if (block.trim().isEmpty) continue;
+    final lines = block.split('\n');
+    final tab = lines.first.indexOf('\t');
+    if (tab < 0) continue;
+    final real = [
+      for (final f in lines.skip(1))
+        if (f.trim().isNotEmpty && !(artefacts?.isArtefact(f.trim()) ?? false))
+          f.trim(),
+    ];
+    if (real.isEmpty) continue;
+    out.add((
+      sha: lines.first.substring(0, tab),
+      subject: lines.first.substring(tab + 1),
+      files: real,
+    ));
+  }
+  return out;
+}
+
+/// The scan of this host (`tom_dw_scan_tree`) in [role]: on a peer the
+/// build artefacts of [artefacts] are left out of the groups ([tomRoot]:
+/// the Tom root the lock policy reads the repositories' paths from).
 Future<SkillDirtyScan> skillScanTree(
   RepoSet set, {
   Map<String, String>? env,
   DateTime? now,
+  SkillRole role = SkillRole.driver,
+  BuildArtefacts artefacts = BuildArtefacts.builtIn,
+  String? tomRoot,
 }) async {
   final at = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+  final forks = {
+    for (final e in skillEntries(set, kinds: {'fork'})) e.abs,
+  };
+  SkillArtefacts artefactsOf(String abs) {
+    final rel = p
+        .relative(abs, from: tomRoot ?? set.root)
+        .replaceAll(r'\', '/');
+    return SkillArtefacts.of(
+      artefacts,
+      abs,
+      rootRelative: rel,
+      role: role,
+      fork: forks.contains(abs) || isXternalFork(rel),
+    );
+  }
+
   final repos = [
     for (final (abs, disp) in await skillDirtyRepos(set, env: env))
-      await skillScanRepo(abs, disp, at, env: env),
+      await skillScanRepo(abs, disp, at, env: env, artefacts: artefactsOf(abs)),
   ];
-  return SkillDirtyScan(p.basename(set.root), repos, skillUnknownRepos(set));
+  return SkillDirtyScan(
+    p.basename(set.root),
+    repos,
+    skillUnknownRepos(set),
+    role: role,
+  );
 }
 
 /// Writes the baseline (`tom_dw_write_baseline`): `<abs>\t<path>` for every

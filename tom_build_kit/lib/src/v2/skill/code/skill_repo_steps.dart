@@ -635,6 +635,10 @@ class SkillRepoSteps {
           log.info(
             '$skill: DRY-RUN - would commit Locks: refresh ($reposHost) in ${at(0)}: ${at(2)}',
           );
+        case 'LOCKHELD':
+          log.warn(
+            '$skill: ${at(0)}/${at(1)} goes with its uncommitted pubspec.yaml - it stays uncommitted work (${at(2)})',
+          );
         case 'LOCKFAIL':
           log.warn(
             '$skill: ${at(0)}/${at(1)} does not resolve - it stays uncommitted work (${at(2)})',

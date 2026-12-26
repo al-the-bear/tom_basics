@@ -938,6 +938,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-SKD-1 | Scan rows | ✅ | `--rows` are the expected rows (ages masked), and equal the shell scan of `tom_dirty_work --scan` while the skills carry it: groups, fingerprints, a nested clone under its own path, an upstream, a run worktree, the root's own file, `_ai` and the binaries left out, the unknown repository, SCANNED; the JSON and messages. |
 | BK-SKD-2 | Fingerprints | ✅ | A group's fingerprint moves with that group only. |
 | BK-SKD-3 | `--baseline` | ✅ | The expected lines (each dirty path with its repository), and the same as `tom_dirty_work --baseline` on its shell path while the skills carry it. |
+| BK-SKD-4 | Unpushed, peer | ✅ | A local commit with a real change on no remote is listed (`unpushed`, `skill-unpushed`), one changing only build artefacts is not; an untracked file is `new`; on a peer the modified build artefact is no group but `artefacts` and an `ARTEFACT` row, the real commit an `UNPUSHED` row; the driver's rows carry neither. |
 | BK-SKR-1 | converge | ✅ | A local and a remote commit on origin and both hosts; only the changed repository reported. |
 | BK-SKR-2 | ask | ✅ | Uncommitted work: exit 3, `skill-decision` with the groups and `--dirty=hold`, nothing changed. |
 | BK-SKR-3 | hold | ✅ | The repository the merge would overwrite held, the file kept and not committed; another reconciled; exit 0. |
@@ -952,6 +953,11 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-SKR-12 | merge drivers | ✅ | One unregistered: exit 1, named. |
 | BK-SKR-13 | conflict, usage | ✅ | Aborted, fails (exit 1); a bad `--dirty` or a missing baseline exit 2. |
 | BK-SKR-14 | Help | ✅ | Every option and the exit codes of the three; every message and `skill-json` a topic. |
+| BK-SKR-15 | `--targets` | ✅ | The recorded commit merged, the later one not; a repository not in the file and one whose target is not on origin merge origin and are named (`untargeted`, `skill-untargeted`); a push past the target held; a malformed file exit 2. |
+| BK-SKR-16 | Peer: artefacts put back | ✅ | The driver leaves a modified version stamp; `--role peer` restores it (`restored`), keeps the real edit; a lone peer run is not stopped by an artefact (`TOM_FR_ROLE=peer`); a bad role exit 2. |
+| BK-SKR-17 | Peer: artefact-only commits | ✅ | A local bridges-only commit on no remote dropped, the backup ref pointing at it, nothing of it on origin; a mixed commit merged and pushed. |
+| BK-SKR-18 | Peer: target wins for artefacts | ✅ | A version stamp changed on both sides takes the target's content; the real change kept and pushed; the tree clean. |
+| BK-SKR-19 | Conflict report | ✅ | Driver and peer: a conflict of real changes aborted, nothing changed, `conflicts` with ours, theirs and base, the same as evidence. |
 
 ### The release binaries: :skill-build-binaries, :skill-build-all-binaries, :skill-push-binaries
 

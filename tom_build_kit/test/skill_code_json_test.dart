@@ -374,6 +374,63 @@ void main() {
       expect('$o', contains('[step] tom_reconcile_code: ok — 1 change(s)'));
     }, skip: codeSkip);
 
+    test('BK-CSK-67: on a peer the prelude runs no lock safety net: a '
+        'modified application lock stays uncommitted; on the driver it is '
+        'committed [2026-12-26]', () async {
+      final app = p.join(h, 'code/app');
+      f.git(f.base, [
+        'config',
+        '--global',
+        'merge.generated-newer-wins.driver',
+        'true',
+      ]);
+      f.git(f.base, [
+        'config',
+        '--global',
+        'merge.pubspec-lock-last-changed.driver',
+        'true',
+      ]);
+      File(p.join(app, 'tool/pubspec.yaml'))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('name: tool\n');
+      File(p.join(app, 'tool/bin/tool.dart'))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('void main() {}\n');
+      File(
+        p.join(app, 'tool/.gitignore'),
+      ).writeAsStringSync('!/pubspec.lock\n');
+      File(
+        p.join(app, 'tool/pubspec.lock'),
+      ).writeAsStringSync('packages: {}\n');
+      f.git(app, ['add', 'tool']);
+      f.git(app, ['add', '-f', 'tool/pubspec.lock']);
+      f.git(app, ['commit', '-q', '-m', 'an application']);
+      File(
+        p.join(app, 'tool/pubspec.lock'),
+      ).writeAsStringSync('packages: {} # moved\n');
+      final before = f.out(app, ['rev-parse', 'HEAD']);
+      expect(
+        await skillReconcileCodePrelude(
+          steps,
+          dirty: 'hold',
+          lockSafetyNet: false,
+        ),
+        isNull,
+      );
+      expect(steps.lockCommits, isEmpty);
+      expect(f.out(app, ['rev-parse', 'HEAD']), before);
+      expect(
+        f.out(app, ['status', '--porcelain']),
+        contains('tool/pubspec.lock'),
+      );
+      expect(await skillReconcileCodePrelude(steps, dirty: 'hold'), isNull);
+      expect(steps.lockCommits.map((c) => c.packages), ['tool']);
+      expect(
+        f.out(app, ['log', '-1', '--format=%s']),
+        startsWith('Locks: refresh'),
+      );
+    }, skip: codeSkip);
+
     test('BK-CSK-65: disagree and garbage end with 1, not confirmed '
         '[2026-12-24]', () async {
       expect(

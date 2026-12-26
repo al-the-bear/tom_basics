@@ -358,9 +358,9 @@ skills to read (`buildkit help skill-json`):
 
 | Command | Description |
 | --- | --- |
-| `:skill-reconcile-code` | This host's code repositories merged with origin and pushed, as `tom_reconcile_code`; uncommitted work never committed (exit 3, `--dirty=hold`) |
+| `:skill-reconcile-code` | This host's code repositories merged with origin and pushed, as `tom_reconcile_code`; uncommitted work never committed (exit 3, `--dirty=hold`); `--targets` and `--role peer` for the rules for pull and reconcile |
 | `:skill-status` | Every repository against origin, as the fleet status probe (`--rows`: its rows) |
-| `:skill-dirty-scan` | The uncommitted work grouped as `tom_dirty_work` scans it (`--rows`, `--baseline`) |
+| `:skill-dirty-scan` | The uncommitted work grouped as `tom_dirty_work` scans it (`--rows`, `--baseline`), the unpushed real commits; `--role peer` leaves build artefacts out |
 | `:skill-build-binaries` | The release binaries into `tom_binaries/tom/<platform>/`, buildkit itself included (`--list`: the set) |
 | `:skill-build-all-binaries` | Every binary of every project; the non-release ones into the ignored `all/<platform>/` |
 | `:skill-build-core-binaries` | The core binaries (buildkit, testkit, issuekit, the generators, tom_bs); `--as-committed` on all three: the committed state, nothing changed or committed (the fleet skill) |

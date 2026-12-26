@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.94.0
+
+### Added
+
+- The rules for pull and reconcile (the root's `repo_skills.md` § 2.4) in
+  `:skill-reconcile-code`: `--targets <file>` merges the commit the driver
+  recorded per repository instead of the newest `origin/<branch>` (a
+  repository without one, or with one not on origin, merges origin and is
+  named, `skill-untargeted`; a push past the target is held); `--role peer`
+  (or `TOM_FR_ROLE=peer`) puts modified build artefacts back to the
+  committed files, drops local commits on no remote that change only build
+  artefacts (backup ref under `refs/tom/dropped/`), takes the target's side
+  for build artefacts in a merge and runs no lock safety net; a conflict of
+  real changes is reported per file with its ours, theirs and base commits
+  (`conflicts` in the JSON). The build-artefact kinds come from the Tom
+  root's `.tom/build_artefacts.yaml` (tom_aibuild_base 0.29.0).
+- `:skill-dirty-scan` lists the local commits on no remote that change real
+  files (`unpushed`, `skill-unpushed`); with `--role peer` a modified build
+  artefact is left out of the groups (`artefacts`; `--rows` adds `ARTEFACT`
+  and `UNPUSHED` rows).
+
+### Fixed
+
+- `:locks --commit-dirty` leaves a lock whose `pubspec.yaml` has uncommitted
+  changes (`LOCKHELD`): it resolves against a pubspec nobody committed, and
+  committing it alone left a lock its committed pubspec does not allow.
+
 ## 1.93.1
 
 ### Fixed

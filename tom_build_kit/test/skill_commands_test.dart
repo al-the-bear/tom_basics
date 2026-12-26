@@ -22,7 +22,7 @@
 /// skipped; without their shell implementations only the comparison with
 /// them is.
 ///
-/// Test IDs: BK-SKS-1..3, BK-SKD-1..3, BK-SKR-1..14.
+/// Test IDs: BK-SKS-1..4, BK-SKD-1..4, BK-SKR-1..19.
 @TestOn('vm')
 @Timeout(Duration(minutes: 5))
 library;
@@ -558,24 +558,27 @@ void main() {
   });
 
   group('skill-status, any bytes', skip: _skip, () {
-    test('BK-SKS-4: a commit message that is not UTF-8 (in the log and the '
-        'reflog) still gives every repository its status row [2026-12-11]', () async {
-      // `\r o \xb5`, as tom_dirty_work --apply once wrote: git's reflog keeps
-      // the lone 0xB5, and a strict UTF-8 decode of git's output threw and
-      // ended the run (exit 255) with no status at all.
-      final lib = p.join(h1, 'libs/lib');
-      File(p.join(lib, 'bytes.txt')).writeAsStringSync('bytes');
-      git(lib, ['add', 'bytes.txt']);
-      final message = File(p.join(base.path, 'message.bin'))
-        ..writeAsBytesSync([0x0d, 0x6f, 0xb5, 0x0a]);
-      git(lib, ['commit', '-q', '-F', message.path]);
-      final r = await bk(h1, 'skill-status', ['-n']);
-      expect(r.exit, 0, reason: 'skill-status must report, not crash');
-      final row = (r.json!['status']['repositories'] as List)
-          .cast<Map>()
-          .firstWhere((x) => x['path'] == 'libs/lib');
-      expect(row['ahead'], greaterThanOrEqualTo(1));
-    });
+    test(
+      'BK-SKS-4: a commit message that is not UTF-8 (in the log and the '
+      'reflog) still gives every repository its status row [2026-12-11]',
+      () async {
+        // `\r o \xb5`, as tom_dirty_work --apply once wrote: git's reflog keeps
+        // the lone 0xB5, and a strict UTF-8 decode of git's output threw and
+        // ended the run (exit 255) with no status at all.
+        final lib = p.join(h1, 'libs/lib');
+        File(p.join(lib, 'bytes.txt')).writeAsStringSync('bytes');
+        git(lib, ['add', 'bytes.txt']);
+        final message = File(p.join(base.path, 'message.bin'))
+          ..writeAsBytesSync([0x0d, 0x6f, 0xb5, 0x0a]);
+        git(lib, ['commit', '-q', '-F', message.path]);
+        final r = await bk(h1, 'skill-status', ['-n']);
+        expect(r.exit, 0, reason: 'skill-status must report, not crash');
+        final row = (r.json!['status']['repositories'] as List)
+            .cast<Map>()
+            .firstWhere((x) => x['path'] == 'libs/lib');
+        expect(row['ahead'], greaterThanOrEqualTo(1));
+      },
+    );
   });
 
   group('skill-dirty-scan', skip: _skip, () {
@@ -1107,4 +1110,320 @@ void main() {
       );
     });
   });
+
+  group(
+    'the rules for pull and reconcile (repo_skills.md § 2.4)',
+    skip: _skip,
+    () {
+      Future<({int exit, String text, Map<String, dynamic>? json})> recon(
+        String host, [
+        List<String> args = const [],
+      ]) => bk(host, 'skill-reconcile-code', args);
+
+      const stamp = 'lib/src/version.versioner.dart';
+
+      /// A version stamp committed on host2, pushed, and pulled on host1.
+      void trackedStamp() {
+        commitFile(p.join(h2, 'libs/lib'), stamp, 'v1', 'stamp v1');
+        pushFrom(p.join(h2, 'libs/lib'), 'main');
+        git(p.join(h1, 'libs/lib'), ['pull', '-q', 'origin', 'main']);
+      }
+
+      String read(String host, String rel) =>
+          File(p.join(host, rel)).readAsStringSync();
+
+      test(
+        'BK-SKR-15: --targets: the recorded commit is merged, not the newest '
+        'origin/<branch>; a repository without a target, or with one not on '
+        'origin, merges origin and is named; a push past the target is held '
+        '[2026-12-26]',
+        () async {
+          final lib2 = p.join(h2, 'libs/lib');
+          commitFile(lib2, 'a.txt', 'a', 'host2 A');
+          pushFrom(lib2, 'main');
+          final a = head(lib2);
+          commitFile(lib2, 'b.txt', 'b', 'host2 B (after the target)');
+          pushFrom(lib2, 'main');
+          commitFile(p.join(h2, 'code/app'), 'c.txt', 'c', 'host2 C');
+          pushFrom(p.join(h2, 'code/app'), 'main');
+          commitFile(p.join(h1, 'libs/lib'), 'l.txt', 'l', 'host1 L');
+          final targets = p.join(base.path, 'targets.tsv');
+          write(
+            targets,
+            '# recorded on the driver\nlibs/lib\t$a\n'
+            'forks/fork\t${'d' * 40}',
+          );
+          final r = await recon(h1, ['--targets', targets]);
+          expect(r.exit, 0, reason: r.text);
+          final lib1 = p.join(h1, 'libs/lib');
+          expect(
+            Process.runSync(
+              'git',
+              ['merge-base', '--is-ancestor', a, 'HEAD'],
+              workingDirectory: lib1,
+              environment: env,
+            ).exitCode,
+            0,
+            reason: 'the target is merged',
+          );
+          expect(File(p.join(lib1, 'a.txt')).existsSync(), isTrue);
+          expect(
+            File(p.join(lib1, 'b.txt')).existsSync(),
+            isFalse,
+            reason: 'the commit after the target is not part of the round',
+          );
+          expect(
+            messages(r.json, 'skill-held').map((m) => m['finding']),
+            contains(contains('has commits after the target')),
+          );
+          expect(head(p.join(h1, 'code/app')), originHead('app', 'main'));
+          final untargeted = {
+            for (final u
+                in (r.json!['reconcile']['untargeted'] as List).cast<Map>())
+              u['repository']: u['why'],
+          };
+          expect(untargeted['code/app'], contains('not in the targets file'));
+          expect(untargeted['forks/fork'], contains('is not on origin/'));
+          expect(untargeted.containsKey('libs/lib'), isFalse);
+          expect(hasMessage(r.json, 'skill-untargeted', 'code/app'), isTrue);
+          // A targets file that is not one: refused.
+          write(targets, 'libs/lib $a');
+          final bad = await recon(h1, ['--targets', targets]);
+          expect(bad.exit, 2, reason: bad.text);
+        },
+      );
+
+      test('BK-SKR-16: --role peer puts a modified build artefact back to the '
+          'committed file before merging; real changes stay; the driver leaves '
+          'it; TOM_FR_ROLE=peer is the same [2026-12-26]', () async {
+        trackedStamp();
+        write(p.join(h1, 'libs/lib', stamp), 'v-built-here');
+        File(p.join(h1, 'libs/lib/README.md')).writeAsStringSync('real edit\n');
+        var r = await recon(h1, ['--dirty=hold']);
+        expect(r.exit, 0, reason: r.text);
+        expect(
+          read(h1, 'libs/lib/$stamp'),
+          'v-built-here\n',
+          reason: 'the driver puts nothing back',
+        );
+        expect(r.json!['reconcile']['role'], 'driver');
+        r = await recon(h1, ['--role', 'peer', '--dirty=hold']);
+        expect(r.exit, 0, reason: r.text);
+        expect(read(h1, 'libs/lib/$stamp'), 'v1\n');
+        expect(read(h1, 'libs/lib/README.md'), 'real edit\n');
+        expect(r.json!['reconcile']['role'], 'peer');
+        expect(r.json!['reconcile']['restored'], [
+          {
+            'repository': 'libs/lib',
+            'files': [stamp],
+          },
+        ]);
+        expect(
+          doneOf(r.json)['libs/lib'],
+          contains(startsWith('put back 1 build artefact(s)')),
+        );
+        // A lone run on a peer is not stopped by a build artefact: it is put
+        // back, nobody is asked.
+        File(p.join(h1, 'libs/lib/README.md')).writeAsStringSync('# lib\n');
+        git(p.join(h1, 'libs/lib'), ['checkout', '--', 'README.md']);
+        write(p.join(h1, 'libs/lib', stamp), 'v-again');
+        env['TOM_FR_ROLE'] = 'peer';
+        try {
+          r = await recon(h1);
+        } finally {
+          env.remove('TOM_FR_ROLE');
+        }
+        expect(r.exit, 0, reason: r.text);
+        expect(read(h1, 'libs/lib/$stamp'), 'v1\n');
+        final moon = await recon(h1, ['--role', 'moon']);
+        expect(moon.exit, 2, reason: moon.text);
+      });
+
+      test(
+        'BK-SKR-17: --role peer drops local commits on no remote that change '
+        'only build artefacts (a backup ref keeps them); a mixed commit is '
+        'merged and pushed [2026-12-26]',
+        () async {
+          final lib1 = p.join(h1, 'libs/lib');
+          commitFile(
+            lib1,
+            'lib/x.b.dart',
+            'bridges',
+            'binaries build: what it wrote',
+          );
+          final dropped = head(lib1);
+          commitFile(p.join(h2, 'libs/lib'), 'r.txt', 'r', 'host2 real');
+          pushFrom(p.join(h2, 'libs/lib'), 'main');
+          var r = await recon(h1, ['--role', 'peer']);
+          expect(r.exit, 0, reason: r.text);
+          expect(head(lib1), originHead('lib', 'main'));
+          final d = (r.json!['reconcile']['dropped'] as List).single as Map;
+          expect(d['repository'], 'libs/lib');
+          expect(d['commits'], [dropped]);
+          expect(d['backup'], startsWith('refs/tom/dropped/main/'));
+          expect(out(lib1, ['rev-parse', d['backup'] as String]), dropped);
+          expect(
+            out(base.path, [
+              '--git-dir',
+              p.join(remotes, 'lib.git'),
+              'log',
+              '--format=%s',
+              'main',
+            ]),
+            isNot(contains('binaries build')),
+          );
+          write(p.join(lib1, 'lib/x.b.dart'), 'bridges 2');
+          write(p.join(lib1, 'mixed.txt'), 'real');
+          git(lib1, ['add', 'lib/x.b.dart', 'mixed.txt']);
+          git(lib1, ['commit', '-q', '-m', 'mixed']);
+          r = await recon(h1, ['--role', 'peer']);
+          expect(r.exit, 0, reason: r.text);
+          expect(r.json!['reconcile']['dropped'], isEmpty);
+          expect(head(lib1), originHead('lib', 'main'));
+          expect(
+            out(base.path, [
+              '--git-dir',
+              p.join(remotes, 'lib.git'),
+              'log',
+              '--format=%s',
+              'main',
+            ]),
+            contains('mixed'),
+          );
+        },
+      );
+
+      test('BK-SKR-18: --role peer: in a merge the target\'s side wins for a '
+          'build artefact both sides changed; the real change is kept and '
+          'pushed [2026-12-26]', () async {
+        trackedStamp();
+        commitFile(p.join(h2, 'libs/lib'), stamp, 'v2-target', 'stamp v2');
+        pushFrom(p.join(h2, 'libs/lib'), 'main');
+        final lib1 = p.join(h1, 'libs/lib');
+        write(p.join(lib1, stamp), 'v-peer');
+        write(p.join(lib1, 'peer.txt'), 'peer');
+        git(lib1, ['add', stamp, 'peer.txt']);
+        git(lib1, ['commit', '-q', '-m', 'peer work']);
+        final r = await recon(h1, ['--role', 'peer']);
+        expect(r.exit, 0, reason: r.text);
+        expect(read(h1, 'libs/lib/$stamp'), 'v2-target\n');
+        expect(File(p.join(lib1, 'peer.txt')).existsSync(), isTrue);
+        expect(head(lib1), originHead('lib', 'main'));
+        expect(
+          doneOf(r.json)['libs/lib'],
+          contains(
+            contains(
+              "the target's side kept for 1 build artefact(s): "
+              '$stamp',
+            ),
+          ),
+        );
+        expect(out(lib1, ['status', '--porcelain']), isEmpty);
+      });
+
+      test('BK-SKR-19: a conflict of real changes is aborted, nothing changed, '
+          'and reported per file with ours, theirs and base, on the driver and '
+          'on a peer [2026-12-26]', () async {
+        commitFile(
+          p.join(h2, 'libs/lib'),
+          'README.md',
+          'theirs',
+          'host2 readme',
+        );
+        pushFrom(p.join(h2, 'libs/lib'), 'main');
+        final lib1 = p.join(h1, 'libs/lib');
+        commitFile(lib1, 'README.md', 'ours', 'host1 readme');
+        final ours = head(lib1);
+        final theirs = originHead('lib', 'main');
+        git(lib1, ['fetch', '-q']);
+        final mergeBase = out(lib1, ['merge-base', 'HEAD', 'origin/main']);
+        for (final role in ['driver', 'peer']) {
+          final r = await recon(h1, ['--role', role]);
+          expect(r.exit, 1, reason: r.text);
+          expect(r.json!['reconcile']['conflicts'], [
+            {
+              'repository': 'libs/lib',
+              'file': 'README.md',
+              'ours': ours,
+              'theirs': theirs,
+              'base': mergeBase,
+            },
+          ], reason: role);
+          final m = messages(r.json, 'skill-failed').single;
+          expect(m['evidence']['conflicts'], [
+            'README.md  ours ${ours.substring(0, 12)}  theirs '
+                '${theirs.substring(0, 12)}  base ${mergeBase.substring(0, 12)}',
+          ]);
+          expect(head(lib1), ours);
+          expect(File(p.join(lib1, '.git/MERGE_HEAD')).existsSync(), isFalse);
+          expect(out(lib1, ['status', '--porcelain']), isEmpty);
+        }
+      });
+
+      test('BK-SKD-4: the scan lists local commits with real changes on no '
+          'remote, the untracked files as "new"; on a peer a modified build '
+          'artefact is no group but an ARTEFACT row [2026-12-26]', () async {
+        trackedStamp();
+        final lib1 = p.join(h1, 'libs/lib');
+        commitFile(lib1, 'real.txt', 'r', 'host1 real work');
+        final realSha = head(lib1);
+        commitFile(lib1, 'lib/y.b.dart', 'g', 'host1 bridges only');
+        write(p.join(lib1, stamp), 'v-built-here');
+        File(p.join(lib1, 'README.md')).writeAsStringSync('real edit\n');
+        write(p.join(lib1, 'untracked.txt'), 'u');
+        var s = await bk(h1, 'skill-dirty-scan', []);
+        expect(s.exit, 0, reason: s.text);
+        Map<String, dynamic> repo(Map<String, dynamic>? json) =>
+            ((json!['scan']['repositories'] as List)
+                    .cast<Map<String, dynamic>>())
+                .singleWhere((r) => r['path'] == 'libs/lib');
+        var lib = repo(s.json);
+        expect(s.json!['scan']['role'], 'driver');
+        expect(lib['artefacts'], isEmpty);
+        expect(lib['unpushed'], [
+          {
+            'sha': realSha,
+            'subject': 'host1 real work',
+            'files': ['real.txt'],
+          },
+        ], reason: 'the bridges-only commit is no real change');
+        final groups = {
+          for (final g in (lib['groups'] as List).cast<Map>())
+            g['group']: [for (final f in g['files'] as List) f['path']],
+        };
+        expect(groups['generated'], [stamp]);
+        expect(groups['modified'], ['README.md']);
+        expect(groups['new'], ['untracked.txt']);
+        expect(hasMessage(s.json, 'skill-unpushed', 'libs/lib'), isTrue);
+        s = await bk(h1, 'skill-dirty-scan', ['--role', 'peer']);
+        lib = repo(s.json);
+        expect(lib['artefacts'], [
+          {'xy': ' M', 'path': stamp},
+        ]);
+        expect([
+          for (final g in (lib['groups'] as List).cast<Map>()) g['group'],
+        ], isNot(contains('generated')));
+        final rows = await bk(h1, 'skill-dirty-scan', [
+          '--role',
+          'peer',
+          '--rows',
+        ], json: false);
+        final lines = rows.text.trim().split('\n');
+        expect(lines, contains('ARTEFACT\thost1\tlibs/lib\t M\t$stamp'));
+        expect(
+          lines,
+          contains('UNPUSHED\thost1\tlibs/lib\t$realSha\thost1 real work'),
+        );
+        expect(
+          lines.where((l) => l.startsWith('DIRTY\t') && l.endsWith(stamp)),
+          isEmpty,
+        );
+        final driverRows = await bk(h1, 'skill-dirty-scan', [
+          '--rows',
+        ], json: false);
+        expect(driverRows.text, isNot(contains('ARTEFACT\t')));
+        expect(driverRows.text, isNot(contains('UNPUSHED\t')));
+      });
+    },
+  );
 }

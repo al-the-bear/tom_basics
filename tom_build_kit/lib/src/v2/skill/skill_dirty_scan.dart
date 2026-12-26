@@ -7,6 +7,12 @@
 /// repositories that are no entry. `_ai` and `tom_binaries` are not scanned.
 /// Read-only; the decision document stays in the skill.
 ///
+/// The rules for pull and reconcile (the root's `repo_skills.md` § 2.4):
+/// the local commits on no remote that change real files are listed (rule
+/// 6), the untracked files that are not ignored are the group `new` (rule
+/// 8); with `--role peer` (or `TOM_FR_ROLE=peer`) a modified build artefact
+/// is left out of the groups, as the reconcile puts it back (rule 4).
+///
 /// `--rows` prints the rows of `tom_dirty_work --scan` byte for byte;
 /// `--json` the run report with a `scan` section (`buildkit help
 /// skill-json`); `--baseline` (a file) records every path uncommitted now
@@ -19,6 +25,11 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show BuildArtefacts, BuildArtefactsException;
+
+import 'code/skill_artefacts.dart';
+import 'code/skill_repo_steps.dart' show skillTomRoot;
 import 'skill_common.dart';
 import 'skill_messages.dart';
 
@@ -46,8 +57,20 @@ class SkillDirtyScanExecutor extends CommandExecutor {
     final json = opts['json'] == true;
     final baseline = opts['baseline'] as String?;
     final started = now ?? DateTime.now();
+    final env = gitEnvironment ?? Platform.environment;
+    final role = skillRoleOf(opts['role'] as String?, env);
+    if (role == null) {
+      sink.writeln(
+        "Error: --role must be driver or peer (got '${opts['role'] ?? env['TOM_FR_ROLE']}').",
+      );
+      return ToolResult.failure(
+        '--role: ${opts['role'] ?? env['TOM_FR_ROLE']}',
+        exitCode: ReportExitCode.refused,
+      );
+    }
     final given = [
       if (baseline != null) ...['--baseline', baseline],
+      if (role == SkillRole.peer) '--role=peer',
     ];
     final found = await skillDiscover(
       args: args,
@@ -73,7 +96,25 @@ class SkillDirtyScanExecutor extends CommandExecutor {
       return const ToolResult.success();
     }
 
-    final scan = await skillScanTree(set, env: gitEnvironment, now: started);
+    final tomRoot = skillTomRoot(set.root, env);
+    final BuildArtefacts kinds;
+    try {
+      kinds = BuildArtefacts.load(tomRoot ?? set.root);
+    } on BuildArtefactsException catch (e) {
+      sink.writeln('Error: the build-artefact list cannot be read: $e');
+      return ToolResult.failure(
+        'build artefacts: $e',
+        exitCode: ReportExitCode.refused,
+      );
+    }
+    final scan = await skillScanTree(
+      set,
+      env: gitEnvironment,
+      now: started,
+      role: role,
+      artefacts: kinds,
+      tomRoot: tomRoot,
+    );
     final names = RepoNames([
       for (final r in scan.repos) r.abs == set.root ? '' : r.disp,
     ]);
@@ -90,6 +131,23 @@ class SkillDirtyScanExecutor extends CommandExecutor {
       for (final r in scan.repos) r.abs == set.root ? '' : r.disp,
     ]);
     for (final r in scan.repos) {
+      if (r.unpushed.isNotEmpty) {
+        report.add(
+          skillUnpushed.raise(
+            repository: r.abs == set.root ? '' : r.disp,
+            finding:
+                '${r.unpushed.length} local commit(s) with real changes on '
+                'no remote.',
+            evidence: [
+              ReportEvidence('commits', [
+                for (final u in r.unpushed)
+                  '${u.sha.substring(0, 12)} ${u.subject}',
+              ]),
+            ],
+            state: 'Left where they are.',
+          ),
+        );
+      }
       if (r.groups.isEmpty) continue;
       report.add(
         skillUncommitted.raise(

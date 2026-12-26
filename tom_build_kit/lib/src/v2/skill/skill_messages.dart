@@ -157,6 +157,7 @@ final skillReconcileMessages = MessageCatalog([
   skillDecision,
   skillHeld,
   skillFailed,
+  skillUntargeted,
   skillUncommitted,
 ]);
 
@@ -174,8 +175,36 @@ final skillStatusMessages = MessageCatalog([
 final skillDirtyScanMessages = MessageCatalog([
   wsManifest,
   skillUncommitted,
+  skillUnpushed,
   skillUnknownSeen,
 ]);
+
+/// `skill-untargeted`: a repository merged without its target revision
+/// (`--targets`): the file does not name it, or its commit is not on origin.
+const skillUntargeted = MessageDefinition(
+  code: 'skill-untargeted',
+  level: MessageLevel.warning,
+  label: 'TARGET NOT USED',
+  summary: 'A repository merged origin/<branch> instead of its target.',
+  description:
+      'The fleet run records each repository\'s committed revision on the '
+      'driver as the target (repo_skills.md § 2.4, rule 3). This repository '
+      'has none in the targets file, or its commit is not on origin after '
+      'the fetch (not pushed from the driver yet), so the newest '
+      'origin/<branch> was merged, as without --targets.',
+);
+
+/// `skill-unpushed`: local commits with real changes that are on no remote.
+const skillUnpushed = MessageDefinition(
+  code: 'skill-unpushed',
+  level: MessageLevel.warning,
+  label: 'UNPUSHED',
+  summary: 'Local commits that change real files and are on no remote.',
+  description:
+      'Committed real changes that no remote has (repo_skills.md § 2.4, '
+      'rule 6): a pull asks about them first (push them, leave them, or '
+      'stop). The scan only names them.',
+);
 
 /// The messages of the `:skill-*` commands, once (`wsManifest` is a `:ws-*`
 /// topic already).
@@ -185,6 +214,8 @@ final skillAllMessages = MessageCatalog([
   skillDecision,
   skillHeld,
   skillFailed,
+  skillUntargeted,
+  skillUnpushed,
   skillUncommitted,
   skillUnknownSeen,
   skillMissing,
@@ -236,19 +267,49 @@ OLDTREE, PROBED), byte for byte: what tom_fleet_status reads today.
 ## :skill-dirty-scan: "scan"
 
   label         the root's folder name
+  role          driver | peer (--role, else TOM_FR_ROLE)
   scanned       the repositories walked
   files         uncommitted files in all
   repositories  [{path, groups [{group (secret | generated | modified | new),
-                count, newestAge, fingerprint, files [{xy, path, age}]}]}]
+                count, newestAge, fingerprint, files [{xy, path, age}]}],
+                artefacts [{xy, path}], unpushed [{sha, subject, files}]}]
   unknown       [paths]: repositories that are no entry
+
+A repository is listed when it has a group, an artefact or an unpushed
+commit. The rules for pull and reconcile (repo_skills.md § 2.4):
+  new        the untracked files that are not ignored (rule 8: reported,
+             never committed)
+  unpushed   the local commits on no remote that change real files, newest
+             first, with those files (rule 6: a pull asks about them); a
+             commit that changes only build artefacts is not listed
+  artefacts  on a peer only: the modified build artefacts (the kinds of
+             .tom/build_artefacts.yaml), left out of the groups because the
+             reconcile puts them back (rule 4); always [] on the driver
 
 --rows prints the rows of tom_dirty_work --scan (DIRTY, GROUP, UNKNOWN,
 SCANNED), byte for byte: the fingerprints are the ones tom_dirty_work
---apply-group checks.
+--apply-group checks. With --role peer two more rows come before UNKNOWN:
+  ARTEFACT <root-label> <repo> <xy> <path>
+  UNPUSHED <root-label> <repo> <sha> <subject>
 
 ## :skill-reconcile-code: "reconcile"
 
-  changed  [{repository, what}]   held  [{repository, why}]
-  failed   [{repository, why}]    repositories (walked)
+  changed     [{repository, what}]   held  [{repository, why}]
+  failed      [{repository, why}]    repositories (walked)
+  role        driver | peer (--role, else TOM_FR_ROLE)
+  restored    [{repository, files}]: build artefacts put back (a peer)
+  dropped     [{repository, commits, backup}]: local commits on no remote
+              that changed only build artefacts, dropped (a peer); backup
+              the ref under refs/tom/dropped/ that keeps them
+  conflicts   [{repository, file, ours, theirs, base}]: each file of a
+              merge of real changes that conflicted; the merge was aborted,
+              nothing changed, the repository is in failed. ours the local
+              HEAD, theirs what was merged (the target or origin/<branch>),
+              base their merge base: the skill shows both sides in its one
+              decision document and applies the answer (the driver's side,
+              the peer's side, or both kept for a merge by hand)
+  untargeted  [{repository, why}]: with --targets, the repositories that
+              merged origin/<branch> because the file names no target for
+              them or the target is not on origin
 ''',
 );

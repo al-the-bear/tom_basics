@@ -2762,6 +2762,18 @@ const skillreconcileOptions = <OptionDefinition>[
         'Commit the files this run wrote after this baseline (buildkit :skill-dirty-scan --baseline <file>), nothing else',
     valueName: 'file',
   ),
+  OptionDefinition.option(
+    name: 'targets',
+    description:
+        'Merge the commit the driver recorded per repository (<repository path> TAB <commit> per line) instead of the newest origin/<branch>',
+    valueName: 'file',
+  ),
+  OptionDefinition.option(
+    name: 'role',
+    description:
+        'driver (default) or peer (default: TOM_FR_ROLE): a peer puts its build artefacts back to the committed files, drops local artefact-only commits and takes the target\'s side for artefacts in a merge',
+    valueName: 'driver|peer',
+  ),
   OptionDefinition.flag(
     name: 'json',
     description: 'The report as one JSON document (buildkit help skill-json)',
@@ -2799,6 +2811,24 @@ the repos.yaml at or above the folder you start in (or --manifest).
    --own-since the files written after the baseline are committed, nothing
    else.
 
+The rules for pull and reconcile (repo_skills.md § 2.4):
+
+- --targets <file>: each repository merges the commit the driver recorded
+  when the fleet run started (one `<repository path> TAB <commit>` per line,
+  `.` the root), not the newest origin/<branch>; a repository the file does
+  not name, or whose commit is not on origin after the fetch, merges
+  origin/<branch> and is named (skill-untargeted). A push origin rejects
+  because it moved past the target is held for the next round.
+- --role peer (or TOM_FR_ROLE=peer): a modified build artefact (the kinds of
+  the Tom root's .tom/build_artefacts.yaml) is put back to the committed file
+  before anything merges; local commits on no remote that change only build
+  artefacts are dropped (a backup ref under refs/tom/dropped/ keeps them); in
+  a merge the target's side wins for build artefacts. The skill runs no lock
+  safety net on a peer.
+- A conflict of real changes is aborted (nothing changed) and reported per
+  file with its ours, theirs and base commits (skill-failed, and the
+  "conflicts" list of the JSON).
+
 -n shows what would change. --json: the report and a "reconcile" section.
 ''',
   exitCodes: {
@@ -2816,6 +2846,7 @@ the repos.yaml at or above the folder you start in (or --manifest).
     'buildkit :skill-reconcile-code',
     'buildkit :skill-reconcile-code --dirty=hold',
     'buildkit :skill-reconcile-code --dirty=hold --own-since=ztmp/base.tsv',
+    'buildkit :skill-reconcile-code --role peer --targets ztmp/targets.tsv --json',
     'buildkit :skill-reconcile-code -n --json',
   ],
 );
@@ -3181,6 +3212,12 @@ const skilldirtyscanOptions = <OptionDefinition>[
         'Record every path uncommitted now in this file (for :skill-reconcile-code --own-since) instead of scanning',
     valueName: 'file',
   ),
+  OptionDefinition.option(
+    name: 'role',
+    description:
+        'driver (default) or peer (default: TOM_FR_ROLE): on a peer the modified build artefacts are left out of the groups (the reconcile puts them back) and the rows add ARTEFACT and UNPUSHED',
+    valueName: 'driver|peer',
+  ),
 ];
 
 const skilldirtyscanCommand = CommandDefinition(
@@ -3195,6 +3232,14 @@ root. Every uncommitted path in its group (secret, generated, modified, new)
 with the group's fingerprint (what tom_dirty_work --apply-group checks), and
 the repositories under the root that are no entry. _ai and tom_binaries are
 not scanned. Read-only; the decision document stays in the skill.
+
+The JSON also lists per repository the local commits that change real files
+and are on no remote (rule 6: a pull asks about them), and the untracked
+files that are not ignored are the group "new" (rule 8: reported, never
+committed). With --role peer (or TOM_FR_ROLE=peer) a modified build artefact
+(.tom/build_artefacts.yaml) is no group of its own: the reconcile puts it
+back, nobody is asked; --rows adds an ARTEFACT row for each and an UNPUSHED
+row for each local commit with real changes.
 ''',
   exitCodes: {
     0: 'the scan finished',
@@ -3209,6 +3254,7 @@ not scanned. Read-only; the decision document stays in the skill.
     'buildkit :skill-dirty-scan',
     'buildkit :skill-dirty-scan --json',
     'buildkit :skill-dirty-scan --baseline ztmp/base.tsv',
+    'buildkit :skill-dirty-scan --role peer --rows',
   ],
 );
 

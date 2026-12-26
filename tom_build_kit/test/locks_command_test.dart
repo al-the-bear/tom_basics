@@ -656,4 +656,51 @@ repos:
     expect(status, contains('app/pubspec.lock'));
     expect(status, contains('notes.txt'));
   });
+
+  test(
+    'BK-LCK-12: --commit-dirty leaves a lock whose pubspec.yaml has '
+    'uncommitted changes: it goes with them (LOCKHELD) [2026-12-26]',
+    () async {
+      trackLocks();
+      write('code/sub/tool/pubspec.lock', lock({'path': ('hosted', '1.9.1')}));
+      final spec = abs('code/sub/tool/pubspec.yaml');
+      File(spec).writeAsStringSync('${File(spec).readAsStringSync()}# edit\n');
+      final head = Process.runSync('git', [
+        '-C',
+        abs('code/sub'),
+        'rev-parse',
+        'HEAD',
+      ]).stdout.toString();
+      var called = false;
+      Future<(int, String)> stub(List<String> command, String cwd) async {
+        called = true;
+        return (0, 'ok');
+      }
+
+      final (code, text) = await locks([
+        '--commit-dirty',
+        '--host',
+        'h1',
+      ], runner: stub);
+      expect(code, 0);
+      expect(
+        text,
+        contains(
+          'LOCKHELD code/sub\ttool/pubspec.lock\tits pubspec.yaml has '
+          'uncommitted changes',
+        ),
+      );
+      expect(text, isNot(contains('LOCKCOMMIT')));
+      expect(called, isFalse, reason: 'not tried against the edited pubspec');
+      expect(
+        Process.runSync('git', [
+          '-C',
+          abs('code/sub'),
+          'rev-parse',
+          'HEAD',
+        ]).stdout.toString(),
+        head,
+      );
+    },
+  );
 }

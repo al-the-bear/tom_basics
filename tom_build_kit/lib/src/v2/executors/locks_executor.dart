@@ -828,7 +828,9 @@ class _LocksRun {
   /// a repository together as `Locks: refresh (<host>)`. A lock that does
   /// not resolve stays uncommitted and is named; a conflicted, new or
   /// deleted lock and every lock of a repository in the middle of a merge,
-  /// rebase or cherry-pick are not touched.
+  /// rebase or cherry-pick are not touched. A lock whose package's
+  /// `pubspec.yaml` has uncommitted changes goes with them and is named
+  /// (`LOCKHELD`).
   Future<int> commitDirty(String host) async {
     for (final repo in repositories) {
       final gitDir = Process.runSync('git', [
@@ -866,6 +868,25 @@ class _LocksRun {
             'UA?'.contains(xy[0]) ||
             'UA?'.contains(xy[1]) ||
             xy.contains('D')) {
+          continue;
+        }
+        // Why: `--enforce-lockfile` checks the lock against the working
+        // tree's pubspec; committing the lock alone would leave HEAD with a
+        // lock its committed pubspec does not allow.
+        final spec = p.posix.join(p.posix.dirname(a.lockPath), 'pubspec.yaml');
+        final specStatus = Process.runSync('git', [
+          '-C',
+          repo.absolutePath,
+          'status',
+          '--porcelain',
+          '--',
+          spec,
+        ]).stdout.toString();
+        if (specStatus.trim().isNotEmpty) {
+          sink.writeln(
+            'LOCKHELD $label\t${a.lockPath}\tits pubspec.yaml has '
+            'uncommitted changes',
+          );
           continue;
         }
         final (code, output) = await runner([

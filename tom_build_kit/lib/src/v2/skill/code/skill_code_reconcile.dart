@@ -194,12 +194,15 @@ List<String> _messageRows(Map<String, Object?> m) {
 
 /// The script's steps before `buildkit :skill-reconcile-code`, after the
 /// test-tree guard: a missing merge driver registered (warned; exit 1 when
-/// it cannot be), the lock safety net, and under the dry run the
-/// dirty-work preflight in [dirty] mode. Null to go on, else the exit code.
+/// it cannot be), the lock safety net (not on a peer: [lockSafetyNet]
+/// false; the driver alone refreshes and commits locks, the rules for pull
+/// and reconcile, PR-3), and under the dry run the dirty-work preflight in
+/// [dirty] mode. Null to go on, else the exit code.
 Future<int?> skillReconcileCodePrelude(
   SkillRepoSteps steps, {
   String dirty = 'ask',
   SkillDirtyPreflight preflight = skillNoDirtyPreflight,
+  bool lockSafetyNet = true,
 }) async {
   final log = steps.log;
   const skill = skillReconcileCodeName;
@@ -218,7 +221,7 @@ Future<int?> skillReconcileCodePrelude(
       return 1;
     }
   }
-  await steps.commitResolvingLocks(skill);
+  if (lockSafetyNet) await steps.commitResolvingLocks(skill);
   if (log.dryRun) await preflight(skill, dirty);
   return null;
 }

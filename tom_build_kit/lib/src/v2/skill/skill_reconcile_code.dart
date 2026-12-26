@@ -18,6 +18,24 @@
 ///    `--own-since <file>` commits the files this run wrote after that
 ///    baseline (`:skill-dirty-scan --baseline`), nothing else.
 ///
+/// The rules for pull and reconcile (the root's `repo_skills.md` § 2.4):
+///
+/// * `--targets <file>` (rule 3): the commit the driver recorded for a
+///   repository when the fleet run started is merged instead of the newest
+///   `origin/<branch>`; a repository the file does not name, or whose commit
+///   is not on origin after the fetch, is merged as before and named
+///   (`skill-untargeted`). A push origin rejects because it moved past the
+///   target is held for the next round.
+/// * `--role peer` (or `TOM_FR_ROLE=peer`; rules 4 and 7): a modified build
+///   artefact (`.tom/build_artefacts.yaml`) is put back to the committed file
+///   before anything merges; local commits that are on no remote and change
+///   only build artefacts are dropped (a backup ref under `refs/tom/dropped/`
+///   keeps them); in a merge the target's side wins for build artefacts. The
+///   driver (the default role) merges as before.
+/// * A merge conflict of real changes (rule 5) is aborted, nothing changed,
+///   and reported file by file with its three commits (the `conflicts` list
+///   of the JSON), for the skill's one decision document.
+///
 /// Exit 0 every repository reconciled or held, 1 a failure or an unknown
 /// repository, 2 a usage error or a refusal, 3 a decision is needed.
 library;
@@ -27,7 +45,11 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show BuildArtefacts, BuildArtefactsException, isXternalFork;
+
 import '../ws/ws_common.dart';
+import 'code/skill_artefacts.dart';
 import 'code/skill_code_push.dart' show SkillDirtyPreflight;
 import 'code/skill_code_reconcile.dart';
 import 'code/skill_git.dart';
@@ -50,7 +72,26 @@ class SkillReconcileRun {
     DateTime? now,
     this.gitEnvironment,
     this.fleetRun = false,
+    this.role = SkillRole.driver,
+    this.targets,
+    this.artefacts = BuildArtefacts.builtIn,
+    this.tomRoot,
   }) : now = now ?? DateTime.now();
+
+  /// The host's role in the fleet run (rule 4: a peer puts artefacts back).
+  final SkillRole role;
+
+  /// The target revisions of `--targets` (rule 3), or null.
+  final SkillTargets? targets;
+
+  /// The build-artefact kinds (rule 7).
+  final BuildArtefacts artefacts;
+
+  /// The Tom root the repositories' paths are relative to for the lock
+  /// policy (default: the root of [set]).
+  final String? tomRoot;
+
+  bool get _peer => role == SkillRole.peer;
 
   final RepoSet set;
   final bool hold;
@@ -68,6 +109,19 @@ class SkillReconcileRun {
   final changed = <({String rel, String what})>[];
   final held = <({String rel, String why})>[];
   final failed = <({String rel, String why})>[];
+
+  /// The build artefacts put back on a peer, per repository.
+  final restored = <({String rel, List<String> files})>[];
+
+  /// The artefact-only local commits dropped on a peer.
+  final dropped = <({String rel, List<String> commits, String backup})>[];
+
+  /// The conflicting files of real changes, with the three commits.
+  final conflicts =
+      <({String rel, String file, String ours, String theirs, String base})>[];
+
+  /// The repositories merged without their target, and why.
+  final untargeted = <({String rel, String why})>[];
   var repositories = 0;
   Set<String>? _baseline;
 
@@ -119,6 +173,8 @@ class SkillReconcileRun {
       given: [
         if (hold) '--dirty=hold',
         if (ownSince != null) '--own-since=$ownSince',
+        if (_peer) '--role=peer',
+        if (targets?.file case final f?) '--targets=$f',
       ],
       names: RepoNames(['', for (final e in entries) e.rel]),
     );
@@ -158,7 +214,14 @@ class SkillReconcileRun {
 
     // 3. Uncommitted work: a lone run asks first.
     if (!fleetRun && !hold) {
-      final scan = await skillScanTree(set, env: gitEnvironment, now: now);
+      final scan = await skillScanTree(
+        set,
+        env: gitEnvironment,
+        now: now,
+        role: role,
+        artefacts: artefacts,
+        tomRoot: tomRoot,
+      );
       if (scan.files > 0) {
         final ev = [
           for (final r in scan.repos)
@@ -364,6 +427,8 @@ class SkillReconcileRun {
     } else if (!await _ensureOnBranch(e, g)) {
       return;
     }
+    final art = _artefactsOf(e);
+    if (_peer && !await _putBack(e, g, art)) return;
     final content = await skillContentPorcelain(g);
     if (ownSince != null) {
       if (!await _commitOwn(e, g, content)) return;
@@ -386,9 +451,146 @@ class SkillReconcileRun {
       );
       return;
     }
-    final taken = await _takeIn(e, g, branch);
+    if (_peer && !await _dropArtefactCommits(e, g, branch, art)) return;
+    final into = await _mergeRef(e, g, branch);
+    final taken = await _takeIn(e, g, branch, art, into);
     if (taken != 0) return;
-    await _pushOut(e, g, branch);
+    await _pushOut(e, g, branch, art, into);
+  }
+
+  /// The build artefacts of [e] in this run's role.
+  SkillArtefacts _artefactsOf(SkillEntry e) {
+    final rel = p
+        .relative(e.abs, from: tomRoot ?? set.root)
+        .replaceAll(r'\', '/');
+    return SkillArtefacts.of(
+      artefacts,
+      e.abs,
+      rootRelative: rel,
+      role: role,
+      fork: e.kind == 'fork' || isXternalFork(rel),
+    );
+  }
+
+  /// Rule 4: every modified tracked build artefact back to the committed
+  /// file. A new one (untracked, or added and not in HEAD) is no change of a
+  /// committed file and is left (rule 8). False when one could not be put
+  /// back.
+  Future<bool> _putBack(SkillEntry e, WsGit g, SkillArtefacts art) async {
+    final files = <String>[];
+    for (final line in await skillContentPorcelain(g)) {
+      final xy = line.substring(0, 2);
+      if (xy == '??' || xy.contains('R') || xy.contains('U')) continue;
+      final path = skillPorcelainPath(line);
+      if (!art.isArtefact(path)) continue;
+      if (!await g.ok(['cat-file', '-e', 'HEAD:$path'])) continue;
+      files.add(path);
+    }
+    if (files.isEmpty) return true;
+    if (!dryRun) {
+      final r = await g.run(['checkout', '--quiet', 'HEAD', '--', ...files]);
+      if (r.exitCode != 0) {
+        return _failed(
+          e.rel,
+          'the build artefacts could not be put back: ${WsGit.text(r)}',
+        );
+      }
+    }
+    restored.add((rel: e.rel, files: files));
+    _changed(
+      e.rel,
+      '${_would('put back', 'would put back')} ${files.length} build '
+      'artefact(s) to the committed file: ${files.join(', ')}',
+    );
+    return true;
+  }
+
+  /// Rule 4 (PR-2): the local commits that are on no remote and change only
+  /// build artefacts are dropped; a backup ref keeps them. A range that also
+  /// changes a real file, or that is not the whole way back to origin's
+  /// history, is kept and merged. False when the drop failed.
+  Future<bool> _dropArtefactCommits(
+    SkillEntry e,
+    WsGit g,
+    String branch,
+    SkillArtefacts art,
+  ) async {
+    final local = (await g.out([
+      'rev-list',
+      'HEAD',
+      '--not',
+      '--remotes',
+    ])).split('\n').where((l) => l.isNotEmpty).toList();
+    if (local.isEmpty) return true;
+    final base = await g.out(['merge-base', 'HEAD', 'origin/$branch']);
+    if (base.isEmpty) return true;
+    final range = (await g.out([
+      'rev-list',
+      '$base..HEAD',
+    ])).split('\n').where((l) => l.isNotEmpty).toList();
+    if (range.length != local.length || !range.every(local.contains)) {
+      return true;
+    }
+    final files = (await g.out([
+      'diff',
+      '--name-only',
+      base,
+      'HEAD',
+    ])).split('\n').where((l) => l.isNotEmpty).toList();
+    if (files.any((f) => !art.isArtefact(f))) return true;
+    final backup =
+        'refs/tom/dropped/$branch/${now.toUtc().toIso8601String().replaceAll(RegExp('[-:.]'), '')}';
+    if (!dryRun) {
+      final head = await g.out(['rev-parse', 'HEAD']);
+      if (!await g.ok(['update-ref', backup, head])) {
+        return _failed(e.rel, 'the backup ref $backup could not be written');
+      }
+      final r = await g.run(['reset', '--quiet', '--keep', base]);
+      if (r.exitCode != 0) {
+        return _failed(
+          e.rel,
+          'the local commits holding only build artefacts could not be '
+          'dropped (backup $backup): ${WsGit.text(r)}',
+        );
+      }
+    }
+    dropped.add((rel: e.rel, commits: range, backup: backup));
+    _changed(
+      e.rel,
+      '${_would('dropped', 'would drop')} ${range.length} local commit(s) '
+      'holding only build artefacts, on no remote (backup $backup)',
+    );
+    return true;
+  }
+
+  /// What the walk merges (rule 3): the target commit of `--targets` when
+  /// it is on origin, else `origin/<branch>` (named when targets were given).
+  Future<({String ref, bool targeted})> _mergeRef(
+    SkillEntry e,
+    WsGit g,
+    String branch,
+  ) async {
+    final remote = 'origin/$branch';
+    final t = targets;
+    if (t == null) return (ref: remote, targeted: false);
+    final sha = t.of(e.rel);
+    String? why;
+    if (sha == null) {
+      why = 'not in the targets file ${t.file ?? ''}'.trim();
+    } else if (!await g.ok(['cat-file', '-e', '$sha^{commit}']) ||
+        !await g.ok(['merge-base', '--is-ancestor', sha, remote])) {
+      why = 'its target $sha is not on $remote after the fetch';
+    }
+    if (why == null) return (ref: sha!, targeted: true);
+    untargeted.add((rel: e.rel, why: why));
+    report.add(
+      skillUntargeted.raise(
+        repository: _id(e.rel),
+        finding: '$why - $remote merged instead.',
+        state: 'Merged as without --targets.',
+      ),
+    );
+    return (ref: remote, targeted: false);
   }
 
   /// Puts the clone on its manifest branch without losing a commit
@@ -531,9 +733,19 @@ class SkillReconcileRun {
     return true;
   }
 
-  /// Brings `origin/<branch>` in: 0 done or nothing to do, 1 failed, 2 held.
-  Future<int> _takeIn(SkillEntry e, WsGit g, String branch) async {
-    final remote = 'origin/$branch';
+  /// Brings [into] (`origin/<branch>`, or the target) in: 0 done or nothing
+  /// to do, 1 failed, 2 held.
+  Future<int> _takeIn(
+    SkillEntry e,
+    WsGit g,
+    String branch,
+    SkillArtefacts art,
+    ({String ref, bool targeted}) into,
+  ) async {
+    final remote = into.ref;
+    final what = into.targeted
+        ? 'its target ${remote.substring(0, 12)}'
+        : remote;
     final behind =
         int.tryParse(await g.out(['rev-list', '--count', 'HEAD..$remote'])) ??
         0;
@@ -564,13 +776,13 @@ class SkillReconcileRun {
       if (!await g.contains('HEAD', remote)) {
         _failed(
           e.rel,
-          'fork has diverged from $remote - not merged (a fork is only '
+          'fork has diverged from $what - not merged (a fork is only '
           'fast-forwarded)',
         );
         return 1;
       }
       if (!dryRun && !await g.ok(['merge', '--quiet', '--ff-only', remote])) {
-        _failed(e.rel, 'fast-forward to $remote failed');
+        _failed(e.rel, 'fast-forward to $what failed');
         return 1;
       }
       _changed(
@@ -583,6 +795,19 @@ class SkillReconcileRun {
       _changed(e.rel, 'would take in $behind commit(s)');
       return 0;
     }
+    final ours = await g.out(['rev-parse', 'HEAD']);
+    final theirs = await g.out(['rev-parse', remote]);
+    final base = await g.out(['merge-base', 'HEAD', remote]);
+    final from = into.targeted ? what : remote;
+    if (_peer && !await g.contains(remote, 'HEAD')) {
+      return _peerMerge(e, g, art, (
+        ours: ours,
+        theirs: theirs,
+        base: base,
+        from: from,
+        behind: behind,
+      ));
+    }
     if (await g.ok([
       '-c',
       'merge.ff=true',
@@ -591,26 +816,174 @@ class SkillReconcileRun {
       '--no-edit',
       remote,
     ])) {
-      _changed(e.rel, 'took in $behind commit(s) from $remote');
+      _changed(e.rel, 'took in $behind commit(s) from $from');
       return 0;
     }
-    final conflicts = (await g.out([
+    return _conflicted(
+      e,
+      g,
+      ours: ours,
+      theirs: theirs,
+      base: base,
+      from: from,
+    );
+  }
+
+  /// A peer's merge of local commits with the target (rule 4): the target's
+  /// side wins for every build artefact both sides changed; real changes
+  /// merge as usual, and a conflict of them aborts the merge.
+  Future<int> _peerMerge(
+    SkillEntry e,
+    WsGit g,
+    SkillArtefacts art,
+    ({String ours, String theirs, String base, String from, int behind}) m,
+  ) async {
+    Set<String> changedSince(String c) => {
+      for (final l in _lines(_diffCache[c] ?? '')) l,
+    };
+    _diffCache[m.ours] = await g.out(['diff', '--name-only', m.base, m.ours]);
+    _diffCache[m.theirs] = await g.out([
       'diff',
       '--name-only',
-      '--diff-filter=U',
-    ])).split('\n').where((l) => l.isNotEmpty).join(' ');
-    await g.run(['merge', '--abort']);
-    _failed(
+      m.base,
+      m.theirs,
+    ]);
+    final both = changedSince(m.ours).intersection(changedSince(m.theirs));
+    final targetWins = [
+      for (final f in both)
+        if (art.isArtefact(f)) f,
+    ]..sort();
+    final started = await g.run([
+      'merge',
+      '--quiet',
+      '--no-ff',
+      '--no-commit',
+      m.theirs,
+    ]);
+    if (!await g.hasRef('MERGE_HEAD')) {
+      // Nothing merged: an error before the merge started.
+      _failed(
+        e.rel,
+        'merge of ${m.from} did not start: ${WsGit.text(started)}',
+      );
+      return 1;
+    }
+    for (final f in targetWins) {
+      final inTarget = await g.ok(['cat-file', '-e', '${m.theirs}:$f']);
+      final r = inTarget
+          ? await g.run(['checkout', m.theirs, '--', f])
+          : await g.run(['rm', '-q', '--', f]);
+      if (r.exitCode != 0) {
+        return _conflicted(
+          e,
+          g,
+          ours: m.ours,
+          theirs: m.theirs,
+          base: m.base,
+          from: m.from,
+        );
+      }
+    }
+    final unmerged = _lines(
+      await g.out(['diff', '--name-only', '--diff-filter=U']),
+    );
+    if (unmerged.isNotEmpty) {
+      return _conflicted(
+        e,
+        g,
+        ours: m.ours,
+        theirs: m.theirs,
+        base: m.base,
+        from: m.from,
+      );
+    }
+    if (!await g.ok(['commit', '--quiet', '--no-edit'])) {
+      return _conflicted(
+        e,
+        g,
+        ours: m.ours,
+        theirs: m.theirs,
+        base: m.base,
+        from: m.from,
+      );
+    }
+    _changed(
       e.rel,
-      'merge of $remote conflicts (${conflicts.isEmpty ? 'it did not start' : conflicts}) '
-      '- aborted, resolve by hand',
+      'took in ${m.behind} commit(s) from ${m.from}'
+      '${targetWins.isEmpty ? '' : '; the target\'s side kept for '
+                '${targetWins.length} build artefact(s): ${targetWins.join(', ')}'}',
+    );
+    return 0;
+  }
+
+  final _diffCache = <String, String>{};
+
+  static List<String> _lines(String text) =>
+      text.split('\n').where((l) => l.isNotEmpty).toList();
+
+  /// A merge of real changes that conflicts (rule 5): the files and their
+  /// three commits recorded, the merge aborted (nothing changed), the
+  /// repository failed.
+  Future<int> _conflicted(
+    SkillEntry e,
+    WsGit g, {
+    required String ours,
+    required String theirs,
+    required String base,
+    required String from,
+  }) async {
+    final files = _lines(
+      await g.out(['diff', '--name-only', '--diff-filter=U']),
+    );
+    if (await g.hasRef('MERGE_HEAD')) await g.run(['merge', '--abort']);
+    for (final f in files) {
+      conflicts.add((
+        rel: e.rel,
+        file: f,
+        ours: ours,
+        theirs: theirs,
+        base: base,
+      ));
+    }
+    failed.add((
+      rel: e.rel,
+      why:
+          'merge of $from conflicts (${files.isEmpty ? 'it did not start' : files.join(' ')}) '
+          '- aborted, resolve by hand',
+    ));
+    report.add(
+      skillFailed.raise(
+        repository: _id(e.rel),
+        finding:
+            'merge of $from conflicts (${files.isEmpty ? 'it did not start' : files.join(' ')}) '
+            '- aborted, resolve by hand',
+        evidence: [
+          if (files.isNotEmpty)
+            ReportEvidence('conflicts', [
+              for (final f in files)
+                '$f  ours ${_short(ours)}  theirs ${_short(theirs)}  '
+                    'base ${_short(base)}',
+            ]),
+        ],
+        state: 'Left as it was; the other repositories went on.',
+      ),
     );
     return 1;
   }
 
+  static String _short(String sha) =>
+      sha.length > 12 ? sha.substring(0, 12) : sha;
+
   /// Pushes what origin lacks, never forced; a rejected push is retried once
-  /// after a fetch and a merge.
-  Future<void> _pushOut(SkillEntry e, WsGit g, String branch) async {
+  /// after a fetch and a merge — unless the walk merged a target: origin
+  /// moved past it, so the push waits for the next round (held).
+  Future<void> _pushOut(
+    SkillEntry e,
+    WsGit g,
+    String branch,
+    SkillArtefacts art,
+    ({String ref, bool targeted}) into,
+  ) async {
     final remote = 'origin/$branch';
     Future<int> ahead() async =>
         int.tryParse(await g.out(['rev-list', '--count', '$remote..HEAD'])) ??
@@ -626,11 +999,19 @@ class SkillReconcileRun {
       _changed(e.rel, 'pushed $n commit(s)');
       return;
     }
+    if (into.targeted) {
+      _held(
+        e.rel,
+        'origin/$branch has commits after the target - $n commit(s) not '
+        'pushed this round (the next round takes them)',
+      );
+      return;
+    }
     if (!await g.ok(['fetch', '--quiet', 'origin'])) {
       _failed(e.rel, 'fetch after the rejected push failed');
       return;
     }
-    final taken = await _takeIn(e, g, branch);
+    final taken = await _takeIn(e, g, branch, art, into);
     if (taken != 0) return;
     n = await ahead();
     if (await g.ok(push)) {
@@ -650,6 +1031,27 @@ class SkillReconcileRun {
     ],
     'failed': [
       for (final f in failed) {'repository': f.rel, 'why': f.why},
+    ],
+    'role': role.name,
+    'restored': [
+      for (final r in restored) {'repository': r.rel, 'files': r.files},
+    ],
+    'dropped': [
+      for (final d in dropped)
+        {'repository': d.rel, 'commits': d.commits, 'backup': d.backup},
+    ],
+    'conflicts': [
+      for (final c in conflicts)
+        {
+          'repository': c.rel,
+          'file': c.file,
+          'ours': c.ours,
+          'theirs': c.theirs,
+          'base': c.base,
+        },
+    ],
+    'untargeted': [
+      for (final u in untargeted) {'repository': u.rel, 'why': u.why},
     ],
   };
 }
@@ -680,7 +1082,19 @@ class SkillReconcileExecutor extends CommandExecutor {
     final json = opts['json'] == true;
     final dirty = (opts['dirty'] as String?) ?? 'ask';
     var ownSince = opts['own-since'] as String?;
+    var targetsFile = opts['targets'] as String?;
     final started = now ?? DateTime.now();
+    final env = gitEnvironment ?? Platform.environment;
+    final role = skillRoleOf(opts['role'] as String?, env);
+    if (role == null) {
+      sink.writeln(
+        "Error: --role must be driver or peer (got '${opts['role'] ?? env['TOM_FR_ROLE']}').",
+      );
+      return ToolResult.failure(
+        '--role: ${opts['role'] ?? env['TOM_FR_ROLE']}',
+        exitCode: ReportExitCode.refused,
+      );
+    }
     if (dirty != 'ask' && dirty != 'hold') {
       sink.writeln("Error: --dirty must be ask or hold (got '$dirty').");
       return ToolResult.failure(
@@ -694,6 +1108,8 @@ class SkillReconcileExecutor extends CommandExecutor {
       given: [
         if (dirty == 'hold') '--dirty=hold',
         if (ownSince != null) '--own-since=$ownSince',
+        if (role == SkillRole.peer) '--role=peer',
+        if (targetsFile != null) '--targets=$targetsFile',
       ],
       json: json,
       sink: sink,
@@ -711,6 +1127,38 @@ class SkillReconcileExecutor extends CommandExecutor {
         );
       }
     }
+    SkillTargets? targets;
+    if (targetsFile != null) {
+      if (!p.isAbsolute(targetsFile)) {
+        targetsFile = p.join(set.root, targetsFile);
+      }
+      try {
+        targets = SkillTargets.read(targetsFile);
+      } on FileSystemException {
+        sink.writeln('Error: --targets file not readable: $targetsFile');
+        return ToolResult.failure(
+          '--targets: $targetsFile',
+          exitCode: ReportExitCode.refused,
+        );
+      } on FormatException catch (e) {
+        sink.writeln('Error: ${e.message}');
+        return ToolResult.failure(
+          '--targets: ${e.message}',
+          exitCode: ReportExitCode.refused,
+        );
+      }
+    }
+    final tomRoot = skillTomRoot(set.root, env);
+    final BuildArtefacts kinds;
+    try {
+      kinds = BuildArtefacts.load(tomRoot ?? set.root);
+    } on BuildArtefactsException catch (e) {
+      sink.writeln('Error: the build-artefact list cannot be read: $e');
+      return ToolResult.failure(
+        'build artefacts: $e',
+        exitCode: ReportExitCode.refused,
+      );
+    }
     // Without --json the command is the skill tom_reconcile_code (its
     // entry point `exec buildkit :skill-reconcile-code "$@"`): the script's
     // steps around the run, and the run read back as the script read it.
@@ -718,7 +1166,7 @@ class SkillReconcileExecutor extends CommandExecutor {
         ? null
         : _skillSteps(args, set, sink, opts['quiet'] == true);
     if (skill != null) {
-      final pre = await skill.prelude(dirty);
+      final pre = await skill.prelude(dirty, role);
       if (pre != null) return _exitOf(pre);
     }
     final run = SkillReconcileRun(
@@ -732,6 +1180,10 @@ class SkillReconcileExecutor extends CommandExecutor {
           (gitEnvironment?['TOM_FR_FLEET_RUN'] ??
               Platform.environment['TOM_FR_FLEET_RUN']) ==
           '1',
+      role: role,
+      targets: targets,
+      artefacts: kinds,
+      tomRoot: tomRoot,
     );
     await run.run();
     final report = skillJson(run.report, 'reconcile', run.toJson());
@@ -794,7 +1246,7 @@ class _SkillSteps {
   );
 
   /// Null to go on, else the exit code.
-  Future<int?> prelude(String dirty) async {
+  Future<int?> prelude(String dirty, SkillRole role) async {
     final refusal = skillTestTreeRefusal(
       skillTomRoot(set.root, _env) ?? set.root,
       _env,
@@ -808,6 +1260,7 @@ class _SkillSteps {
       steps,
       dirty: dirty,
       preflight: _preflight,
+      lockSafetyNet: role == SkillRole.driver,
     );
     if (pre != null) return pre;
     log.step(
