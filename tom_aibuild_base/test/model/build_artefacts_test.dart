@@ -120,22 +120,5 @@ kinds:
         BuildArtefacts.builtIn.kinds.map(key).toList(),
       );
     });
-
-    test('AIBBAS-ART-5: isApplicationDirectory: an executable in bin/ or a '
-        'Flutter app with lib/main.dart [2026-12-26]', () {
-      write('cli/pubspec.yaml', 'name: cli\n');
-      write('cli/bin/cli.dart', 'void main() {}\n');
-      write(
-        'app/pubspec.yaml',
-        'name: app\ndependencies:\n  flutter:\n'
-            '    sdk: flutter\n',
-      );
-      write('app/lib/main.dart', 'void main() {}\n');
-      write('lib_pkg/pubspec.yaml', 'name: lib_pkg\n');
-      write('lib_pkg/lib/lib_pkg.dart', '');
-      expect(isApplicationDirectory(p.join(tmp.path, 'cli')), isTrue);
-      expect(isApplicationDirectory(p.join(tmp.path, 'app')), isTrue);
-      expect(isApplicationDirectory(p.join(tmp.path, 'lib_pkg')), isFalse);
-    });
   });
 }

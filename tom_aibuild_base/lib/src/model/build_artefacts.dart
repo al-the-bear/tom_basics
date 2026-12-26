@@ -226,21 +226,3 @@ class BuildArtefacts {
     return null;
   }
 }
-
-/// Whether the package folder [dir] is an application (the lock policy's
-/// derivation): an executable in `bin/`, or a Flutter app with a
-/// `lib/main.dart`. Anything else is a library.
-bool isApplicationDirectory(String dir) {
-  final bin = Directory(p.join(dir, 'bin'));
-  if (bin.existsSync() &&
-      bin.listSync().any((e) => e is File && e.path.endsWith('.dart'))) {
-    return true;
-  }
-  final pubspec = File(p.join(dir, 'pubspec.yaml'));
-  if (!pubspec.existsSync()) return false;
-  final flutter = RegExp(
-    r'^\s*flutter:\s*\n\s*sdk:\s*flutter\s*$',
-    multiLine: true,
-  ).hasMatch(pubspec.readAsStringSync());
-  return flutter && File(p.join(dir, 'lib', 'main.dart')).existsSync();
-}

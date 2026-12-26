@@ -92,6 +92,7 @@ const List<CheckRule> builtinRules = [
   DocSpecsRule(),
   TablePathsRule(),
   MachinePathsRule(),
+  TrackedGeneratedRule(),
   ForbiddenPatternsRule(),
   AnalyzerExcludesRule(),
   GeneratorSkewRule(),

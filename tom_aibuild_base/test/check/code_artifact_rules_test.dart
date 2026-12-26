@@ -7,7 +7,8 @@
 /// (check_analyzer_excludes.py) and `code.generator-skew`
 /// (check_generator_skew.py), their tests ported.
 ///
-/// Test IDs: AIBBAS-CAR-1..20.
+/// Test IDs: AIBBAS-CAR-1..23 (21..23: `files.tracked-generated`, the
+/// pull and reconcile rules 1 and 2).
 library;
 
 import 'dart:io';
@@ -199,6 +200,96 @@ void main() {
         ),
         isEmpty,
       );
+    });
+  });
+
+  group('files.tracked-generated', () {
+    void repo(List<String> files) {
+      for (final f in files) {
+        write('repo/$f', 'x\n');
+      }
+      Process.runSync('git', ['init', '-q', p.join(root, 'repo')]);
+      git('repo', ['add', '-f', ...files]);
+    }
+
+    test('AIBBAS-CAR-21: a tracked test log and every Flutter platform file '
+        'are reported; the same names as ordinary files are not '
+        '[2026-12-26]', () async {
+      repo([
+        'pkg/testlog/baseline_0101_0000.csv',
+        'pkg/testlogs/last_testrun.json',
+        'app/macos/Flutter/GeneratedPluginRegistrant.swift',
+        'app/linux/flutter/generated_plugin_registrant.cc',
+        'app/windows/flutter/generated_plugin_registrant.h',
+        'app/linux/flutter/generated_plugins.cmake',
+        'app/ios/Flutter/Generated.xcconfig',
+        'app/ios/Flutter/flutter_export_environment.sh',
+        'app/macos/Flutter/ephemeral/Flutter-Generated.xcconfig',
+        'app/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java',
+        'pkg/lib/testlog_reader.dart',
+        'pkg/doc/testlogs.md',
+        'pkg/lib/ephemeral_cache.dart',
+        'README.md',
+      ]);
+      final found = await run(
+        const TrackedGeneratedRule(),
+        'repo',
+        runClass: RuleRunClass.repository,
+      );
+      expect(found..sort(), [
+        'files.tracked-generated.platform repo/app/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java',
+        'files.tracked-generated.platform repo/app/ios/Flutter/Generated.xcconfig',
+        'files.tracked-generated.platform repo/app/ios/Flutter/flutter_export_environment.sh',
+        'files.tracked-generated.platform repo/app/linux/flutter/generated_plugin_registrant.cc',
+        'files.tracked-generated.platform repo/app/linux/flutter/generated_plugins.cmake',
+        'files.tracked-generated.platform repo/app/macos/Flutter/GeneratedPluginRegistrant.swift',
+        'files.tracked-generated.platform repo/app/macos/Flutter/ephemeral/Flutter-Generated.xcconfig',
+        'files.tracked-generated.platform repo/app/windows/flutter/generated_plugin_registrant.h',
+        'files.tracked-generated.testlog repo/pkg/testlog/baseline_0101_0000.csv',
+        'files.tracked-generated.testlog repo/pkg/testlogs/last_testrun.json',
+      ]);
+    });
+
+    test('AIBBAS-CAR-22: the plugin registrants come from the shared '
+        'build-artefact list (its fork-only kinds); a gitignored file is '
+        'not read; excluded files are not reported [2026-12-26]', () async {
+      write('.tom/build_artefacts.yaml', '''
+kinds:
+  - id: stamps
+    patterns: ['*.versioner.dart']
+  - id: fork-only
+    patterns: [PluginList.txt]
+    where: fork
+''');
+      repo([
+        'app/macos/Flutter/GeneratedPluginRegistrant.swift',
+        'app/PluginList.txt',
+        'lib/version.versioner.dart',
+        'vendored/testlog/run.csv',
+      ]);
+      write('repo/app/ios/Flutter/Generated.xcconfig', 'not tracked\n');
+      expect(
+        await run(
+          const TrackedGeneratedRule(),
+          'repo',
+          runClass: RuleRunClass.repository,
+          settings: {
+            'exclude': ['vendored/**'],
+          },
+        ),
+        ['files.tracked-generated.platform repo/app/PluginList.txt'],
+        reason: 'the registrant pattern is the list\'s, not built in',
+      );
+    });
+
+    test('AIBBAS-CAR-23: the rule walks our own repositories only, never a '
+        'fork or an upstream clone [2026-12-26]', () {
+      expect(const TrackedGeneratedRule().target.repositoryKinds, {
+        'code',
+        'workspace',
+        'root',
+      });
+      expect(builtinRules.whereType<TrackedGeneratedRule>(), hasLength(1));
     });
   });
 

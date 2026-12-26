@@ -212,8 +212,10 @@ export 'src/check/rules/artifact_rules.dart'
     show
         DocsRunnerOutputRule,
         MachinePathsRule,
+        TrackedGeneratedRule,
         machinePaths,
-        runnerOutputReason;
+        runnerOutputReason,
+        trackedGeneratedReason;
 export 'src/check/rules/docspecs_rule.dart'
     show DocSpecsRule, docspecDeclaration, docspecSchemaFile;
 export 'src/check/rules/table_paths_rule.dart' show TablePathsRule;

@@ -129,6 +129,7 @@ checks:
       'docs.docspecs': 'repository',
       'docs.table-paths': 'workspace',
       'files.machine-paths': 'repository',
+      'files.tracked-generated': 'repository',
       'code.forbidden-patterns': 'project',
       'code.analyzer-excludes': 'project',
       'code.generator-skew': 'workspace',

@@ -127,6 +127,7 @@ void main() {
       'docs.docspecs',
       'docs.table-paths',
       'files.machine-paths',
+      'files.tracked-generated',
       'code.forbidden-patterns',
       'code.analyzer-excludes',
       'code.generator-skew',

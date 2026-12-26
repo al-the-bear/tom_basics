@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.30.0
+
+### Added
+
+- The rule `files.tracked-generated` (`TrackedGeneratedRule`, in
+  `builtinRules`; repository level, our own repositories only): no tracked
+  test log (`testlog/`, `testlogs/`) and no platform file Flutter generates
+  (`Generated.xcconfig`, `flutter_export_environment.sh`, `ephemeral/`, the
+  plugin registrants). The rules for pull and reconcile, rules 1 and 2 (the
+  root's `repo_skills.md` § 2.4). The registrants are the fork-only kinds of
+  the shared build-artefact list (`.tom/build_artefacts.yaml`).
+
+### Removed
+
+- `isApplicationDirectory`: nothing used it; the lock policy's
+  `applicationsOf` tells an application from a library.
+
 ## 0.29.0
 
 ### Added
