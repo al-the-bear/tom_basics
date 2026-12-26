@@ -48,7 +48,7 @@ Future<void> main() async {
   print('tampered valid     : ${rsaVerify(publicKey, tampered, signature)}');
   // false
 
-  final pem = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);
+  final pem = RsaKeyHelper.encodePublicKeyToPemSpki(publicKey);
   final reparsed = RsaKeyHelper.parsePublicKeyFromPem(pem);
   print(
     'PEM round trip     : ${reparsed.modulus == publicKey.modulus}',

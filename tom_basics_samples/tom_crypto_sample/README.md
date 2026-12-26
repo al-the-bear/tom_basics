@@ -319,7 +319,7 @@ print('tampered data rejected: ${!rsaVerify(pub, tampered, signature)}');
 
 final pair = await RsaKeyHelper.computeRSAKeyPair(RsaKeyHelper.getSecureRandom());
 final genPub = pair.publicKey as RSAPublicKey;
-final pem = RsaKeyHelper.encodePublicKeyToPemPKCS1(genPub);
+final pem = RsaKeyHelper.encodePublicKeyToPemSpki(genPub);
 final parsed = RsaKeyHelper.parsePublicKeyFromPem(pem);
 print('parsed modulus matches: ${parsed.modulus == genPub.modulus}');
 ```
@@ -336,7 +336,7 @@ generated pair round-trips: true
 A signature over `release v1.0.0` verifies; the *same* signature against `release
 v1.0.1` is rejected, because the SHA-256 hash differs — that is integrity
 detection. The second half generates a fresh **2048-bit** pair, round-trips its
-public key through PEM text (`encodePublicKeyToPemPKCS1` → `parsePublicKeyFromPem`
+public key through PEM text (`encodePublicKeyToPemSpki` → `parsePublicKeyFromPem`
 yields the same modulus), and proves the generated pair encrypts and decrypts end
 to end. PEM is the on-disk/on-wire form you would store or distribute.
 
@@ -381,7 +381,7 @@ and every `// expected output` block matches byte for byte.
 | `rsaEncrypt` / `rsaDecrypt` | RSA-OAEP confidentiality | 6, 7 |
 | `rsaSign` / `rsaVerify` | RSA + SHA-256 integrity | 7 |
 | `RsaKeyHelper.computeRSAKeyPair` / `getRsaKeyPair` / `getSecureRandom` | Generate a 2048-bit pair | 3 to 7 |
-| `RsaKeyHelper.encodePublicKeyToPemPKCS1` / `parsePublicKeyFromPem` | PEM round trip | 7 |
+| `RsaKeyHelper.encodePublicKeyToPemSpki` / `parsePublicKeyFromPem` | PEM round trip | 7 |
 
 ---
 

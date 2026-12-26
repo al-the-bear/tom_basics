@@ -27,9 +27,15 @@
 /// ## PEM Encoding
 ///
 /// ```dart
-/// final pemPublic = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);
-/// final pemPrivate = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey);
+/// final pkcs1Private = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey);
+/// final pkcs8Private = RsaKeyHelper.encodePrivateKeyToPemPKCS8(privateKey);
+/// final pkcs1Public = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);
+/// final spkiPublic = RsaKeyHelper.encodePublicKeyToPemSpki(publicKey);
 /// ```
+///
+/// Each writes the structure its PEM label names (`RSA PRIVATE KEY`,
+/// `PRIVATE KEY`, `RSA PUBLIC KEY`, `PUBLIC KEY`), in 64-character lines, so
+/// OpenSSL and BoringSSL read them.
 library;
 
 // =============================================================================
@@ -316,8 +322,9 @@ class RsaKeyHelper {
     var topLevelSeq = asn1Parser.nextObject() as ASN1Sequence;
 
     ASN1Integer modulus, privateExponent, p, q;
-    // Depending on the number of elements, we will either use PKCS1 or PKCS8
-    if (topLevelSeq.elements.length == 3) {
+    // A PKCS #8 PrivateKeyInfo has an AlgorithmIdentifier (a SEQUENCE) as
+    // its second element; a PKCS #1 RSAPrivateKey has the modulus there.
+    if (topLevelSeq.elements[1] is ASN1Sequence) {
       var privateKey = topLevelSeq.elements[2];
 
       asn1Parser = ASN1Parser(privateKey.contentBytes());
@@ -409,69 +416,86 @@ class RsaKeyHelper {
   // PEM Encoding
   // ---------------------------------------------------------------------------
 
-  /// Encodes an RSA private key to PEM format.
+  /// Encodes [privateKey] as a PKCS #1 `RSAPrivateKey` (RFC 8017 §A.1.2)
+  /// under the PEM label `RSA PRIVATE KEY`, in 64-character lines.
   ///
-  /// [privateKey] is the RSA private key to encode.
-  ///
-  /// Returns a PKCS#1 formatted PEM string with headers and footers.
+  /// The form OpenSSL calls "traditional" and BoringSSL reads (a TLS
+  /// `SecurityContext` takes it). The public exponent is computed from the
+  /// private one (`d⁻¹ mod lcm(p−1, q−1)`), so a key whose private exponent
+  /// was reduced modulo λ(n) (OpenSSL's keys) or φ(n) (pointycastle's) is
+  /// written with its true `e`.
   ///
   /// ## Example
   ///
   /// ```dart
   /// final pem = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey);
-  /// // Store or transmit the PEM string
+  /// // -----BEGIN RSA PRIVATE KEY-----
   /// ```
-  static String encodePrivateKeyToPemPKCS1(RSAPrivateKey privateKey) {
-    var topLevel = ASN1Sequence();
+  static String encodePrivateKeyToPemPKCS1(RSAPrivateKey privateKey) =>
+      _pem('RSA PRIVATE KEY', _pkcs1PrivateKey(privateKey).encodedBytes);
 
-    var version = ASN1Integer(BigInt.from(0));
-    var modulus = ASN1Integer(privateKey.n!);
-    var publicExponent = ASN1Integer(privateKey.exponent!);
-    var privateExponent = ASN1Integer(privateKey.privateExponent!);
-    var p = ASN1Integer(privateKey.p!);
-    var q = ASN1Integer(privateKey.q!);
-    var dP = privateKey.privateExponent! % (privateKey.p! - BigInt.from(1));
-    var exp1 = ASN1Integer(dP);
-    var dQ = privateKey.privateExponent! % (privateKey.q! - BigInt.from(1));
-    var exp2 = ASN1Integer(dQ);
-    var iQ = privateKey.q!.modInverse(privateKey.p!);
-    var co = ASN1Integer(iQ);
-
-    topLevel.add(version);
-    topLevel.add(modulus);
-    topLevel.add(publicExponent);
-    topLevel.add(privateExponent);
-    topLevel.add(p);
-    topLevel.add(q);
-    topLevel.add(exp1);
-    topLevel.add(exp2);
-    topLevel.add(co);
-
-    var dataBase64 = base64.encode(topLevel.encodedBytes);
-
-    return """-----BEGIN PRIVATE KEY-----\r\n$dataBase64\r\n-----END PRIVATE KEY-----""";
+  /// Encodes [privateKey] as a PKCS #8 `PrivateKeyInfo` (RFC 5208) holding
+  /// the PKCS #1 key, under the PEM label `PRIVATE KEY`, in 64-character
+  /// lines: the form `openssl genpkey` writes.
+  static String encodePrivateKeyToPemPKCS8(RSAPrivateKey privateKey) {
+    final info = ASN1Sequence()
+      ..add(ASN1Integer(BigInt.zero))
+      ..add(_rsaAlgorithmIdentifier())
+      ..add(ASN1OctetString(_pkcs1PrivateKey(privateKey).encodedBytes));
+    return _pem('PRIVATE KEY', info.encodedBytes);
   }
 
-  /// Encodes an RSA public key to PEM format.
-  ///
-  /// [publicKey] is the RSA public key to encode.
-  ///
-  /// Returns a PKCS#1 formatted PEM string with headers and footers.
-  ///
-  /// ## Example
-  ///
-  /// ```dart
-  /// final pem = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);
-  /// // Share the public key
-  /// ```
-  static String encodePublicKeyToPemPKCS1(RSAPublicKey publicKey) {
-    var topLevel = ASN1Sequence();
+  /// Encodes [publicKey] as a PKCS #1 `RSAPublicKey` (RFC 8017 §A.1.1) under
+  /// the PEM label `RSA PUBLIC KEY`, in 64-character lines.
+  static String encodePublicKeyToPemPKCS1(RSAPublicKey publicKey) =>
+      _pem('RSA PUBLIC KEY', _pkcs1PublicKey(publicKey).encodedBytes);
 
-    topLevel.add(ASN1Integer(publicKey.modulus!));
-    topLevel.add(ASN1Integer(publicKey.exponent!));
+  /// Encodes [publicKey] as an X.509 `SubjectPublicKeyInfo` (RFC 5280) under
+  /// the PEM label `PUBLIC KEY`, in 64-character lines: the form most tools
+  /// and key services exchange public keys in.
+  static String encodePublicKeyToPemSpki(RSAPublicKey publicKey) {
+    final spki = ASN1Sequence()
+      ..add(_rsaAlgorithmIdentifier())
+      ..add(ASN1BitString(_pkcs1PublicKey(publicKey).encodedBytes));
+    return _pem('PUBLIC KEY', spki.encodedBytes);
+  }
 
-    var dataBase64 = base64.encode(topLevel.encodedBytes);
-    return """-----BEGIN PUBLIC KEY-----\r\n$dataBase64\r\n-----END PUBLIC KEY-----""";
+  static ASN1Sequence _pkcs1PrivateKey(RSAPrivateKey key) {
+    final n = key.modulus!;
+    final d = key.privateExponent!;
+    final p = key.p!;
+    final q = key.q!;
+    final p1 = p - BigInt.one;
+    final q1 = q - BigInt.one;
+    final lambda = p1 * q1 ~/ p1.gcd(q1);
+    return ASN1Sequence()
+      ..add(ASN1Integer(BigInt.zero))
+      ..add(ASN1Integer(n))
+      ..add(ASN1Integer(d.modInverse(lambda)))
+      ..add(ASN1Integer(d))
+      ..add(ASN1Integer(p))
+      ..add(ASN1Integer(q))
+      ..add(ASN1Integer(d % p1))
+      ..add(ASN1Integer(d % q1))
+      ..add(ASN1Integer(q.modInverse(p)));
+  }
+
+  static ASN1Sequence _pkcs1PublicKey(RSAPublicKey key) => ASN1Sequence()
+    ..add(ASN1Integer(key.modulus!))
+    ..add(ASN1Integer(key.exponent!));
+
+  /// `AlgorithmIdentifier { rsaEncryption, NULL }`.
+  static ASN1Sequence _rsaAlgorithmIdentifier() => ASN1Sequence()
+    ..add(ASN1ObjectIdentifier.fromComponentString('1.2.840.113549.1.1.1'))
+    ..add(ASN1Null());
+
+  static String _pem(String label, Uint8List der) {
+    final body = base64.encode(der);
+    final lines = [
+      for (var i = 0; i < body.length; i += 64)
+        body.substring(i, i + 64 > body.length ? body.length : i + 64),
+    ];
+    return '-----BEGIN $label-----\n${lines.join('\n')}\n-----END $label-----\n';
   }
 }
 

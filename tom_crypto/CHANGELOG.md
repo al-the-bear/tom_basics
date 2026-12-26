@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.18.0
+
+- **Fixed: the RSA PEM encoders write what their labels name.**
+  `RsaKeyHelper.encodePrivateKeyToPemPKCS1` wrote the private exponent where
+  PKCS #1 has the public one and labelled the PKCS #1 structure `PRIVATE KEY`
+  (PKCS #8), so only tom_crypto itself read it back; OpenSSL and BoringSSL
+  refused it. It now writes a correct `RSAPrivateKey` (its public exponent
+  computed from the private one, so OpenSSL's keys keep theirs) under
+  `RSA PRIVATE KEY`. `encodePublicKeyToPemPKCS1` labelled a PKCS #1
+  `RSAPublicKey` `PUBLIC KEY` (SPKI); it now writes `RSA PUBLIC KEY`. Every
+  encoder writes 64-character lines with LF.
+- **Added:** `RsaKeyHelper.encodePrivateKeyToPemPKCS8` (`PRIVATE KEY`) and
+  `encodePublicKeyToPemSpki` (`PUBLIC KEY`), the forms most tools and key
+  services exchange.
+- **Fixed:** `parsePrivateKeyFromPem` tells PKCS #8 from PKCS #1 by the
+  structure (an `AlgorithmIdentifier` second), not by the element count, so a
+  PKCS #8 key with attributes reads too. Keys written by earlier versions still
+  read.
+
 ## 1.17.0
 
 - **Added: X.509 certificates and ECDSA verification, in pure Dart.**

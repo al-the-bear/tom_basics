@@ -50,7 +50,7 @@ command-line tools, and builds on [`pointycastle`](https://pub.dev/packages/poin
 
 ```yaml
 dependencies:
-  tom_crypto: ^1.17.0
+  tom_crypto: ^1.18.0
 ```
 
 or from the command line:
@@ -116,8 +116,8 @@ import 'package:pointycastle/export.dart';
 | Generate a key pair | `computeRSAKeyPair(random)` | 2048-bit, exponent 65537 |
 | Parse a public key | `parsePublicKeyFromPem(pem)` | PKCS#1 and PKCS#8 auto-detected |
 | Parse a private key | `parsePrivateKeyFromPem(pem)` | PKCS#1 and PKCS#8 auto-detected |
-| Encode a public key | `encodePublicKeyToPemPKCS1(key)` | PEM output |
-| Encode a private key | `encodePrivateKeyToPemPKCS1(key)` | PEM output |
+| Encode a public key | `encodePublicKeyToPemSpki(key)`, `encodePublicKeyToPemPKCS1(key)` | `PUBLIC KEY` (SPKI) or `RSA PUBLIC KEY` (PKCS #1) |
+| Encode a private key | `encodePrivateKeyToPemPKCS8(key)`, `encodePrivateKeyToPemPKCS1(key)` | `PRIVATE KEY` (PKCS #8) or `RSA PRIVATE KEY` (PKCS #1); OpenSSL and BoringSSL read both |
 | Sign a string | `sign(plainText, privateKey)` | Base64 SHA-256 signature |
 
 ### Raw randomness — `TomSecureBytes`
@@ -621,9 +621,13 @@ them back out:
 final publicKey = RsaKeyHelper.parsePublicKeyFromPem(pemPublicString);
 final privateKey = RsaKeyHelper.parsePrivateKeyFromPem(pemPrivateString);
 
-final pemPublic = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);
-final pemPrivate = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey);
+final spkiPublic = RsaKeyHelper.encodePublicKeyToPemSpki(publicKey);      // PUBLIC KEY
+final pkcs8Private = RsaKeyHelper.encodePrivateKeyToPemPKCS8(privateKey); // PRIVATE KEY
+final pkcs1Private = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey); // RSA PRIVATE KEY
 ```
+
+Each encoder writes the structure its PEM label names, in 64-character lines,
+so OpenSSL and BoringSSL read the result.
 
 ---
 
@@ -772,7 +776,7 @@ BSD-3-Clause as in [LICENSE](LICENSE).
 
 ## Status
 
-Stable (`1.17.0`). Public API covers password hashing, JWT issuance/parsing, RSA
+Stable (`1.18.0`). Public API covers password hashing, JWT issuance/parsing, RSA
 encryption/signatures, RSA key management, X.509 certificates and ECDSA
 verification, and secure random bytes.
 `dart analyze` is clean. A

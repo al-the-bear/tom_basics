@@ -325,9 +325,16 @@ MIIEvQIBADANBgkqhkiG9w0BAQEFAASC...
 #### PEM Encoding
 
 ```dart
-final pemPublic = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);
-final pemPrivate = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey);
+final pkcs1Private = RsaKeyHelper.encodePrivateKeyToPemPKCS1(privateKey); // RSA PRIVATE KEY
+final pkcs8Private = RsaKeyHelper.encodePrivateKeyToPemPKCS8(privateKey); // PRIVATE KEY
+final spkiPublic = RsaKeyHelper.encodePublicKeyToPemSpki(publicKey);      // PUBLIC KEY
+final pkcs1Public = RsaKeyHelper.encodePublicKeyToPemPKCS1(publicKey);    // RSA PUBLIC KEY
 ```
+
+Each encoder writes the structure its PEM label names, in 64-character lines,
+so OpenSSL and BoringSSL read the result (a TLS `SecurityContext` takes either
+private form). For a key to hand to another tool or service, prefer PKCS #8
+and SPKI, the forms `openssl genpkey` and `openssl pkey -pubout` write.
 
 ---
 

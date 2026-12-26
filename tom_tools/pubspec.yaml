@@ -1,7 +1,7 @@
 name: tom_tools
 description: >-
   Small command-line tools for the Tom framework. Currently an RSA keypair
-  generator that prints PEM PKCS#1 public and private keys, built on tom_crypto.
+  generator that prints PEM SPKI public and PKCS #8 private keys, built on tom_crypto.
 version: 1.0.1
 publish_to: none
 

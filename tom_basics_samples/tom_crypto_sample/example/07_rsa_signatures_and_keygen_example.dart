@@ -39,7 +39,7 @@ Future<void> main() async {
   print('generated modulus bits: ${genPub.modulus!.bitLength}');
 
   // --- PEM round trip: encode the public key, then parse it back ---
-  final pem = RsaKeyHelper.encodePublicKeyToPemPKCS1(genPub);
+  final pem = RsaKeyHelper.encodePublicKeyToPemSpki(genPub);
   final parsed = RsaKeyHelper.parsePublicKeyFromPem(pem);
   print(
     'PEM header present: '
