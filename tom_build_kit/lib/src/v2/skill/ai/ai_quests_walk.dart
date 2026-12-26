@@ -43,9 +43,7 @@ String aiQuestCheckoutLine(AiQuestCheckout q) =>
 
 /// The repo-based quests of the `_ai` of [paths], walked by the AI skills.
 class AiQuestsWalk {
-  AiQuestsWalk(this.paths, this.drivers, {String? hostname, DateTime? now})
-    : _hostname = hostname,
-      _now = now;
+  AiQuestsWalk(this.paths, this.drivers, {this._hostname, this._now});
 
   final AiPaths paths;
 

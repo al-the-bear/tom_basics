@@ -4,7 +4,7 @@ version: 1.94.2
 repository: https://github.com/al-the-bear/tom_basics
 
 environment:
-  sdk: ^3.11.4
+  sdk: ^3.14.0
 
 dependencies:
   # The :unreferenced audit reads a library's declarations with the parser.

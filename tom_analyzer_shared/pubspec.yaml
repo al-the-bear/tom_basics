@@ -9,7 +9,7 @@ topics:
   - summary-cache
 
 environment:
-  sdk: ^3.10.4
+  sdk: ^3.13.0
 
 executables:
   analyzer_cache_gc: analyzer_cache_gc

@@ -163,7 +163,7 @@ class GitRepoStatus {
 /// JSON on stdout is the only output; `-w` covers the nested workspaces in
 /// the same run. The upstreams of the set are listed too (never fetched).
 class GitStatusExecutor extends CommandExecutor {
-  GitStatusExecutor({StringSink? out}) : _out = out;
+  GitStatusExecutor({this._out});
   final StringSink? _out;
 
   @override

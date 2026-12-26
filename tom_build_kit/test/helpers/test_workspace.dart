@@ -158,10 +158,9 @@ class TestWorkspace {
     required this.workspaceRoot,
     required this.buildkitRoot,
     this.liveRoot,
-    TomWorkspaceClone? clone,
-    String? buildkitSnapshot,
-  }) : _clone = clone,
-       _buildkitSnapshot = buildkitSnapshot;
+    this._clone,
+    this._buildkitSnapshot,
+  });
 
   /// A workspace rooted at [root], for the tests of this helper. Every method
   /// that changes the tree refuses a root that is not a workspace clone.

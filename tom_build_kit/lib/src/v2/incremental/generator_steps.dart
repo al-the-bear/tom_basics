@@ -72,11 +72,9 @@ class GeneratorStep extends CommandExecutor with DeclaresStepInputs {
     this.generator,
     this.applies, {
     Map<String, String>? environment,
-    GeneratorPubRunner? runPub,
-    String Function()? installedGenerator,
-  }) : _environment = environment ?? Platform.environment,
-       _runPub = runPub,
-       _installedGenerator = installedGenerator;
+    this._runPub,
+    this._installedGenerator,
+  }) : _environment = environment ?? Platform.environment;
 
   final Map<String, String> _environment;
   final GeneratorPubRunner? _runPub;

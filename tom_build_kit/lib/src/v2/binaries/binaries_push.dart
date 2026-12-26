@@ -255,10 +255,9 @@ class SkillPushBinaries {
     required this.binaries,
     required this.git,
     Map<String, String>? environment,
-    DateTime? now,
+    this._now,
     SkillPushSleep? sleep,
   }) : env = environment ?? Platform.environment,
-       _now = now,
        _sleepFor = sleep ?? _sleep;
 
   /// The clone (`tom_binaries_path`, or `--binaries`).
