@@ -958,6 +958,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-SKR-17 | Peer: artefact-only commits | ✅ | A local bridges-only commit on no remote dropped, the backup ref pointing at it, nothing of it on origin; a mixed commit merged and pushed. |
 | BK-SKR-18 | Peer: target wins for artefacts | ✅ | A version stamp changed on both sides takes the target's content; the real change kept and pushed; the tree clean. |
 | BK-SKR-19 | Conflict report | ✅ | Driver and peer: a conflict of real changes aborted, nothing changed, `conflicts` with ours, theirs and base, the same as evidence. |
+| BK-SKR-20 | Peer fast-forward | ✅ | A peer without local commits fast-forwards to its target and, without one, to origin: HEAD is exactly that commit, no merge commit. |
 
 ### The release binaries: :skill-build-binaries, :skill-build-all-binaries, :skill-push-binaries
 

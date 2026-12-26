@@ -1321,6 +1321,28 @@ void main() {
         expect(out(lib1, ['status', '--porcelain']), isEmpty);
       });
 
+      test('BK-SKR-20: --role peer without local commits fast-forwards to its '
+          'target, and to origin without one: HEAD is exactly that commit, no '
+          'merge commit [2026-12-26]', () async {
+        final lib2 = p.join(h2, 'libs/lib');
+        commitFile(lib2, 'a.txt', 'a', 'host2 A');
+        pushFrom(lib2, 'main');
+        final a = head(lib2);
+        commitFile(lib2, 'b.txt', 'b', 'host2 B (after the target)');
+        pushFrom(lib2, 'main');
+        final targets = p.join(base.path, 'targets.tsv');
+        write(targets, 'libs/lib\t$a');
+        var r = await recon(h1, ['--role', 'peer', '--targets', targets]);
+        expect(r.exit, 0, reason: r.text);
+        expect(head(p.join(h1, 'libs/lib')), a, reason: 'exactly the target');
+        commitFile(p.join(h2, 'code/app'), 'c.txt', 'c', 'host2 C');
+        pushFrom(p.join(h2, 'code/app'), 'main');
+        r = await recon(h1, ['--role', 'peer']);
+        expect(r.exit, 0, reason: r.text);
+        expect(head(p.join(h1, 'code/app')), originHead('app', 'main'));
+        expect(head(p.join(h1, 'libs/lib')), originHead('lib', 'main'));
+      });
+
       test('BK-SKR-19: a conflict of real changes is aborted, nothing changed, '
           'and reported per file with ours, theirs and base, on the driver and '
           'on a peer [2026-12-26]', () async {

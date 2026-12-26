@@ -799,7 +799,10 @@ class SkillReconcileRun {
     final theirs = await g.out(['rev-parse', remote]);
     final base = await g.out(['merge-base', 'HEAD', remote]);
     final from = into.targeted ? what : remote;
-    if (_peer && !await g.contains(remote, 'HEAD')) {
+    // A peer with local commits (HEAD is no ancestor of the target) merges
+    // them with the target's side for build artefacts; one without
+    // fast-forwards to exactly the target.
+    if (_peer && !await g.contains('HEAD', remote)) {
       return _peerMerge(e, g, art, (
         ours: ours,
         theirs: theirs,

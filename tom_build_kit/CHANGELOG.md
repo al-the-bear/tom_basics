@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.94.1
+
+### Fixed
+
+- `:skill-reconcile-code --role peer`: a peer without local commits
+  fast-forwards to its target (or to `origin/<branch>`) instead of making an
+  empty merge commit. The peer merge (the target's side for build artefacts)
+  ran whenever there was anything to take in, because it asked whether the
+  target is an ancestor of HEAD instead of the reverse; the merge commits it
+  made on every peer kept a fleet reconcile from converging (BK-SKR-20).
+
 ## 1.94.0
 
 ### Added
