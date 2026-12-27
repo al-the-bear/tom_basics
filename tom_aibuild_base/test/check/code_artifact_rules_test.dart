@@ -7,8 +7,9 @@
 /// (check_analyzer_excludes.py) and `code.generator-skew`
 /// (check_generator_skew.py), their tests ported.
 ///
-/// Test IDs: AIBBAS-CAR-1..23 (21..23: `files.tracked-generated`, the
-/// pull and reconcile rules 1 and 2).
+/// Test IDs: AIBBAS-CAR-1..25 (21..23: `files.tracked-generated`, the
+/// pull and reconcile rules 1 and 2; 24..25: tom_core's clock pattern,
+/// the port of tom_core's check_clock_reads.py).
 library;
 
 import 'dart:io';
@@ -48,6 +49,21 @@ const undoStack = <String, Object?>{
 final _undo = ForbiddenPattern.fromConfig(undoStack)!;
 List<String> names(String source) => [
   for (final (_, n) in _undo.uses('a.dart', source)) n,
+];
+
+/// The clock pattern tom_core's scopes add in the agent container's
+/// `buildkit_master.yaml`: the framework reads the time through TomClock.
+const clock = <String, Object?>{
+  'name': 'clock',
+  'regex': r'\b(?:DateTime|TZDateTime)\.now\b',
+  'exclude': ['**.reflection.dart'],
+  'exempt': r'clock:\s*ok\b',
+  'message': 'read the time through TomClock',
+};
+
+final _clock = ForbiddenPattern.fromConfig(clock)!;
+List<int> clockLines(String source) => [
+  for (final (line, _) in _clock.uses('a.dart', source)) line,
 ];
 
 void main() {
@@ -507,6 +523,52 @@ document:
       expect(blanked.contains('x'), isFalse);
       expect(blanked.contains('e'), isFalse);
       expect(blanked.contains('d'), isTrue);
+    });
+  });
+
+  group('code.forbidden-patterns (clock reads)', () {
+    test('AIBBAS-CAR-24: a call, a tear-off and TZDateTime are reads; a '
+        'comment, tomNow, a string and an exempt line are not '
+        '[2026-12-27]', () {
+      expect(
+        clockLines(
+          'final a = DateTime.now();\n'
+          'final DateTime Function() b = DateTime.now;\n'
+          'final c = tz.TZDateTime.now(tz.UTC);\n'
+          '// DateTime.now() in a comment\n'
+          'final d = tomNow();\n'
+          "const e = 'DateTime.now()';\n"
+          'final f = DateTime.nowhere;\n',
+        ),
+        [1, 2, 3],
+      );
+      expect(
+        clockLines(
+          '// clock: ok -- the clock itself\nfinal a = DateTime.now();',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('AIBBAS-CAR-25: only lib/ is read, a reflection file is excluded '
+        '[2026-12-27]', () async {
+      write(
+        'pkg/lib/src/expiry.dart',
+        'final a = 1;\nfinal b = DateTime.now();\n',
+      );
+      write('pkg/lib/x.reflection.dart', 'final a = DateTime.now();\n');
+      write('pkg/test/a_test.dart', 'final a = DateTime.now();\n');
+      write('pkg/tool/t.dart', 'final a = DateTime.now();\n');
+      expect(
+        await run(
+          const ForbiddenPatternsRule(),
+          'pkg',
+          settings: {
+            'patterns': [clock],
+          },
+        ),
+        ['code.forbidden-patterns.clock pkg/lib/src/expiry.dart:2'],
+      );
     });
   });
 
