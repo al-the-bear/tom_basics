@@ -12,7 +12,10 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// The nested tools come from the workspace `-R` names, wherever the tool is
 /// started.
 ///
-/// Test IDs: BLDBAS-WOV-1..3.
+/// A run-wide flag written after a wired command (`--force`) stays the
+/// host's: the nested tool, not the host, checks the command's options.
+///
+/// Test IDs: BLDBAS-WOV-1..4.
 
 void main() {
   late Directory root;
@@ -129,6 +132,45 @@ echo "\$@" >> "${root.path}/args.log"
       output: StringBuffer(),
     ).run(['-R', root.path, '-s', root.path, '-r', ':fakegen', '--out', 'b']);
     expect(result.success, isTrue, reason: result.errorMessage);
+    expect(
+      File(p.join(root.path, 'args.log')).readAsStringSync().trim(),
+      '--nested :gen --out b',
+    );
+  }, testOn: '!windows');
+
+  test('BLDBAS-WOV-4: a run-wide flag after a wired command is the host\'s, '
+      'not refused as an option the command lacks [2026-12-28]', () async {
+    final out = StringBuffer();
+    final result =
+        await ToolRunner(
+          tool: ToolDefinition(
+            name: 'host',
+            description: 'A host tool',
+            version: '1.0.0',
+            mode: ToolMode.multiCommand,
+            features: NavigationFeatures.all,
+            strictCommandOptions: true,
+            defaultIncludes: [
+              ToolWiringEntry(
+                binary: fakegen,
+                mode: WiringMode.multiCommand,
+                commands: {'fakegen': 'gen'},
+              ),
+            ],
+          ),
+          output: out,
+        ).run([
+          '-R',
+          root.path,
+          '-s',
+          root.path,
+          '-r',
+          ':fakegen',
+          '--force',
+          '--out',
+          'b',
+        ]);
+    expect(result.success, isTrue, reason: '${result.errorMessage} $out');
     expect(
       File(p.join(root.path, 'args.log')).readAsStringSync().trim(),
       '--nested :gen --out b',

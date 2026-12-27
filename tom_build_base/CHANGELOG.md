@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.80.2
+
+### Fixed
+
+- A run-wide flag after a wired command (`buildkit :d4rtgen --force`) was
+  refused as an option the command lacks once 2.80.0 parsed the arguments
+  again against the wired commands. The host leaves checking a wired
+  command's options to the nested tool, as before (`CliArgParser`
+  `wiredCommands`). BLDBAS-WOV-4.
+
 ## 2.80.1
 
 ### Fixed

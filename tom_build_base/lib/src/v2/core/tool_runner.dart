@@ -904,10 +904,15 @@ class ToolRunner {
       // The arguments were parsed before the wired commands were known, so a
       // wired command's value option (`--dir <folder>`) was read as a flag
       // and its value lost: parse them again against the tool with its wired
-      // commands.
+      // commands. Their options stay the nested tool's to check.
       if (_effectiveTool.commands.length != commandsBefore) {
+        final builtIn = {for (final c in tool.commands) c.name};
         cliArgs = CliArgParser(
           toolDefinition: _effectiveTool,
+          wiredCommands: {
+            for (final c in _effectiveTool.commands)
+              if (!builtIn.contains(c.name)) c.name,
+          },
         ).parse(normalizedArgs);
         if (cliArgs.argumentErrors.isNotEmpty) {
           for (final error in cliArgs.argumentErrors) {

@@ -95,9 +95,9 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 80 | [Run Recorder](#80-run-recorder) | 5 | 5✅ | `v2/results/run_recorder_test.dart` | [→](#80-run-recorder) |
 | 81 | [Executors That Apply](#81-executors-that-apply) | 3 | 3✅ | `v2/core/applies_to_test.dart` | [→](#81-executors-that-apply) |
 | 82 | [Declared Natures](#82-declared-natures) | 10 | 10✅ | `v2/traversal/declared_natures_test.dart` | [→](#82-declared-natures) |
-| 83 | [Wired Option Values](#83-wired-option-values) | 3 | 3✅ | `v2/core/wired_option_values_test.dart` | [→](#83-wired-option-values) |
+| 83 | [Wired Option Values](#83-wired-option-values) | 4 | 4✅ | `v2/core/wired_option_values_test.dart` | [→](#83-wired-option-values) |
 | 84 | [Nested Invocation Folder](#84-nested-invocation-folder) | 4 | 4✅ | `v2/core/nested_invocation_folder_test.dart` | [→](#84-nested-invocation-folder) |
-| — | **Total** | **1351** | **1351✅** | | |
+| — | **Total** | **1352** | **1352✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1683,6 +1683,7 @@ over quietly, as one without the command's natures is.
 | BLDBAS-WOV-1 | A value option of a wired command | ✅ | The arguments are parsed again once lazy wiring has added the commands, so `--out build/x` reaches the nested tool with its value and `--fast` stays a flag. |
 | BLDBAS-WOV-2 | `--out=<value>` | ✅ | The value given with `=` arrives the same. |
 | BLDBAS-WOV-3 | Wired from the `-R` workspace | ✅ | Started outside the workspace, the tool wires the `nested_tools:` of the workspace `-R` names. |
+| BLDBAS-WOV-4 | A run-wide flag after a wired command | ✅ | `--force` after a wired command of a strict tool stays the host's flag instead of being refused; the nested tool checks the command's options. |
 
 ---
 
@@ -1711,4 +1712,4 @@ The current test suite is comprehensive. Areas where additional tests could be v
 | `--dump-definitions` output format | Tested in ToolRunner | Validate complete YAML structure | Low |
 | ConfigLoader with nested `@{...}` in `@[...]` | ✅ Recursive test exists | Additional nesting depth scenarios | Low |
 
-Overall coverage assessment: **Excellent — 1351 tests covering all features.**
+Overall coverage assessment: **Excellent — 1352 tests covering all features.**

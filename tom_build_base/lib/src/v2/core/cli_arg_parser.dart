@@ -641,7 +641,18 @@ class CliArgParser {
   final ToolDefinition? toolDefinition;
   final List<OptionDefinition> allowedOptions;
 
-  CliArgParser({this.toolDefinition, this.allowedOptions = const []});
+  /// The commands a nested tool provides (lazy wiring). Their declarations
+  /// say which options take a value; the nested tool, not the host, refuses
+  /// an option it lacks, so [ToolDefinition.strictCommandOptions] does not
+  /// apply to them and a run-wide flag after one (`:d4rtgen --force`) stays
+  /// the host's.
+  final Set<String> wiredCommands;
+
+  CliArgParser({
+    this.toolDefinition,
+    this.allowedOptions = const [],
+    this.wiredCommands = const {},
+  });
 
   /// What [toolDefinition]'s command line may name; null without a
   /// definition, which leaves every option as given (nothing to check it
@@ -832,7 +843,9 @@ class CliArgParser {
         cmdState.options[negated] = false;
         return;
       }
-      if ((toolDefinition?.strictCommandOptions ?? false) && cmdDef != null) {
+      if ((toolDefinition?.strictCommandOptions ?? false) &&
+          cmdDef != null &&
+          !wiredCommands.contains(cmdDef.name)) {
         final declared = _commandOption(cmdDef, name);
         if (declared == null) {
           if (!_strictGlobalAllowed(name)) {
@@ -1089,6 +1102,7 @@ class CliArgParser {
     if (current != null) {
       final cmd = toolDefinition!.findCommand(current);
       if (cmd == null ||
+          wiredCommands.contains(cmd.name) ||
           support.commandSupports(cmd, name) ||
           support.supportsGlobally(name)) {
         return false;
