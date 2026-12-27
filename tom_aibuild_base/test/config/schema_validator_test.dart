@@ -1,7 +1,7 @@
 /// The schema validator: the draft-07 keywords SchemaNode declares, on
 /// small schemas and on the build files' own.
 ///
-/// Test IDs: AIBBAS-VAL-1..6.
+/// Test IDs: AIBBAS-VAL-1..7.
 library;
 
 import 'package:test/test.dart';
@@ -169,5 +169,76 @@ void main() {
       }),
       isNotEmpty,
     );
+  });
+
+  test('AIBBAS-VAL-7: testkit: each takes entries with a command and files or '
+      'a name, beside build: and env:, never beside a runner [2026-12-27]', () {
+    List<String> check(Map<String, Object?> testkit) => [
+      for (final v in validateSchema(buildkitSchema, {'testkit': testkit}))
+        '$v',
+    ];
+    expect(
+      check({
+        'build': 'make unit-bins',
+        'env': {'PYTHONPATH': '.'},
+        'each': [
+          {'files': 'tests/*.py', 'command': 'python3 {file}'},
+          {
+            'files': ['dist/tests/*.js'],
+            'command': 'node {file}',
+            'name': 'tests/{file-name}.ts',
+          },
+          {'command': 'make test', 'name': 'tests/conformance.c'},
+        ],
+      }),
+      isEmpty,
+    );
+    // No command; neither files nor a name; an unknown key; empty.
+    expect(
+      check({
+        'each': [
+          {'files': 'a'},
+        ],
+      }),
+      isNotEmpty,
+    );
+    expect(
+      check({
+        'each': [
+          {'command': 'x'},
+        ],
+      }),
+      isNotEmpty,
+    );
+    expect(
+      check({
+        'each': [
+          {'command': 'x', 'name': 'x', 'report': 'junit'},
+        ],
+      }),
+      isNotEmpty,
+    );
+    expect(check({'each': <Object?>[]}), isNotEmpty);
+    // each: beside a runner or a command.
+    expect(
+      check({
+        'command': 'make test',
+        'each': [
+          {'command': 'x', 'name': 'x'},
+        ],
+      }),
+      isNotEmpty,
+    );
+    expect(
+      check({
+        'runner': 'pytest',
+        'each': [
+          {'command': 'x', 'name': 'x'},
+        ],
+      }),
+      isNotEmpty,
+    );
+    // build: without a runner, a command or each: stays refused.
+    expect(check({'build': 'make'}), isNotEmpty);
   });
 }

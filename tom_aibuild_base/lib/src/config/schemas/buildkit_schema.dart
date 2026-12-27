@@ -922,6 +922,39 @@ final buildkitSchema = SchemaDocument(
             ref: '#/definitions/runnerTemplate/properties/build',
           ),
           'env': SchemaNode(ref: '#/definitions/runnerTemplate/properties/env'),
+          'each': SchemaNode(
+            description:
+                'The per-file runner, in place of `runner:` and `command:`: after `build:`, each entry runs its `command:` once for every file its `files:` globs match (sorted, relative to the project), or once without `files:`, and records one test per run, passed when it exits 0. In the command and the name, {file} is the file\'s path relative to the project and {file-name} its name without the extension; `env:` applies to every run.',
+            type: 'array',
+            minItems: 1,
+            items: SchemaNode(
+              type: 'object',
+              additionalProperties: false,
+              required: ['command'],
+              properties: {
+                'files': SchemaNode(
+                  ref: '#/definitions/stringOrList',
+                  description:
+                      'Globs, relative to the project, of the files the command runs for; a glob that matches no file fails the run.',
+                ),
+                'command': SchemaNode(
+                  description: 'The shell command, run in the project folder.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+                'name': SchemaNode(
+                  description:
+                      'The test\'s name; default {file}. Needed without `files:`.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+              },
+              anyOf: [
+                SchemaNode(required: ['files']),
+                SchemaNode(required: ['name']),
+              ],
+            ),
+          ),
           'coverage': SchemaNode(
             description:
                 'The coverage gate of a Dart or Flutter package (`testkit :coverage`): the threshold it is held to and the files left out of its figure.',
@@ -957,17 +990,39 @@ final buildkitSchema = SchemaDocument(
         },
         additionalProperties: false,
         not: SchemaNode(
-          allOf: [
-            SchemaNode(not: SchemaNode(required: ['runner'])),
-            SchemaNode(not: SchemaNode(required: ['command'])),
+          anyOf: [
+            // A runner's settings without a runner, `command:` or `each:`.
             SchemaNode(
-              anyOf: [
-                SchemaNode(required: ['report']),
-                SchemaNode(required: ['report-path']),
-                SchemaNode(required: ['filter']),
-                SchemaNode(required: ['binaries']),
-                SchemaNode(required: ['build']),
-                SchemaNode(required: ['env']),
+              allOf: [
+                SchemaNode(not: SchemaNode(required: ['runner'])),
+                SchemaNode(not: SchemaNode(required: ['command'])),
+                SchemaNode(not: SchemaNode(required: ['each'])),
+                SchemaNode(
+                  anyOf: [
+                    SchemaNode(required: ['report']),
+                    SchemaNode(required: ['report-path']),
+                    SchemaNode(required: ['filter']),
+                    SchemaNode(required: ['binaries']),
+                    SchemaNode(required: ['build']),
+                    SchemaNode(required: ['env']),
+                  ],
+                ),
+              ],
+            ),
+            // `each:` beside a runner, a command or a report setting.
+            SchemaNode(
+              allOf: [
+                SchemaNode(required: ['each']),
+                SchemaNode(
+                  anyOf: [
+                    SchemaNode(required: ['runner']),
+                    SchemaNode(required: ['command']),
+                    SchemaNode(required: ['report']),
+                    SchemaNode(required: ['report-path']),
+                    SchemaNode(required: ['filter']),
+                    SchemaNode(required: ['binaries']),
+                  ],
+                ),
               ],
             ),
           ],

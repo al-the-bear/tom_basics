@@ -94,11 +94,25 @@ class _Validator {
     _combinators(node, value, at, out);
   }
 
+  /// The node [ref] points at: `#/definitions/<name>`, followed by
+  /// `properties/<key>` and `items` steps into it
+  /// (`#/definitions/runnerTemplate/properties/build`).
   SchemaNode _resolve(String ref) {
     const prefix = '#/definitions/';
-    final node = ref.startsWith(prefix)
-        ? document.definitions[ref.substring(prefix.length)]
-        : null;
+    SchemaNode? node;
+    if (ref.startsWith(prefix)) {
+      final steps = ref.substring(prefix.length).split('/');
+      node = document.definitions[steps.first];
+      for (var i = 1; node != null && i < steps.length; i++) {
+        if (steps[i] == 'items') {
+          node = node.items;
+        } else if (steps[i] == 'properties' && i + 1 < steps.length) {
+          node = node.properties?[steps[++i]];
+        } else {
+          node = null;
+        }
+      }
+    }
     if (node == null) {
       throw StateError('${document.fileName}: unknown \$ref $ref');
     }

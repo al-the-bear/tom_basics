@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.36.0
+
+### Added
+
+- `testkit: each:` in buildkit.yaml's schema: testkit's per-file runner, in
+  place of `runner:` and `command:`. After `build:`, each entry runs its
+  `command:` once for every file its `files:` globs match, or once without
+  `files:`, and records one test per run by its exit code, named by `name:`
+  (default `{file}`; `{file}` and `{file-name}` in the command and the name).
+  `each:` beside `runner:`, `command:`, `report:`, `report-path:`, `filter:`
+  or `binaries:` is refused. AIBBAS-VAL-7.
+
+### Fixed
+
+- The schema validator resolves a `$ref` that steps into a definition
+  (`#/definitions/runnerTemplate/properties/build`): a `testkit:` section
+  with `build:`, `env:` or `binaries:` no longer stops the check with
+  "unknown $ref".
+
 ## 0.35.3
 
 ### Changed
