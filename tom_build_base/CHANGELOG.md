@@ -1,6 +1,15 @@
 # Changelog
 
-## 2.79.1
+## 2.80.0
+
+### Added
+
+- A nested tool gets what the user typed after the command: its positional
+  arguments are forwarded after its options, and `TOM_NESTED_HOST_DIR`
+  (`nestedHostDirVariable`) names the folder the host was started in, since
+  the nested tool runs in the project's folder. `CliArgs.invocationDirectory`
+  and `CliArgs.resolveInvocationPath` resolve a path the user gave against
+  it. `runBinaryStreaming` takes an `environment`. BLDBAS-NIF-1..4.
 
 ### Fixed
 

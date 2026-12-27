@@ -127,18 +127,29 @@ Future<ProcessResult> runBinary(
 /// ```dart
 /// final exitCode = await runBinaryStreaming('buildkit', [':pubupdate'], '.');
 /// ```
+///
+/// [environment] adds variables to the child's environment (the parent's
+/// are inherited).
 Future<int> runBinaryStreaming(
   String binary,
   List<String> args,
-  String workingDirectory,
-) async {
+  String workingDirectory, {
+  Map<String, String>? environment,
+}) async {
   final resolved = resolveBinary(binary);
   final process = await Process.start(
     resolved,
     args,
     workingDirectory: workingDirectory,
+    environment: environment,
     runInShell: Platform.isWindows,
     mode: ProcessStartMode.inheritStdio,
   );
   return process.exitCode;
 }
+
+/// The environment variable a host tool sets for the nested tools it runs:
+/// the folder the host was started in. A nested tool runs in the project's
+/// folder; a relative path the user typed belongs to this one
+/// ([CliArgs.resolveInvocationPath]).
+const nestedHostDirVariable = 'TOM_NESTED_HOST_DIR';

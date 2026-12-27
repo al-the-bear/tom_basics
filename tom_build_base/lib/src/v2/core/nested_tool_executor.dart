@@ -100,7 +100,12 @@ class NestedToolExecutor extends CommandExecutor {
     // traversal path used to capture-and-conditionally-echo, which silently
     // swallowed nested output on quiet successful runs and made nested options
     // look like no-ops. Failure is determined by the child's exit code.
-    final exitCode = await runBinaryStreaming(binary, cmdArgs, context.path);
+    final exitCode = await runBinaryStreaming(
+      binary,
+      cmdArgs,
+      context.path,
+      environment: {nestedHostDirVariable: args.invocationDirectory()},
+    );
 
     if (exitCode == 0) {
       return ItemResult.success(path: context.path, name: context.name);
@@ -148,6 +153,8 @@ class NestedToolExecutor extends CommandExecutor {
   ///   refuses an option it does not declare)
   /// - The nested command name (for multi-command tools)
   /// - Command-specific options from the host invocation
+  ///
+  /// - The command's positional arguments, after its options
   ///
   /// Does NOT forward:
   /// - Traversal options (`-s`, `-r`, `-R`, etc.)
@@ -200,6 +207,10 @@ class NestedToolExecutor extends CommandExecutor {
           }
         }
       }
+      // The command's positionals (`:export translations/out`) after its
+      // options; a relative path among them is the nested tool's to resolve
+      // against the host's start folder (nestedHostDirVariable).
+      args.addAll(perCmd.positionalArgs);
     }
 
     return args;

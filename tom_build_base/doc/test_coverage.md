@@ -96,7 +96,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 81 | [Executors That Apply](#81-executors-that-apply) | 3 | 3✅ | `v2/core/applies_to_test.dart` | [→](#81-executors-that-apply) |
 | 82 | [Declared Natures](#82-declared-natures) | 10 | 10✅ | `v2/traversal/declared_natures_test.dart` | [→](#82-declared-natures) |
 | 83 | [Wired Option Values](#83-wired-option-values) | 2 | 2✅ | `v2/core/wired_option_values_test.dart` | [→](#83-wired-option-values) |
-| — | **Total** | **1346** | **1346✅** | | |
+| 84 | [Nested Invocation Folder](#84-nested-invocation-folder) | 4 | 4✅ | `v2/core/nested_invocation_folder_test.dart` | [→](#84-nested-invocation-folder) |
+| — | **Total** | **1350** | **1350✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1684,6 +1685,19 @@ over quietly, as one without the command's natures is.
 
 ---
 
+## 84. Nested Invocation Folder
+
+**Test file:** `test/v2/core/nested_invocation_folder_test.dart` (`buildNestedArgs`, a nested shell-script tool, `CliArgs.invocationDirectory` and `resolveInvocationPath`)
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-NIF-1 | Positionals forwarded | ✅ | The command's positional arguments follow its options in the nested tool's arguments. |
+| BLDBAS-NIF-2 | The host's start folder | ✅ | The nested tool, run in the project's folder, gets `TOM_NESTED_HOST_DIR` (the folder the host was started in) and the positionals. |
+| BLDBAS-NIF-3 | The invocation folder | ✅ | The host's start folder when nested and set, else the current folder. |
+| BLDBAS-NIF-4 | A user path resolved | ✅ | A relative path joined to the invocation folder and normalized; an absolute one only normalized. |
+
+---
+
 ## Test Gaps & Potential Additions
 
 The current test suite is comprehensive. Areas where additional tests could be valuable:
@@ -1696,4 +1710,4 @@ The current test suite is comprehensive. Areas where additional tests could be v
 | `--dump-definitions` output format | Tested in ToolRunner | Validate complete YAML structure | Low |
 | ConfigLoader with nested `@{...}` in `@[...]` | ✅ Recursive test exists | Additional nesting depth scenarios | Low |
 
-Overall coverage assessment: **Excellent — 1346 tests covering all features.**
+Overall coverage assessment: **Excellent — 1350 tests covering all features.**

@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 import 'package:yaml/yaml.dart';
 
+import 'binary_helpers.dart' show nestedHostDirVariable;
 import 'command_definition.dart';
 import 'option_definition.dart';
 import 'option_support.dart';
@@ -355,6 +358,28 @@ class CliArgs {
 
   /// Whether help or version was requested.
   bool get isHelpOrVersion => help || version;
+
+  /// The folder the user started the tool in: for a nested run the host's
+  /// start folder ([nestedHostDirVariable] in [environment], default the
+  /// process's), else the current folder. A nested tool runs in the
+  /// project's folder, so the current folder is not where the user typed.
+  String invocationDirectory([Map<String, String>? environment]) {
+    if (nested) {
+      final host = (environment ?? Platform.environment)[nestedHostDirVariable];
+      if (host != null && host.isNotEmpty) return host;
+    }
+    return Directory.current.path;
+  }
+
+  /// [path], as the user typed it, made absolute against
+  /// [invocationDirectory] and normalized; an absolute path is only
+  /// normalized.
+  String resolveInvocationPath(
+    String path, [
+    Map<String, String>? environment,
+  ]) => p.normalize(
+    p.isAbsolute(path) ? path : p.join(invocationDirectory(environment), path),
+  );
 
   /// Whether this is a help-related mode (help, version, list, guide, or the
   /// bare `help` word: `tool help <command>`).
