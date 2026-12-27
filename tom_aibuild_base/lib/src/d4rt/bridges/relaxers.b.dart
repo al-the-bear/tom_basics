@@ -1,4 +1,4 @@
-// Generated: 2026-12-22T23:11:03.004039 by tom_d4rt_generator 1.81.0
+// Generated: 2026-12-27T20:15:31.267281 by tom_d4rt_generator 1.85.0
 /// D4rt GEN-079 Relaxer Wrappers for tom_aibuild_base
 ///
 /// Auto-generated wrapper classes and factory functions for generic
@@ -42,10 +42,10 @@ void registerRelaxers() {
 }
 
 // =============================================================================
-// RC-2: Generic Constructor Registrations
+// Generic Constructor Registrations
 // =============================================================================
 
-/// RC-2: Generic constructor factory for `PathMap<V>`.
+/// Generic constructor factory for `PathMap<V>`.
 Object? _rc2PathMap(
   dynamic visitor,
   List<Object?> positional,
@@ -162,7 +162,7 @@ Object? _rc2PathMap$leaf1(String typeName, dynamic visitor, Context? context) {
   };
 }
 
-/// RC-2: Generic constructor factory for `PathMap<V>.of`.
+/// Generic constructor factory for `PathMap<V>.of`.
 Object? _rc2PathMap_of(
   dynamic visitor,
   List<Object?> positional,
@@ -280,7 +280,7 @@ Object? _rc2PathMap_of$leaf1(String typeName, dynamic visitor, Object? other, Co
   };
 }
 
-/// RC-2: Generic constructor factory for `StackList<T>`.
+/// Generic constructor factory for `StackList<T>`.
 Object? _rc2StackList(
   dynamic visitor,
   List<Object?> positional,
@@ -396,7 +396,7 @@ Object? _rc2StackList$leaf1(String typeName, dynamic visitor) {
   };
 }
 
-/// RC-2: Generic constructor factory for `StackList<T>.fromList`.
+/// Generic constructor factory for `StackList<T>.fromList`.
 Object? _rc2StackList_fromList(
   dynamic visitor,
   List<Object?> positional,
@@ -513,7 +513,7 @@ Object? _rc2StackList_fromList$leaf1(String typeName, dynamic visitor, Object? i
   };
 }
 
-/// RC-2: Register auto-generated generic constructor factories.
+/// Register auto-generated generic constructor factories.
 ///
 /// Enables scripts to construct generic classes with explicit type
 /// arguments (e.g., `GlobalKey<NavigatorState>()`). Uses chaining —

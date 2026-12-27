@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.3
+
+### Changed
+
+- The D4rt bridges are regenerated with tom_d4rt_generator 1.85.0; the
+  generated comments above the generic constructor factories no longer carry
+  the `RC-2` label. No change in behaviour.
+
 ## 0.35.2
 
 ### Added
