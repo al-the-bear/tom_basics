@@ -355,6 +355,38 @@ Future<void> step(StepContext c) async {
     );
     expect(missing, isFalse);
   });
+
+  test('AIBBAS-D4R-11: a host extends the engine with its bridges and '
+      'imports; the interpreter stays the one', () async {
+    final engine = ScriptEngine.instance;
+    const library = 'package:host_test/api.dart';
+    final extension = ScriptEngineExtension(
+      'host-test',
+      (d4rt) => d4rt.registerGlobalVariable('hostValue', 40, library),
+      const {library},
+    );
+    ScriptEngine.extend(extension);
+    ScriptEngine.extend(extension); // added once
+    expect(
+      ScriptEngine.extensions.where((e) => e.name == 'host-test'),
+      hasLength(1),
+    );
+    expect(ScriptEngine.scriptImports, contains(library));
+    final interpreters = engine.interpreters;
+    final result = await engine.call(
+      "import '$library';\nint check(Object c) => hostValue + (c as int);",
+      'host.dart',
+      'check',
+      2,
+    );
+    expect(result, 42);
+    expect(engine.interpreters, interpreters <= 1 ? 1 : interpreters);
+    // An import no extension declares is still refused.
+    expect(
+      () => checkScriptImports("import 'package:other/x.dart';", 'x.dart'),
+      throwsA(isA<ScriptException>()),
+    );
+  });
 }
 
 /// [rooted] (relative to the Tom root) as a record of the workspace folder

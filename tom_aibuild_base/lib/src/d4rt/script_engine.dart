@@ -49,12 +49,33 @@ class ScriptHost {
 /// The library scripts import the facade from.
 const scriptingLibrary = 'package:tom_aibuild_base/scripting.dart';
 
-/// The libraries a script may import besides `dart:` ones.
+/// The libraries a script may import besides `dart:` ones (and the
+/// libraries the host's extensions add, [ScriptEngine.extend]).
 const allowedScriptImports = {
   scriptingLibrary,
   'package:tom_dcli/dcli.dart',
   'package:path/path.dart',
 };
+
+/// A host's addition to the engine: the bridges a tool built on this
+/// package registers on the one interpreter (its own API for its scripts)
+/// and the library URIs those scripts import it from. tomspecs adds its
+/// check API and the SOM bridges this way; the engine stays one interpreter,
+/// warm for every script of the process.
+class ScriptEngineExtension {
+  /// The extension [name] (for messages and de-duplication), its
+  /// [register] callback and the [imports] its scripts may use.
+  const ScriptEngineExtension(this.name, this.register, this.imports);
+
+  /// Its name, e.g. `tomspecs`; an extension of the same name is added once.
+  final String name;
+
+  /// Registers the extension's bridges and globals on the interpreter.
+  final void Function(D4rt interpreter) register;
+
+  /// The library URIs a script may import because of it.
+  final Set<String> imports;
+}
 
 /// A script or eval callback that cannot run, or failed: the script's path
 /// (or the expression) and the interpreter's message, which names the line.
@@ -89,6 +110,29 @@ class ScriptEngine {
   /// The tool this process is (set by it at start-up); null: requirements
   /// are not checked and skew is reported without a version.
   static ScriptHost? host;
+
+  static final List<ScriptEngineExtension> _extensions = [];
+
+  /// The extensions added so far ([extend]).
+  static List<ScriptEngineExtension> get extensions =>
+      List.unmodifiable(_extensions);
+
+  /// The library URIs scripts may import: [allowedScriptImports] and the
+  /// extensions'.
+  static Set<String> get scriptImports => {
+    ...allowedScriptImports,
+    for (final e in _extensions) ...e.imports,
+  };
+
+  /// Adds a host's [extension] to the engine: its bridges are registered on
+  /// the interpreter (now, when it exists; else when it is created) and its
+  /// imports are allowed. An extension of the same name is added once.
+  static void extend(ScriptEngineExtension extension) {
+    if (_extensions.any((e) => e.name == extension.name)) return;
+    _extensions.add(extension);
+    final d4rt = _instance?._d4rt;
+    if (d4rt != null) extension.register(d4rt);
+  }
 
   /// The isolate's one interpreter, created on the first call.
   GuardedD4rt? _d4rt;
@@ -296,6 +340,9 @@ bool condition(EvalContext c) {
     interpreters++;
     final d4rt = GuardedD4rt();
     AibuildD4rtBridges.register(d4rt);
+    for (final e in _extensions) {
+      e.register(d4rt);
+    }
     d4rt.registerGlobalGetter(
       'scriptContext',
       () => _current,
@@ -473,22 +520,24 @@ final _directive = RegExp(
   multiLine: true,
 );
 
-/// Refuses a script that imports anything but the facade, DCli, path and
-/// `dart:` libraries, or exports or has parts.
+/// Refuses a script that imports anything but the facade, DCli, path, the
+/// libraries the host's extensions add ([ScriptEngine.extend]) and `dart:`
+/// libraries, or exports or has parts.
 void checkScriptImports(String source, String path) {
+  final allowed = ScriptEngine.scriptImports;
   for (final m in _directive.allMatches(source)) {
     final kind = m.group(1)!;
     final uri = m.group(2)!;
     if (kind != 'import') {
       throw ScriptException(path, 'a script has no $kind ($uri)');
     }
-    if (uri.startsWith('dart:') || allowedScriptImports.contains(uri)) {
+    if (uri.startsWith('dart:') || allowed.contains(uri)) {
       continue;
     }
     throw ScriptException(
       path,
       'imports $uri; a script imports only the facade ($scriptingLibrary), '
-      'DCli, path and dart: libraries',
+      'DCli, path${ScriptEngine.extensions.isEmpty ? '' : ', the host\'s libraries (${ScriptEngine.extensions.expand((e) => e.imports).join(', ')})'} and dart: libraries',
     );
   }
 }

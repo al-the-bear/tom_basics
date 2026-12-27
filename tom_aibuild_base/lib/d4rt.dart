@@ -13,6 +13,7 @@ export 'scripting.dart';
 export 'src/d4rt/script_engine.dart'
     show
         ScriptEngine,
+        ScriptEngineExtension,
         ScriptException,
         ScriptHost,
         allowedScriptImports,

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.32.0
+
+### Added
+
+- `ScriptEngine.extend(ScriptEngineExtension)`: a tool built on this package
+  adds its own bridges to the engine's one interpreter and the library URIs
+  its scripts import them from (`ScriptEngine.scriptImports`;
+  `checkScriptImports` accepts them). Registered at once when the interpreter
+  exists, else when it is created; one extension per name. tomspecs runs its
+  scripted checks this way. AIBBAS-D4R-11.
+
 ## 0.31.0
 
 ### Added
