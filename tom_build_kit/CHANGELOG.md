@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.99.0
+
+### Added
+
+- `:check` runs the rules of `checks: tools:` (tom_aibuild_base 0.35): a
+  project's own program as a check, at the project, repository or workspace
+  level. BK-CHK-12.
+- `:regenerate`: an entry's globs may open with `../` to read and write
+  another project of the same repository; the folders they name are hashed,
+  compared by `--check` and put back with the project's own, and a `../` glob
+  leaving the repository fails the step without running it. The kinds
+  `sources` and `docs`. BK-RGS-1..3.
+
+### Changed
+
+- On tom_aibuild_base 0.35.1 (was `^0.34.0`).
+
 ## 1.98.0
 
 ### Added

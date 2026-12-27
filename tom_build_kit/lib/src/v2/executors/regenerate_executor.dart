@@ -263,6 +263,12 @@ class _Run {
   Future<void> step(Project project, RegenerateStep step) async {
     final dir = project.absolutePath;
     final label = '  ${step.kind} ${step.name}';
+    final outside = _outsideRepository(project, step);
+    if (outside != null) {
+      errors++;
+      sink.writeln('$label: FAILED: $outside');
+      return;
+    }
     final state = _State.read(dir);
     final String generator;
     try {
@@ -299,7 +305,7 @@ class _Run {
     String label,
   ) async {
     final dir = project.absolutePath;
-    final before = _Snapshot.take(dir);
+    final before = _Snapshot.take(dir, _siblingRoots(step));
     final result = await _runGenerator(project, step);
     final changed = before.changes(dir);
     if (result.exitCode != 0) {
@@ -377,7 +383,7 @@ class _Run {
   /// Regenerates in place, compares and puts every file back.
   Future<_Verdict> _inPlaceCheck(Project project, RegenerateStep step) async {
     final dir = project.absolutePath;
-    final before = _Snapshot.take(dir);
+    final before = _Snapshot.take(dir, _siblingRoots(step));
     final result = await _runGenerator(project, step);
     final changed = before.changes(dir);
     before.restore(dir, changed);
@@ -492,7 +498,7 @@ class _Run {
   }
 
   _Hashes _hashesOf(String dir, RegenerateStep step, String generator) {
-    final files = _files(dir);
+    final files = _filesWith(dir, _siblingRoots(step));
     return (
       inputs: _hashFiles(dir, files, step.inputs),
       outputs: step.outputs.isEmpty ? '' : _hashFiles(dir, files, step.outputs),
@@ -523,9 +529,50 @@ class _Run {
         log: (m) => sink.writeln('    [tool] $m'),
       );
 
-  String _rel(Project project, String rel) =>
-      project.path.isEmpty ? rel : '${project.path}/$rel';
+  String _rel(Project project, String rel) => p.posix.normalize(
+    project.path.isEmpty ? rel : '${project.path}/$rel',
+  );
+
+  /// Why [step] may not run: a `../` glob naming a folder outside the
+  /// project's repository (or a project in no repository); null when none.
+  String? _outsideRepository(Project project, RegenerateStep step) {
+    final roots = _siblingRoots(step);
+    if (roots.isEmpty) return null;
+    final repository = project.repository;
+    if (repository == null) {
+      return '`${roots.first}` names another project, but ${project.path} '
+          'is in no repository';
+    }
+    final repoDir = p.normalize(model.paths.join(repository));
+    for (final r in roots) {
+      final at = p.normalize(p.join(project.absolutePath, r));
+      if (!p.isWithin(repoDir, at)) {
+        return '`$r` lies outside the repository $repository: a `../` glob '
+            'names a project of the same repository';
+      }
+    }
+    return null;
+  }
 }
+
+/// The folders [step]'s `../` globs lie in ([siblingBase]), relative to the
+/// project: their files are hashed, snapshot and compared with the
+/// project's own.
+List<String> _siblingRoots(RegenerateStep step) {
+  final entry = step.entry;
+  if (entry == null) return const [];
+  return {
+    for (final g in [...entry.inputs, ...entry.outputs]) ?siblingBase(g),
+  }.toList()..sort();
+}
+
+/// The files of the project at [dir] and of the sibling folders [roots]
+/// (relative to it, `../...`), sorted.
+List<String> _filesWith(String dir, List<String> roots) => [
+  ..._files(dir),
+  for (final r in roots)
+    for (final f in _files(p.join(dir, r))) '$r/$f',
+]..sort();
 
 /// A project's state: per step its hashes after its last good run.
 class _State {
@@ -572,12 +619,20 @@ class _State {
 /// Every file of a project before a generator runs, with its bytes: what it
 /// changed is named and can be put back.
 class _Snapshot {
-  _Snapshot(this._bytes, this._folders);
+  _Snapshot(this._bytes, this._folders, this._roots);
 
-  factory _Snapshot.take(String dir) => _Snapshot({
-    for (final rel in _files(dir))
-      rel: File(p.join(dir, rel)).readAsBytesSync(),
-  }, _foldersOf(dir));
+  /// The project's files and those of the sibling folders [roots] a step's
+  /// `../` globs name.
+  factory _Snapshot.take(String dir, [List<String> roots = const []]) {
+    final files = _filesWith(dir, roots);
+    return _Snapshot(
+      {for (final rel in files) rel: File(p.join(dir, rel)).readAsBytesSync()},
+      _foldersOfFiles(files),
+      roots,
+    );
+  }
+
+  final List<String> _roots;
 
   final Map<String, Uint8List> _bytes;
 
@@ -589,7 +644,7 @@ class _Snapshot {
   List<String> changes(String dir) {
     final gone = _bytes.keys.toSet();
     final out = <String>{};
-    for (final rel in _files(dir)) {
+    for (final rel in _filesWith(dir, _roots)) {
       gone.remove(rel);
       final old = _bytes[rel];
       if (old == null ||
@@ -637,10 +692,10 @@ class _Snapshot {
   }
 }
 
-/// The folders of the project at [dir] (as [_files] walks them), relative
-/// to it with `/`.
-Set<String> _foldersOf(String dir) => {
-  for (final f in _files(dir))
+/// The folders of [files] (paths relative to a project, with `/`): the
+/// folders a put-back may remove again when a generator made them.
+Set<String> _foldersOfFiles(List<String> files) => {
+  for (final f in files)
     for (var at = p.posix.dirname(f); at != '.'; at = p.posix.dirname(at)) at,
 };
 

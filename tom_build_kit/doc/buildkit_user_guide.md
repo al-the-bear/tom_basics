@@ -1344,6 +1344,12 @@ bk :check --timings                        # the parts, each batch and the slowe
 - Rules written as D4rt scripts (`checks: scripts:`) and conditions (`checks: when:`) run on the embedded interpreter; see
   [D4rt Rules, Conditions and Steps](#d4rt-rules-conditions-and-steps). `--d4rt-jobs <n>` limits how many workers run D4rt
   batches (default: every worker; compiled, an interpreter warms in a few milliseconds).
+- A project's own program can be a rule: `checks: tools: {<rule id>: {tool: <name>, args: [--check], title: ...}}`
+  runs the program of the project's `tools:` section compiled (as `:tool` runs it) in its project folder; exit 0 passes,
+  another exit is the finding `<rule>.failed` with the program's last line and the command that repeats it. In
+  `buildkit.yaml` it is a project rule, in a `scopes:` entry of `buildkit_master.yaml` a repository rule and at its top
+  a workspace rule, where `project:` names the project declaring the program; `inputs:` (globs of the scope) key its
+  verdict in the cache (tom_aibuild_base `doc/project_tools.md`, *Programs as checks*).
 
 ### D4rt Rules, Conditions and Steps
 
@@ -1608,7 +1614,7 @@ test program.
 `regenerate` runs the generators of the selected projects (`-p`, `--path`, `--repo`; default every project of the
 workspace folder): the entries of the `regenerate:` section of a project's `buildkit.yaml`, then `d4rtgen` on a
 `d4rt` project and `reflectiongenerator` on a `reflection` project. An entry has a kind (`fixtures`, `schemas`,
-`openapi`, `migrations`, `assets`), the files it reads and writes (globs relative to the project) and its generator: a
+`openapi`, `migrations`, `assets`, `sources`, `docs`), the files it reads and writes (globs relative to the project) and its generator: a
 command (no shell, run in the project folder) or a program of the project's `tools:` section (run compiled, as `tool`
 runs it).
 
@@ -1633,6 +1639,11 @@ A step runs only when the hashes of its inputs, its outputs or its generator (th
 sources, a driven generator's version) changed since its last successful run; they are kept in the project's
 `.dart_tool/buildkit/regenerate.json`. Each file a generator changed is named (`generated-changed`); a generator that
 fails has every file it changed put back, and exit code 1.
+
+A glob that opens with `../` names files of another project of the same repository, for a generator that writes into
+a sibling package (`outputs: ["../tom_d4rt_ast/test/runtime/fixtures/*.bundle.json"]`) or reads one (`inputs:
+["../tom_d4rt/test/fixtures/**"]`): the folder it names is hashed, compared and put back with the project's own files.
+A `../` glob that leaves the repository makes the step fail without running it.
 
 `--check` writes no file of the project: a step whose hashes are unchanged is current by a lookup; otherwise its own
 check runs (`d4rtgen --dry-run`, `reflectiongenerator --check`, the entry's `check:` command, a tool's `freshness:`

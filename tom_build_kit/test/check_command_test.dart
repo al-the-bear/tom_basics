@@ -1,9 +1,10 @@
 /// `:check` through buildkit's runner: the first rule (config.schemas-fresh,
 /// selected with `--rule config`; BK-CHK-7 runs the shared validations)
 /// over a workspace, the cache, the selection, the report, `--json`,
-/// `--timings`, `--fix`, and the run's own record in `testlog/results/`.
+/// `--timings`, `--fix`, the run's own record in `testlog/results/`, and a
+/// rule of `checks: tools:` (a project's program run as a check).
 ///
-/// Test IDs: BK-CHK-1..11.
+/// Test IDs: BK-CHK-1..12.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -542,5 +543,53 @@ checks:
       '--staged',
     ], rules: rules);
     expect(stagedCode, 2);
+  });
+
+  test('BK-CHK-12: a checks: tools: rule runs the project\'s program; a '
+      'failing exit is a finding with its lines, exit 0 passes '
+      '[2026-12-27]', () async {
+    void write(String rel, String text) => File(p.join(ws, rel))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(text);
+    write('a/pubspec.yaml', 'name: a\nenvironment:\n  sdk: ^3.5.0\n');
+    write('a/tool/flag.dart', '''
+import 'dart:io';
+
+void main(List<String> args) {
+  if (File('ok.txt').existsSync()) return;
+  print('missing ok.txt (\${args.join(' ')})');
+  exit(3);
+}
+''');
+    write('a/buildkit.yaml', '''
+project_id: A
+tools:
+  flag: {entry: tool/flag.dart}
+checks:
+  tools:
+    a.flag: {tool: flag, args: [--check], title: The flag file is there}
+''');
+    final (failed, text) = await buildkit([
+      ':check',
+      '--rule',
+      'a.flag',
+      '--jobs',
+      '1',
+      '--no-cache',
+    ], rules: const []);
+    expect(failed, 1, reason: text);
+    expect(text, contains('a.flag.failed'));
+    expect(text, contains('missing ok.txt (--check)'));
+
+    write('a/ok.txt', 'yes\n');
+    final (passed, again) = await buildkit([
+      ':check',
+      '--rule',
+      'a.flag',
+      '--jobs',
+      '1',
+      '--no-cache',
+    ], rules: const []);
+    expect(passed, 0, reason: again);
   });
 }

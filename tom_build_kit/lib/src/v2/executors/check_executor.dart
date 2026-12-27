@@ -68,7 +68,7 @@ class CheckExecutor extends CommandExecutor {
     final d4rtJobsRaw = options['d4rt-jobs'] ?? args.extraOptions['d4rt-jobs'];
     final run = await CheckRunner(
       model,
-      rules: [...rules, ...scriptRulesOf(model)],
+      rules: [...rules, ...scriptRulesOf(model), ...toolRulesOf(model)],
       options: CheckOptions(
         // Every worker unless `--d4rt-jobs` says: compiled, an interpreter
         // warms in 2-5 ms, and more D4rt workers ran the pilot's batches
