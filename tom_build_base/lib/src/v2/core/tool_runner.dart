@@ -2007,9 +2007,10 @@ class ToolRunner {
   /// Returns `true` if wiring succeeded, `false` if a required binary
   /// was missing and execution should be aborted.
   Future<bool> _lazyWireNestedTools(CliArgs cliArgs) async {
-    final workspaceRoot =
-        findWorkspaceRootOrNull(Directory.current.path) ??
-        Directory.current.path;
+    // The workspace `-R` names, else the one the tool is started in: a tool
+    // started outside the workspace it works on wires that workspace's tools.
+    final start = p.absolute(cliArgs.root ?? Directory.current.path);
+    final workspaceRoot = findWorkspaceRootOrNull(start) ?? start;
     final loader = WiringLoader(tool: tool);
 
     // Determine which commands are requested

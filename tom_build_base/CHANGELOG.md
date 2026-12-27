@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.80.1
+
+### Fixed
+
+- Nested tools are wired from the workspace `-R` names: a tool started outside
+  the workspace it works on (`buildkit -R <workspace> :testkit`) read the
+  `nested_tools:` of the folder it was started in and refused the chained
+  command as unknown. BLDBAS-WOV-3.
+
 ## 2.80.0
 
 ### Added

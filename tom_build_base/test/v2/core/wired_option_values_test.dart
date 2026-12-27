@@ -9,7 +9,10 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// so a value option (`--out <folder>`) reaches the nested tool with its
 /// value instead of as a flag.
 ///
-/// Test IDs: BLDBAS-WOV-1..2.
+/// The nested tools come from the workspace `-R` names, wherever the tool is
+/// started.
+///
+/// Test IDs: BLDBAS-WOV-1..3.
 
 void main() {
   late Directory root;
@@ -96,6 +99,36 @@ echo "\$@" >> "${root.path}/args.log"
       output: StringBuffer(),
     ).run(['-R', root.path, '-s', root.path, '-r', ':fakegen', '--out=b']);
     expect(result.success, isTrue);
+    expect(
+      File(p.join(root.path, 'args.log')).readAsStringSync().trim(),
+      '--nested :gen --out b',
+    );
+  }, testOn: '!windows');
+
+  test('BLDBAS-WOV-3: started outside the workspace, the nested tools are '
+      'those of the workspace -R names [2026-12-27]', () async {
+    File(p.join(root.path, 'buildkit_master.yaml')).writeAsStringSync(
+      'nested_tools:\n'
+      '  fakegen:\n'
+      '    binary: $fakegen\n'
+      '    mode: multi_command\n'
+      '    commands:\n'
+      '      fakegen: gen\n',
+    );
+    // The test runs in its package's folder: a workspace without fakegen.
+    expect(p.isWithin(root.path, Directory.current.path), isFalse);
+    final result = await ToolRunner(
+      tool: const ToolDefinition(
+        name: 'host',
+        description: 'A host tool',
+        version: '1.0.0',
+        mode: ToolMode.multiCommand,
+        features: NavigationFeatures.all,
+        wiringFile: 'buildkit_master.yaml',
+      ),
+      output: StringBuffer(),
+    ).run(['-R', root.path, '-s', root.path, '-r', ':fakegen', '--out', 'b']);
+    expect(result.success, isTrue, reason: result.errorMessage);
     expect(
       File(p.join(root.path, 'args.log')).readAsStringSync().trim(),
       '--nested :gen --out b',
