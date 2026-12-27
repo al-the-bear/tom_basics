@@ -93,8 +93,28 @@ export 'src/check/rules/link_rules.dart'
         documentAnchors,
         linkRules,
         markdownLinks;
+export 'src/check/rules/api_name_claims.dart'
+    show
+        DeniedClaim,
+        MemberFault,
+        blankHistory,
+        cellMember,
+        deniedClaims,
+        familyOf,
+        globFiles,
+        isRecordDocument,
+        memberTableFaults,
+        tableCells;
 export 'src/check/rules/api_names_rule.dart'
-    show ApiNamesRule, apiNamesOf, enumValues, jsonValues, tableColumn;
+    show
+        ApiNamesRule,
+        apiNamesOf,
+        documentFiles,
+        enumValues,
+        jsonValues,
+        tableColumn;
+export 'src/check/rules/dart_type_index.dart'
+    show DartTypeIndex, DartTypeInfo, maskLiterals, sdkLibraryRoot;
 export 'src/check/rules/config_reference_rule.dart'
     show
         ConfigReferenceRule,

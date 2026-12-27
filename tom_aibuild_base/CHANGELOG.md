@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.35.2
+
+### Added
+
+- `docs.api-names` judges members against their type (`members: true`): a
+  type index of the workspace's library code and the SDK's `dart:` libraries
+  (`DartTypeIndex`, `maskLiterals`, `sdkLibraryRoot`) walks a type's
+  supertypes, mixins, interfaces and extensions; `Type.member` of a type that
+  lacks the member is `docs.api-names.member`, and so is a row of a member
+  table (`Member`, `Method`, `Field`, ... as the first header cell) its
+  owners — the types its lead-in and heading name — do not declare; a record
+  document (`<!-- record: ... -->`) is not judged. `existence: true`: an
+  existence table (`Implemented`, `Ships`, ... column) denying a declared
+  type is `docs.api-names.denied`. `history: {sections, keep}`: history
+  sections are not read. The ports of tom_core's `check_member_attributions.py`
+  and `check_unimplemented_claims.py`. AIBBAS-APN-2..12.
+- `docs.api-names` reads a span with type arguments or arguments by its name
+  (`TomList<E>`, `TomStore.open(path)`) and a family by its prefix
+  (`TomAnimated*`, `TomCupertinoForm…`): some code name must start with it
+  (tom_core's `check_doc_phantom_names.py`). AIBBAS-APN-1.
+- A `documents` entry may name files by a `*` in its last segment
+  (`documentFiles`, `globFiles`). AIBBAS-APN-11.
+
 ## 0.35.1
 
 ### Changed

@@ -189,7 +189,7 @@ Both are project rules; their parameters may be set at every level, the project'
 | Rule | Class | What it checks |
 | --- | --- | --- |
 | `docs.config-reference` | R-CFG | the configuration reference (`reference`, default `doc/configuration.md`) names every configuration name the code of the `roots` (default `lib`, `bin`) reads (`.undocumented`; without a reference every name read is one), and every environment variable it lists in a table row or a list item is mentioned by some source file of the roots or the package, its tests and build files included (`.unread`) |
-| `docs.api-names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`); and each of `vocabularies` matches the code (`.vocabulary`) |
+| `docs.api-names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`), a span with type arguments or arguments (`TomList<E>`, `TomStore.open(path)`) by its name and a family (`TomAnimated*`) by its prefix; with `members: true` `Type.member` against the type and its supertypes and member tables against their owners (`.member`); with `existence: true` an existence table denying a declared type (`.denied`); `history` sections are not read; and each of `vocabularies` matches the code (`.vocabulary`) |
 
 **What `docs.config-reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
 `String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
@@ -212,6 +212,37 @@ a Dart `enum` of the code (an enhanced enum's members are no values) or of a JSO
 the values need only stand in a code span of the document. Webwork's change vocabulary (README and specification
 against `WebworkChangeKind`) and the secrets protocol's error kinds (`protocol.md` against the schema's
 `errorKind` enum) are its first configurations.
+
+**What `docs.api-names` judges a member against** (`members: true`). The
+library code of the workspace and the Dart SDK's `dart:` libraries are read
+once per worker into a type index (`DartTypeIndex`: each class, mixin and enum
+with its supertypes, its members as declared at the top level of its body,
+enum values, named constructors and constructor parameters; an extension's
+members on the type it extends; comment and string contents blanked first).
+`Type.member` of an own type passes when the type, its supertypes, mixins,
+interfaces or extensions declare the member; a member the workspace has but not
+on that type is `.member`. When the walk reaches a type neither the workspace
+nor the SDK declares (`StatelessWidget`), the claim is judged by usage as
+without the setting. A member table is a table whose first header cell is
+`Member`, `Method`, `Getter`, `Field`, `Property`, `Constructor` or `Static
+method` (and plurals): its owners are the types the paragraph or code block
+introducing it names (any declared type in a code span, an own name in prose)
+and the types of the nearest heading naming one; a row passes when any owner
+declares its first cell's name as a member, a constructor parameter or a
+top-level name of its package, and a table with an owner whose walk leaves the
+workspace is not judged. A document opening with `<!-- record: <why> -->` (in
+its first ten lines) records a past state and is not judged for members.
+`existence: true` reads tables with an `Implemented`, `Ships`, `Exists`,
+`Built`, `Available` or `Wrapped` column (`Status` is a workflow, not an
+existence claim): a row whose cell there opens with a denial (`No`, `Planned`,
+`TODO`, `❌`, ...) while its first cell names an own type the workspace declares
+is `.denied`. `history: {sections, keep}` blanks the level-2 sections whose
+title starts with one of `sections` (`What changed`), except their level-3
+subsections starting with one of `keep` (`What is still open`): a document's
+record of what it removed names it on purpose. A `documents` entry may name
+files by a `*` in its last segment (`../completion/tom_core_kernel_*.md`).
+tom_core's documents are its first configuration (the agent container's
+`buildkit_master.yaml`, its `scopes:` entries for `tom_ai/core`).
 
 **Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
 list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every

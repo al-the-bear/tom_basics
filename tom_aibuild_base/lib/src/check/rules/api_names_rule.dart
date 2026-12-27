@@ -14,6 +14,37 @@
 /// function). A name no code mentions is `absent`; one the package's code
 /// mentions only as `_name` is `private`.
 ///
+/// **Shapes.** A span is read as its name when it adds type arguments or
+/// arguments (`TomList<E>`, `TomStore.open(path)`), and a span naming a
+/// family by its prefix (`TomAnimated*`, `TomCupertinoForm…`) is judged by
+/// that prefix: some code name must start with it.
+///
+/// **Members of their owner** (`members: true`). `Type.member` of an own
+/// type the workspace declares is judged against the type: its members,
+/// its supertypes', mixins', interfaces' and extensions' (the SDK's
+/// `dart:` types complete the walk). A member the workspace has, but not
+/// on that type, is `member`; when the walk reaches a type the workspace
+/// and the SDK do not declare (`StatelessWidget`), the claim is judged by
+/// usage, as without the setting. A member table — a table whose first header cell is
+/// `Member`, `Method`, `Getter`, `Field`, `Property` or `Constructor` (and
+/// plurals) — lists members of the own types its lead-in paragraph (or the
+/// code block above it) and its nearest heading naming one name; a row
+/// passes when any of them declares the name as a member, a constructor
+/// parameter or a top-level name of its package. A document that opens
+/// with `<!-- record: <why> -->` is a record of a past state and is not
+/// judged for members.
+///
+/// **Existence tables** (`existence: true`): a row of a table with an
+/// `Implemented`, `Ships`, `Exists`, `Built`, `Available` or `Wrapped`
+/// column whose cell there denies (`No`, `Planned`, `❌`, ...) while its
+/// first cell names an own type the workspace declares is `denied`.
+///
+/// **History** (`history`: `{sections, keep}`): the level-2 sections whose
+/// title starts with one of `sections` (`What changed`) are not read,
+/// except their level-3 subsections starting with one of `keep` (`What is
+/// still open`): a document's record of what was removed names it on
+/// purpose.
+///
 /// **Vocabularies** (`vocabularies`): a table of a document (the rows
 /// between `<!-- <marker> -->` and `<!-- /<marker> -->`, or the first table
 /// under the heading holding `heading`), its column `column` (default 1),
@@ -29,6 +60,8 @@ import 'package:path/path.dart' as p;
 
 import '../../config/typed_config.dart' show ConfigOrigin;
 import '../rule.dart';
+import 'api_name_claims.dart';
+import 'dart_type_index.dart';
 import 'package_docs.dart';
 import 'rule_process.dart';
 import 'vanished_names_rule.dart' show codeWords, dependencyLibs, libraryWords;
@@ -44,6 +77,9 @@ const _levels = {
 final _identifier = RegExp(r'^[A-Za-z_]\w*$');
 final _member = RegExp(r'^([A-Za-z_]\w*)\.([A-Za-z_]\w*)(\(\))?$');
 final _call = RegExp(r'^([A-Za-z_]\w*)\(\)$');
+final _shaped = RegExp(
+  r'^([A-Za-z_]\w*)(<[^`]*>)?(?:\.([A-Za-z_]\w*))?(\(.*\))?$',
+);
 final _separatorCell = RegExp(r'^\s*:?-{3,}:?\s*$');
 
 /// The API names of a span, judged with the package's [ownPrefixes]: a
@@ -57,6 +93,17 @@ List<(String, String?)> apiNamesOf(
       ownPrefixes.any((pre) => n.startsWith(pre) && n.length > pre.length);
   final s = span.trim();
   if (_identifier.hasMatch(s)) return own(s) ? [(s, null)] : const [];
+  // An own name with type arguments or arguments: `TomList<E>`,
+  // `TomStore.open(path)`, `TomForm<T>.of(context)`.
+  final shaped = _shaped.firstMatch(s);
+  if (shaped != null &&
+      own(shaped[1]!) &&
+      (shaped[2] != null || shaped[4] != null)) {
+    return [
+      (shaped[1]!, null),
+      if (shaped[3] case final member?) (shaped[1]!, member),
+    ];
+  }
   final m = _member.firstMatch(s);
   if (m != null) {
     final type = m.group(1)!;
@@ -67,6 +114,24 @@ List<(String, String?)> apiNamesOf(
   final c = _call.firstMatch(s);
   if (c != null && (calls || own(c.group(1)!))) return [(c.group(1)!, null)];
   return const [];
+}
+
+/// The Markdown files a `documents` entry names, relative to the Tom root: a
+/// file, a folder (every `.md` below it), or a pattern with `*` in its last
+/// segment (`../completion/tom_core_kernel_*.md`).
+List<String> documentFiles(RuleContext context, String rel) {
+  if (!p.posix.basename(rel).contains('*')) {
+    return [
+      for (final f in filesAt(context, rel))
+        if (f.endsWith('.md')) f,
+    ];
+  }
+  final s = context.snapshot;
+  final folder = s.absolute(fromPackage(context, p.posix.dirname(rel)));
+  return [
+    for (final f in globFiles(folder, p.posix.basename(rel)))
+      if (f.endsWith('.md')) p.split(p.relative(f, from: s.tomRoot)).join('/'),
+  ];
 }
 
 /// The values of `enum <name>` in a Dart [text], or null when it declares
@@ -188,13 +253,16 @@ class ApiNamesRule extends CheckRule {
     'ownPrefixes': <String>[],
     'calls': false,
     'vocabularies': <Object?>[],
+    'members': false,
+    'existence': false,
+    'history': <String, Object?>{},
   };
 
   @override
   String get id => 'docs.api-names';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title => 'The API a document names exists in the code';
@@ -254,6 +322,31 @@ class ApiNamesRule extends CheckRule {
       description: 'Judge every `name()` too (a specification).',
     ),
     RuleParameter(
+      'members',
+      defaultValue: false,
+      levels: _levels,
+      description:
+          'Judge `Type.member` of an own type against the type and its '
+          'supertypes, and member tables against the types their lead-in '
+          'and heading name (`docs.api-names.member`).',
+    ),
+    RuleParameter(
+      'existence',
+      defaultValue: false,
+      levels: _levels,
+      description:
+          'Judge existence tables: a row denying an own type the workspace '
+          'declares is `docs.api-names.denied`.',
+    ),
+    RuleParameter(
+      'history',
+      defaultValue: <String, Object?>{},
+      levels: _levels,
+      description:
+          'History sections not read: `{sections: [level-2 title '
+          'prefixes], keep: [level-3 title prefixes read all the same]}`.',
+    ),
+    RuleParameter(
       'vocabularies',
       defaultValue: <Object?>[],
       levels: _levels,
@@ -304,20 +397,82 @@ class ApiNamesRule extends CheckRule {
       return deps!.contains(n);
     }
 
+    final judgeMembers = context.parameters['members'] == true;
+    final judgeExistence = context.parameters['existence'] == true;
+    final history = context.parameters['history'];
+    final historySections = history is Map
+        ? stringList(history['sections'], const [])
+        : const <String>[];
+    final historyKeep = history is Map
+        ? stringList(history['keep'], const [])
+        : const <String>[];
+    DartTypeIndex? typeIndex;
+    DartTypeIndex types() => typeIndex ??= DartTypeIndex.workspace(s.tomRoot);
+    bool familyKnown(String prefix) =>
+        words.any((w) => w.length > prefix.length && w.startsWith(prefix)) ||
+        workspaceCodeWords(
+          s.tomRoot,
+        ).any((w) => w.length > prefix.length && w.startsWith(prefix));
+
     final out = <RuleFinding>[];
     final documents = <String>[
       for (final rel in stringList(context.parameters['documents'], const []))
-        for (final f in filesAt(context, rel))
-          if (f.endsWith('.md')) f,
+        ...documentFiles(context, rel),
     ];
     for (final doc in documents) {
-      final text = s.text(doc);
-      if (text == null) continue;
+      final raw = s.text(doc);
+      if (raw == null) continue;
+      final text = blankHistory(
+        raw,
+        sections: historySections,
+        keep: historyKeep,
+      );
+      final record = isRecordDocument(text);
       final reported = <String>{};
       for (final (line, span, _) in markdownSpans(text)) {
+        if (familyOf(span, prefixes) case final family?) {
+          if (!familyKnown(family) && reported.add('$family*')) {
+            out.add(
+              RuleFinding(
+                'docs.api-names.absent',
+                '`$family…` names a family, but no code of the workspace '
+                    'has a name starting with `$family`',
+                file: doc,
+                line: line,
+                evidence: family,
+              ),
+            );
+          }
+          continue;
+        }
         for (final (name, member) in apiNamesOf(span, prefixes, calls: calls)) {
           final subject = member == null ? name : '$name.$member';
           final look = member ?? name;
+          if (judgeMembers &&
+              !record &&
+              member != null &&
+              RegExp(r'^[a-z_]').hasMatch(member) &&
+              prefixes.any((pre) => name.startsWith(pre)) &&
+              known(member)) {
+            final index = types();
+            final closure = index.declares(name) ? index.closure(name) : null;
+            if (closure != null && !closure.contains(member)) {
+              if (reported.add(subject)) {
+                out.add(
+                  RuleFinding(
+                    'docs.api-names.member',
+                    '`$subject` is named, but `$name` '
+                        '(${_where(s.tomRoot, index, name, doc)}) has no member '
+                        '`$member`, nor do its supertypes',
+                    file: doc,
+                    line: line,
+                    evidence: subject,
+                  ),
+                );
+              }
+              continue;
+            }
+          }
           if (known(look) || !reported.add(subject)) continue;
           final private = words.contains('_$look');
           out.add(
@@ -335,9 +490,75 @@ class ApiNamesRule extends CheckRule {
           );
         }
       }
+      if (judgeMembers && !record) {
+        for (final fault in memberTableFaults(text, types(), prefixes)) {
+          out.add(
+            RuleFinding(
+              'docs.api-names.member',
+              '`${fault.member}` is listed as a member of `${fault.owner}` '
+                  '(${_where(s.tomRoot, types(), fault.owner, doc)}, '
+                  '${fault.how}), which has no such member, constructor '
+                  'parameter or top-level name of its package',
+              file: doc,
+              line: fault.line,
+              evidence: '${fault.owner}.${fault.member}',
+            ),
+          );
+        }
+      }
+      if (judgeExistence) {
+        for (final claim in deniedClaims(
+          text,
+          prefixes,
+          (n) => types().typeNames.contains(n),
+        )) {
+          out.add(
+            RuleFinding(
+              'docs.api-names.denied',
+              '`${claim.name}` is claimed \'${claim.verdict}\' under '
+                  '\'${claim.header}\', but the workspace declares it '
+                  '(${_where(s.tomRoot, types(), claim.name, doc)})',
+              file: doc,
+              line: claim.line,
+              evidence: claim.name,
+            ),
+          );
+        }
+      }
     }
     out.addAll(_vocabularies(context, dartTexts));
     return out;
+  }
+
+  /// Where [name] is declared, relative to the Tom root: the declaration
+  /// nearest to [doc] (the most leading path segments in common), so a
+  /// package's document is answered with its own repository's file, not a
+  /// copy's elsewhere in the workspace.
+  static String _where(
+    String tomRoot,
+    DartTypeIndex index,
+    String name,
+    String doc,
+  ) {
+    final entries = index.types[name];
+    if (entries == null || entries.isEmpty) return 'declared in the workspace';
+    final docParts = p.split(p.join(tomRoot, doc));
+    int common(String file) {
+      final parts = p.split(file);
+      var k = 0;
+      while (k < parts.length &&
+          k < docParts.length &&
+          parts[k] == docParts[k]) {
+        k++;
+      }
+      return k;
+    }
+
+    final nearest = entries.reduce(
+      (a, b) => common(b.file) > common(a.file) ? b : a,
+    );
+    return 'declared in '
+        '${p.split(p.relative(nearest.file, from: tomRoot)).join('/')}';
   }
 
   List<RuleFinding> _vocabularies(
