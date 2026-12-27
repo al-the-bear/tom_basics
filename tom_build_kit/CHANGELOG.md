@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.98.0
+
+### Added
+
+- `:run --profile`: a run profile's `dir:` (the folder the program runs in,
+  an app nested in the project) and `before:` (shell commands run first, in
+  that folder with the profile's environment; the run stops at the first that
+  fails, with its exit code); the devices `ipad` and `iphone` pick an iOS
+  simulator of that kind (a booted one, else the first on the newest iOS
+  runtime), boot it, show the Simulator app and run on its UDID. On
+  tom_aibuild_base 0.34.0 (was `^0.31.0`).
+
 ## 1.97.0
 
 ### Added

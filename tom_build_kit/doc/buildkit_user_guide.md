@@ -1581,6 +1581,12 @@ one `-p` names, or the only one that has it): its `command:` with its `args:`, e
 (`-d <device>`, `--debug` / `--profile` / `--release`, `-t <target>`), else `dart run [<target>]`, in the project folder
 with the profile's `env:`. `--device` and `--config` override the profile's; the exit code is the program's.
 
+`dir:` runs the program in a folder of the project (an app nested in it), `before:` runs shell commands first, in that
+folder with the profile's `env:`, in order; the run stops at the first that fails, with its exit code. The device
+`ipad` or `iphone` (macOS) picks an iOS simulator of that kind — a booted one, else the first on the newest iOS runtime
+—, boots it, waits until it has booted, shows the Simulator app and runs on its UDID; without one the run fails, naming
+where to install a runtime. `--dry-run` prints the steps and the command and runs nothing.
+
 ```yaml
 run:
   gateways:
@@ -1590,6 +1596,10 @@ run:
   desktop:
     device: macos
     configuration: profile
+  ipad:
+    dir: demo_app                               # the app nested in the project
+    before: [flutter test tool/compile_samples_to_bundles.dart]
+    device: ipad                                # an iPad simulator, booted and shown
 ```
 
 **Bench.** `bench` runs the `bench:` programs of the selected projects (`-p`, `--path`; default the project of the

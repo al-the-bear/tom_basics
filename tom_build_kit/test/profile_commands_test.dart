@@ -1,15 +1,17 @@
 /// The profile commands on a fixture workspace: `:build --profile` (a
 /// `build-profiles:` entry with its environment and outputs, the
 /// `application:` for the host and the web), `:run --profile` (a command
-/// profile, the Flutter and Dart command lines), `:bench` (`[PERF]` lines,
+/// profile, the Flutter and Dart command lines, `before:` and `dir:`, the
+/// symbolic simulator devices), `:bench` (`[PERF]` lines,
 /// `--collect`, `--compare`, `--fail-on-regression`) and the project
 /// pipelines (`:pipeline <name>` and `buildkit <name>`, a D4rt step on the
 /// process's one warm interpreter, the workspace's pipeline otherwise).
 ///
-/// Test IDs: BK-PRF-1..14.
+/// Test IDs: BK-PRF-1..16.
 @Timeout(Duration(minutes: 5))
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -306,6 +308,122 @@ run:
         'fast',
       ]);
       expect(badConfig, 2);
+    });
+
+    test('BK-PRF-15: before: runs its shell commands first, in dir: (the '
+        'folder the program runs in); the run stops at the first that '
+        'fails; dir: that does not exist is refused [2026-12-27]', () async {
+      write('ws/app/nested/tool/show.dart', r'''
+import 'dart:io';
+void main() => print('ran in ${Directory.current.path.split('/').last} '
+    'after ${File('prepared.txt').readAsStringSync().trim()}');
+''');
+      buildkitYaml('''
+run:
+  nested:
+    dir: nested
+    before:
+      - echo one > prepared.txt
+      - echo "\$RUN_MODE" >> prepared.txt
+    env: {RUN_MODE: two}
+    command: [dart, tool/show.dart]
+  stops:
+    before: [exit 4, echo never > never.txt]
+    command: [dart, bin/app.dart]
+  nowhere:
+    dir: gone
+    command: [dart, bin/app.dart]
+''');
+      final (code, text) = await buildkit([':run', '--profile', 'nested']);
+      expect(code, 0, reason: text);
+      expect(text, contains('ran in nested after one\ntwo'));
+      expect(text, contains(r'APP: $ echo one > prepared.txt'));
+      final (stopped, why) = await buildkit([':run', '--profile', 'stops']);
+      expect(stopped, 4, reason: why);
+      expect(File(p.join(app, 'never.txt')).existsSync(), isFalse);
+      expect(why, isNot(contains('hello from app')));
+      final (dry, plan) = await buildkit([
+        ':run',
+        '--profile',
+        'stops',
+        '--dry-run',
+      ]);
+      expect(dry, 0, reason: plan);
+      expect(plan, contains(r'APP: $ exit 4'));
+      expect(plan, contains(r'APP: $ dart bin/app.dart'));
+      final (gone, _) = await buildkit([':run', '--profile', 'nowhere']);
+      expect(gone, 2);
+    });
+
+    test('BK-PRF-16: device ipad / iphone picks a booted simulator of its '
+        'kind, else the first of it on the newest iOS runtime, boots it and '
+        'shows the Simulator app [2026-12-27]', () async {
+      final listing = {
+        'devices': {
+          'com.apple.CoreSimulator.SimRuntime.iOS-17-5': [
+            {'udid': 'OLD-PAD', 'name': 'iPad Air', 'state': 'Shutdown'},
+            {'udid': 'OLD-PHONE', 'name': 'iPhone 15', 'state': 'Booted'},
+          ],
+          'com.apple.CoreSimulator.SimRuntime.iOS-18-2': [
+            {'udid': 'NEW-PAD', 'name': 'iPad Pro', 'state': 'Shutdown'},
+            {'udid': 'NEW-PHONE', 'name': 'iPhone 16', 'state': 'Shutdown'},
+          ],
+          'com.apple.CoreSimulator.SimRuntime.watchOS-11-0': [
+            {'udid': 'WATCH', 'name': 'iPad Watch', 'state': 'Booted'},
+          ],
+        },
+      };
+      expect(pickSimulator('ipad', listing)?.udid, 'NEW-PAD');
+      expect(pickSimulator('iphone', listing)?.udid, 'OLD-PHONE');
+      expect(pickSimulator('ipad', const {'devices': {}}), isNull);
+      expect(pickSimulator('macos', listing), isNull);
+
+      final calls = <String>[];
+      Future<ProcessResult> exec(String program, List<String> args) async {
+        calls.add([program, ...args].join(' '));
+        return ProcessResult(
+          1,
+          0,
+          args.contains('-j') ? jsonEncode(listing) : '',
+          '',
+        );
+      }
+
+      final said = StringBuffer();
+      expect(await prepareSimulator('ipad', exec, said), 'NEW-PAD');
+      expect(calls, [
+        'xcrun simctl list devices available -j',
+        'xcrun simctl bootstatus NEW-PAD -b',
+        'open -a Simulator',
+      ]);
+      expect(said.toString(), contains('iPad Pro (NEW-PAD), booting'));
+      expect(
+        await prepareSimulator(
+          'ipad',
+          (_, _) async => ProcessResult(1, 0, '{"devices":{}}', ''),
+          said,
+        ),
+        isNull,
+      );
+
+      write('ws/app/pubspec.yaml', '''
+name: app
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+''');
+      buildkitYaml('run:\n  ipad:\n    device: ipad\n    before: [echo x]\n');
+      final (code, text) = await buildkit([
+        ':run',
+        '--profile',
+        'ipad',
+        '--dry-run',
+      ]);
+      expect(code, 0, reason: text);
+      expect(text, contains('device ipad: an available iPad simulator'));
+      expect(text, contains(r'APP: $ flutter run -d ipad'));
     });
   });
 

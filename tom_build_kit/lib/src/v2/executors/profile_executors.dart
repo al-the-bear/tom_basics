@@ -227,10 +227,14 @@ int _bundle(String dir, ApplicationConfig app, String target) {
 /// app, else `dart run` — in the project folder, with the profile's
 /// arguments and environment; its exit code is the command's.
 class RunExecutor extends CommandExecutor {
-  RunExecutor({this.out});
+  RunExecutor({this.out, this.exec});
 
   /// Where the program's output goes (tests); default the terminal.
   final StringSink? out;
+
+  /// Runs the simulator tools (`xcrun`, `open`; tests); default
+  /// [Process.run].
+  final SimulatorExec? exec;
 
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async =>
@@ -271,17 +275,67 @@ class RunExecutor extends CommandExecutor {
         exitCode: 2,
       );
     }
+    final dir = profile.dir == null
+        ? project.absolutePath
+        : p.normalize(p.join(project.absolutePath, profile.dir!));
+    if (!Directory(dir).existsSync()) {
+      return ToolResult.failure(
+        'run profile $name: its dir `${profile.dir}` does not exist',
+        exitCode: 2,
+      );
+    }
+    final flutter = profile.command.isEmpty && isFlutterPackage(dir);
+    var device = options['device']?.toString() ?? profile.device;
+    if (flutter && device != null && simulatorKinds.containsKey(device)) {
+      if (args.dryRun) {
+        sink.writeln(
+          '${project.id}: device $device: an available '
+          '${simulatorKinds[device]} simulator, booted and shown',
+        );
+      } else {
+        final udid = await prepareSimulator(
+          device,
+          exec ?? _processRun,
+          sink,
+        );
+        if (udid == null) {
+          return ToolResult.failure(
+            'run profile $name: no ${simulatorKinds[device]} simulator '
+            'available (install an iOS runtime in Xcode > Settings > '
+            'Platforms, or create a simulator in Xcode > Window > Devices)',
+          );
+        }
+        device = udid;
+      }
+    }
+    for (final step in profile.before) {
+      sink.writeln('${project.id}: \$ $step');
+      if (args.dryRun) continue;
+      final code = await runCommandLine(
+        shellCommandOf(step),
+        dir,
+        profile.env,
+        out,
+        inherit: out == null,
+      );
+      if (code != 0) {
+        return ToolResult.failure(
+          'run profile $name: before: `$step` exited with $code',
+          exitCode: code,
+        );
+      }
+    }
     final command = runCommandOf(
       profile,
-      flutter: isFlutterPackage(project.absolutePath),
-      device: options['device']?.toString(),
+      flutter: flutter,
+      device: device,
       configuration: config,
     );
     sink.writeln('${project.id}: \$ ${command.join(' ')}');
     if (args.dryRun) return const ToolResult.success();
     final code = await runCommandLine(
       command,
-      project.absolutePath,
+      dir,
       profile.env,
       out,
       inherit: out == null,
@@ -293,6 +347,104 @@ class RunExecutor extends CommandExecutor {
             exitCode: code,
           );
   }
+}
+
+/// Runs a program and answers its result: [Process.run], replaceable in
+/// tests.
+typedef SimulatorExec =
+    Future<ProcessResult> Function(String program, List<String> arguments);
+
+Future<ProcessResult> _processRun(String program, List<String> arguments) =>
+    Process.run(program, arguments);
+
+/// The symbolic devices of a run profile (`device: ipad`) and the
+/// simulator kind each picks.
+const simulatorKinds = {'ipad': 'iPad', 'iphone': 'iPhone'};
+
+/// A `before:` step as the command line of the platform's shell.
+List<String> shellCommandOf(String step) =>
+    Platform.isWindows ? ['cmd', '/c', step] : ['sh', '-c', step];
+
+/// The simulator a symbolic [device] picks from `xcrun simctl list devices
+/// available -j` ([listing]): a booted one of its kind, else the first of
+/// its kind on the newest iOS runtime; null when there is none.
+({String udid, String name, bool booted})? pickSimulator(
+  String device,
+  Map<String, Object?> listing,
+) {
+  final kind = simulatorKinds[device];
+  if (kind == null) return null;
+  final runtimes =
+      (listing['devices'] as Map? ?? const {}).entries
+          .where((e) => e.key.toString().contains('SimRuntime.iOS-'))
+          .toList()
+        ..sort((a, b) => _runtimeOrder(b.key.toString(), a.key.toString()));
+  final candidates = [
+    for (final runtime in runtimes)
+      for (final d in (runtime.value as List? ?? const []).whereType<Map>())
+        if (d['name'].toString().startsWith(kind) &&
+            d['isAvailable'] != false)
+          (
+            udid: d['udid'].toString(),
+            name: d['name'].toString(),
+            booted: d['state'] == 'Booted',
+          ),
+  ];
+  if (candidates.isEmpty) return null;
+  return candidates.firstWhere((c) => c.booted, orElse: () => candidates.first);
+}
+
+/// Compares two runtime keys (`...SimRuntime.iOS-18-2`) by their version.
+int _runtimeOrder(String a, String b) {
+  List<int> version(String key) => key
+      .substring(key.indexOf('iOS-') + 4)
+      .split('-')
+      .map((s) => int.tryParse(s) ?? 0)
+      .toList();
+  final va = version(a), vb = version(b);
+  for (var i = 0; i < va.length && i < vb.length; i++) {
+    if (va[i] != vb[i]) return va[i].compareTo(vb[i]);
+  }
+  return va.length.compareTo(vb.length);
+}
+
+/// Picks the simulator a symbolic [device] names, boots it (waiting until
+/// it has booted) and shows the Simulator app; answers its UDID, null when
+/// there is no such simulator (or no `xcrun`, off macOS).
+Future<String?> prepareSimulator(
+  String device,
+  SimulatorExec exec,
+  StringSink sink,
+) async {
+  final ProcessResult listed;
+  try {
+    listed = await exec('xcrun', [
+      'simctl',
+      'list',
+      'devices',
+      'available',
+      '-j',
+    ]);
+  } on ProcessException {
+    return null;
+  }
+  if (listed.exitCode != 0) return null;
+  final Object? listing;
+  try {
+    listing = jsonDecode(listed.stdout.toString());
+  } on FormatException {
+    return null;
+  }
+  if (listing is! Map<String, Object?>) return null;
+  final sim = pickSimulator(device, listing);
+  if (sim == null) return null;
+  sink.writeln(
+    'device $device: ${sim.name} (${sim.udid})'
+    '${sim.booted ? ', booted' : ', booting'}',
+  );
+  await exec('xcrun', ['simctl', 'bootstatus', sim.udid, '-b']);
+  await exec('open', ['-a', 'Simulator']);
+  return sim.udid;
 }
 
 /// The command line of [profile]: its command with its arguments, else
