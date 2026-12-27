@@ -227,12 +227,45 @@ class DwRowRepo {
   final groups = <String, DwRowGroup>{};
 }
 
+/// A conflict of real changes in one repository (the rules for pull and
+/// reconcile, repo_skills.md § 2.4, rule 5): `CONFLICT` rows of a reconcile
+/// or a pull.
+class DwRowConflict {
+  /// The merge of [theirs] into [ours] (merge base [base]) conflicted.
+  DwRowConflict(this.ours, this.theirs, this.base);
+  final String ours;
+  final String theirs;
+  final String base;
+  final files = <String>[];
+}
+
+/// The local commits with real changes on no remote of one repository
+/// (rule 6): `UNPUSHED` rows of a peer's scan or a lone pull's.
+class DwRowUnpushed {
+  /// The repository [repo] under the root labelled [root].
+  DwRowUnpushed(this.root, this.repo);
+  final String root;
+  final String repo;
+
+  /// `(sha, subject)`, newest first.
+  final commits = <(String, String)>[];
+}
+
 /// One host of the scan as the document reads it.
 class DwRowHost {
   /// The `SCANNED` count, null when the host's scan has none.
   String? scanned;
   final repos = <String, DwRowRepo>{};
   final unknown = <String>[];
+
+  /// Keyed by repository.
+  final conflicts = <String, DwRowConflict>{};
+
+  /// Keyed by `root NUL repo`.
+  final unpushed = <String, DwRowUnpushed>{};
+
+  /// `ARTEFACT` rows: modified build artefacts on a peer (rule 4), counted.
+  int artefacts = 0;
 }
 
 /// `read_scan`: the hosts of a scan TSV (`<host>\t<scan line>` rows), in
@@ -264,6 +297,22 @@ Map<String, DwRowHost> dwReadScan(String tsv) {
           fresh: at(10),
         ),
       );
+    } else if (kind == 'CONFLICT' && parts.length >= 7) {
+      final c = h.conflicts.putIfAbsent(
+        parts[2],
+        () => DwRowConflict(parts[4], parts[5], parts[6]),
+      );
+      if (!c.files.contains(parts[3])) c.files.add(parts[3]);
+    } else if (kind == 'UNPUSHED' && parts.length >= 5) {
+      h.unpushed
+          .putIfAbsent(
+            '${parts[2]}\u0000${parts[3]}',
+            () => DwRowUnpushed(parts[2], parts[3]),
+          )
+          .commits
+          .add((parts[4], parts.length > 5 ? parts[5] : ''));
+    } else if (kind == 'ARTEFACT') {
+      h.artefacts++;
     } else if (kind == 'GROUP' && parts.length >= 8) {
       final g = groupOf(parts[2], parts[3], parts[4]);
       g.count = int.parse(parts[5]);
@@ -311,23 +360,141 @@ String dwRender(
   _header(out, hosts, skill, tool, notScanned, now);
   var qn = 0;
   var rn = 0;
+  var cn = 0;
+  var un = 0;
   for (final MapEntry(key: host, value: hv) in hosts.entries) {
-    if (hv.repos.isEmpty) continue;
+    if (hv.repos.isEmpty && hv.conflicts.isEmpty && hv.unpushed.isEmpty) {
+      continue;
+    }
     out
       ..add('## $host')
       ..add('');
+    for (final MapEntry(key: repo, value: c) in hv.conflicts.entries) {
+      _conflict(out, host, repo, c, ++cn);
+    }
+    for (final u in hv.unpushed.values) {
+      _unpushed(out, host, u, ++un);
+    }
     for (final r in hv.repos.values) {
       final (q, rr) = _repo(out, host, r, scanName, qn, rn);
       qn = q;
       rn = rr;
     }
   }
-  if (qn == 0) {
+  if (qn == 0 && cn == 0 && un == 0) {
     out
       ..add('Nothing is uncommitted on the scanned hosts.')
       ..add('');
   }
   return out.join('\n');
+}
+
+String _c12(String s) => s.length > 12 ? s.substring(0, 12) : s;
+
+/// A conflict's question (`DWC-n`, rule 5).
+void _conflict(
+  List<String> out,
+  String host,
+  String repo,
+  DwRowConflict c,
+  int n,
+) {
+  final cid = 'DWC-$n';
+  out
+    ..add(
+      '### `$repo` - a conflict of real changes in ${c.files.length} file(s)',
+    )
+    ..add('')
+    ..add(
+      'Merging `${_c12(c.theirs)}` (the incoming side) into this host\'s '
+      '`${_c12(c.ours)}` (merge base `${_c12(c.base.isEmpty ? '-' : c.base)}`) '
+      'conflicted; the merge was aborted, nothing changed.',
+    )
+    ..add('');
+  for (final f in c.files.take(dwMaxRows)) {
+    out.add('- `${f.replaceAll('|', r'\|')}`');
+  }
+  if (c.files.length > dwMaxRows) {
+    out.add('- ... and ${c.files.length - dwMaxRows} more');
+  }
+  out
+    ..add('')
+    ..add(
+      '> **❓ $cid — $host · $repo · conflict:** Which side do the '
+      'conflicting changes take?',
+    )
+    ..add(
+      '> - (a) the incoming side - the merge is done again, and the version '
+      'merged in wins for every conflicting change (on a peer: the run\'s '
+      'target, the committed state of the host the run was started on; on '
+      'that host itself: origin)',
+    )
+    ..add(
+      '> - (b) this host\'s side - the merge is done again, and this host\'s '
+      'version wins for every conflicting change',
+    )
+    ..add(
+      '> - **(c)** both kept for a merge by hand - the merge is left in '
+      'progress with the conflict markers, to be resolved and committed in '
+      'that repository',
+    )
+    ..add('>')
+    ..add(
+      '> *Recommendation:* (c) - both sides hold real changes; only someone '
+      'who knows them can merge them without losing one.',
+    )
+    ..add('>')
+    ..add('> **Answer:**')
+    ..add('')
+    // A conflict row names no root label: `-`, resolved by the path.
+    ..add(
+      '<!-- dw: id=$cid kind=conflict host=$host root=- repo=$repo '
+      'group=conflict fp=${c.ours}:${c.theirs} rec=c msg= -->',
+    )
+    ..add('');
+}
+
+/// An unpushed repository's question (`DWU-n`, rule 6).
+void _unpushed(List<String> out, String host, DwRowUnpushed u, int n) {
+  final uid = 'DWU-$n';
+  final label = u.repo == u.root ? u.repo : '${u.root} › ${u.repo}';
+  out
+    ..add(
+      '### `$label` - ${u.commits.length} local commit(s) with real changes '
+      'on no remote',
+    )
+    ..add('');
+  for (final (sha, subject) in u.commits.take(dwMaxRows)) {
+    out.add('- `${_c12(sha)}` ${subject.replaceAll('|', r'\|')}');
+  }
+  if (u.commits.length > dwMaxRows) {
+    out.add('- ... and ${u.commits.length - dwMaxRows} more');
+  }
+  out
+    ..add('')
+    ..add(
+      '> **❓ $uid — $host · ${u.repo} · unpushed commits:** Push these '
+      '${u.commits.length} commit(s)?',
+    )
+    ..add('> - (a) push them')
+    ..add(
+      '> - **(b)** leave them unpushed - the pull goes around them; a '
+      'repository whose incoming changes would touch them is left out and '
+      'named',
+    )
+    ..add('>')
+    ..add(
+      '> *Recommendation:* (b) - commits of a session on this host are its to '
+      'publish; push them here only if you know they are finished.',
+    )
+    ..add('>')
+    ..add('> **Answer:**')
+    ..add('')
+    ..add(
+      '<!-- dw: id=$uid kind=unpushed host=$host root=${u.root} '
+      'repo=${u.repo} group=unpushed fp=${u.commits.first.$1} rec=b msg= -->',
+    )
+    ..add('');
 }
 
 void _header(
@@ -352,6 +519,14 @@ void _header(
     for (final e in hosts.entries)
       if (e.value.repos.isNotEmpty) e.key,
   ];
+  var totalConflicts = 0;
+  var totalUnpushed = 0;
+  for (final h in hosts.values) {
+    totalConflicts += h.conflicts.length;
+    for (final u in h.unpushed.values) {
+      totalUnpushed += u.commits.length;
+    }
+  }
   out
     ..add('# Uncommitted work on the fleet - ${_stamp(now)}')
     ..add('')
@@ -363,6 +538,28 @@ void _header(
       'carries out your answers.',
     )
     ..add('');
+  if (totalConflicts > 0 || totalUnpushed > 0) {
+    out
+      ..add(
+        'Besides: **$totalConflicts repositor'
+        '${totalConflicts == 1 ? 'y' : 'ies'} with a conflict of real '
+        'changes** (the merge was aborted, nothing changed: you decide which '
+        'side) and **$totalUnpushed local commit(s) with real changes on no '
+        'remote** (pushed only if you say so) - the rules for pull and '
+        'reconcile, `repo_skills.md` § 2.4.',
+      )
+      ..add('');
+  }
+  final artefacts = [
+    for (final e in hosts.entries)
+      if (e.value.artefacts > 0) '${e.key} (${e.value.artefacts})',
+  ];
+  if (artefacts.isNotEmpty) {
+    out.add(
+      '- **Build artefacts put back on the peers** (not asked about, rule '
+      '4): ${artefacts.join(', ')}',
+    );
+  }
   final scanned = [
     for (final e in hosts.entries)
       if (e.value.scanned != null) '${e.key} (${e.value.scanned} repos)',
@@ -664,7 +861,7 @@ void dwRenderFile({
 // -------------------------------------------------------------------- plan
 
 final _metaRe = RegExp(r'<!-- dw: (.*?) -->');
-final _headRe = RegExp(r'^> \*\*❓ (DWR?-\d+) ');
+final _headRe = RegExp(r'^> \*\*❓ (DW[RCU]?-\d+) ');
 final _answerRe = RegExp(r'^> \*\*Answer(?: \([^)]*\))?:\*\*\s?(.*)$');
 final _letterRe = RegExp(
   r'^\(?\s*\*{0,2}\(?([a-dA-D])\)?\*{0,2}\s*\)?(?:[\s:.\-—–]+|$)(.*)$',
@@ -783,7 +980,8 @@ class DwPlanRow {
   final String group;
   final String fingerprint;
 
-  /// `commit`, `stash` or `leave`.
+  /// `commit`, `stash` or `leave`; for a conflict `conflict-theirs`,
+  /// `conflict-ours` or `conflict-both`; for unpushed commits `push`.
   final String action;
 
   /// The commit message (empty: the default message of `--apply-group`).
@@ -839,6 +1037,48 @@ DwPlan dwPlan(String text, {String unanswered = 'leave'}) {
   for (final g in groups) {
     final row = _planGroup(g, answers, repoOf, repoAnswer, unanswered, errors);
     if (row != null) rows.add(row);
+  }
+  // The questions of the rules for pull and reconcile (repo_skills.md § 2.4):
+  // a conflict (DWC) and unpushed commits (DWU).
+  for (final g in metas) {
+    final kind = g['kind'];
+    if (kind != 'conflict' && kind != 'unpushed') continue;
+    final qid = g['id'] ?? '';
+    final allowed = kind == 'conflict' ? 'abc' : 'ab';
+    String? letter;
+    try {
+      letter = dwParseAnswer(answers[qid] ?? '').$1;
+    } on DwAnswerError catch (e) {
+      errors.add('$qid: $e');
+      continue;
+    }
+    if (letter != null && !allowed.contains(letter)) {
+      errors.add('$qid: ($letter) is not an option');
+      continue;
+    }
+    if (letter == null && unanswered == 'recommended') {
+      letter = g['rec'] ?? (kind == 'conflict' ? 'c' : 'b');
+    }
+    final action = kind == 'conflict'
+        ? const {
+                'a': 'conflict-theirs',
+                'b': 'conflict-ours',
+                'c': 'conflict-both',
+              }[letter] ??
+              'leave'
+        : const {'a': 'push', 'b': 'leave'}[letter] ?? 'leave';
+    rows.add(
+      DwPlanRow(
+        host: g['host'] ?? '',
+        root: g['root'] ?? '',
+        repo: g['repo'] ?? '',
+        group: g['group'] ?? kind!,
+        fingerprint: g['fp'] ?? '',
+        action: action,
+        message: '',
+        qid: qid,
+      ),
+    );
   }
   return (rows: errors.isEmpty ? rows : const [], errors: errors);
 }

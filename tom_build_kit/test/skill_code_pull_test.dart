@@ -5,7 +5,10 @@
 /// fleet (`make_fixture_repos.sh`), plus the usage errors and a comparison
 /// with the script's output on two identical fleets.
 ///
-/// Test IDs: BK-CSK-20..33.
+/// The rules for pull and reconcile (repo_skills.md § 2.4, al_the_bear
+/// pullrules1 / pullparity1): BK-CSK-34..37.
+///
+/// Test IDs: BK-CSK-20..37.
 @TestOn('vm')
 @Timeout(Duration(minutes: 5))
 library;
@@ -40,6 +43,9 @@ void main() {
     if (codeSkip == null) f.dispose();
   });
 
+  // BK-CSK-21, -22, -23 and -25 hold local commits on purpose: --dirty=hold,
+  // as their shell fixtures do; the ask before a pull (repo_skills.md § 2.4,
+  // rule 6) is BK-CSK-33's.
   group('remote tips (test_pull_code_remote_tips.sh)', () {
     test('BK-CSK-20: tips: a remote merge history arrives as is, twice exit 0, '
         'no conflict reported [2026-12-24]', () async {
@@ -73,7 +79,7 @@ void main() {
       f.git('$h2/code/app', ['push', '-q', 'origin', 'HEAD:main']);
       f.commitFile('$h1/libs/lib', 'g.txt', 'local', 'local g');
       final mine = f.head('$h1/libs/lib');
-      final r = await runCode(f, h1, [':skill-pull-code']);
+      final r = await runCode(f, h1, [':skill-pull-code', '--dirty=hold']);
       expect(r.exit, isNot(0));
       expect(RegExp('FAILED').allMatches(all(r)).length, 1, reason: all(r));
       expect(r.err, contains('FAILED libs/lib'));
@@ -87,7 +93,7 @@ void main() {
       f.commitFile('$h2/libs/lib', 'r.txt', 'remote', 'remote r');
       f.git('$h2/libs/lib', ['push', '-q', 'origin', 'HEAD:main']);
       f.commitFile('$h1/libs/lib', 'l.txt', 'local', 'local l');
-      final r = await runCode(f, h1, [':skill-pull-code']);
+      final r = await runCode(f, h1, [':skill-pull-code', '--dirty=hold']);
       expect(r.exit, 0, reason: all(r));
       final log = f.out('$h1/libs/lib', ['log', '--format=%s']);
       expect(log, allOf(contains('remote r'), contains('local l')));
@@ -105,15 +111,14 @@ void main() {
         f.commitFile('$h2/libs/lib', 'r.txt', 'remote', 'remote r');
         f.git('$h2/libs/lib', ['push', '-q', 'origin', 'HEAD:main']);
         f.commitFile('$h1/libs/lib', 'l.txt', 'local', 'local l');
-        File(
-          '$h1/libs/lib/l.txt',
-        ).writeAsStringSync('wip\n', mode: FileMode.append);
+        File('$h1/libs/lib/l.txt')
+            .writeAsStringSync('wip\n', mode: FileMode.append);
         final f1 = '$h1/forks/fork', f2 = '$h2/forks/fork';
         f.commitFile(f2, 'p.txt', 'remote patch', 'remote patch');
         f.git(f2, ['push', '-q', 'origin', 'HEAD:$codeForkBranch']);
         f.commitFile(f1, 'q.txt', 'local patch', 'local patch');
         final fmine = f.head(f1);
-        final r = await runCode(f, h1, [':skill-pull-code']);
+        final r = await runCode(f, h1, [':skill-pull-code', '--dirty=hold']);
         expect(r.exit, 1);
         expect(r.err, contains('LEFT   libs/lib'));
         expect(
@@ -174,16 +179,15 @@ void main() {
       write('$lib1/untracked.txt', 'scratch\n');
       Directory('$h2/shelf').createSync();
       Directory('$h2/libs/lib').renameSync('$h2/shelf/lib');
-      File(
-        '$h2/.gitignore',
-      ).writeAsStringSync('/shelf/\n', mode: FileMode.append);
+      File('$h2/.gitignore')
+          .writeAsStringSync('/shelf/\n', mode: FileMode.append);
       f.git(h2, ['add', '.gitignore']);
       f.editYaml(
         h2,
         (t) => t.replaceFirst('path: libs/lib,', 'path: shelf/lib,'),
         'repos.yaml: libs/lib -> shelf/lib',
       );
-      final r = await runCode(f, h1, [':skill-pull-code']);
+      final r = await runCode(f, h1, [':skill-pull-code', '--dirty=hold']);
       expect(r.exit, 0, reason: all(r));
       expect(f.head('$h1/shelf/lib'), mine);
       expect(File('$h1/shelf/lib/untracked.txt').existsSync(), isTrue);
@@ -302,9 +306,8 @@ void main() {
           '\n  - {path: pkgs/newpkg, url: "${f.urlBase}newpkg.git", kind: code, branch: main}\nlinks:',
         ),
       );
-      File(
-        '$h2/.gitignore',
-      ).writeAsStringSync('/pkgs/\n', mode: FileMode.append);
+      File('$h2/.gitignore')
+          .writeAsStringSync('/pkgs/\n', mode: FileMode.append);
       f.git(h2, ['add', 'repos.yaml', '.gitignore']);
       f.git(h2, ['commit', '-qm', 'repos.yaml: pkgs/newpkg']);
       f.git(h2, ['push', '-q', 'origin', 'HEAD:main']);
@@ -376,10 +379,109 @@ void main() {
     );
   });
 
+  group('the rules for pull and reconcile (repo_skills.md § 2.4)', () {
+    test(
+      'BK-CSK-34: --targets takes the recorded commit, not the later one on '
+      'origin; a repository it does not name takes origin and is named; a '
+      'bad --dirty or an unreadable --targets is exit 2 [2026-12-27]',
+      () async {
+        final lib2 = '$h2/libs/lib';
+        f.commitFile(lib2, 't1.txt', 'one', 'lib: t1');
+        f.git(lib2, ['push', '-q', 'origin', 'HEAD:main']);
+        final t1 = f.head(lib2);
+        f.commitFile(lib2, 't2.txt', 'two', 'lib: t2 (later)');
+        f.git(lib2, ['push', '-q', 'origin', 'HEAD:main']);
+        Directory('$h1/ztmp').createSync(recursive: true);
+        File('$h1/ztmp/targets.tsv').writeAsStringSync('libs/lib\t$t1\n');
+        final r = await runCode(f, h1, [
+          ':skill-pull-code',
+          '--targets=ztmp/targets.tsv',
+        ]);
+        expect(r.exit, 0, reason: all(r));
+        expect(f.head('$h1/libs/lib'), t1, reason: 'exactly the target');
+        expect(
+          r.err,
+          contains('code/app: not in the target - takes origin/main'),
+        );
+        final bad = await runCode(f, h1, [':skill-pull-code', '--dirty=maybe']);
+        expect(bad.exit, 2);
+        expect(bad.err, contains('--dirty must be ask or hold'));
+        final none = await runCode(f, h1, [
+          ':skill-pull-code',
+          '--targets=ztmp/none.tsv',
+        ]);
+        expect(none.exit, 2);
+        expect(none.err, contains('--targets file not readable'));
+      },
+      skip: codeSkip,
+    );
+
+    test('BK-CSK-35: a conflict of real changes (--dirty=hold) is printed as '
+        'TOM_CONFLICT, aborted, and asked about in the decision document '
+        '(DWC); exit 3 when it is the only failure [2026-12-27]', () async {
+      f.commitFile('$h2/libs/lib', 'g.txt', 'remote', 'remote g');
+      f.git('$h2/libs/lib', ['push', '-q', 'origin', 'HEAD:main']);
+      f.commitFile('$h1/libs/lib', 'g.txt', 'local', 'local g');
+      final mine = f.head('$h1/libs/lib');
+      final r = await runCode(f, h1, [':skill-pull-code', '--dirty=hold']);
+      expect(r.exit, 3, reason: all(r));
+      expect(r.out, contains('TOM_CONFLICT\tlibs/lib\tg.txt\t$mine\t'));
+      expect(f.head('$h1/libs/lib'), mine);
+      expect(inProgress('$h1/libs/lib'), isFalse);
+      final doc = RegExp(
+        r'^TOM_DIRTY_DECISION_DOC=(.+)$',
+        multiLine: true,
+      ).firstMatch(r.out)![1]!;
+      expect(
+        File(doc).readAsStringSync(),
+        contains('❓ DWC-1 — host1 · libs/lib'),
+      );
+      expect(r.err, contains('decided in the decision document'));
+    }, skip: codeSkip);
+
+    test('BK-CSK-36: untracked files are reported and do not stop the pull; '
+        'an uncommitted real change does (exit 3, nothing pulled), '
+        '--dirty=hold pulls around it [2026-12-27]', () async {
+      f.commitFile('$h2/libs/lib', 'r.txt', 'remote', 'remote r');
+      f.git('$h2/libs/lib', ['push', '-q', 'origin', 'HEAD:main']);
+      File('$h1/libs/lib/scratch.txt').writeAsStringSync('scratch\n');
+      var r = await runCode(f, h1, [':skill-pull-code']);
+      expect(r.exit, 0, reason: all(r));
+      expect(all(r), contains('1 untracked file(s) that are not ignored'));
+      expect(File('$h1/libs/lib/scratch.txt').existsSync(), isTrue);
+      f.commitFile('$h2/libs/lib', 's.txt', 'remote', 'remote s');
+      f.git('$h2/libs/lib', ['push', '-q', 'origin', 'HEAD:main']);
+      final before = f.head('$h1/libs/lib');
+      File('$h1/libs/lib/README.md').writeAsStringSync('edit\n');
+      r = await runCode(f, h1, [':skill-pull-code']);
+      expect(r.exit, 3, reason: all(r));
+      expect(f.head('$h1/libs/lib'), before, reason: 'nothing pulled');
+      r = await runCode(f, h1, [':skill-pull-code', '--dirty=hold']);
+      expect(r.exit, 0, reason: all(r));
+      expect(f.head('$h1/libs/lib'), isNot(before));
+    }, skip: codeSkip);
+
+    test(
+      'BK-CSK-37: a local commit in an upstream entry is not asked about '
+      '(pinned, never pushed): the pull puts it back at its pin [2026-12-27]',
+      () async {
+        final up = '$h1/up/up';
+        f.git(up, ['checkout', '-q', '--detach']);
+        f.commitFile(up, 'x.txt', 'x', 'off the pin');
+        final r = await runCode(f, h1, [':skill-pull-code']);
+        expect(r.exit, 0, reason: all(r));
+        expect(f.head(up), f.manifest['FIXTURE_UP_PIN']);
+        expect(all(r), isNot(contains('DECISION NEEDED')));
+      },
+      skip: codeSkip,
+    );
+  });
+
   group('parity with tom_pull_code.sh', () {
     test(
-      'BK-CSK-33: the same tree, the same lines (paths and origins '
-      'normalised) [2026-12-24]',
+      'BK-CSK-33: the same tree, the same lines (paths, origins and the '
+      "decision document's time normalised); a diverged pull with local "
+      'commits asks first (repo_skills.md § 2.4, rule 6) [2026-12-24]',
       () async {
         final g = CodeFleet.build(prefix: 'bk_csk_par_');
         addTearDown(g.dispose);
@@ -398,13 +500,32 @@ void main() {
         prepare(g);
         final dart = await runCode(f, h1, [':skill-pull-code']);
         final script = runScript(g, g.h(1), 'tom_pull_code', []);
+        // The decision document is named by the second it is written in;
+        // the two runs are seconds apart.
         String norm(String s, CodeFleet x) => s
             .replaceAll(x.dest, '<fleet>')
             .replaceAll(x.urlBase, '<url>')
+            .replaceAll(
+              RegExp(r'tom_dirty_work_\d{8}_\d{6}'),
+              'tom_dirty_work_<stamp>',
+            )
             .replaceAll(RegExp(r'\b[0-9a-f]{7,40}\b'), '<sha>');
         expect(dart.exit, script.exit);
         expect(norm(dart.out, f), norm(script.out, g));
         expect(norm(dart.err, f), norm(script.err, g));
+        // repo_skills.md § 2.4, rule 6: a pull that finds local commits with
+        // real changes on no remote asks first - exit 3, nothing pulled, one
+        // decision document with a question for each repository.
+        expect(dart.exit, 3);
+        final doc = RegExp(
+          r'^TOM_DIRTY_DECISION_DOC=(.+)$',
+          multiLine: true,
+        ).firstMatch(dart.out)![1]!;
+        final text = File(doc).readAsStringSync();
+        expect(text, contains('❓ DWU-1 — host1 · '));
+        expect(text, contains('❓ DWU-2 — host1 · '));
+        expect(text, contains('local l'));
+        expect(text, contains('local g'));
       },
       skip: codeSkip ?? (codeScriptsRun ? null : 'bash / python3 with PyYAML'),
     );

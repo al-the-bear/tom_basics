@@ -65,9 +65,8 @@ void main() {
       'BK-CSK-41: ahead: pushed to origin/$b, no main created [2026-12-24]',
       () async {
         final fork = '$h/forks/fork';
-        File(
-          '$fork/README.md',
-        ).writeAsStringSync('local\n', mode: FileMode.append);
+        File('$fork/README.md')
+            .writeAsStringSync('local\n', mode: FileMode.append);
         f.git(fork, ['commit', '-qam', 'local patch']);
         final r = await runCode(f, h, [':skill-local-push', '--dirty=hold']);
         expect(r.exit, 0, reason: all(r));
@@ -263,9 +262,8 @@ void main() {
         'packages: {} # refreshed by an IDE, $n\n',
       );
       write('$l/appbad/pubspec.lock', 'packages: {} # stale\n');
-      File(
-        '$l/appok/lib/x.dart',
-      ).writeAsStringSync('// edited\n', mode: FileMode.append);
+      File('$l/appok/lib/x.dart')
+          .writeAsStringSync('// edited\n', mode: FileMode.append);
     }
 
     test('BK-CSK-49: push: the resolving lock committed as Locks: refresh '
@@ -422,7 +420,13 @@ void main() {
       g.commitFile(g.h(2), 'notes_host2.txt', 'host2', 'root: host2');
       Future<void> round() async {
         for (final n in [1, 2, 3]) {
-          final pull = await runCode(g, g.h(n), [':skill-pull-code']);
+          // The hosts hold unpushed commits on purpose and publish them with
+          // the local push next: --dirty=hold (repo_skills.md § 2.4, rule 6
+          // asks about them otherwise).
+          final pull = await runCode(g, g.h(n), [
+            ':skill-pull-code',
+            '--dirty=hold',
+          ]);
           expect(pull.exit, 0, reason: all(pull));
           final push = await runCode(g, g.h(n), [
             ':skill-local-push',

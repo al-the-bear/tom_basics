@@ -129,9 +129,8 @@ void main() {
       expect(doc, contains('linux2 (offline)'));
       expect(doc, contains('mac1: `scratch/clone`'));
       expect(doc, contains('`tom_dirty_work --apply`'));
-      final secret = RegExp(
-        r'dw: id=(DW-\d+) [^\n]*group=secret',
-      ).firstMatch(doc)![1]!;
+      final secret = RegExp(r'dw: id=(DW-\d+) [^\n]*group=secret')
+          .firstMatch(doc)![1]!;
       final block = doc.substring(doc.indexOf('❓ $secret '));
       final options = block.substring(0, block.indexOf('> **Answer'));
       expect(options, isNot(contains('> - (a)')));
@@ -206,6 +205,79 @@ void main() {
         reason: 'a session is probably still at it',
       );
     });
+  });
+
+  group('the rules for pull and reconcile (repo_skills.md § 2.4)', () {
+    final rulesScan =
+        'peer1\tCONFLICT\tlibs/lib\tg.txt\t${'a' * 40}\t${'b' * 40}\t${'c' * 40}\n'
+        'peer1\tCONFLICT\tlibs/lib\th|x.txt\t${'a' * 40}\t${'b' * 40}\t${'c' * 40}\n'
+        'peer1\tUNPUSHED\troot\tcode/app\t${'d' * 40}\tlocal g | a pipe\n'
+        'peer1\tUNPUSHED\troot\tcode/app\t${'e' * 40}\tolder\n'
+        'peer1\tARTEFACT\troot\tcode/app\t M\tlib/app.versioner.dart\n'
+        'peer1\tDIRTY\troot\tcode/app\tmodified\t M\t100\tREADME.md\n'
+        'peer1\tGROUP\troot\tcode/app\tmodified\t1\t100\tfeedbeef\n'
+        'peer1\tSCANNED\t4\n'
+        'peer2\tUNPUSHED\troot\troot\t${'f' * 40}\troot work\n'
+        'peer2\tSCANNED\t4\n';
+
+    test(
+      'BK-DWK-34: conflicts (DWC), unpushed commits (DWU) and peer '
+      'artefacts are rendered byte for byte as dirty_work.py [2026-12-27]',
+      skip: _pySkip,
+      () {
+        final scan = _file('rules.tsv', rulesScan);
+        final doc = _dartRender(scan, skill: 'tom_pull_code');
+        expect(doc, _pyRender(scan, skill: 'tom_pull_code'));
+        expect(doc, contains('❓ DWC-1 — peer1 · libs/lib · conflict:'));
+        expect(doc, contains('❓ DWU-2 — peer2 · root · unpushed commits:'));
+        expect(doc, contains('peer1 (1)'));
+        final conflictOnly = _file(
+          'conflict.tsv',
+          'h1\tCONFLICT\tlibs/lib\tg.txt\t${'a' * 40}\t${'b' * 40}\t\n',
+        );
+        expect(_dartRender(conflictOnly), _pyRender(conflictOnly));
+      },
+    );
+
+    test(
+      'BK-DWK-35: the answers to DWC / DWU become the actions dirty_work.py '
+      'plan gives them [2026-12-27]',
+      skip: _pySkip,
+      () {
+        final scan = _file('rules.tsv', rulesScan);
+        var text = _dartRender(scan, skill: 'tom_pull_code');
+        String answer(String t, String qid, String a) {
+          final i = t.indexOf('❓ $qid ');
+          final j = t.indexOf('> **Answer:**', i);
+          return '${t.substring(0, j)}> **Answer:** $a${t.substring(j + 13)}';
+        }
+
+        text = answer(text, 'DWC-1', '(a)');
+        text = answer(text, 'DWU-1', '(a)');
+        final doc = _file('doc.md', text);
+        for (final mode in ['leave', 'recommended']) {
+          final dart = dwPlan(text, unanswered: mode);
+          expect(dart.errors, isEmpty);
+          final py = _py(['plan', '--doc', doc, '--unanswered', mode]);
+          expect(py.exitCode, 0, reason: '${py.stderr}');
+          expect(
+            [for (final r in dart.rows) r.toTsv()].join('\n'),
+            '${py.stdout}'.trimRight(),
+          );
+        }
+        final plan = dwPlan(text);
+        String actionOf(String qid) =>
+            plan.rows.firstWhere((r) => r.qid == qid).action;
+        expect(actionOf('DWC-1'), 'conflict-theirs');
+        expect(actionOf('DWU-1'), 'push');
+        expect(actionOf('DWU-2'), 'leave');
+        final bad = answer(text, 'DWU-2', '(c)');
+        expect(
+          dwPlan(bad).errors,
+          contains(contains('DWU-2: (c) is not an option')),
+        );
+      },
+    );
   });
 
   group('plan and record', () {

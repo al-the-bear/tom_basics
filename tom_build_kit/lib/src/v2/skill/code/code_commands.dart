@@ -21,6 +21,7 @@ import '../dirty/dirty_preflight.dart' show skillDirtyPreflightHook;
 import '../../buildkit_tool.dart' show fleetSkillsGroup;
 import '../../executors/locks_executor.dart';
 import '../skill_fleet.dart';
+import 'skill_artefacts.dart' show SkillTargets;
 import 'skill_code_pull.dart';
 import 'skill_code_push.dart';
 import 'skill_git.dart';
@@ -56,13 +57,42 @@ code, fork and upstream entry of this host, each on its own.
 
 A missing merge driver for generated files is registered first. --dry-run
 shows the commands that would change something.
+
+The rules for pull and reconcile (the root's repo_skills.md § 2.4):
+
+- rule 6: a run on its own that finds real changes here (uncommitted files
+  that are no build artefacts and not untracked, or local commits with real
+  changes on no remote) stops before anything moves, with exit 3 and the
+  tom_dirty_work decision document (--dirty=ask, the default); --dirty=hold
+  pulls around them; under a fleet run (TOM_FR_FLEET_RUN=1) the orchestrator
+  asked already;
+- rule 3: --targets=<file> (`<repository path> TAB <commit>`) takes the
+  recorded commit per repository when it is on origin, else origin/<branch>
+  (named);
+- rule 5: a conflict of real changes is aborted, nothing changed, printed as
+  `TOM_CONFLICT <repo> <file> <ours> <theirs> <base>`; a run on its own puts
+  the conflicts into the decision document;
+- rule 8: untracked files are reported, never committed.
 ''',
   exitCodes: {
     0: 'every repository pulled (or nothing to do)',
     1: 'a repository failed or was left (each named)',
     2: 'a usage error, no fleet setup, or the test-tree guard refused',
+    3: 'a decision is needed: real changes before the pull, or conflicts that are its only failures',
   },
-  options: [_quiet],
+  options: [
+    OptionDefinition.option(
+      name: 'dirty',
+      description: 'ask (default): stop for a decision on real changes here; hold: pull around them',
+      valueName: 'ask|hold',
+    ),
+    OptionDefinition.option(
+      name: 'targets',
+      description: 'Take the commit the driver recorded per repository (<repository path> TAB <commit> per line) instead of the newest origin/<branch>',
+      valueName: 'file',
+    ),
+    _quiet,
+  ],
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
   requiresTraversal: false,
@@ -72,6 +102,7 @@ shows the commands that would change something.
     'buildkit :skill-pull-code',
     'buildkit :skill-pull-code --dry-run',
     'buildkit :skill-pull-code --quiet',
+    'buildkit :skill-pull-code --dirty=hold --targets=ztmp/targets.tsv',
   ],
 );
 
@@ -146,8 +177,7 @@ The lock safety net runs first (buildkit :locks --commit-dirty).
   options: [
     OptionDefinition.option(
       name: 'dirty',
-      description:
-          'ask (default): stop for a decision; hold: leave it; commit-all: commit it by path',
+      description: 'ask (default): stop for a decision; hold: leave it; commit-all: commit it by path',
       valueName: 'ask|hold|commit-all',
     ),
     _quiet,
@@ -320,10 +350,36 @@ class SkillPullCodeExecutor extends SkillCodeExecutor {
   String get command => 'skill-pull-code';
   @override
   String get skill => skillPullCodeName;
+  @override
+  Set<String> get declared => const {'quiet', 'dirty', 'targets'};
 
   @override
   Future<ToolResult> executeWithoutTraversal(CliArgs args) =>
-      runSkill(args, (steps) => SkillPullCode(steps).run());
+      runSkill(args, (steps) async {
+        final opts = args.optionsFor(command);
+        final dirty = opts['dirty'] == null ? 'ask' : '${opts['dirty']}';
+        if (!skillPullCodeDirtyModes.contains(dirty)) {
+          steps.log.error('$skill: --dirty must be ask or hold');
+          return 2;
+        }
+        SkillTargets? targets;
+        final given = opts['targets'];
+        if (given != null) {
+          final file = p.isAbsolute('$given')
+              ? '$given'
+              : p.join(steps.root, '$given');
+          try {
+            targets = SkillTargets.read(file);
+          } on FileSystemException {
+            steps.log.error('$skill: --targets file not readable: $file');
+            return 2;
+          } on FormatException catch (e) {
+            steps.log.error('$skill: ${e.message}');
+            return 2;
+          }
+        }
+        return SkillPullCode(steps, dirty: dirty, targets: targets).run();
+      });
 }
 
 /// `buildkit :skill-push-code` (`tom_push_code`).

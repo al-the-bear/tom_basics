@@ -394,13 +394,16 @@ Future<String> skillFingerprint(WsGit g, String text) async {
 /// Scans one repository (`tom_dw_scan_repo`). With [artefacts] of a peer,
 /// a modified tracked build artefact is left out of the groups and listed
 /// in [SkillDirtyRepo.artefacts]; the local commits on no remote that
-/// change real files are listed always.
+/// change real files are listed, except in an [upstream] entry (pinned and
+/// never pushed: a pull or reconcile puts it back at its pin, so there is
+/// nothing to ask about, repo_skills.md § 2.4 rule 6).
 Future<SkillDirtyRepo> skillScanRepo(
   String abs,
   String disp,
   int now, {
   Map<String, String>? env,
   SkillArtefacts? artefacts,
+  bool upstream = false,
 }) async {
   final g = WsGit(abs, env);
   final all = await skillContentPorcelain(g);
@@ -456,7 +459,7 @@ Future<SkillDirtyRepo> skillScanRepo(
     disp,
     groups,
     artefacts: putBack,
-    unpushed: await skillUnpushedReal(g, artefacts),
+    unpushed: upstream ? const [] : await skillUnpushedReal(g, artefacts),
   );
 }
 
@@ -514,6 +517,9 @@ Future<SkillDirtyScan> skillScanTree(
   final forks = {
     for (final e in skillEntries(set, kinds: {'fork'})) e.abs,
   };
+  final upstreams = {
+    for (final e in skillEntries(set, kinds: {'upstream'})) e.abs,
+  };
   SkillArtefacts artefactsOf(String abs) {
     final rel = p
         .relative(abs, from: tomRoot ?? set.root)
@@ -529,7 +535,14 @@ Future<SkillDirtyScan> skillScanTree(
 
   final repos = [
     for (final (abs, disp) in await skillDirtyRepos(set, env: env))
-      await skillScanRepo(abs, disp, at, env: env, artefacts: artefactsOf(abs)),
+      await skillScanRepo(
+        abs,
+        disp,
+        at,
+        env: env,
+        artefacts: artefactsOf(abs),
+        upstream: upstreams.contains(abs),
+      ),
   ];
   return SkillDirtyScan(
     p.basename(set.root),

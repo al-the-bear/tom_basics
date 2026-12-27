@@ -13,27 +13,78 @@
 /// 3. Per upstream: checked out at its pin.
 /// 4. What a pulled repos.yaml added, walked round by round.
 ///
+/// The rules for pull and reconcile (the root's `repo_skills.md` § 2.4), as
+/// the script applies them since al_the_bear pullrules1:
+/// - rule 6: a lone pull (not under a fleet run, not a dry run) that finds
+///   real changes here - uncommitted files that are no build artefacts and
+///   not untracked, or local commits with real changes on no remote - stops
+///   before anything moves with exit 3 and the tom_dirty_work decision
+///   document (`--dirty=ask`, the default); `--dirty=hold` pulls around them;
+/// - rule 3: `--targets=<file>` takes the commit recorded for a repository
+///   (when it is on origin) instead of `origin/<branch>`;
+/// - rule 5: a conflict of real changes is aborted, printed as
+///   `TOM_CONFLICT <repo> <file> <ours> <theirs> <base>`, and a lone pull puts
+///   the conflicts into the decision document (exit 3 when they are its only
+///   failures);
+/// - rule 8: untracked files are reported, never committed.
+///
 /// Exit 0 every repository pulled, 1 a repository failed or was left, 2 a
-/// usage error or a refusal.
+/// usage error or a refusal, 3 a decision is needed.
 library;
 
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show BuildArtefacts, BuildArtefactsException;
+import 'package:tom_build_base/tom_build_base_v2.dart'
+    show RepoSet, ReposManifestException;
 
+import '../dirty/dirty_preflight.dart'
+    show dwScanTsv, dwScanTsvPath, skillDirtyRenderDecisionDoc;
+import '../skill_common.dart' show skillScanTree;
 import '../skill_repos.dart';
+import 'skill_artefacts.dart';
 import 'skill_git.dart';
 import 'skill_log.dart';
 import 'skill_repo_steps.dart';
+
+/// The modes of `--dirty`.
+const skillPullCodeDirtyModes = ['ask', 'hold'];
 
 /// The skill's name in its messages.
 const skillPullCodeName = 'tom_pull_code';
 
 /// One `tom_pull_code` run on a root whose steps are [steps].
 class SkillPullCode {
-  SkillPullCode(this.steps, {this.registerDrivers = true});
+  SkillPullCode(
+    this.steps, {
+    this.registerDrivers = true,
+    this.dirty = 'ask',
+    this.targets,
+    this.now,
+  });
 
   final SkillRepoSteps steps;
+
+  /// `--dirty`: `ask` (rule 6: stop for the decision) or `hold`.
+  final String dirty;
+
+  /// `--targets`: the commits the driver recorded (rule 3).
+  final SkillTargets? targets;
+
+  /// The time the decision documents are named and dated with (tests).
+  final DateTime? now;
+
+  /// The conflicts of real changes, one line each: repository, file, ours,
+  /// theirs and base, tab-separated (rule 5).
+  final conflicts = <String>[];
+
+  Map<String, String> get _env => steps.environment;
+  bool get _fleetRun => _env['TOM_FR_FLEET_RUN'] == '1';
+  late final SkillRole _role = skillRoleOf(null, _env) == SkillRole.peer
+      ? SkillRole.peer
+      : SkillRole.driver;
 
   /// Whether a missing merge driver is registered first (the script does).
   final bool registerDrivers;
@@ -67,6 +118,8 @@ class SkillPullCode {
 
   /// The run after the guard: its exit code.
   Future<int> run() async {
+    final asked = await _askFirst();
+    if (asked != null) return asked;
     if (registerDrivers) await _drivers();
     log.step('$_skill: the root (it holds repos.yaml)');
     await pullRepo(root, '.', 'code', steps.rootBranch(), steps.rootUrl());
@@ -81,6 +134,115 @@ class SkillPullCode {
     await walkEntries(rows);
     await _rereads(rows);
     return _report();
+  }
+
+  /// Rule 6: real changes here are asked about before anything moves; the
+  /// exit code when the run stops, null to go on. A fleet pull asked once
+  /// for every peer before its pass; a dry run goes on.
+  Future<int?> _askFirst() async {
+    if (_fleetRun || dryRun) return null;
+    final List<String> rows;
+    try {
+      final set = RepoSet.discover(root);
+      if (set == null) throw const FileSystemException('no repos.yaml');
+      final tomRoot = skillTomRoot(set.root, _env);
+      final scan = await skillScanTree(
+        set,
+        env: git.environment,
+        now: now,
+        role: _role,
+        artefacts: BuildArtefacts.load(tomRoot ?? set.root),
+        tomRoot: tomRoot,
+      );
+      rows = scan.rows();
+      // The host a lone pull runs on is its driver: its scan rows carry no
+      // UNPUSHED rows, so they come from the scan itself (`tom_dw_unpushed_rows`).
+      if (_role == SkillRole.driver) {
+        for (final r in scan.repos) {
+          for (final u in r.unpushed) {
+            rows.add(
+              [
+                'UNPUSHED',
+                scan.label,
+                r.disp,
+                u.sha,
+                u.subject.replaceAll('\t', ' '),
+              ].join('\t'),
+            );
+          }
+        }
+      }
+    } on Object catch (e) {
+      if (e is! FileSystemException &&
+          e is! ReposManifestException &&
+          e is! BuildArtefactsException) {
+        rethrow;
+      }
+      if (dirty == 'ask') {
+        log.warn(
+          '$_skill: the scan for real changes did not run (exit 1) - pulling '
+          'around whatever is uncommitted',
+        );
+      }
+      return null;
+    }
+    List<String> fieldsOf(String r) => r.split('\t');
+    final untracked = rows.where((r) {
+      final f = fieldsOf(r);
+      return f.first == 'DIRTY' && f.length > 3 && f[3] == 'new';
+    }).length;
+    if (untracked > 0) {
+      log.info(
+        '$_skill: $untracked untracked file(s) that are not ignored - left as '
+        'they are (rule 8)',
+      );
+    }
+    final real = rows.where((r) {
+      final f = fieldsOf(r);
+      return (f.first == 'DIRTY' &&
+              f.length > 3 &&
+              f[3] != 'new' &&
+              f[3] != 'generated') ||
+          f.first == 'UNPUSHED';
+    }).length;
+    if (real == 0 || dirty != 'ask') return null;
+    final host = steps.host;
+    const kept = {
+      'DIRTY',
+      'GROUP',
+      'UNKNOWN',
+      'SCANNED',
+      'ARTEFACT',
+      'UNPUSHED',
+    };
+    final tsv = dwScanTsvPath(root, now ?? DateTime.now());
+    final String doc;
+    try {
+      Directory(p.dirname(tsv)).createSync(recursive: true);
+      File(tsv).writeAsStringSync(
+        dwScanTsv(host, [
+          for (final r in rows)
+            if (kept.contains(fieldsOf(r).first)) r,
+        ]),
+      );
+      doc = skillDirtyRenderDecisionDoc(tsv: tsv, skill: _skill, now: now);
+    } on FileSystemException {
+      log.error('$_skill: could not render the decision document');
+      return 1;
+    }
+    log
+      ..warn(
+        '$_skill: DECISION NEEDED — $host has real changes (uncommitted, or '
+        'committed and not pushed): nothing was pulled',
+      )
+      ..warn('  Decide group by group in: $doc')
+      ..warn(
+        "  then: tom_dirty_work --apply '$doc' --push   (a commit is pushed "
+        'too), and pull again with --dirty=hold; or stop here',
+      )
+      ..echo('TOM_DIRTY_DECISION_DOC=$doc')
+      ..stepDone(_skill, 3, 'decision needed on real changes');
+    return 3;
   }
 
   Future<void> _drivers() async {
@@ -136,12 +298,48 @@ class SkillPullCode {
     for (final x in failed) {
       log.error('  FAILED $x');
     }
+    final decided = _conflictDoc();
+    if (decided != null) return decided;
     if (failed.isNotEmpty || left.isNotEmpty) {
       log.stepDone(_skill, 1, 'see the repositories above');
       return 1;
     }
     log.stepDone(_skill, 0, 'pulled');
     return 0;
+  }
+
+  /// Rule 5 in a lone pull: the conflicts in one decision document (a fleet
+  /// pull collects the TOM_CONFLICT lines of every host itself); 3 when they
+  /// are the run's only failures, else null.
+  int? _conflictDoc() {
+    if (conflicts.isEmpty || _fleetRun || dryRun) return null;
+    final tsv = dwScanTsvPath(root, now ?? DateTime.now());
+    final String doc;
+    try {
+      Directory(p.dirname(tsv)).createSync(recursive: true);
+      File(tsv).writeAsStringSync(
+        conflicts.map((c) => '${steps.host}\tCONFLICT\t$c\n').join(),
+      );
+      doc = skillDirtyRenderDecisionDoc(tsv: tsv, skill: _skill, now: now);
+    } on FileSystemException {
+      return null;
+    }
+    log
+      ..warn(
+        '$_skill: DECISION NEEDED — conflicts of real changes, aborted, '
+        'nothing changed. Decide each in: $doc',
+      )
+      ..warn(
+        "  then: tom_dirty_work --apply '$doc'   (the incoming side, this "
+        "host's side, or both kept for a merge by hand)",
+      )
+      ..echo('TOM_DIRTY_DECISION_DOC=$doc');
+    final repos = {for (final c in conflicts) c.split('\t').first};
+    if (left.isEmpty && failed.length == repos.length) {
+      log.stepDone(_skill, 3, 'decision needed on conflicts of real changes');
+      return 3;
+    }
+    return null;
   }
 
   /// `walk_entries <rows>`: steps 1 to 3 for [rows].
@@ -257,7 +455,21 @@ class SkillPullCode {
     String branch,
   ) async {
     final g = git.at(abs);
-    final remote = 'origin/$branch';
+    // Rule 3: the target the driver recorded, when it is on origin.
+    var remote = 'origin/$branch';
+    final want = targets?.of(rel);
+    if (targets != null && want == null) {
+      log.warn('  $rel: not in the target - takes origin/$branch');
+    } else if (want != null) {
+      if (await g.ok(['merge-base', '--is-ancestor', want, 'origin/$branch'])) {
+        remote = want;
+      } else {
+        final short = want.length > 12 ? want.substring(0, 12) : want;
+        log.warn(
+          '  $rel: the target $short is not on origin - takes origin/$branch',
+        );
+      }
+    }
     final behind =
         int.tryParse(await g.out(['rev-list', '--count', 'HEAD..$remote'])) ??
         0;
@@ -311,11 +523,29 @@ class SkillPullCode {
         'tom_local_push or a reconcile publishes it)',
       );
     } else {
+      // Rule 5: a conflict of real changes is the user's to decide; reported
+      // per file with both sides and the base, the merge aborted.
+      final ours = await g.out(['rev-parse', 'HEAD']);
+      final theirs = await g.out(['rev-parse', remote]);
+      final base = await g.out(['merge-base', 'HEAD', remote]);
+      final files = [
+        for (final f in (await g.out([
+          'diff',
+          '--name-only',
+          '--diff-filter=U',
+        ])).split('\n'))
+          if (f.isNotEmpty) f,
+      ];
+      for (final f in files) {
+        conflicts.add([rel, f, ours, theirs, base].join('\t'));
+        log.echo(['TOM_CONFLICT', rel, f, ours, theirs, base].join('\t'));
+      }
       await g.run(['merge', '--abort']);
+      final shown = remote.length > 40 ? remote.substring(0, 40) : remote;
       _failed(
         rel,
-        'merge of $remote conflicts - aborted, nothing changed; resolve it in '
-        'this repository',
+        'merge of $shown conflicts in ${files.length} file(s) - aborted, '
+        'nothing changed; decided in the decision document',
       );
     }
   }
