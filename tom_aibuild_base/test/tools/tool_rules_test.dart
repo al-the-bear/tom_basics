@@ -119,7 +119,7 @@ scopes:
     expect(failed.status, ResultStatus.fail);
     final finding = failed.findings.single;
     expect(finding.code, 'one.flag.failed');
-    expect(finding.message, 'flag exited with 3');
+    expect(finding.message, 'flag exited with 3: missing ok.txt');
     expect(finding.evidence, contains('args: --strict'));
     expect(finding.evidence, contains('missing ok.txt'));
     expect(

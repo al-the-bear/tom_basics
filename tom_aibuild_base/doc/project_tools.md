@@ -24,7 +24,8 @@ its rules is a `ConfigProblem` and is left out. The JSON schema of
 A program can be a rule of `buildkit :check`: `checks: tools:` names it, with
 the arguments that make it check. It runs compiled (as `buildkit :tool` runs
 it) in its project's folder; exit 0 passes, any other exit is one finding,
-`<rule>.failed`, with the program's last lines and the command that repeats it
+`<rule>.failed`, whose message ends with the program's last line, with its last
+twenty lines as evidence and the command that repeats it
 (`buildkit -p <project> :tool <tool> -- <args>`). Like a script rule it is
 declared at a level, and the level is its run class: in a `buildkit.yaml` a
 `project` rule running the project's own program, in a `scopes:` entry of

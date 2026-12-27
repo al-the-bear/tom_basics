@@ -133,11 +133,17 @@ class ToolRule extends CheckRule {
       return [RuleFinding('$id.not-started', run.stderr, repeat: _repeat)];
     }
     if (run.exitCode == 0) return const [];
+    final output = tail('${run.stdout}\n${run.stderr}', 20);
+    final last = output.split('\n').lastWhere(
+      (l) => l.trim().isNotEmpty,
+      orElse: () => '',
+    );
     return [
       RuleFinding(
         '$id.failed',
-        '${declaration.tool} exited with ${run.exitCode}',
-        evidence: tail('${run.stdout}\n${run.stderr}', 20),
+        '${declaration.tool} exited with ${run.exitCode}'
+            '${last.isEmpty ? '' : ': ${last.trim()}'}',
+        evidence: output,
         repeat: _repeat,
       ),
     ];

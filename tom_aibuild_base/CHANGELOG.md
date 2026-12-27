@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.1
+
+### Changed
+
+- A failing `checks: tools:` rule's message ends with the program's last line
+  (the console report shows messages, not evidence); the evidence keeps its
+  last twenty lines. AIBBAS-TRU-2.
+
 ## 0.35.0
 
 ### Added
