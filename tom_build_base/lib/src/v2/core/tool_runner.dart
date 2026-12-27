@@ -765,7 +765,7 @@ class ToolRunner {
 
     // Parse arguments
     final parser = CliArgParser(toolDefinition: tool);
-    final cliArgs = parser.parse(normalizedArgs);
+    var cliArgs = parser.parse(normalizedArgs);
     final parsedAt = checkpoint();
     _timer?.mark('startup: parse');
     _lastVerbose = cliArgs.verbose;
@@ -890,6 +890,7 @@ class ToolRunner {
 
     // Lazy wiring: merge code + YAML defaults, query only needed tools.
     if (tool.hasWiring) {
+      final commandsBefore = _effectiveTool.commands.length;
       final wiringOk = await _lazyWireNestedTools(cliArgs);
       _timer?.mark('startup: wiring');
       if (cliArgs.verbose) {
@@ -899,6 +900,24 @@ class ToolRunner {
       }
       if (!wiringOk) {
         return const ToolResult.failure('Missing nested tool binaries');
+      }
+      // The arguments were parsed before the wired commands were known, so a
+      // wired command's value option (`--dir <folder>`) was read as a flag
+      // and its value lost: parse them again against the tool with its wired
+      // commands.
+      if (_effectiveTool.commands.length != commandsBefore) {
+        cliArgs = CliArgParser(
+          toolDefinition: _effectiveTool,
+        ).parse(normalizedArgs);
+        if (cliArgs.argumentErrors.isNotEmpty) {
+          for (final error in cliArgs.argumentErrors) {
+            errorOutput.writeln('Error: $error');
+          }
+          return ToolResult.failure(
+            'Invalid arguments: ${cliArgs.argumentErrors.join('; ')}',
+            exitCode: tool.usageErrorExitCode,
+          );
+        }
       }
     }
 

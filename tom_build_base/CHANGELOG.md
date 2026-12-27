@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.79.1
+
+### Fixed
+
+- A wired nested command's value options: the arguments were parsed before
+  lazy wiring added the command, so `--dir <folder>` reached the nested tool
+  as a bare `--dir` and its value was lost. The runner parses them again once
+  wiring has added commands (refusing bad arguments as before).
+  BLDBAS-WOV-1..2.
+
 ## 2.79.0
 
 ### Added
