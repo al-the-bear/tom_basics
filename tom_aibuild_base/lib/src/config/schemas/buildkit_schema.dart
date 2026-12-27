@@ -235,6 +235,18 @@ final buildkitSchema = SchemaDocument(
                 type: ['string', 'number', 'boolean'],
               ),
             ),
+            'before': SchemaNode(
+              description:
+                  'Shell commands run first, in order, in the folder the program runs in; the run stops at the first that fails.',
+              type: 'array',
+              items: SchemaNode(type: 'string', minLength: 1),
+            ),
+            'dir': SchemaNode(
+              description:
+                  'The folder the program runs in, relative to the project (an app nested in it); default the project folder.',
+              type: 'string',
+              minLength: 1,
+            ),
           },
         ),
       ),
@@ -413,6 +425,17 @@ final buildkitSchema = SchemaDocument(
               description:
                   'Test tags the run leaves out (`dart test --exclude-tags`).',
               ref: '#/definitions/stringOrList',
+            ),
+            'files': SchemaNode(
+              description:
+                  'The test files the run is given (globs, relative to the project) instead of every test of the project; not with a family (memcheck, companion-app, platform).',
+              ref: '#/definitions/stringOrList',
+            ),
+            'concurrency': SchemaNode(
+              description:
+                  'How many test files run at once (`dart test --concurrency`); default the runner\'s.',
+              type: 'integer',
+              minimum: 1,
             ),
             'zones': SchemaNode(
               description:

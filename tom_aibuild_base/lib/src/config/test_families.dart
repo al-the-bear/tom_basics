@@ -40,6 +40,13 @@ const defaultFileTimeout = Duration(seconds: 900);
 /// The default command a companion app's test file is driven with.
 const defaultDriveCommand = 'flutter test {file} --reporter json';
 
+/// The default id of a companion-app run: its start minute.
+const defaultCompanionRunId = '{date}';
+
+/// The default folder of a companion-app run's logs, relative to the
+/// project.
+const defaultCompanionLogs = 'testlog/families/companion_{profile}_{id}';
+
 /// A command of a family: run in [dir] (relative to the project) after the
 /// [build] commands, with [env] added; [needs] names programs that must be
 /// on the PATH, else the item is skipped with the reason.
@@ -292,6 +299,8 @@ class CompanionApp {
     this.idleTimeout = defaultIdleTimeout,
     this.timeout = defaultFileTimeout,
     this.stages = const [],
+    this.runId = defaultCompanionRunId,
+    this.logs = defaultCompanionLogs,
   });
 
   final String app;
@@ -304,6 +313,15 @@ class CompanionApp {
   final Duration idleTimeout;
   final Duration timeout;
   final List<CompanionStage> stages;
+
+  /// `run-id:`: the run's id (`{id}`), with `{date}` the start minute
+  /// (`yyyymmdd-HHMM`); a run given an id on the command line takes that
+  /// instead, so two runs can share one.
+  final String runId;
+
+  /// `logs:`: the folder of the run's logs, relative to the project, with
+  /// `{profile}` and `{id}`.
+  final String logs;
 }
 
 /// `platform:` of a test profile: [command] run in a container of [os] —
@@ -402,6 +420,8 @@ readProfileFamilies(
       'idle-timeout',
       'timeout',
       'stages',
+      'run-id',
+      'logs',
     });
     Duration duration(String key, Duration fallback) {
       if (rawApp[key] == null) return fallback;
@@ -446,6 +466,15 @@ readProfileFamilies(
     if (ready != null && rawApp['start'] == null) {
       r.problem('$at.ready', 'goes with `start`');
     }
+    final runId =
+        r.string(rawApp['run-id'], '$at.run-id') ?? defaultCompanionRunId;
+    if (runId.contains('/') || runId.contains(r'\')) {
+      r.problem('$at.run-id', 'is part of a folder name: no `/` or `\\`');
+    }
+    final logs = r.string(rawApp['logs'], '$at.logs') ?? defaultCompanionLogs;
+    if (!logs.contains('{id}')) {
+      r.problem('$at.logs', 'has no `{id}`: every run needs its own folder');
+    }
     if (appDir != null) {
       app = CompanionApp(
         app: appDir,
@@ -458,6 +487,8 @@ readProfileFamilies(
         idleTimeout: duration('idle-timeout', defaultIdleTimeout),
         timeout: duration('timeout', defaultFileTimeout),
         stages: stages,
+        runId: runId,
+        logs: logs,
       );
     }
   }

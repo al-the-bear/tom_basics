@@ -1,7 +1,7 @@
 /// The `test-profiles:` section of `buildkit.yaml`: typed reading, the
 /// problems it reports, durations, and the schema's declaration.
 ///
-/// Test IDs: AIBBAS-TPR-1..4.
+/// Test IDs: AIBBAS-TPR-1..5.
 library;
 
 import 'package:test/test.dart';
@@ -142,5 +142,60 @@ slow: {services: [{image: x, ready: {timeout: soon}}]}
       '/test-profiles/svc/all-skipped',
       '/test-profiles/svc/colour',
     });
+  });
+
+  test('AIBBAS-TPR-5: files: and concurrency: select the test files a run '
+      'is given and how many run at once [2026-12-27]', () {
+    final problems = <ConfigProblem>[];
+    final profiles = TestProfile.read(
+      loadYaml('''
+guards:
+  files: [test/a_test.dart, "test/b_*_test.dart"]
+  concurrency: 1
+one: {files: test/c_test.dart}
+app:
+  files: [test/a_test.dart]
+  companion-app: {app: a, drive: [t.dart]}
+zero: {concurrency: 0}
+word: {concurrency: many}
+'''),
+      file: 'p/buildkit.yaml',
+      problems: problems,
+    );
+    expect(profiles.keys, ['guards', 'one']);
+    expect(profiles['guards']!.files, [
+      'test/a_test.dart',
+      'test/b_*_test.dart',
+    ]);
+    expect(profiles['guards']!.concurrency, 1);
+    expect(profiles['one']!.files, ['test/c_test.dart']);
+    expect(profiles['one']!.concurrency, isNull);
+    expect(profiles['one']!.runsFamily, isFalse);
+    expect(problems.map((x) => '${x.key}: ${x.message}'), [
+      "test-profiles.app: `files` selects the project's tests; a profile "
+          'with a family (memcheck, companion-app, platform) runs that '
+          'instead',
+      'test-profiles.zero: `concurrency` is a whole number from 1',
+      'test-profiles.word: `concurrency` is a whole number from 1',
+    ]);
+    expect(
+      validateSchema(buildkitSchema, {
+        'test-profiles': {
+          'guards': {
+            'files': ['test/a_test.dart'],
+            'concurrency': 1,
+          },
+        },
+      }),
+      isEmpty,
+    );
+    expect(
+      validateSchema(buildkitSchema, {
+        'test-profiles': {
+          'guards': {'concurrency': 0},
+        },
+      }).map((v) => v.pointer),
+      ['/test-profiles/guards/concurrency'],
+    );
   });
 }

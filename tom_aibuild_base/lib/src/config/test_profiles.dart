@@ -115,6 +115,8 @@ class TestProfile {
     this.env = const {},
     this.tags = const [],
     this.excludeTags = const [],
+    this.files = const [],
+    this.concurrency,
     this.zones = const [],
     this.path = const PathSetting(),
     this.needsToken = const [],
@@ -137,6 +139,14 @@ class TestProfile {
 
   /// Test tags the run leaves out (`dart test --exclude-tags`).
   final List<String> excludeTags;
+
+  /// `files:`: the test files the run is given (globs, relative to the
+  /// project), instead of every test of the project.
+  final List<String> files;
+
+  /// `concurrency:`: how many test files run at once
+  /// (`dart test --concurrency`); null: the runner's default.
+  final int? concurrency;
 
   /// Time zones (IANA names): the suite runs once per zone with `TZ` set,
   /// each test recorded per zone.
@@ -212,6 +222,8 @@ class TestProfile {
     'env',
     'tags',
     'exclude-tags',
+    'files',
+    'concurrency',
     'zones',
     'path',
     'needs-token',
@@ -249,6 +261,25 @@ class TestProfile {
     if (families.platform != null && services.isNotEmpty) {
       errors.add('a platform profile starts no services');
     }
+    final files = _list(raw['files'], 'files', errors);
+    if (files.isNotEmpty &&
+        (families.memcheck.isNotEmpty ||
+            families.companionApp != null ||
+            families.platform != null)) {
+      errors.add(
+        '`files` selects the project\'s tests; a profile with a family '
+        '(memcheck, companion-app, platform) runs that instead',
+      );
+    }
+    final rawConcurrency = raw['concurrency'];
+    final concurrency = rawConcurrency == null
+        ? null
+        : rawConcurrency is int
+        ? rawConcurrency
+        : int.tryParse('$rawConcurrency');
+    if (rawConcurrency != null && (concurrency == null || concurrency < 1)) {
+      errors.add('`concurrency` is a whole number from 1');
+    }
     final profile = TestProfile(
       name: name,
       description: raw['description']?.toString() ?? '',
@@ -256,6 +287,8 @@ class TestProfile {
       env: _stringMap(raw['env'], 'env', errors),
       tags: _list(raw['tags'], 'tags', errors),
       excludeTags: _list(raw['exclude-tags'], 'exclude-tags', errors),
+      files: files,
+      concurrency: concurrency,
       zones: _list(raw['zones'], 'zones', errors),
       path: _path(raw['path'], errors),
       needsToken: _list(raw['needs-token'], 'needs-token', errors),

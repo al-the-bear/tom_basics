@@ -3,7 +3,7 @@
 /// a test profile — typed reading, the problems they report, and the
 /// schema's declarations.
 ///
-/// Test IDs: AIBBAS-TFM-1..7.
+/// Test IDs: AIBBAS-TFM-1..8.
 library;
 
 import 'package:test/test.dart';
@@ -234,5 +234,53 @@ test-profiles:
     expect(config.rawSections.keys, isNot(contains('conformance')));
     expect(config.rawSections.keys, isNot(contains('golden')));
     expect(config.rawSections.keys, isNot(contains('examples')));
+  });
+
+  test('AIBBAS-TFM-8: a companion app names its run id and log folder; the '
+      'folder holds {id}, the id is part of a folder name [2026-12-27]', () {
+    final problems = <ConfigProblem>[];
+    final profiles = _read('''
+test-profiles:
+  base:
+    companion-app:
+      app: test/app
+      drive: [test/flutter_base_*_test.dart]
+      run-id: "{date}-base"
+      logs: testlog/basetestlog_{id}
+  plain:
+    companion-app: {app: test/app, drive: [t.dart]}
+  nofolder:
+    companion-app: {app: a, drive: [t.dart], logs: testlog/one}
+  slash:
+    companion-app: {app: a, drive: [t.dart], run-id: "a/b"}
+''', problems).testProfiles;
+    expect(profiles.keys, ['base', 'plain']);
+    final base = profiles['base']!.companionApp!;
+    expect(base.runId, '{date}-base');
+    expect(base.logs, 'testlog/basetestlog_{id}');
+    final plain = profiles['plain']!.companionApp!;
+    expect(plain.runId, defaultCompanionRunId);
+    expect(plain.logs, defaultCompanionLogs);
+    expect(problems.map((p) => '${p.key}: ${p.message}'), [
+      'test-profiles.nofolder: companion-app.logs: has no `{id}`: every run '
+          'needs its own folder',
+      'test-profiles.slash: companion-app.run-id: is part of a folder name: '
+          'no `/` or `\\`',
+    ]);
+    expect(
+      validateSchema(buildkitSchema, {
+        'test-profiles': {
+          'base': {
+            'companion-app': {
+              'app': 'a',
+              'drive': ['t.dart'],
+              'run-id': '{date}-base',
+              'logs': 'testlog/base_{id}',
+            },
+          },
+        },
+      }),
+      isEmpty,
+    );
   });
 }

@@ -234,11 +234,23 @@ const companionAppSchema = SchemaNode(
     ),
     'drive-command': SchemaNode(
       description:
-          'How a file is driven; `{file}` is the file. It reports in the package:test JSON protocol. Default `flutter test {file} --reporter json`.',
+          'How a file is driven; `{file}` is the file, `{base}` its name without `.dart`, `{out}` the log folder, `{id}` the run id. It reports in the package:test JSON protocol. Default `flutter test {file} --reporter json`.',
       type: 'string',
     ),
     'idle-timeout': _duration,
     'timeout': _duration,
+    'run-id': SchemaNode(
+      description:
+          'The run\'s id (`{id}`), with `{date}` its start minute (`yyyymmdd-HHMM`); default `{date}`. `testkit :test --run-id` gives a run another, so two runs can share one.',
+      type: 'string',
+      minLength: 1,
+    ),
+    'logs': SchemaNode(
+      description:
+          'The folder of the run\'s logs, relative to the project, with `{profile}` and `{id}` (it must contain `{id}`); default `testlog/families/companion_{profile}_{id}`.',
+      type: 'string',
+      minLength: 1,
+    ),
     'stages': SchemaNode(
       description:
           'Commands run before or after the driven files (`{app}`, `{out}`, `{id}`), each recorded as `stage > <name>`.',

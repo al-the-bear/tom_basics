@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.33.0
+
+### Added
+
+- Test profiles take `files:` (the test files a run is given, globs relative
+  to the project, instead of every test of the project; not with a family)
+  and `concurrency:` (how many test files run at once). AIBBAS-TPR-5.
+- `companion-app:` takes `run-id:` (the run's id, `{date}` its start minute;
+  default `{date}`) and `logs:` (the run's log folder with `{profile}` and
+  `{id}`; default `testlog/families/companion_{profile}_{id}`);
+  `defaultCompanionRunId` and `defaultCompanionLogs` name the defaults. The
+  schema names `{base}`, `{out}` and `{id}` for the drive command.
+  AIBBAS-TFM-8.
+- Run profiles take `before:` (shell commands run first, the run stopping at
+  the first that fails) and `dir:` (the folder the program runs in, relative
+  to the project, for an app nested in it). AIBBAS-PRF-7.
+
 ## 0.32.0
 
 ### Added

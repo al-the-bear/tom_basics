@@ -3,7 +3,7 @@
 /// report, and the schemas' declarations (the pipelines shared with
 /// `buildkit_master.yaml`, a D4rt step allowed in both).
 ///
-/// Test IDs: AIBBAS-PRF-1..6.
+/// Test IDs: AIBBAS-PRF-1..7.
 library;
 
 import 'package:test/test.dart';
@@ -212,5 +212,47 @@ bench:
       'application: not a mapping',
       'bench: not a mapping',
     ]);
+  });
+
+  test('AIBBAS-PRF-7: a run profile names commands run before it and the '
+      'folder it runs in [2026-12-27]', () {
+    final problems = <ConfigProblem>[];
+    final config = _config(
+      loadYaml('''
+run:
+  ipad:
+    device: ipad
+    before: [flutter test tool/compile_samples_to_bundles.dart]
+  profile-app:
+    dir: test/app
+    configuration: profile
+    before: [dart run tool/pods_check.dart, flutter pub get]
+  away:
+    dir: /tmp/app
+'''),
+      problems,
+    );
+    expect(config.runProfiles.keys, ['ipad', 'profile-app']);
+    expect(config.runProfiles['ipad']!.before, [
+      'flutter test tool/compile_samples_to_bundles.dart',
+    ]);
+    expect(config.runProfiles['ipad']!.dir, isNull);
+    final app = config.runProfiles['profile-app']!;
+    expect(app.dir, 'test/app');
+    expect(app.before, ['dart run tool/pods_check.dart', 'flutter pub get']);
+    expect(problems.map((p) => p.message), [
+      '`dir` is relative to the project',
+    ]);
+    expect(
+      validateSchema(buildkitSchema, {
+        'run': {
+          'app': {
+            'dir': 'test/app',
+            'before': ['flutter pub get'],
+          },
+        },
+      }),
+      isEmpty,
+    );
   });
 }

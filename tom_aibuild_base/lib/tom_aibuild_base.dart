@@ -315,6 +315,8 @@ export 'src/config/test_families.dart'
         MemcheckTarget,
         PlatformTarget,
         conformanceKey,
+        defaultCompanionLogs,
+        defaultCompanionRunId,
         defaultDriveCommand,
         defaultFileTimeout,
         defaultIdleTimeout,

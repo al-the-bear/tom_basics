@@ -164,6 +164,8 @@ class RunProfile {
     this.configuration,
     this.args = const [],
     this.env = const {},
+    this.before = const [],
+    this.dir,
   });
 
   final String name;
@@ -184,6 +186,14 @@ class RunProfile {
   final List<String> args;
   final Map<String, String> env;
 
+  /// `before:`: shell commands run first, in order, in the folder the
+  /// program runs in; the run stops at the first that fails.
+  final List<String> before;
+
+  /// `dir:`: the folder the program runs in, relative to the project (an
+  /// app nested in it); null: the project folder.
+  final String? dir;
+
   static Map<String, RunProfile> read(
     Object? raw, {
     required String file,
@@ -198,14 +208,20 @@ class RunProfile {
         'configuration',
         'args',
         'env',
+        'before',
+        'dir',
       }),
-      ..._optionalList(v, const ['command', 'args']),
+      ..._optionalList(v, const ['command', 'args', 'before']),
       ..._optionalMap(v, const ['env']),
       if (v['target'] != null && v['command'] != null)
         'one of `target` and `command`, not both',
       if (v['configuration'] != null &&
           !runConfigurations.contains(v['configuration']))
         '`configuration` is none of ${runConfigurations.join(', ')}',
+      if (v['dir'] != null &&
+          (v['dir'].toString().startsWith('/') ||
+              RegExp(r'^[A-Za-z]:[\\/]').hasMatch(v['dir'].toString())))
+        '`dir` is relative to the project',
     ];
     if (errors.isNotEmpty) return errors;
     return RunProfile(
@@ -217,6 +233,8 @@ class RunProfile {
       configuration: v['configuration']?.toString(),
       args: _strings(v['args']),
       env: _map(v['env']),
+      before: _strings(v['before']),
+      dir: v['dir']?.toString(),
     );
   });
 }

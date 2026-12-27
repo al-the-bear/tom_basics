@@ -31,6 +31,8 @@ schema of `buildkit.yaml` declares it.
 | `services` | `List<TestService>` | Started in order before the tests, removed after them |
 | `env` | `Map<String, String>` | The tests' environment, added to the process's |
 | `tags`, `exclude-tags` | `List<String>` | Test tags selected and left out (`dart test --tags`, `--exclude-tags`) |
+| `files` | `List<String>` | The test files the run is given (globs, relative to the project) instead of every test of the project; not with a family |
+| `concurrency` | `int` | How many test files run at once (`dart test --concurrency`); default the runner's |
 | `zones` | `List<String>` | Time zones: the suite runs once per zone with `TZ` set |
 | `path` | `PathSetting` | `prepend:` folders before the PATH; `exclude:` executable names (globs) made unreachable |
 | `needs-token` | `List<String>` | Environment variables the tests need; without one the profile is skipped |

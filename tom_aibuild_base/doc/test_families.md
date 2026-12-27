@@ -109,6 +109,8 @@ test-profiles:
       drive-command: flutter test {file} --reporter json --timeout 65s
       idle-timeout: 300s                     # killed without output for that long
       timeout: 900s                          # killed after that long in all
+      run-id: "{date}-base"                  # the run's {id}; default {date}
+      logs: testlog/basetestlog_{id}         # the run's folder {out}
       stages:
         attribution:
           command: dart run test/run_attribution.dart . {app} {id}
@@ -116,7 +118,7 @@ test-profiles:
         inventory: {at: after, command: "dart run ../tool/framework_error_inventory.dart {out} --summary"}
 ```
 
-The drive command reports in the package:test JSON protocol (the default `flutter test {file} --reporter json`); each test it reports is recorded, a file killed by the watchdog or reporting nothing is `drive > <file>`. A stage runs before the driven files (`at: before`, the default) or after them, in the project; its `skip:` callback is evaluated on the process's one D4rt interpreter, created on first use and kept warm for the whole run. `{out}` is the run's folder `testlog/families/companion_<profile>_<id>/` (the logs of the build, the app, each file and each stage), `{id}` the run's `YYYYMMDD-HHMM`. `drive-command` must hold `{file}`; `ready` goes with `start`.
+The drive command reports in the package:test JSON protocol (the default `flutter test {file} --reporter json`); each test it reports is recorded, a file killed by the watchdog or reporting nothing is `drive > <file>`. A stage runs before the driven files (`at: before`, the default) or after them, in the project; its `skip:` callback is evaluated on the process's one D4rt interpreter, created on first use and kept warm for the whole run. `{out}` is the run's folder, `logs:` (default `testlog/families/companion_{profile}_{id}`; it must hold `{id}`), with the logs of the build, the app, each file and each stage; `{id}` is the run's id, `run-id:` with `{date}` its start minute `YYYYMMDD-HHMM` (default `{date}`); a run given an id on the command line takes that instead, so two runs can share one folder name. The drive command also sees `{base}`, the driven file's name without `.dart`. `drive-command` must hold `{file}`; `ready` goes with `start`.
 
 ## `platform:` (a test profile)
 
