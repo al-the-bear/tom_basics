@@ -1,7 +1,7 @@
 /// The schema validator: the draft-07 keywords SchemaNode declares, on
 /// small schemas and on the build files' own.
 ///
-/// Test IDs: AIBBAS-VAL-1..4.
+/// Test IDs: AIBBAS-VAL-1..6.
 library;
 
 import 'package:test/test.dart';
@@ -136,6 +136,36 @@ void main() {
     expect(
       validateSchema(buildkitMasterSchema, {
         'build-baseline': {'java': '21.0.1'},
+      }),
+      isNotEmpty,
+    );
+  });
+
+  test('AIBBAS-VAL-6: publish: accepted-warnings takes entries with contains '
+      'and reason, nothing else [2026-12-27]', () {
+    expect(
+      validateSchema(buildkitSchema, {
+        'publish': {
+          'accepted-warnings': [
+            {'contains': 'should allow more than one version', 'reason': 'pin'},
+          ],
+        },
+      }),
+      isEmpty,
+    );
+    expect(
+      validateSchema(buildkitSchema, {
+        'publish': {
+          'accepted-warnings': [
+            {'contains': 'x'},
+          ],
+        },
+      }),
+      isNotEmpty,
+    );
+    expect(
+      validateSchema(buildkitSchema, {
+        'publish': {'target': 'pub.dev'},
       }),
       isNotEmpty,
     );

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.1
+
+### Added
+
+- `buildkit.yaml` takes `publish: accepted-warnings: [{contains, reason}]`:
+  the warnings of `pub publish --dry-run` a package carries on purpose
+  (`buildkit :publish`). Schema only; AIBBAS-VAL-6.
+
 ## 0.33.0
 
 ### Added

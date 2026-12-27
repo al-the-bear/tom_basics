@@ -812,6 +812,36 @@ final buildkitSchema = SchemaDocument(
         },
         additionalProperties: false,
       ),
+      'publish': SchemaNode(
+        description:
+            '`buildkit :publish`: what this package\'s release accepts.',
+        type: 'object',
+        properties: {
+          'accepted-warnings': SchemaNode(
+            description:
+                'The warnings of `pub publish --dry-run` the package carries on purpose: a dry run with no error and no warning but these publishes; every other warning stops it. An entry that matches no warning any more is reported as stale.',
+            type: 'array',
+            items: SchemaNode(
+              type: 'object',
+              properties: {
+                'contains': SchemaNode(
+                  description: 'A substring of the warning as pub prints it.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+                'reason': SchemaNode(
+                  description: 'Why the package keeps the warning.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+              },
+              required: ['contains', 'reason'],
+              additionalProperties: false,
+            ),
+          ),
+        },
+        additionalProperties: false,
+      ),
       'testkit': SchemaNode(
         description:
             'testkit\'s runner for the project: wins over the `test:` step and the language default, Dart included. `runner:` picks a template (built-in, the workspace\'s or this file\'s `runners:`) and the other keys change it; without `runner:`, `command:` is the runner. A section holding only defines, or only `runners:`, names no runner.',
