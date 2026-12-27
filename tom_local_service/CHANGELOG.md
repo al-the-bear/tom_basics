@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0
+
+- **One runtime-directory rule for a service and its clients:**
+  `tomLocalRuntimeDirectories` lists the candidates in order. On Linux,
+  `/run/user/<uid>/<name>` comes between `$XDG_RUNTIME_DIR/<name>` and
+  `/tmp/<name>-<uid>` when `/run/user/<uid>` is a directory of the user's
+  own, closed to everyone else (logind makes it at a login; an SSH session
+  or a system service may not have `XDG_RUNTIME_DIR` set). The override
+  variable may list several directories (`:`, `;` on Windows).
+  `tomLocalRuntimeDirectory` is the first candidate (where a service
+  binds); `tomLocalFindRuntimeDirectory` and `TomLocalRuntime.forApp`'s
+  `endpoint` take the first candidate holding the endpoint, else the
+  first (where a client looks).
+- On Linux without `XDG_RUNTIME_DIR`, a service now binds in
+  `/run/user/<uid>/<name>` when that folder is the user's own, where it
+  bound in `/tmp/<name>-<uid>` before.
+
 ## 0.1.1
 
 - **Accounts also allowed on Windows:** `tomLocalRestrictWindowsDirectory`

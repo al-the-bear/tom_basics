@@ -90,9 +90,130 @@ void main() {
           operatingSystem: 'linux',
           environment: const {'XDG_RUNTIME_DIR': 'relative'},
           uid: () => 1000,
+          lstat: (_) => null,
         ),
         '/tmp/demo-1000',
       );
+    });
+
+    group('Linux: the folder logind makes, without XDG_RUNTIME_DIR', () {
+      TomLocalFileFacts? Function(String) runUser(TomLocalFileFacts facts) =>
+          (path) => path == '/run/user/1000' ? facts : null;
+      List<String> candidates(
+        TomLocalFileFacts? Function(String) lstat, {
+        Map<String, String> environment = const {},
+      }) => tomLocalRuntimeDirectories(
+        name: 'demo',
+        operatingSystem: 'linux',
+        environment: environment,
+        uid: () => 1000,
+        lstat: lstat,
+      );
+
+      test('the user\'s own, closed to others: before /tmp', () {
+        final own = runUser((owner: 1000, mode: 0x1C0, type: 'directory'));
+        expect(candidates(own), ['/run/user/1000/demo', '/tmp/demo-1000']);
+        // A service binds in the first.
+        expect(
+          tomLocalRuntimeDirectory(
+            name: 'demo',
+            operatingSystem: 'linux',
+            environment: const {},
+            uid: () => 1000,
+            lstat: own,
+          ),
+          '/run/user/1000/demo',
+        );
+        // XDG_RUNTIME_DIR naming the same folder: once.
+        expect(
+          candidates(
+            own,
+            environment: const {'XDG_RUNTIME_DIR': '/run/user/1000/'},
+          ),
+          ['/run/user/1000/demo', '/tmp/demo-1000'],
+        );
+        // XDG_RUNTIME_DIR elsewhere: first, then the folder, then /tmp.
+        expect(
+          candidates(own, environment: const {'XDG_RUNTIME_DIR': '/srv/x'}),
+          ['/srv/x/demo', '/run/user/1000/demo', '/tmp/demo-1000'],
+        );
+      });
+
+      test('another user\'s, open to others, a link, or missing: skipped', () {
+        for (final facts in [
+          (owner: 0, mode: 0x1C0, type: 'directory'),
+          (owner: 1000, mode: 0x1ED, type: 'directory'),
+          (owner: 1000, mode: 0x1C0, type: 'link'),
+        ]) {
+          expect(candidates(runUser(facts)), [
+            '/tmp/demo-1000',
+          ], reason: '$facts');
+        }
+        expect(candidates((_) => null), ['/tmp/demo-1000']);
+      });
+
+      test('macOS has no such folder', () {
+        expect(
+          tomLocalRuntimeDirectories(
+            name: 'demo',
+            operatingSystem: 'macos',
+            environment: const {'TMPDIR': '/var/folders/xy/T'},
+            uid: () => 501,
+            lstat: (_) => (owner: 501, mode: 0x1C0, type: 'directory'),
+          ),
+          ['/var/folders/xy/T/demo', '/tmp/demo-501'],
+        );
+      });
+    });
+
+    test('the override variable may list several directories, in order', () {
+      expect(
+        tomLocalRuntimeDirectories(
+          name: 'demo',
+          overrideVariable: 'DEMO_RUNTIME_DIR',
+          operatingSystem: 'linux',
+          environment: const {'DEMO_RUNTIME_DIR': '/a/run/::/b/run/:/a/run'},
+        ),
+        ['/a/run', '/b/run'],
+      );
+      expect(
+        tomLocalRuntimeDirectories(
+          name: 'demo',
+          overrideVariable: 'DEMO_RUNTIME_DIR',
+          operatingSystem: 'windows',
+          environment: const {'DEMO_RUNTIME_DIR': r'C:\a\;D:\b'},
+        ),
+        [r'C:\a', r'D:\b'],
+      );
+    });
+
+    test('a client takes the first candidate holding its endpoint, else the '
+        'first', () {
+      final dir = Directory.systemTemp.createTempSync('tom_local_find_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final a = '${dir.path}/a';
+      final b = '${dir.path}/b';
+      Directory(a).createSync();
+      Directory(b).createSync();
+      expect(tomLocalFindRuntimeDirectory([a, b], 'client.sock'), a);
+      File('$b/client.sock').writeAsStringSync('');
+      expect(tomLocalFindRuntimeDirectory([a, b], 'client.sock'), b);
+      expect(
+        TomLocalRuntime.forApp(
+          'demo',
+          overrideVariable: 'DEMO_RUNTIME_DIR',
+          operatingSystem: Platform.isWindows ? 'windows' : 'linux',
+          environment: {
+            'DEMO_RUNTIME_DIR': '$a${Platform.isWindows ? ';' : ':'}$b',
+          },
+          endpoint: 'client.sock',
+        ).directory,
+        b,
+      );
+      // Whatever file is there counts: the client checks it after.
+      File('$a/client.sock').writeAsStringSync('');
+      expect(tomLocalFindRuntimeDirectory([a, b], 'client.sock'), a);
+      expect(tomLocalFindRuntimeDirectory(const [], 'client.sock'), isNull);
     });
 
     test('an override variable wins', () {

@@ -32,7 +32,12 @@ macOS, Linux and Windows, through FFI.
   says what to do about a refusal.
 - **The runtime directory** (`TomLocalRuntime`): per user, `0700` (Windows:
   the user and SYSTEM), a single-instance lock, an info file and port files
-  written atomically. `tomLocalRuntimeDirectory` names it per OS.
+  written atomically. `tomLocalRuntimeDirectories` lists the candidates per
+  OS (an override variable may list several), `tomLocalRuntimeDirectory`
+  names the one a service binds in (the first), and
+  `tomLocalFindRuntimeDirectory` the one a client uses (the first holding
+  the endpoint, else the first), so the two meet whatever their
+  environments say.
 - **The data directory** (`tomLocalDataDirectory`,
   `tomLocalPrepareDataDirectory`): the per-OS place for a program's data,
   created private.
@@ -82,7 +87,7 @@ client in one process and checks each step. The guide is
 | Hardening | core dumps off, `PT_DENY_ATTACH`, umask | core dumps off, not dumpable, umask | process DACL without memory access |
 | Peer | `LOCAL_PEERCRED`, `proc_pidpath` | `SO_PEERCRED`, `/proc/<pid>/exe` | `GetExtendedTcpTable`, the process token's SID and image |
 | Files | owner and mode | owner and mode | the ACL's writers and grantees |
-| Runtime directory | `$TMPDIR`-based per user | `$XDG_RUNTIME_DIR` | `%LOCALAPPDATA%` |
+| Runtime directory | `$TMPDIR`, then `/tmp/<name>-<uid>` | `$XDG_RUNTIME_DIR`, then `/run/user/<uid>` when it is the user's own, then `/tmp/<name>-<uid>` | `%LOCALAPPDATA%` |
 
 ## Limits
 

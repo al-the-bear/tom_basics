@@ -48,12 +48,9 @@ enum TomLocalTransport {
   tcp,
 }
 
-/// The runtime directory of the application [name] (the default of
-/// [TomLocalRuntime.forApp]): [overrideVariable] in [environment] when set;
-/// on Windows `%LOCALAPPDATA%\<windowsName>\run` (`%USERPROFILE%\AppData\
-/// Local` when `LOCALAPPDATA` is not set); on macOS `$TMPDIR/<name>` (a
-/// folder of the user's own); on Linux `$XDG_RUNTIME_DIR/<name>`; else
-/// `/tmp/<name>-<uid>`. Null on Windows without either variable.
+/// The runtime directory of the application [name] a service makes and
+/// binds in: the first of [tomLocalRuntimeDirectories]. Null on Windows
+/// without either variable.
 String? tomLocalRuntimeDirectory({
   required String name,
   String? windowsName,
@@ -61,13 +58,61 @@ String? tomLocalRuntimeDirectory({
   Map<String, String>? environment,
   String? operatingSystem,
   int? Function()? uid,
+  String runUserDirectory = '/run/user',
+  TomLocalFileFacts? Function(String path)? lstat,
+}) => tomLocalRuntimeDirectories(
+  name: name,
+  windowsName: windowsName,
+  overrideVariable: overrideVariable,
+  environment: environment,
+  operatingSystem: operatingSystem,
+  uid: uid,
+  runUserDirectory: runUserDirectory,
+  lstat: lstat,
+).firstOrNull;
+
+/// The candidate runtime directories of the application [name], in order
+/// (empty on Windows without either variable):
+///
+/// - [overrideVariable] in [environment] when set and not empty: the
+///   directories it lists, separated by `:` (`;` on Windows), and nothing
+///   else;
+/// - Windows: `%LOCALAPPDATA%\<windowsName>\run` (`%USERPROFILE%\AppData\
+///   Local` when `LOCALAPPDATA` is not set);
+/// - macOS: `$TMPDIR/<name>` (a folder of the user's own) when `TMPDIR` is
+///   an absolute path, then `/tmp/<name>-<uid>`;
+/// - Linux: `$XDG_RUNTIME_DIR/<name>` when it is an absolute path, then
+///   `<runUserDirectory>/<uid>/<name>` when `<runUserDirectory>/<uid>` (the
+///   folder logind makes at a login, also without `XDG_RUNTIME_DIR` in the
+///   environment, e.g. an SSH session or a system service) is a directory
+///   of the user's own, closed to everyone else, then `/tmp/<name>-<uid>`.
+///
+/// A service binds in the first ([tomLocalRuntimeDirectory]); a client
+/// takes the first that holds the endpoint it looks for, else the first
+/// ([tomLocalFindRuntimeDirectory]), so both meet whichever folders their
+/// environments name. [lstat] reads a path itself (tests; default
+/// [tomLocalLstat]).
+List<String> tomLocalRuntimeDirectories({
+  required String name,
+  String? windowsName,
+  String? overrideVariable,
+  Map<String, String>? environment,
+  String? operatingSystem,
+  int? Function()? uid,
+  String runUserDirectory = '/run/user',
+  TomLocalFileFacts? Function(String path)? lstat,
 }) {
   final env = environment ?? Platform.environment;
   final os = operatingSystem ?? Platform.operatingSystem;
   final windows = os == 'windows';
   final sep = windows ? r'\' : '/';
   final override = overrideVariable == null ? '' : env[overrideVariable] ?? '';
-  if (override.isNotEmpty) return _strip(override, sep);
+  if (override.isNotEmpty) {
+    return _unique([
+      for (final entry in override.split(windows ? ';' : ':'))
+        if (entry.isNotEmpty) _strip(entry, sep),
+    ]);
+  }
   if (windows) {
     final local = env['LOCALAPPDATA'] ?? '';
     final profile = env['USERPROFILE'] ?? '';
@@ -77,15 +122,55 @@ String? tomLocalRuntimeDirectory({
     } else if (profile.isNotEmpty) {
       base = '${_strip(profile, r'\')}\\AppData\\Local';
     } else {
-      return null;
+      return const [];
     }
-    return '$base\\${windowsName ?? name}\\run';
+    return ['$base\\${windowsName ?? name}\\run'];
   }
+  final user = (uid ?? tomLocalCurrentUid)();
+  final candidates = <String>[];
   final variable = os == 'macos' ? 'TMPDIR' : 'XDG_RUNTIME_DIR';
   final value = env[variable] ?? '';
-  return value.startsWith('/')
-      ? '${_strip(value, '/')}/$name'
-      : '/tmp/$name-${(uid ?? tomLocalCurrentUid)()}';
+  if (value.startsWith('/')) candidates.add('${_strip(value, '/')}/$name');
+  if (os == 'linux' && user != null) {
+    final run = '${_strip(runUserDirectory, '/')}/$user';
+    final facts = (lstat ?? tomLocalLstat)(run);
+    if (facts != null &&
+        facts.type == 'directory' &&
+        facts.owner == user &&
+        facts.mode & 0x3F == 0) {
+      candidates.add('$run/$name');
+    }
+  }
+  candidates.add('/tmp/$name-$user');
+  return _unique(candidates);
+}
+
+/// The first of [candidates] holding [endpoint] (a socket or port file, a
+/// link not followed), else the first; null when there is none. A client
+/// checks the directory it took as always (owner, mode, the peer).
+String? tomLocalFindRuntimeDirectory(
+  List<String> candidates,
+  String endpoint, {
+  String separator = '/',
+}) {
+  for (final directory in candidates) {
+    if (FileSystemEntity.typeSync(
+          '$directory$separator$endpoint',
+          followLinks: false,
+        ) !=
+        FileSystemEntityType.notFound) {
+      return directory;
+    }
+  }
+  return candidates.firstOrNull;
+}
+
+List<String> _unique(List<String> paths) {
+  final seen = <String>{};
+  return [
+    for (final p in paths)
+      if (seen.add(p)) p,
+  ];
 }
 
 String _strip(String path, String sep) {
@@ -126,9 +211,11 @@ final class TomLocalRuntime {
   }) : separator = separator ?? Platform.pathSeparator;
 
   /// The runtime directory of the application [name] for this process (or
-  /// [environment] and [operatingSystem]; [tomLocalRuntimeDirectory]): Unix
-  /// sockets except on Windows. Throws [TomLocalRuntimeException] when no
-  /// directory can be named.
+  /// [environment] and [operatingSystem]): Unix sockets except on Windows.
+  /// Without [endpoint] the one a service binds in
+  /// ([tomLocalRuntimeDirectory]); with it the first candidate holding that
+  /// file, else the first ([tomLocalFindRuntimeDirectory]). Throws
+  /// [TomLocalRuntimeException] when no directory can be named.
   factory TomLocalRuntime.forApp(
     String name, {
     String? windowsName,
@@ -136,15 +223,23 @@ final class TomLocalRuntime {
     Map<String, String>? environment,
     String? operatingSystem,
     Set<String> windowsAlso = const {},
+    String? endpoint,
   }) {
     final os = operatingSystem ?? Platform.operatingSystem;
-    final directory = tomLocalRuntimeDirectory(
+    final candidates = tomLocalRuntimeDirectories(
       name: name,
       windowsName: windowsName,
       overrideVariable: overrideVariable,
       environment: environment,
       operatingSystem: os,
     );
+    final directory = endpoint == null
+        ? candidates.firstOrNull
+        : tomLocalFindRuntimeDirectory(
+            candidates,
+            endpoint,
+            separator: os == 'windows' ? r'\' : '/',
+          );
     if (directory == null) {
       throw TomLocalRuntimeException(
         'no runtime directory: neither LOCALAPPDATA nor USERPROFILE is set',
