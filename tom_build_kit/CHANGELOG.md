@@ -11,6 +11,25 @@
   simulator of that kind (a booted one, else the first on the newest iOS
   runtime), boot it, show the Simulator app and run on its UDID. On
   tom_aibuild_base 0.34.0 (was `^0.31.0`).
+- The workspace commands of the workspace tooling:
+  - `:publish`: the selected packages to pub.dev from a staged copy, in build
+    order (the version limit's wait computed before staging, the reflection
+    segment check, the stage with path dependencies as versions, the dry run
+    with the package's accepted warnings — `buildkit.yaml` `publish:
+    accepted-warnings:`, in the schema since tom_aibuild_base 0.33.1 —, the
+    dependents check, the upload); `--dry-run`, `--scan` (each package
+    against pub.dev), `--verify` (the published tests from the archive;
+    `--preflight`, `--allow-drift`, `--strict`). It replaces
+    `_bin/publishing/*`, `verify_published_tests.sh` and `publish_scan.py`.
+  - `:doc-index`: the package section of `_doc/README.md` (`--check`);
+    replaces `doc_package_index.py`.
+  - `:licenses`: the licence overview of the tree (`--write`, `--offline`,
+    `--strict`); replaces `check_licenses.py`.
+  - `:doctor`: the pub cache and the package configs that read it; replaces
+    `check_pub_cache.sh` and `check_package_configs.py`.
+
+  BK-PUB-1..36, BK-STG-1..6, BK-LIC-1..24, BK-DRC-1..8, BK-DIX-1..5,
+  BK-WSC-1..2.
 
 ## 1.97.0
 

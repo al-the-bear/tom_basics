@@ -666,6 +666,10 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pipeline` | Run a pipeline of the project (`pipelines:` of its `buildkit.yaml`) or of the workspace (see [Pipelines](#pipelines)) |
 | `regenerate` | Regenerate the generated artefacts of the selected projects (the `regenerate:` entries — fixtures, schemas, OpenAPI, migrations, assets —, the D4rt bridges and reflection files) whose inputs, outputs or generator changed; `--check` says whether they are current, writing nothing (see [Regenerate Command](#regenerate-command)) |
 | `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
+| `publish` | Publish the selected packages to pub.dev from a staged copy in build order (segment, stage, dry run, dependents, upload); `--scan` compares them with pub.dev, `--verify` runs their published tests (see [Publish Command](#publish-command)) |
+| `doc-index` | Write the package section of the workspace folder's `_doc/README.md` from the package tree; `--check` (see [Doc-index, Licenses and Doctor Commands](#doc-index-licenses-and-doctor-commands)) |
+| `licenses` | The licence overview of every repository and package of the tree: GPL anywhere, missing licences in public repositories, mismatches; `--write` |
+| `doctor` | Check the pub cache and the package configs that read it for missing or damaged packages |
 | `publisher` | Show publishing status for all projects |
 | `git` | Run git commands across all workspace repositories |
 | `gitstatus` | Show each repository: branch, changes, ahead / behind `origin/<expected branch>`, detached, off branch, upstream off its pin (`--json`) |
@@ -1417,6 +1421,82 @@ bk :locks                                              # tracked and current, ev
 bk :locks --check --all --path tom_ai/d4rt             # every lock of a repository
 bk :locks --upgrade-for tom_ai/basics/tom_build_base   # the lock step of a todo
 bk :locks --consumers-of tom_build_base --dry-run      # after a release
+```
+
+### Publish Command
+
+The `publish` command takes the selected Dart packages to pub.dev from a staged copy, in build order (a dependency
+before its consumers); the first package that fails stops the run, since its consumers would resolve the version that
+did not go out. A package with `publish_to: none` is left out. Per package:
+
+1. A package already on pub.dev at its version is passed. pub.dev takes at most 12 versions of a package per rolling
+   24 hours: when it has 12 in the last day, the wait until the oldest is a day old is computed before anything is
+   staged, and waited out (`--dry-run` only says it).
+2. Its reflection segment must be current and committed (`reflectiongenerator --check --segment-only`; a published
+   segment is used from the pub cache, where nothing regenerates it).
+3. The stage `ztmp/publish_stage/<name>/` of the workspace folder: the package's files as committed (HEAD), path
+   dependencies as `^<version>`, path and git dev dependencies left out (and `test/` with them unless every dev
+   dependency is hosted), `publish_to`, `dependency_overrides`, `pubspec_overrides.yaml` and `pubspec.lock` left out, a
+   CHANGELOG over pub.dev's 256 KB limit cut to its newest sections. A version bump that is not committed is refused.
+4. `pub publish --dry-run` on the stage: no error, and no warning but those the package accepts on purpose in its
+   `buildkit.yaml` (`publish: accepted-warnings:`, each with `contains` and `reason`; a stale acceptance is reported).
+   A dependency published a moment ago that does not resolve yet is waited for (every 30 s, five minutes).
+5. The dependents check: every published package depending on it (pub.dev's `dependency*:` search), the newest version
+   of each of its minor lines, compiled against the stage in a probe under `ztmp/dependents_check/`. An error only the
+   candidate brings (BREAKS) refuses the release; NOT ADMITTED (no constraint accepts it), NOT USED and BROKEN BEFORE
+   do not. `--jobs` probes that many at once (default 4), `--newest-only` only the newest line of each dependent.
+6. The upload, waited out on pub.dev's rate limit; then until pub.dev's API lists the version, so the next package's
+   dry run resolves it.
+
+`--dry-run` stops after step 5. Exit codes: 0 every package published, passed or left out; 1 a package failed or was
+refused.
+
+`--scan` only reads: NOT-ON-PUB, AHEAD (the local version is not on pub.dev), DRIFT (it is, but `lib/`, `bin/` or the
+dependency names differ from its archive; generated `*.reflection.dart` and `*.g.dart` left out), SAME, INTERNAL. It
+reads the working tree, so uncommitted edits count as drift.
+
+`--verify` runs each package's own tests from its archive on pub.dev, against dependencies resolved from pub.dev, in
+`ztmp/published_tests/`: a test that builds its paths from the workspace, or reads fixtures git does not track, fails
+there. A package that is not SAME is refused (`--allow-drift` runs it anyway); NONE is a package that ships no tests
+by design (no `test/`, a `.pubignore` keeping `test/` out, or dev dependencies that are not all hosted). `--preflight`
+runs each package's own tests on the local tree instead, before a publish. `--strict` fails a skipped package.
+
+```bash
+bk -p tom_build_base :publish --dry-run                 # everything but the upload
+bk -p tom_build_base,tom_aibuild_base :publish          # in build order, the first failure stops it
+bk -s tom_ai/basics -r :publish --scan                  # which packages differ from pub.dev
+bk -p tom_som_dart_runtime :publish --verify --strict   # the published tests, as a consumer runs them
+```
+
+### Doc-index, Licenses and Doctor Commands
+
+**`doc-index`** writes the package section of the workspace folder's `_doc/README.md`, between
+`<!-- package-index:start -->` and `<!-- package-index:end -->`, from the package tree: the Dart and Flutter packages
+under `tom_ai/` that `buildkit :projects --all` lists, samples, fixtures, templates, examples and test packages left
+out, one table per group (its folder under `tom_ai/`) with each package's README, its `doc/` folder (when git tracks a
+file in it) and whether it is published. `--check` writes nothing and exits 1 when the section is stale; exit 2 when
+the file has no markers.
+
+**`licenses`** reads every repository of the tree (the root and every cloned code, fork and workspace entry of the
+`repos.yaml` files): the licence files classified by their text, the packages (tracked `pubspec.yaml` and
+`package.json` outside test, example and fixture folders) each covered by the nearest licence file in its folder or
+above, `package.json`'s `license` field, and the repository's GitHub visibility (`gh api`, unless `--offline`). The
+findings: GPL (a GPL, LGPL or AGPL licence anywhere), MISSING (a package of a public repository without a licence; a
+public repository with no package and no licence), MISMATCH (a manifest field naming another licence than the file),
+UNKNOWN (a text it does not know), NOT_MEASURED (no licence and an unknown visibility). Forks and code below
+`xternal/`, `vendor/`, `vendored/` or `third_party/` are checked for copyleft only. `--write <file.md>` writes the
+overview; `--strict` exits 1 on a finding; exit 2 when not measured.
+
+**`doctor`** checks the pub cache (`PUB_CACHE`, else `~/.pub-cache`) for package folders that are empty or have no
+`pubspec.yaml`, and every `.dart_tool/package_config.json` under the workspace folder (or `--path`) for package roots
+that are gone or have no `pubspec.yaml`: damage that otherwise reads as a defect elsewhere. It reports and never
+repairs (`dart pub get` in the package named, a folder without a pubspec deleted first; `dart pub cache repair`);
+`--summary` counts the missing roots instead of listing them. Exit 1 on damage, 2 when there is no cache to check.
+
+```bash
+bk :doc-index --check
+bk :licenses --write ztmp/licences.md
+bk :doctor --summary
 ```
 
 ### Stats Command
