@@ -23,6 +23,10 @@ import 'executors/doccheck_executor.dart';
 import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
 import 'executors/locks_executor.dart';
+import 'workspace_commands/doc_index.dart';
+import 'workspace_commands/doctor.dart';
+import 'workspace_commands/licenses.dart';
+import 'workspace_commands/publish/publish_executor.dart';
 import 'executors/model_executor.dart';
 import 'executors/package_release_executors.dart';
 import 'executors/profile_executors.dart';
@@ -319,6 +323,10 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     statsCommandName: StatsExecutor(),
     checkCommandName: CheckExecutor(),
     locksCommandName: LocksExecutor(),
+    publishCommandName: PublishExecutor(),
+    docIndexCommandName: DocIndexExecutor(),
+    licensesCommandName: LicensesExecutor(),
+    doctorCommandName: DoctorExecutor(),
     modelCommandName: ModelExecutor(),
     toolCommandName: ToolExecutor(),
     regenerateCommandName: RegenerateExecutor(),

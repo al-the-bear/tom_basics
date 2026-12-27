@@ -523,6 +523,89 @@ const checkOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the publish command.
+const publishOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'scan',
+    description:
+        'Only say whether each package is on pub.dev as it is here '
+        '(NOT-ON-PUB, AHEAD, DRIFT, SAME, INTERNAL); publishes nothing',
+  ),
+  OptionDefinition.flag(
+    name: 'verify',
+    description:
+        'Run each published package\'s own tests from its archive on pub.dev, '
+        'against hosted dependencies; publishes nothing',
+  ),
+  OptionDefinition.flag(
+    name: 'preflight',
+    description:
+        'With --verify: each package\'s own tests on the local tree, before '
+        'a publish',
+  ),
+  OptionDefinition.flag(
+    name: 'allow-drift',
+    description:
+        'With --verify: run the archive even when the local package is not '
+        'what is published',
+  ),
+  OptionDefinition.flag(
+    name: 'strict',
+    description: 'With --verify: a skipped package fails',
+  ),
+  OptionDefinition.option(
+    name: 'jobs',
+    description: 'Dependent versions probed at once (default 4)',
+    valueName: 'n',
+  ),
+  OptionDefinition.flag(
+    name: 'newest-only',
+    description: 'Probe only the newest line of each published dependent',
+  ),
+];
+
+/// Options for the doc-index command.
+const docIndexOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'check',
+    description: 'Write nothing; exit 1 when the section is stale',
+  ),
+];
+
+/// Options for the licenses command.
+const licensesOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'write',
+    description: 'Also write the overview as Markdown to this file',
+    valueName: 'file.md',
+  ),
+  OptionDefinition.flag(
+    name: 'offline',
+    description: 'Do not ask GitHub: every visibility is unknown',
+  ),
+  OptionDefinition.flag(
+    name: 'strict',
+    description: 'Exit 1 when there is a finding',
+  ),
+  OptionDefinition.flag(name: 'quiet', description: 'Only the findings'),
+];
+
+/// Options for the doctor command.
+const doctorOptions = <OptionDefinition>[
+  OptionDefinition.option(
+    name: 'path',
+    description:
+        'Where the package configs are looked for (default the workspace '
+        'folder)',
+    valueName: 'folder',
+  ),
+  OptionDefinition.flag(
+    name: 'summary',
+    description: 'Count the missing package roots instead of listing them',
+  ),
+  OptionDefinition.flag(name: 'quiet', description: 'Only the findings'),
+];
+
 /// Options for the locks command.
 const locksOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1998,6 +2081,201 @@ cached. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
     'buildkit :check --changed --json',
     'buildkit :check --scope _ai',
     'buildkit :check --scope _ai --staged',
+  ],
+);
+
+const publishCommand = CommandDefinition(
+  name: 'publish',
+  description:
+      'Publish the selected packages to pub.dev from a staged copy, in build '
+      'order: segment, stage, dry run, dependents, upload; --scan, --verify',
+  details: '''
+`buildkit [selection] :publish [--dry-run] [--jobs <n>] [--newest-only]`
+`buildkit [selection] :publish --scan`
+`buildkit [selection] :publish --verify [--preflight] [--allow-drift] [--strict]`
+
+Each selected Dart package goes to pub.dev in build order (a dependency before
+its consumers); the first that fails stops the run. Per package:
+
+1. A package already on pub.dev at its version is passed. pub.dev takes at
+   most 12 versions of a package per rolling 24 hours: when it has 12 in the
+   last day, the wait until the oldest is a day old is computed before
+   anything is staged, and waited out (`--dry-run` only says it).
+2. Its reflection segment must be current and committed (`reflectiongenerator
+   --check --segment-only`; the shared binary, or TOM_REFLECTION_GENERATOR).
+3. The stage `ztmp/publish_stage/<name>/` of the workspace folder: its files
+   as committed (HEAD), path dependencies as `^<version>`, path and git dev
+   dependencies left out (and `test/` with them unless every dev dependency
+   is hosted), `publish_to`, `dependency_overrides`, `pubspec_overrides.yaml`
+   and `pubspec.lock` left out, a CHANGELOG over pub.dev's 256 KB limit cut to
+   its newest sections. A version bump that is not committed is refused.
+4. `pub publish --dry-run` on the stage must show no error and no warning but
+   those the package accepts in its `buildkit.yaml` (`publish:
+   accepted-warnings: [{contains, reason}]`; a stale acceptance is reported).
+   A dependency published a moment ago that does not resolve yet is waited
+   for (every 30 s, five minutes).
+5. The dependents check: every published package depending on it (pub.dev's
+   `dependency*:` search), the newest version of each of its minor lines,
+   compiled against the stage in a probe under `ztmp/dependents_check/`. An
+   error that only the candidate brings (BREAKS) refuses the release; NOT
+   ADMITTED (no constraint accepts it), NOT USED and BROKEN BEFORE do not.
+6. The upload (`pub publish --force`), waited out on the rate limit; then
+   until pub.dev's API lists the version, so the next package resolves it.
+
+A package with `publish_to: none` is left out. `--dry-run` stops after step 5.
+
+`--scan` reads only: NOT-ON-PUB, AHEAD (the local version is not on pub.dev),
+DRIFT (on pub.dev, but `lib/`, `bin/` or the dependency names differ from its
+archive; generated `*.reflection.dart` and `*.g.dart` left out), SAME,
+INTERNAL. It reads the working tree.
+
+`--verify` runs each package's own tests from its archive on pub.dev, against
+dependencies resolved from pub.dev, in `ztmp/published_tests/`; a package that
+is not SAME is refused (`--allow-drift` runs it anyway). NONE: it ships no
+tests by design (no `test/`, a `.pubignore` keeping `test/` out, or dev
+dependencies that are not all hosted). `--preflight` runs each package's own
+tests on the local tree instead, before a publish; `--strict` fails a skip.
+''',
+  exitCodes: {
+    0: 'every package published (passed, left out), or read',
+    1: 'a package failed or was refused; nothing after it was published',
+  },
+  options: publishOptions,
+  worksWithNatures: {DartProjectFolder},
+  supportsProjectTraversal: true,
+  supportsGitTraversal: false,
+  requiresTraversal: true,
+  examples: [
+    'buildkit -p tom_build_base :publish --dry-run',
+    'buildkit -p tom_build_base,tom_aibuild_base :publish',
+    'buildkit -s tom_ai/basics -r :publish --scan',
+    'buildkit -p tom_som_dart_runtime :publish --verify --strict',
+    'buildkit -p tom_specs_model :publish --verify --preflight',
+  ],
+);
+
+const docIndexCommand = CommandDefinition(
+  name: 'doc-index',
+  description:
+      'Write the package section of _doc/README.md from the package tree '
+      '(--check: is it current)',
+  details: '''
+`buildkit :doc-index [--check]`
+
+The packages are the Dart and Flutter packages under `tom_ai/` of the
+workspace folder that `buildkit :projects --all` lists. Samples, fixtures,
+templates, examples and test packages are left out (a folder below the group
+named test, tests, example, examples, samples, fixtures, template, issues,
+conformance or tool, or a folder or package name ending in _test, _tests,
+_samples or _example). A package's group is its folder under `tom_ai/`; a
+group's title links its README when it has one.
+
+Each row links the package's README.md and its doc/ folder (when git tracks a
+file in it) and says whether it is published (no `publish_to: none`). The
+section sits between `<!-- package-index:start -->` and
+`<!-- package-index:end -->` of `_doc/README.md`; the rest of the file is
+written by hand.
+''',
+  exitCodes: {
+    0: 'written, or up to date',
+    1: 'with --check: the section is stale',
+    2: 'not measured: no _doc/README.md or no markers',
+  },
+  options: docIndexOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: ['buildkit :doc-index', 'buildkit :doc-index --check'],
+);
+
+const licensesCommand = CommandDefinition(
+  name: 'licenses',
+  description:
+      'The licence overview of every repository and package of the tree: '
+      'GPL anywhere, missing licences in public repositories, mismatches',
+  details: '''
+`buildkit :licenses [--write <file.md>] [--offline] [--strict] [--quiet]`
+
+Per repository of the tree (the root and every cloned code, fork and workspace
+entry of the repos.yaml files, each with its own `git ls-files`): its licence
+files (LICENSE*, LICENCE*, COPYING*), classified by their text; its packages
+(every tracked pubspec.yaml / package.json outside test, example and fixture
+folders), each covered by the nearest licence file in its folder or above;
+package.json's `license` field against the file; its GitHub visibility
+(`gh api`, unless --offline).
+
+Findings:
+
+- GPL: a GPL, LGPL or AGPL licence anywhere, vendored code included.
+- MISSING: a package of a public repository without a licence file in its
+  folder or above; a public repository with no package and no licence.
+- MISMATCH: a manifest `license` field naming another licence than the file.
+- UNKNOWN: a licence text that is none of the known licences.
+- NOT_MEASURED: a package without a licence in a repository whose visibility
+  could not be read.
+
+Forks (as GitHub marks them) and code below xternal/, vendor/, vendored/ or
+third_party/ are checked for copyleft only. A package without a licence in a
+private repository is listed in the overview, not a finding. The buildkit
+binaries' own dependency closure is held to the same rule: a GPL or LGPL
+package is replaced, never linked.
+''',
+  exitCodes: {
+    0: 'measured (findings are listed; with --strict, none)',
+    1: 'with --strict: a finding',
+    2: 'not measured: a NOT_MEASURED finding, or fewer than 50 packages read',
+  },
+  options: licensesOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :licenses',
+    'buildkit :licenses --offline --quiet',
+    'buildkit :licenses --write ztmp/licences.md',
+  ],
+);
+
+const doctorCommand = CommandDefinition(
+  name: 'doctor',
+  description:
+      'Check the pub cache and the package configs that read it for missing '
+      'or damaged packages',
+  details: '''
+`buildkit :doctor [--path <folder>] [--summary] [--quiet]`
+
+The pub cache (PUB_CACHE, else ~/.pub-cache) has lost package content more
+than once, and the damage reads as a defect elsewhere: a broken test harness,
+an API break in an unrelated library. Two views:
+
+- The cache: every hosted package folder that is empty, or has content but no
+  pubspec.yaml (pub treats the folder as installed and never fetches it
+  again). Leftovers in `_temp/` are interrupted extractions and harmless.
+- The consumers: every `.dart_tool/package_config.json` under the workspace
+  folder (or --path; .git, node_modules, build, and _ai and ztmp at the top
+  left out) that names a package root which is gone or has no pubspec.yaml. A
+  package folder that is gone entirely is invisible in the cache.
+
+It reports and never repairs: `dart pub get` in the package named (a folder
+without a pubspec deleted first), or `dart pub cache repair` for several
+damaged cache packages. See the guideline `dart/pub_cache_troubleshooting.md`.
+''',
+  exitCodes: {
+    0: 'healthy',
+    1: 'a damaged cache package or a package config naming a missing root',
+    2: 'no hosted cache to check, and nothing damaged',
+  },
+  options: doctorOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :doctor',
+    'buildkit :doctor --summary',
+    'buildkit :doctor --path tom_ai/d4rt --quiet',
   ],
 );
 
@@ -3793,6 +4071,10 @@ final buildkitTool = ToolDefinition(
     statsCommand,
     checkCommand,
     locksCommand,
+    publishCommand,
+    docIndexCommand,
+    licensesCommand,
+    doctorCommand,
     modelCommand,
     toolCommand,
     regenerateCommand,
