@@ -28,6 +28,7 @@ export 'src/check/rule.dart'
         RuleCannotRun,
         RuleContext,
         RuleFinding,
+        RuleFixResult,
         RuleInputs,
         RuleParameter,
         RuleRunClass,

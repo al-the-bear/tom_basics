@@ -3,7 +3,7 @@
 /// worker isolates, selection, exceptions, settings, `--changed`, and the
 /// first rule (config.schemas-fresh).
 ///
-/// Test IDs: AIBBAS-CRN-1..17.
+/// Test IDs: AIBBAS-CRN-1..18.
 library;
 
 import 'dart:io';
@@ -49,6 +49,32 @@ class TodoMarkerRule extends CheckRule {
             evidence: p.basename(f),
           ),
   ];
+}
+
+/// [TodoMarkerRule] with a repair: `--fix` replaces each `TODO` with
+/// `DONE`, except in a file named `KEEP.md`, which it leaves for a human.
+class FixingTodoMarkerRule extends TodoMarkerRule {
+  const FixingTodoMarkerRule();
+  @override
+  bool get fixes => true;
+  @override
+  Future<RuleFixResult> fix(RuleContext context) async {
+    final written = <String>[];
+    final notes = <String>[];
+    for (final f in context.snapshot.glob('**.md')) {
+      final text = context.snapshot.text(f)!;
+      if (!text.contains('TODO')) continue;
+      if (p.basename(f) == 'KEEP.md') {
+        notes.add('$f: kept for a human');
+        continue;
+      }
+      File(
+        p.join(context.snapshot.tomRoot, f),
+      ).writeAsStringSync(text.replaceAll('TODO', 'DONE'));
+      written.add(f);
+    }
+    return RuleFixResult(written: written, notes: notes);
+  }
 }
 
 /// A project rule whose finding is in a document outside the project (as
@@ -191,6 +217,7 @@ void main() {
     bool useCache = true,
     int jobs = 1,
     DateTime? today,
+    bool fix = false,
   }) async {
     final model = await WorkspaceModel.discover(f.abs('wa'), host: 'h1');
     return CheckRunner(
@@ -200,6 +227,7 @@ void main() {
         selection: selection,
         useCache: useCache,
         jobs: jobs,
+        fix: fix,
         toolVersion: 'test',
         today: today ?? DateTime(2026, 12, 21),
         cacheFolder: p.join(cache.path, 'verdicts'),
@@ -708,6 +736,48 @@ checks:
     expect(
       const ResultStore().last(f.abs('wa/pkg/one'))!.items.single.scope.path,
       'pkg/one',
+    );
+  });
+
+  test('AIBBAS-CRN-18: with fix, each selected rule\'s repair runs before '
+      'its check, the run lists what it wrote and left, and the report shows '
+      'what is left; without fix nothing is written [2026-12-27]', () async {
+    f.write('wa/pkg/two/KEEP.md', 'TODO by hand\n');
+    final plain = await check(
+      rules: const [FixingTodoMarkerRule()],
+      useCache: false,
+    );
+    expect(plain.fixes, isEmpty);
+    expect(
+      File(f.abs('wa/pkg/one/README.md')).readAsStringSync(),
+      contains('TODO'),
+    );
+
+    final fixed = await check(
+      rules: const [FixingTodoMarkerRule()],
+      useCache: false,
+      fix: true,
+    );
+    final byScope = {for (final x in fixed.fixes) x.scope: x};
+    expect(byScope.keys.toSet(), {'wa/pkg/one', 'wa/pkg/two'});
+    expect(byScope['wa/pkg/one']!.rule, 'test.todo-marker');
+    expect(byScope['wa/pkg/one']!.result.written, ['wa/pkg/one/README.md']);
+    expect(byScope['wa/pkg/two']!.result.written, ['wa/pkg/two/README.md']);
+    expect(byScope['wa/pkg/two']!.result.notes, [
+      'wa/pkg/two/KEEP.md: kept for a human',
+    ]);
+    expect(
+      File(f.abs('wa/pkg/one/README.md')).readAsStringSync(),
+      '# One\n\nDONE write\n',
+    );
+    // The report is the state after the repairs: only the kept file is left.
+    expect(item(fixed, 'test.todo-marker', 'wa/pkg/one').findings, isEmpty);
+    expect(
+      [
+        for (final x in item(fixed, 'test.todo-marker', 'wa/pkg/two').findings)
+          x.location!.file,
+      ],
+      ['wa/pkg/two/KEEP.md'],
     );
   });
 }

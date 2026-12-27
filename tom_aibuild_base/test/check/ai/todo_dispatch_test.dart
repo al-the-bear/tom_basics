@@ -1,8 +1,8 @@
 /// Tests of pass 7, dispatch (`ai.dispatch`), ported from
 /// `_ai/schemas/test_todo_dispatch.py` (TDP-1..10), plus the port's own
-/// decisions (TDP-11..15).
+/// decisions (TDP-11..16).
 ///
-/// Test IDs: AIBBAS-TDP-1..15.
+/// Test IDs: AIBBAS-TDP-1..16.
 library;
 
 import 'dart:io';
@@ -271,5 +271,49 @@ void main() {
     expect(found.single.message, contains('no timestamp'));
     expect(rule.id, 'ai.dispatch');
     expect(rule.inputs.deterministic, isFalse);
+  });
+
+  test('AIBBAS-TDP-16: the rule\'s fix resets an abandoned mark to '
+      'not-started, the check after it is empty, and a mark it cannot place is '
+      'a note [2026-12-27]', () async {
+    const rel = '_ai/quests/zom/todos.zom.todo.yaml';
+    write(
+      rel,
+      'quest: zom\ntodos:\n  - id: a\n    description: d\n'
+      '    status: in-progress\n',
+    );
+    write(
+      '_ai/queue/a.queue.yaml',
+      'meta:\n  status: error\nprompt-queue:\n  - repeat-todo-id: a\n',
+    );
+    final context = RuleContext(
+      scope: const RuleScope(RuleRunClass.repository, '_ai'),
+      parameters: const {},
+      snapshot: ScopeSnapshot(
+        tomRoot: tmp.path,
+        scopePath: '_ai',
+        files: const [],
+      ),
+    );
+    const rule = AiDispatchRule();
+    expect(rule.fixes, isTrue);
+    final result = await rule.fix(context);
+    expect(result.written, [rel]);
+    expect(result.notes, isEmpty);
+    expect(
+      File(p.join(tmp.path, rel)).readAsStringSync(),
+      'quest: zom\ntodos:\n  - id: a\n    description: d\n'
+      '    status: not-started\n',
+    );
+    expect(await rule.check(context), isEmpty);
+
+    // A flow-style todo has no status line the surgery can place.
+    write(rel, 'quest: zom\ntodos:\n  - {id: a, status: in-progress}\n');
+    forgetCorpusCaches();
+    final declined = await rule.fix(context);
+    expect(declined.written, isEmpty);
+    expect(declined.notes, [
+      '$rel: a is in-progress but its status line could not be located',
+    ]);
   });
 }

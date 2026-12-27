@@ -22,6 +22,7 @@ A rule is a constant Dart object extending `CheckRule`:
 | `defaultOn` | on where it applies, or opt-in |
 | `fingerprint` | what it depends on besides its files and version (the declarations it compares with) |
 | `check(context)` | the findings on its scope |
+| `fixes`, `fix(context)` | optional: a repair of its scope, run only on request (`CheckOptions.fix`, `buildkit :check --fix`); it answers a `RuleFixResult` with the files it wrote (relative to the Tom root) and the notes it left for a human |
 
 Rules written as D4rt scripts are declared in the build files (`checks:
 scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
@@ -362,11 +363,11 @@ documents, the code roots, git, the queue) are never cached. Advisory passes rep
 | --- | --- | --- | --- |
 | `ai.shape` | 1 | error | each todo file parses and validates against `schemas/yaml/todo.schema.json` (draft-07, `format: date` exactly `YYYY-MM-DD` and a real day): one finding per violation, its code the guard's label (`missing:<key>`, `extra:<key>`, `enum:<field>`, `pattern:<field>`, `type:<field>`, `format:<field>`), `parse-error` for a file that does not read |
 | `ai.references` | 2 | error | every `dependencies` / `blocked_by` / `comprised_of` edge and every qualified `<path>/<file>.todo.yaml/<id>` reference in a document resolves in its file family; no id twice in one file (`stranded`, `duplicate-id`, `ref-*`, ...); the declared debt (`stranded-known`, `ref-illustrative`) is not reported |
-| `ai.claims` | 3 | error | a file's `ACTIVE SET` header matches its todos: the open count, the series, the blocked set, a stale in-progress claim (`claim-count`, `claim-series-count`, `claim-series-set`, `claim-blocked`, `claim-stale-in-progress`, `no-checkable-claim`); `repairHeader` is the guard's `--fix` repair |
+| `ai.claims` | 3 | error | a file's `ACTIVE SET` header matches its todos: the open count, the series, the blocked set, a stale in-progress claim (`claim-count`, `claim-series-count`, `claim-series-set`, `claim-blocked`, `claim-stale-in-progress`, `no-checkable-claim`); its repair (`--fix`) writes every header's recomputable values back (`repairHeader`) and leaves a claim it declines to author as a note |
 | `ai.quotations` | 4 | error | a code block a document attributes to a source file (a `From` line naming the file in a code span above the block, or the caption `*(from ...)*` below it) is in that file (`quotation-not-in-source`; `quotation-corpus-unread` when no attribution resolves) |
 | `ai.scope` | 5 | warning | a live todo's `scope.files` names files, not a bare directory that hides files other live todos name |
 | `ai.artefacts` | 6 | warning | a path a live todo scopes is on disk (`artefact-elsewhere`: its basename elsewhere in the package; `artefact-unresolved`; `artefact-absent`) |
-| `ai.dispatch` | 7 | warning | an `in-progress` todo has a queue run behind it (`dispatch-abandoned`: its claiming run ended); `resetStatus` is the guard's `--fix` repair |
+| `ai.dispatch` | 7 | warning | an `in-progress` todo has a queue run behind it (`dispatch-abandoned`: its claiming run ended); its repair (`--fix`) sets each abandoned mark back to `not-started` (`resetStatus`, the status line only) and leaves a mark whose status line it cannot place as a note |
 | `ai.ownership` | 8 | warning | a todo file outside `_ai` is a workspace root's `workspace.todo.yaml` beside its `.code-workspace` (`stray-todo-file`, `misplaced-workspace-todo`) |
 | `ai.blocking` | 9 | error | `blocking` is the reverse of the live `blocked_by` entries naming the todo |
 | `ai.layout` | 10 | error | every tracked path of `_ai` fits the allow-list of its top level and a quest's (`stray`), and no line of `schemas/ai_layout_exceptions.txt` is stale (`stale-exception`) |
@@ -383,6 +384,10 @@ suites ported (`test/check/ai/`); the parity runners there (`*_parity_test.dart`
 is set) write the findings of the live corpus for the parity period of the `_ai` hook, `ai_scope_parity_test.dart` the
 whole scope through the runner.
 
+The two repairs of the guard's `--fix` are these rules' repairs: `buildkit :check --scope _ai --rule ai.claims --rule
+ai.dispatch --fix` from the Tom root. They run only when asked for, never in the pre-commit hook (a staged run refuses
+`--fix`).
+
 ## A run
 
 1. **Items.** One item per rule and scope: a `file` or `project` rule per
@@ -394,6 +399,12 @@ whole scope through the runner.
    A rule's condition (its `applies`, or the deepest `checks: when:`) is an
    eval callback: where it is false the item is skipped with it as the
    reason.
+
+   **Repairs.** With `CheckOptions.fix`, every item of a rule with a repair
+   (`fixes`) that is not off or skipped runs its `fix` on its scope first;
+   `CheckRun.fixes` lists per item the files it wrote and the notes it left
+   for a human. The items are checked afterwards, so the report is the state
+   after the repairs.
 2. **Cache keys.** An item's key covers the rule's id, version and
    fingerprint, the tool's and the Dart SDK's versions, the scope, the
    effective parameters, severity and exceptions, the content hash of every

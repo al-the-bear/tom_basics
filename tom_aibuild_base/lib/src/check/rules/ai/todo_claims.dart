@@ -30,6 +30,8 @@
 /// to `i` under IGNORECASE where Unicode simple folding does not.
 library;
 
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 
 import '../../../config/checks_config.dart' show CheckSeverity;
@@ -1091,5 +1093,38 @@ class AiClaimsRule extends CheckRule {
     return [
       for (final f in claimsBlocking(checkClaims(corpus))) f.toRuleFinding(id),
     ];
+  }
+
+  /// The guard's `--fix` for pass 3: every header's recomputable values
+  /// written back ([repairHeader]); each claim the repair declines to author
+  /// is a note.
+  @override
+  bool get fixes => true;
+
+  @override
+  Future<RuleFixResult> fix(RuleContext context) async {
+    final root = context.snapshot.tomRoot;
+    final corpus = corpusOnDisk(root);
+    final written = <String>[];
+    final notes = <String>[];
+    for (final rel in corpus.files) {
+      final text = corpus.texts[rel];
+      if (text == null || !corpus.data.containsKey(rel)) continue;
+      final (repaired, left) = repairHeader(text, corpus.data[rel]);
+      if (repaired != text) {
+        try {
+          File(corpus.absolute(rel)).writeAsStringSync(repaired);
+          written.add(rel);
+        } on FileSystemException catch (e) {
+          notes.add('$rel: could not be written: ${e.message}');
+          continue;
+        }
+      }
+      for (final note in left) {
+        notes.add('$rel: $note');
+      }
+    }
+    if (written.isNotEmpty) forgetCorpusCaches();
+    return RuleFixResult(written: written, notes: notes);
   }
 }

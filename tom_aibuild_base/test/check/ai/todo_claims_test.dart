@@ -4,9 +4,9 @@
 ///
 /// Ports `_ai/schemas/test_todo_claims_stale.py` (TCL-1..7) and every
 /// `claims_*` case of `_ai/schemas/test_todo_schema_guard.py` (TCL-8..32),
-/// plus the port's own decisions (TCL-33..38).
+/// plus the port's own decisions (TCL-33..39).
 ///
-/// Test IDs: AIBBAS-TCL-1..38.
+/// Test IDs: AIBBAS-TCL-1..39.
 library;
 
 import 'dart:io';
@@ -660,6 +660,57 @@ void main() {
         expect(fixed, claimsFile(goodHeader));
         expect(notes, isEmpty);
         expect(target.readAsStringSync(), drifted);
+      });
+
+      test('AIBBAS-TCL-39: the rule\'s fix writes the repaired header, the '
+          'check after it is clean, and a declined claim is a note '
+          '[2026-12-27]', () async {
+        final root = tmp.path;
+        final target = File(
+          p.join(root, '_ai', 'quests', 'demo', 'todos.demo.todo.yaml'),
+        )..parent.createSync(recursive: true);
+        target.writeAsStringSync(claimsFile(driftedHeader));
+        final big = File(
+          p.join(root, '_ai', 'quests', 'big', 'todos.big.todo.yaml'),
+        )..parent.createSync(recursive: true);
+        final entries = [
+          for (var n = 1; n <= 21; n++) '#   s${n}x$n — series $n.',
+        ].join('\n');
+        big.writeAsStringSync(
+          'quest: big\n'
+          '# ACTIVE SET: 21 todos in twenty independent series.\n$entries\n'
+          'todos:\n'
+          '${[for (var n = 1; n <= 21; n++) '  - id: s${n}x$n\n    description: o\n    status: not-started\n'].join()}',
+        );
+        final context = RuleContext(
+          scope: const RuleScope(RuleRunClass.repository, '_ai'),
+          parameters: const {},
+          snapshot: ScopeSnapshot(
+            tomRoot: root,
+            scopePath: '_ai',
+            files: const [],
+          ),
+        );
+        const rule = AiClaimsRule();
+        expect(rule.fixes, isTrue);
+        final result = await rule.fix(context);
+        expect(result.written, contains(demoPath));
+        expect(target.readAsStringSync(), claimsFile(goodHeader));
+        expect(result.notes, [
+          contains(
+            '_ai/quests/big/todos.big.todo.yaml: 21 series is past the '
+            'numbers this header spells out, so the word was left as '
+            "'twenty'",
+          ),
+        ]);
+        final after = await rule.check(context);
+        expect([
+          for (final f in after)
+            if (f.file == demoPath) f.code,
+        ], isEmpty);
+        // A second fix writes nothing more for the repaired file.
+        final again = await rule.fix(context);
+        expect(again.written, isNot(contains(demoPath)));
       });
     });
 

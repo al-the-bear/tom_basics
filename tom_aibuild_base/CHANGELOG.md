@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.31.0
+
+### Added
+
+- A rule may declare a repair: `CheckRule.fixes` and `CheckRule.fix`, which
+  answers a `RuleFixResult` (the files written, the notes left for a human).
+  `CheckOptions.fix` runs the repairs of the selected items before they are
+  checked, so the report shows what is left; `CheckRun.fixes` lists them.
+  `ai.claims` repairs the `ACTIVE SET` headers (`repairHeader`) and
+  `ai.dispatch` resets abandoned `in-progress` marks (`resetStatus`): the two
+  passes of the guard's `--fix`. AIBBAS-CRN-18, AIBBAS-TCL-39, AIBBAS-TDP-16.
+
 ## 0.30.1
 
 ### Added

@@ -360,4 +360,42 @@ class AiDispatchRule extends CheckRule {
     for (final f in checkDispatchOnDisk(context.snapshot.tomRoot))
       f.toRuleFinding(id),
   ];
+
+  /// The guard's `--fix` for pass 7: each abandoned mark set back to
+  /// `not-started` ([resetStatus]), one line per todo and nothing else.
+  @override
+  bool get fixes => true;
+
+  @override
+  Future<RuleFixResult> fix(RuleContext context) async {
+    final root = context.snapshot.tomRoot;
+    final corpus = corpusOnDisk(root);
+    final texts = Map.of(corpus.texts);
+    final written = <String>{};
+    final notes = <String>[];
+    for (final f in checkDispatchOnDisk(root)) {
+      final path = f.path;
+      final todoId = f.todoId;
+      if (path == null || todoId == null) continue;
+      final text = texts[path];
+      final updated = text == null ? null : resetStatus(text, todoId);
+      if (updated == null) {
+        notes.add(
+          '$path: $todoId is in-progress but its status line could not be '
+          'located',
+        );
+        continue;
+      }
+      try {
+        File(corpus.absolute(path)).writeAsStringSync(updated);
+      } on FileSystemException catch (e) {
+        notes.add('$path: could not be written: ${e.message}');
+        continue;
+      }
+      texts[path] = updated;
+      written.add(path);
+    }
+    if (written.isNotEmpty) forgetCorpusCaches();
+    return RuleFixResult(written: written.toList()..sort(), notes: notes);
+  }
 }

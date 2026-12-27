@@ -99,7 +99,12 @@ class CheckOptions {
     this.interpreterJobs = 1,
     this.conditions,
     this.itemTimeout,
+    this.fix = false,
   });
+
+  /// `--fix`: the repairs of the selected rules ([CheckRule.fix]) run
+  /// before the checks, which then report what is left.
+  final bool fix;
 
   /// How long an item may run, for every rule; null: each rule's own
   /// [CheckRule.timeout].
@@ -374,9 +379,14 @@ class CheckRun {
     this.batches, {
     this.interpreterFirst = const [],
     this.interpreterWarm = const [],
+    this.fixes = const [],
   });
 
   final RunRecord record;
+
+  /// With [CheckOptions.fix]: per item of a rule with a repair, what it
+  /// wrote and left for a human.
+  final List<({String rule, String scope, RuleFixResult result})> fixes;
 
   /// Per worker that ran D4rt items, its first one (the interpreter's
   /// warm-up included); empty when no D4rt item ran.
@@ -439,6 +449,27 @@ class CheckRunner {
       mark('conditions');
     }
     final listings = <String, List<String>>{};
+    final fixes = <({String rule, String scope, RuleFixResult result})>[];
+    if (options.fix) {
+      // Before the cache keys: a repair changes the files they hash.
+      for (final item in items) {
+        if (item.off || item.verdict != null || !item.rule.fixes) continue;
+        final result = await item.rule.fix(
+          RuleContext(
+            scope: item.scope,
+            parameters: item.parameters,
+            snapshot: ScopeSnapshot(
+              tomRoot: model.root.path,
+              scopePath: item.scope.path,
+              files: _listing(item.scope, listings),
+            ),
+          ),
+        );
+        fixes.add((rule: item.rule.id, scope: item.scope.path, result: result));
+      }
+      listings.clear();
+      mark('fixes');
+    }
     for (final item in items) {
       // An item whose condition failed has its verdict already: not cached.
       if (item.off || item.verdict != null) continue;
@@ -521,6 +552,7 @@ class CheckRunner {
       batches,
       interpreterFirst: List.of(_interpreter.first),
       interpreterWarm: List.of(_interpreter.warm),
+      fixes: fixes,
     );
   }
 

@@ -190,6 +190,27 @@ abstract class CheckRule {
   /// Checks [context]'s scope; answers the findings (their severity and
   /// rule id are set by the runner from the configuration).
   Future<List<RuleFinding>> check(RuleContext context);
+
+  /// Whether the rule can repair what it reports ([fix]).
+  bool get fixes => false;
+
+  /// Repairs, in [context]'s scope, what [check] reports and can be
+  /// recomputed: answers the files written and what was left for a human.
+  /// Run only when asked for (`buildkit :check --fix`), never from a hook:
+  /// asking for it says the tree is quiet enough to write. The run checks
+  /// after the repairs, so its report is the state left on disk.
+  Future<RuleFixResult> fix(RuleContext context) async => const RuleFixResult();
+}
+
+/// What a rule's repair ([CheckRule.fix]) did.
+class RuleFixResult {
+  const RuleFixResult({this.written = const [], this.notes = const []});
+
+  /// The files written, relative to the Tom root, with `/`.
+  final List<String> written;
+
+  /// What was left for a human, each naming its file.
+  final List<String> notes;
 }
 
 /// A finding as a rule reports it; the runner adds the rule id and the
