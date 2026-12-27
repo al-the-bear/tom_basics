@@ -19,6 +19,41 @@ tools:
 its rules is a `ConfigProblem` and is left out. The JSON schema of
 `buildkit.yaml` declares it, and `testkit: testers:`.
 
+## Programs as checks
+
+A program can be a rule of `buildkit :check`: `checks: tools:` names it, with
+the arguments that make it check. It runs compiled (as `buildkit :tool` runs
+it) in its project's folder; exit 0 passes, any other exit is one finding,
+`<rule>.failed`, with the program's last lines and the command that repeats it
+(`buildkit -p <project> :tool <tool> -- <args>`). Like a script rule it is
+declared at a level, and the level is its run class: in a `buildkit.yaml` a
+`project` rule running the project's own program, in a `scopes:` entry of
+`buildkit_master.yaml` a `repository` rule, at the top of `buildkit_master.yaml`
+a `workspace` rule; above the project level `project:` names the project
+declaring the program (its id, or its path relative to the scope).
+
+```yaml
+# buildkit_master.yaml
+scopes:
+  - scope: tom_ai/d4rt
+    checks:
+      tools:
+        d4rt.mirrored-sources:
+          project: tom_d4rt_ast
+          tool: check-mirrored-sources
+          title: The mirrored source pairs agree as code
+          inputs: ["tom_d4rt/lib/**", "tom_d4rt_ast/lib/**"]
+          # args: [--check], version: 1, deterministic: true, severity: error,
+          # rationale: ..., applies: "<condition>"
+```
+
+The verdict cache keys it by its inputs (globs of its scope) and the program's
+entry point; `deterministic: false` (the network, the clock, the pub cache)
+runs it every time. `toolRulesOf(model)` answers the rules (`ToolRule`), from
+`WorkspaceModel.toolRules`; a program its project does not declare is the
+finding `<rule>.no-tool`, a project that does not exist `<rule>.no-project`,
+one that does not compile `<rule>.not-compiled`.
+
 ## The compile cache
 
 `ToolCache` compiles a program AOT (`dart compile exe`) on first use into

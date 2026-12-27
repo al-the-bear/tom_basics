@@ -91,6 +91,76 @@ const checksSchema = SchemaNode(
       propertyNames: SchemaNode(pattern: ruleIdPattern),
       additionalProperties: SchemaNode(ref: '#/definitions/scriptRule'),
     ),
+    'tools': SchemaNode(
+      description:
+          'Rules of this level that run a program of a project\'s `tools:` '
+          'section: `<rule id>: {tool, args, title, ...}`. The rule passes '
+          'when the program exits 0; any other exit is a finding with its '
+          'last lines. In `buildkit.yaml` the tool is the project\'s own and '
+          'the rule a project rule; in a scope (a repository rule) or at the '
+          'top of `buildkit_master.yaml` (a workspace rule) `project` names '
+          'the project declaring it.',
+      type: 'object',
+      propertyNames: SchemaNode(pattern: ruleIdPattern),
+      additionalProperties: SchemaNode(ref: '#/definitions/toolRule'),
+    ),
+  },
+);
+
+/// One rule of `checks: tools:`.
+const toolRuleSchema = SchemaNode(
+  type: 'object',
+  additionalProperties: false,
+  required: ['tool', 'title'],
+  properties: {
+    'tool': SchemaNode(
+      description: 'The program: a name of the project\'s `tools:` section.',
+      type: 'string',
+      pattern: r'^[a-z][a-z0-9_-]*$',
+    ),
+    'project': SchemaNode(
+      description:
+          'The project declaring the tool: its id or its path relative to '
+          'the scope. Not in `buildkit.yaml` (there: the project itself).',
+      type: 'string',
+      minLength: 1,
+    ),
+    'args': SchemaNode(
+      description: 'The arguments that make the program check, e.g. `--check`.',
+      type: 'array',
+      items: SchemaNode(type: 'string'),
+    ),
+    'title': SchemaNode(description: 'What it checks.', type: 'string'),
+    'rationale': SchemaNode(
+      description: 'Why: the guideline or document it holds to.',
+      type: 'string',
+    ),
+    'version': SchemaNode(
+      description: 'Raised when what it checks changes (the cache key).',
+      type: 'integer',
+      minimum: 1,
+      defaultValue: 1,
+    ),
+    'inputs': SchemaNode(
+      description:
+          'The files it reads, globs relative to its scope; the cache key '
+          'covers them and the program\'s sources.',
+      type: 'array',
+      items: SchemaNode(type: 'string', minLength: 1),
+    ),
+    'deterministic': SchemaNode(
+      description:
+          'False when it reads the network, the clock or the pub cache: never cached.',
+      type: 'boolean',
+      defaultValue: true,
+    ),
+    'severity': SchemaNode(type: 'string', enumValues: severityNames),
+    'applies': SchemaNode(
+      description:
+          'An eval callback: the rule runs only where it is true (see `when`).',
+      type: 'string',
+      minLength: 1,
+    ),
   },
 );
 

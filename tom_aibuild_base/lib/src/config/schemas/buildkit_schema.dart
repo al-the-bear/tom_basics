@@ -297,14 +297,15 @@ final buildkitSchema = SchemaDocument(
             ),
             'description': SchemaNode(type: 'string'),
             'inputs': SchemaNode(
-              description: 'The files it reads: globs relative to the project.',
+              description:
+                  'The files it reads: globs relative to the project; `../<project>/...` reads another project of the same repository.',
               type: 'array',
               minItems: 1,
               items: SchemaNode(type: 'string', minLength: 1),
             ),
             'outputs': SchemaNode(
               description:
-                  'The files it writes: globs relative to the project.',
+                  'The files it writes: globs relative to the project; `../<project>/...` writes into another project of the same repository.',
               type: 'array',
               minItems: 1,
               items: SchemaNode(type: 'string', minLength: 1),
@@ -1066,6 +1067,7 @@ final buildkitSchema = SchemaDocument(
     'checks': checksSchema,
     'checkException': checkExceptionSchema,
     'scriptRule': scriptRuleSchema,
+    'toolRule': toolRuleSchema,
     'runnerFilter': SchemaNode(
       description:
           'How the runner selects tests by name for --failed / --mismatched: arguments appended to its command.',

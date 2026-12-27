@@ -25,7 +25,9 @@ A rule is a constant Dart object extending `CheckRule`:
 | `fixes`, `fix(context)` | optional: a repair of its scope, run only on request (`CheckOptions.fix`, `buildkit :check --fix`); it answers a `RuleFixResult` with the files it wrote (relative to the Tom root) and the notes it left for a human |
 
 Rules written as D4rt scripts are declared in the build files (`checks:
-scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)).
+scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)). Rules
+that run a program of a project's `tools:` section are declared under `checks:
+tools:` and listed by `toolRulesOf(model)` ([project_tools.md](project_tools.md#programs-as-checks)).
 `builtinRules` lists the native rules: `config.schemas-fresh`, which holds the
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).

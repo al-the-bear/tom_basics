@@ -1,7 +1,7 @@
 /// The `regenerate:` section of `buildkit.yaml`: typed reading, the problems
 /// it reports, the model's typed project file, and the schema's declaration.
 ///
-/// Test IDs: AIBBAS-RGN-1..4.
+/// Test IDs: AIBBAS-RGN-1..5.
 library;
 
 import 'package:test/test.dart';
@@ -55,6 +55,8 @@ void main() {
       'openapi',
       'migrations',
       'assets',
+      'sources',
+      'docs',
     ]);
   });
 
@@ -78,7 +80,7 @@ odd: {kind: fixtures, inputs: [a], outputs: [b], command: [x], args: [y], colour
     expect(problems.map((x) => '${x.key}: ${x.message}'), [
       'regenerate.Bad: not an entry name (lower case, digits, - and _)',
       'regenerate.kindless: `kind` is none of fixtures, schemas, openapi, '
-          'migrations, assets',
+          'migrations, assets, sources, docs',
       'regenerate.both: exactly one of `command` and `tool` names the '
           'generator',
       'regenerate.neither: exactly one of `command` and `tool` names the '
@@ -136,5 +138,60 @@ odd: {kind: fixtures, inputs: [a], outputs: [b], command: [x], args: [y], colour
       '/regenerate/odd/inputs',
       '/regenerate/odd/colour',
     });
+  });
+
+  test('AIBBAS-RGN-5: a glob may open with ../ to name another project of '
+      'the repository; absolute globs, a .. inside one and ../ with no '
+      'folder are problems; siblingBase names the folder a sibling glob lies '
+      'in [2026-12-27]', () {
+    final problems = <ConfigProblem>[];
+    final entries = RegenerateEntry.read(
+      loadYaml('''
+bundles:
+  kind: fixtures
+  inputs: ["../tom_d4rt/test/fixtures/**", tool/bundle_fixtures.yaml]
+  outputs: ["../tom_d4rt_ast/test/runtime/fixtures/*.bundle.json"]
+  tool: write-bundle-fixtures
+copies:
+  kind: sources
+  inputs: ["lib/src/user_bridges/*.dart"]
+  outputs: ["../../other/lib/src/copy.dart"]
+  command: [dart, run, tool/sync.dart]
+absolute:
+  kind: docs
+  inputs: [/etc/passwd]
+  outputs: [doc/x.md]
+  command: [x]
+inside:
+  kind: docs
+  inputs: [lib/../../x/*.dart]
+  outputs: [doc/x.md]
+  command: [x]
+bare:
+  kind: docs
+  inputs: [lib/*.dart]
+  outputs: ["../*.md"]
+  command: [x]
+'''),
+      file: 'p/buildkit.yaml',
+      problems: problems,
+    );
+    expect(entries.keys, ['bundles', 'copies']);
+    expect(entries['copies']!.kind, 'sources');
+    expect(problems.map((x) => '${x.key}: ${x.message}'), [
+      'regenerate.absolute: `inputs`: `/etc/passwd` is absolute; globs are '
+          'relative to the project',
+      'regenerate.inside: `inputs`: `lib/../../x/*.dart` has `..` after its '
+          'start; only a leading `../` names another project',
+      'regenerate.bare: `outputs`: `../*.md` names no folder after `../`; '
+          'write `../<project>/...`',
+    ]);
+    expect(
+      siblingBase('../tom_d4rt_ast/test/runtime/fixtures/*.bundle.json'),
+      '../tom_d4rt_ast/test/runtime/fixtures',
+    );
+    expect(siblingBase('../tom_d4rt/test/fixtures/**'), '../tom_d4rt/test/fixtures');
+    expect(siblingBase('../../other/lib/src/copy.dart'), '../../other/lib/src');
+    expect(siblingBase('lib/*.dart'), isNull);
   });
 }

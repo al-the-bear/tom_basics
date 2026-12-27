@@ -1,7 +1,9 @@
 /// The `regenerate:` section of a `buildkit.yaml`: the generated artefacts
 /// of a project other than its D4rt bridges and reflection files (fixtures,
-/// schemas, OpenAPI documents, migrations, assets), each with the files it
-/// reads, the files it writes and the generator that writes them.
+/// schemas, OpenAPI documents, migrations, assets, derived sources,
+/// generated documents), each with the files it reads, the files it writes
+/// and the generator that writes them. A glob starting with `../` names
+/// files of another project of the same repository ([siblingBase]).
 /// `buildkit :regenerate` runs them, regenerating only when the inputs'
 /// hashes changed, and `--check` says whether the outputs are current.
 library;
@@ -19,6 +21,8 @@ const regenerateKinds = [
   'openapi',
   'migrations',
   'assets',
+  'sources',
+  'docs',
 ];
 
 /// An entry's name: lower case, digits, `-` and `_` (as a tool's).
@@ -44,10 +48,12 @@ class RegenerateEntry {
   final String kind;
   final String description;
 
-  /// The files it reads, globs relative to the project.
+  /// The files it reads, globs relative to the project; one starting with
+  /// `../` reads another project of the repository ([siblingBase]).
   final List<String> inputs;
 
-  /// The files it writes, globs relative to the project.
+  /// The files it writes, globs relative to the project; one starting with
+  /// `../` writes into another project of the repository.
   final List<String> outputs;
 
   /// The generator as a command (program and arguments, no shell), run in
@@ -137,6 +143,9 @@ class RegenerateEntry {
         '`kind` is none of ${regenerateKinds.join(', ')}',
       for (final k in ['inputs', 'outputs'])
         if (!nonEmptyList(k)) '`$k` is no list of globs',
+      for (final k in ['inputs', 'outputs'])
+        if (nonEmptyList(k))
+          for (final g in value[k] as List) ?regenerateGlobError('$g', k),
       for (final k in ['command', 'args', 'check'])
         if (value[k] != null && value[k] is! List) '`$k` is no list',
       if (nonEmptyList('command') == (value['tool'] != null))
@@ -145,4 +154,45 @@ class RegenerateEntry {
         '`args` goes with `tool`',
     ];
   }
+}
+
+/// Whether a glob segment holds a glob character.
+bool _isPattern(String segment) => segment.contains(RegExp(r'[*?\[\]{}]'));
+
+/// What is wrong with [glob], an entry's input or output under [key]; null
+/// when nothing is. A glob is relative to the project; `..` may only open it
+/// (`../<project>/...`, a project of the same repository, which
+/// `buildkit :regenerate` checks), followed by at least one plain folder.
+String? regenerateGlobError(String glob, String key) {
+  if (glob.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(glob)) {
+    return '`$key`: `$glob` is absolute; globs are relative to the project';
+  }
+  final segments = glob.split('/');
+  final leading = segments.takeWhile((s) => s == '..').length;
+  if (segments.skip(leading).contains('..')) {
+    return '`$key`: `$glob` has `..` after its start; only a leading '
+        '`../` names another project';
+  }
+  if (leading > 0 &&
+      (segments.length == leading || _isPattern(segments[leading]))) {
+    return '`$key`: `$glob` names no folder after `../`; write '
+        '`../<project>/...`';
+  }
+  return null;
+}
+
+/// The folder a glob starting with `../` lies in, relative to the project:
+/// its leading `..` segments and the plain folders after them, up to the
+/// first segment with a glob character (a glob without one: the folder of
+/// its file). Null for a glob of the project itself.
+String? siblingBase(String glob) {
+  final segments = glob.split('/');
+  if (segments.isEmpty || segments.first != '..') return null;
+  final base = <String>[];
+  for (var i = 0; i < segments.length; i++) {
+    final s = segments[i];
+    if (_isPattern(s) || i == segments.length - 1) break;
+    base.add(s);
+  }
+  return base.join('/');
 }

@@ -417,6 +417,7 @@ const buildkitMasterSchema = SchemaDocument(
     'checks': checksSchema,
     'checkException': checkExceptionSchema,
     'scriptRule': scriptRuleSchema,
+    'toolRule': toolRuleSchema,
     'stringList': SchemaNode(
       type: 'array',
       items: SchemaNode(type: 'string'),

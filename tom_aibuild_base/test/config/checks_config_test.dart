@@ -2,7 +2,7 @@
 /// problem (an off entry or exception without a reason, a bad rule id, a
 /// bad date or todo) while reading the rest.
 ///
-/// Test IDs: AIBBAS-CHK-1..6.
+/// Test IDs: AIBBAS-CHK-1..7.
 library;
 
 import 'package:test/test.dart';
@@ -173,5 +173,49 @@ checks:
       'checks.scripts.a.three',
       'checks.scripts.a.three',
     ]);
+  });
+
+  test('AIBBAS-CHK-7: `tools` rules name a program of a tools: section with '
+      'its arguments; a bad tool name, a missing title, a bad severity and an '
+      'unknown key are problems [2026-12-27]', () {
+    final problems = <ConfigProblem>[];
+    final c = read('''
+checks:
+  tools:
+    d4rt.mirrored-sources:
+      tool: check-mirrored-sources
+      project: tom_d4rt_ast
+      args: [--verbose]
+      title: The mirrored source pairs agree as code
+      rationale: mirror_maintenance.md
+      inputs: ["tom_d4rt/lib/**", "tom_d4rt_ast/lib/**"]
+      deterministic: false
+      severity: warning
+      applies: "exists('tom_d4rt_ast')"
+      version: 2
+    a.one: {tool: Bad Name, title: x}
+    a.two: {tool: x}
+    a.three: {tool: x, title: x, severity: loud, colour: red}
+''', problems);
+    expect(c.tools.keys, ['d4rt.mirrored-sources']);
+    final d = c.tools['d4rt.mirrored-sources']!;
+    expect(d.rule, 'd4rt.mirrored-sources');
+    expect(d.tool, 'check-mirrored-sources');
+    expect(d.project, 'tom_d4rt_ast');
+    expect(d.args, ['--verbose']);
+    expect(d.title, 'The mirrored source pairs agree as code');
+    expect(d.rationale, 'mirror_maintenance.md');
+    expect(d.inputs, ['tom_d4rt/lib/**', 'tom_d4rt_ast/lib/**']);
+    expect(d.deterministic, isFalse);
+    expect(d.severity, CheckSeverity.warning);
+    expect(d.applies, "exists('tom_d4rt_ast')");
+    expect(d.version, 2);
+    expect(problems.map((x) => '${x.key}: ${x.message}'), [
+      'checks.tools.a.one: `tool` is no tool name (lower case, digits, - and _)',
+      'checks.tools.a.two: a tool rule has a title',
+      'checks.tools.a.three: unknown key `colour`',
+      'checks.tools.a.three: `severity` is not one of error, warning, note',
+    ]);
+    expect(c.isEmpty, isFalse);
   });
 }

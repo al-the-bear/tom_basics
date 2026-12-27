@@ -3,6 +3,7 @@
 /// reason.
 library;
 
+import 'project_tools.dart' show toolNamePattern;
 import 'schemas/checks_schema.dart';
 
 /// What reading a build file found wrong: the entry is left out, the rest
@@ -94,6 +95,50 @@ class ScriptRuleDeclaration {
   final Map<String, Object?> parameters;
 }
 
+/// A rule of `checks: tools:`: a program of a project's `tools:` section
+/// run as a check, with its declaration. It passes when the program exits 0;
+/// any other exit is a finding carrying the program's last lines.
+class ToolRuleDeclaration {
+  const ToolRuleDeclaration({
+    required this.rule,
+    required this.tool,
+    required this.title,
+    this.project,
+    this.args = const [],
+    this.rationale = '',
+    this.version = 1,
+    this.inputs = const [],
+    this.deterministic = true,
+    this.severity,
+    this.applies,
+  });
+
+  final String rule;
+
+  /// The program: a name of the `tools:` section of [project]'s
+  /// `buildkit.yaml` (in a `buildkit.yaml`, its own project's).
+  final String tool;
+
+  /// The project declaring [tool] (its id, or its path relative to the
+  /// declaring scope); null in a `buildkit.yaml`: that project.
+  final String? project;
+
+  /// The arguments that make the program check (e.g. `--check`).
+  final List<String> args;
+  final String title;
+  final String rationale;
+  final int version;
+
+  /// Globs relative to the scope: the cache key covers them and the
+  /// program's sources.
+  final List<String> inputs;
+  final bool deterministic;
+  final CheckSeverity? severity;
+
+  /// The eval callback that says where the rule applies.
+  final String? applies;
+}
+
 /// A `checks:` section, typed. Entries that break its rules are left out
 /// and reported as [ConfigProblem]s by [ChecksConfig.read].
 class ChecksConfig {
@@ -104,6 +149,7 @@ class ChecksConfig {
     this.exceptions = const [],
     this.when = const {},
     this.scripts = const {},
+    this.tools = const {},
   });
 
   /// No section.
@@ -125,13 +171,17 @@ class ChecksConfig {
   /// Rules of this level written as D4rt scripts.
   final Map<String, ScriptRuleDeclaration> scripts;
 
+  /// Rules of this level that run a program of a project's `tools:`.
+  final Map<String, ToolRuleDeclaration> tools;
+
   bool get isEmpty =>
       settings.isEmpty &&
       severity.isEmpty &&
       off.isEmpty &&
       exceptions.isEmpty &&
       when.isEmpty &&
-      scripts.isEmpty;
+      scripts.isEmpty &&
+      tools.isEmpty;
 
   /// Reads [raw] (the section's YAML value) of [file]; [key] is where the
   /// section is (`checks`, `scopes[1].checks`). What breaks the section's
@@ -157,6 +207,7 @@ class ChecksConfig {
         'exceptions',
         'when',
         'scripts',
+        'tools',
       }.contains(k)) {
         problem('$key.$k', 'unknown key');
       }
@@ -177,6 +228,77 @@ class ChecksConfig {
         problem,
         (v, at) => _script(v, at, problem),
       ),
+      tools: _byRule(
+        raw['tools'],
+        '$key.tools',
+        problem,
+        (v, at) => _tool(v, at, problem),
+      ),
+    );
+  }
+
+  static ToolRuleDeclaration? _tool(
+    Object? raw,
+    String at,
+    void Function(String, String) problem,
+  ) {
+    if (raw is! Map) {
+      problem(at, 'not a mapping');
+      return null;
+    }
+    const known = {
+      'tool',
+      'project',
+      'args',
+      'title',
+      'rationale',
+      'version',
+      'inputs',
+      'deterministic',
+      'severity',
+      'applies',
+    };
+    final tool = raw['tool'];
+    final title = raw['title'];
+    final version = raw['version'] ?? 1;
+    final inputs = raw['inputs'] ?? const <Object?>[];
+    final args = raw['args'] ?? const <Object?>[];
+    final severity = raw['severity'];
+    final project = raw['project'];
+    final errors = [
+      for (final k in raw.keys)
+        if (!known.contains(k)) 'unknown key `$k`',
+      if (tool is! String || !RegExp(toolNamePattern).hasMatch(tool))
+        '`tool` is no tool name (lower case, digits, - and _)',
+      if (project != null && (project is! String || project.trim().isEmpty))
+        '`project` is no project id or path',
+      if (title is! String || title.trim().isEmpty) 'a tool rule has a title',
+      if (version is! int || version < 1) '`version` is no whole number from 1',
+      if (inputs is! List) '`inputs` is no list',
+      if (args is! List) '`args` is no list',
+      if (severity != null && !severityNames.contains(severity))
+        '`severity` is not one of ${severityNames.join(', ')}',
+    ];
+    if (errors.isNotEmpty) {
+      for (final message in errors) {
+        problem(at, message);
+      }
+      return null;
+    }
+    return ToolRuleDeclaration(
+      rule: at.split('.tools.').last,
+      tool: tool as String,
+      project: project as String?,
+      args: [for (final a in args as List) '$a'],
+      title: title as String,
+      rationale: raw['rationale']?.toString() ?? '',
+      version: version as int,
+      inputs: [for (final i in inputs as List) '$i'],
+      deterministic: raw['deterministic'] != false,
+      severity: severity == null
+          ? null
+          : CheckSeverity.values.byName(severity as String),
+      applies: raw['applies']?.toString(),
     );
   }
 

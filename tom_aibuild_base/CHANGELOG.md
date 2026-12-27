@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.35.0
+
+### Added
+
+- `checks: tools:` rules: a program of a project's `tools:` section run as a
+  rule of `buildkit :check` with the arguments that make it check (exit 0
+  passes; another exit is the finding `<rule>.failed` with its last lines and
+  the repeat command), declared at the project, repository or workspace
+  level like a script rule (`project:` names the program's project above the
+  project level). `ToolRuleDeclaration`, `ChecksConfig.tools`,
+  `WorkspaceModel.toolRules`, `ToolRule`, `toolRulesOf`; the schema's
+  `toolRule`. AIBBAS-CHK-7, AIBBAS-TRU-1..3.
+- `regenerate:` entries: the kinds `sources` (derived source copies) and
+  `docs` (generated documents); a glob may open with `../` to name files of
+  another project of the same repository (`regenerateGlobError` refuses an
+  absolute glob, a `..` inside one and `../` without a folder; `siblingBase`
+  answers the folder a sibling glob lies in). AIBBAS-RGN-5.
+
 ## 0.34.0
 
 ### Added

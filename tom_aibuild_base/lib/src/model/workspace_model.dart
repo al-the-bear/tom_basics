@@ -490,6 +490,81 @@ class WorkspaceModel {
     );
   }
 
+  /// Every rule that runs a program of a project's `tools:` section
+  /// (`checks: tools:`), with the scope it checks (as [scriptRules]) and
+  /// the project declaring the program: in a `buildkit.yaml` the project
+  /// itself, above it the one `project:` names (by id, or by path relative
+  /// to the scope); null when it names none that exists.
+  List<
+    ({
+      ToolRuleDeclaration declaration,
+      String scopePath,
+      ConfigOrigin level,
+      String file,
+      Project? project,
+    })
+  >
+  get toolRules {
+    String join(String folder, String rel) =>
+        folder.isEmpty ? rel : '$folder/$rel';
+    Project? named(String scope, String? name) {
+      if (name == null) return null;
+      return projectById(name) ??
+          projects
+              .where((x) => x.path == p.posix.normalize(join(scope, name)))
+              .firstOrNull;
+    }
+
+    final out =
+        <
+          ({
+            ToolRuleDeclaration declaration,
+            String scopePath,
+            ConfigOrigin level,
+            String file,
+            Project? project,
+          })
+        >[];
+    for (final c in workspaceConfigs) {
+      final folder = _folderOf(c.file.path);
+      for (final d in c.checks.tools.values) {
+        out.add((
+          declaration: d,
+          scopePath: folder,
+          level: ConfigOrigin.workspace,
+          file: c.file.path,
+          project: named(folder, d.project),
+        ));
+      }
+      for (final s in c.scopes) {
+        final scope = join(folder, s.scope);
+        for (final d in s.checks.tools.values) {
+          out.add((
+            declaration: d,
+            scopePath: scope,
+            level: ConfigOrigin.repository,
+            file: c.file.path,
+            project: named(scope, d.project),
+          ));
+        }
+      }
+    }
+    for (final project in projects) {
+      final config = projectConfig(project);
+      if (config == null) continue;
+      for (final d in config.checks.tools.values) {
+        out.add((
+          declaration: d,
+          scopePath: project.path,
+          level: ConfigOrigin.project,
+          file: config.file.path,
+          project: project,
+        ));
+      }
+    }
+    return out;
+  }
+
   /// Every rule declared as a D4rt script (`checks: scripts:`), with the
   /// scope it checks: a `buildkit.yaml`'s its project, a repository scope's
   /// its repository, the top of a `buildkit_master.yaml` the workspace

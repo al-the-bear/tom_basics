@@ -254,7 +254,8 @@ export 'src/config/checks_config.dart'
         CheckSeverity,
         ChecksConfig,
         ConfigProblem,
-        ScriptRuleDeclaration;
+        ScriptRuleDeclaration,
+        ToolRuleDeclaration;
 export 'src/config/config_edit.dart'
     show
         ConfigEditException,
@@ -301,7 +302,12 @@ export 'src/config/profiles_config.dart'
         runConfigurations,
         runProfilesKey;
 export 'src/config/regenerate_config.dart'
-    show RegenerateEntry, regenerateKey, regenerateKinds;
+    show
+        RegenerateEntry,
+        regenerateGlobError,
+        regenerateKey,
+        regenerateKinds,
+        siblingBase;
 export 'src/config/test_families.dart'
     show
         CompanionApp,
@@ -379,5 +385,6 @@ export 'src/model/layout.dart'
 export 'src/model/paths.dart' show ModelPaths;
 export 'src/tools/tool_cache.dart'
     show CompiledTool, ToolCache, ToolCacheException, toolCacheFolder;
+export 'src/tools/tool_rules.dart' show ToolRule, toolRulesOf;
 export 'src/model/workspace_model.dart'
     show WorkspaceModel, WorkspaceModelException;
