@@ -46,6 +46,14 @@ class CheckExecutor extends CommandExecutor {
   Future<ToolResult> executeWithoutTraversal(CliArgs args) async {
     final sink = out ?? stdout;
     final options = args.optionsFor(checkCommandName);
+    final fix = options['fix'] == true;
+    if (fix && options['staged'] == true) {
+      return const ToolResult.failure(
+        ':check: --fix repairs the working tree; a staged run judges the '
+        'commit being made and repairs nothing',
+        exitCode: 2,
+      );
+    }
     final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
     final root = findWorkspaceRootOrNull(start) ?? start;
     final model = await WorkspaceModel.discover(
@@ -77,6 +85,7 @@ class CheckExecutor extends CommandExecutor {
           staged: options['staged'] == true,
         ),
         useCache: options['no-cache'] != true,
+        fix: fix,
         jobs: jobs,
         toolVersion: BuildkitVersionInfo.versionShort,
         today: today,
@@ -84,6 +93,10 @@ class CheckExecutor extends CommandExecutor {
     ).run();
     final record = run.record;
     RunRecorder.contribute(record);
+    if (fix) {
+      // With --json the repairs go to stderr, so stdout stays one document.
+      (options['json'] == true ? stderr : sink).writeln(fixReport(run));
+    }
     if (options['json'] == true) {
       sink.writeln(const JsonEncoder.withIndent('  ').convert(record.toJson()));
     } else {
@@ -104,6 +117,23 @@ class CheckExecutor extends CommandExecutor {
             ':check: $failed item(s) failed',
             exitCode: record.exitCode,
           );
+  }
+
+  /// What `--fix` did: each file a repair wrote, each note it left for a
+  /// human, and the counts (the lines of the `_ai` guard's `--fix`).
+  static String fixReport(CheckRun run) {
+    final written = <String>{};
+    final notes = <String>[];
+    for (final f in run.fixes) {
+      written.addAll(f.result.written);
+      notes.addAll(f.result.notes);
+    }
+    return [
+      for (final w in written.toList()..sort()) '  repaired: $w',
+      for (final n in notes) '  left for a human: $n',
+      'fix: ${written.length} file(s) repaired   ${notes.length} note(s) '
+          'left for a human',
+    ].join('\n');
   }
 
   /// An option's values: repeated, comma-separated, or both

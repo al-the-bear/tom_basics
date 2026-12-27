@@ -98,8 +98,7 @@ const bumppubspecOptions = <OptionDefinition>[
   dumpConfigOption,
   OptionDefinition.multi(
     name: 'refs',
-    description:
-        'Package names to update (comma-separated or repeated); defaults to auto-discovery',
+    description: 'Package names to update (comma-separated or repeated); defaults to auto-discovery',
     valueName: 'package',
   ),
   OptionDefinition.flag(
@@ -493,6 +492,12 @@ const checkOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'no-cache',
     description: 'Run every item; use no cached verdict',
+  ),
+  OptionDefinition.flag(
+    name: 'fix',
+    description:
+        'Apply the repairs of the selected rules that have one first, then '
+        'report what is left (not with --staged)',
   ),
   OptionDefinition.flag(
     name: 'json',
@@ -2374,8 +2379,7 @@ const wspushOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'message',
     abbr: 'm',
-    description:
-        'The commit message of every repository (default: "ws-push on <host> at <iso time>")',
+    description: 'The commit message of every repository (default: "ws-push on <host> at <iso time>")',
     valueName: 'msg',
   ),
   OptionDefinition.flag(
@@ -2391,20 +2395,17 @@ const wspushOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'skip-file',
-    description:
-        'Leave matching files uncommitted (ws-secret, ws-large); the run then exits 1',
+    description: 'Leave matching files uncommitted (ws-secret, ws-large); the run then exits 1',
     valueName: 'glob',
   ),
   OptionDefinition.multi(
     name: 'allow-file',
-    description:
-        'Commit matching files although they are on the secret list or over 50 MB',
+    description: 'Commit matching files although they are on the secret list or over 50 MB',
     valueName: 'glob',
   ),
   OptionDefinition.flag(
     name: 'commit-binaries',
-    description:
-        'Commit and push the uncommitted binaries of tom_binaries (ws-binaries)',
+    description: 'Commit and push the uncommitted binaries of tom_binaries (ws-binaries)',
   ),
   OptionDefinition.multi(
     name: 'skip',
@@ -2420,8 +2421,7 @@ const wspushOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'rescue-detached',
-    description:
-        'Put their detached commits on ws-push/<host>/<yymmdd-hhmm>, push it, return to the branch (ws-detached)',
+    description: 'Put their detached commits on ws-push/<host>/<yymmdd-hhmm>, push it, return to the branch (ws-detached)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
@@ -2431,38 +2431,32 @@ const wspushOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'to-branch',
-    description:
-        'Commit, switch to the expected branch and merge the current one into it (ws-off-branch)',
+    description: 'Commit, switch to the expected branch and merge the current one into it (ws-off-branch)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'set-branch',
-    description:
-        "Record the current branch as the entry's branch: in repos.yaml (ws-off-branch)",
+    description: "Record the current branch as the entry's branch: in repos.yaml (ws-off-branch)",
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'merge-branch',
-    description:
-        'On a conflict or a rejected push, push to ws-push/<host>/<yymmdd-hhmm> instead (ws-conflict)',
+    description: 'On a conflict or a rejected push, push to ws-push/<host>/<yymmdd-hhmm> instead (ws-conflict)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'ours',
-    description:
-        'On a conflict, merge again with your side winning, then push (ws-conflict)',
+    description: 'On a conflict, merge again with your side winning, then push (ws-conflict)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'theirs',
-    description:
-        'On a conflict, merge again with the incoming side winning, then push (ws-conflict)',
+    description: 'On a conflict, merge again with the incoming side winning, then push (ws-conflict)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'leave-conflict',
-    description:
-        'On a conflict, leave it in the working tree for you to resolve (ws-conflict)',
+    description: 'On a conflict, leave it in the working tree for you to resolve (ws-conflict)',
     valueName: 'repos',
   ),
 ];
@@ -2527,8 +2521,7 @@ const wsupdateOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'message',
     abbr: 'm',
-    description:
-        'The message of a --commit-first commit (default: "ws-update on <host> at <iso time>")',
+    description: 'The message of a --commit-first commit (default: "ws-update on <host> at <iso time>")',
     valueName: 'msg',
   ),
   OptionDefinition.flag(
@@ -2544,56 +2537,47 @@ const wsupdateOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'commit-first',
-    description:
-        'Commit the uncommitted files the merge would overwrite, then merge; not pushed (ws-held)',
+    description: 'Commit the uncommitted files the merge would overwrite, then merge; not pushed (ws-held)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'stash-merge',
-    description:
-        'Stash them, merge, put them back; a conflict on the way back leaves the stash (ws-held)',
+    description: 'Stash them, merge, put them back; a conflict on the way back leaves the stash (ws-held)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'merge-fork',
-    description:
-        'Merge origin/<branch> into these forks like code instead of fast-forward only (ws-fork-diverged)',
+    description: 'Merge origin/<branch> into these forks like code instead of fast-forward only (ws-fork-diverged)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'include-unknown',
-    description:
-        'Update these unknown clones from their own origin for this run; nothing pushed (ws-unknown-seen)',
+    description: 'Update these unknown clones from their own origin for this run; nothing pushed (ws-unknown-seen)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'push-current',
-    description:
-        'Bring the branch they are on up to its origin and push it; the recorded branch stays (ws-off-branch)',
+    description: 'Bring the branch they are on up to its origin and push it; the recorded branch stays (ws-off-branch)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'to-branch',
-    description:
-        'Commit (-m), switch to the expected branch, merge the current one into it, then update it; not pushed (ws-off-branch)',
+    description: 'Commit (-m), switch to the expected branch, merge the current one into it, then update it; not pushed (ws-off-branch)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'set-branch',
-    description:
-        "Record the current branch as the entry's branch: in repos.yaml, then update it (ws-off-branch)",
+    description: "Record the current branch as the entry's branch: in repos.yaml, then update it (ws-off-branch)",
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'rescue-detached',
-    description:
-        'Put their detached commits on ws-push/<host>/<yymmdd-hhmm>, push that branch, return to the branch (ws-detached)',
+    description: 'Put their detached commits on ws-push/<host>/<yymmdd-hhmm>, push that branch, return to the branch (ws-detached)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'merge-branch',
-    description:
-        'On a conflict, push your commits to ws-push/<host>/<yymmdd-hhmm> and put the branch on origin (ws-conflict)',
+    description: 'On a conflict, push your commits to ws-push/<host>/<yymmdd-hhmm> and put the branch on origin (ws-conflict)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
@@ -2604,14 +2588,12 @@ const wsupdateOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'theirs',
-    description:
-        'On a conflict, merge again with the incoming side winning (ws-conflict)',
+    description: 'On a conflict, merge again with the incoming side winning (ws-conflict)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
     name: 'leave-conflict',
-    description:
-        'On a conflict, leave it in the working tree for you to resolve (ws-conflict)',
+    description: 'On a conflict, leave it in the working tree for you to resolve (ws-conflict)',
     valueName: 'repos',
   ),
 ];
@@ -2676,13 +2658,11 @@ message. -n shows the plan and changes nothing.
 const wsrepocleanupOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'apply',
-    description:
-        'Move every removable surplus clone to <root>/ztmp/<yymmdd>_ws_repo_cleanup/<path>',
+    description: 'Move every removable surplus clone to <root>/ztmp/<yymmdd>_ws_repo_cleanup/<path>',
   ),
   OptionDefinition.flag(
     name: 'delete',
-    description:
-        'Delete the removable surplus clones instead of moving them (with or without --apply)',
+    description: 'Delete the removable surplus clones instead of moving them (with or without --apply)',
   ),
   OptionDefinition.flag(
     name: 'json',
@@ -2691,8 +2671,7 @@ const wsrepocleanupOptions = <OptionDefinition>[
   ),
   OptionDefinition.multi(
     name: 'force-remove',
-    description:
-        'Move these clones even with uncommitted work, unpushed commits or stashes; never deleted (ws-not-removable)',
+    description: 'Move these clones even with uncommitted work, unpushed commits or stashes; never deleted (ws-not-removable)',
     valueName: 'repos',
   ),
   OptionDefinition.multi(
@@ -2752,26 +2731,22 @@ the named clones with their work, never deletes them. -n shows the plan.
 const skillreconcileOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'dirty',
-    description:
-        'ask (default): stop with exit 3 when there is uncommitted work; hold: leave it where it is and go on',
+    description: 'ask (default): stop with exit 3 when there is uncommitted work; hold: leave it where it is and go on',
     valueName: 'ask|hold',
   ),
   OptionDefinition.option(
     name: 'own-since',
-    description:
-        'Commit the files this run wrote after this baseline (buildkit :skill-dirty-scan --baseline <file>), nothing else',
+    description: 'Commit the files this run wrote after this baseline (buildkit :skill-dirty-scan --baseline <file>), nothing else',
     valueName: 'file',
   ),
   OptionDefinition.option(
     name: 'targets',
-    description:
-        'Merge the commit the driver recorded per repository (<repository path> TAB <commit> per line) instead of the newest origin/<branch>',
+    description: 'Merge the commit the driver recorded per repository (<repository path> TAB <commit> per line) instead of the newest origin/<branch>',
     valueName: 'file',
   ),
   OptionDefinition.option(
     name: 'role',
-    description:
-        'driver (default) or peer (default: TOM_FR_ROLE): a peer puts its build artefacts back to the committed files, drops local artefact-only commits and takes the target\'s side for artefacts in a merge',
+    description: 'driver (default) or peer (default: TOM_FR_ROLE): a peer puts its build artefacts back to the committed files, drops local artefact-only commits and takes the target\'s side for artefacts in a merge',
     valueName: 'driver|peer',
   ),
   OptionDefinition.flag(
@@ -2867,20 +2842,17 @@ const skillreposOptions = <OptionDefinition>[
   ),
   OptionDefinition.option(
     name: 'branch-of',
-    description:
-        "The branch the entry at this path follows (the skills' tom_repo_branch; exit 1 for an upstream or no entry)",
+    description: "The branch the entry at this path follows (the skills' tom_repo_branch; exit 1 for an upstream or no entry)",
     valueName: 'path',
   ),
   OptionDefinition.option(
     name: 'host',
-    description:
-        'This host (fleet id): an entry whose hosts: does not name it is left out; --check: the host checked',
+    description: 'This host (fleet id): an entry whose hosts: does not name it is left out; --check: the host checked',
     valueName: 'id',
   ),
   OptionDefinition.option(
     name: 'kind',
-    description:
-        'entries: only these kinds (code, fork, ai, binaries, upstream, workspace; code takes the workspaces)',
+    description: 'entries: only these kinds (code, fork, ai, binaries, upstream, workspace; code takes the workspaces)',
     valueName: 'k,...',
   ),
   OptionDefinition.flag(
@@ -2893,37 +2865,31 @@ const skillreposOptions = <OptionDefinition>[
   ),
   OptionDefinition.flag(
     name: 'with-workspace',
-    description:
-        'entries: a 7th column, the workspace whose file lists the entry (`.` the root\'s)',
+    description: 'entries: a 7th column, the workspace whose file lists the entry (`.` the root\'s)',
   ),
   OptionDefinition.option(
     name: 'root',
-    description:
-        'The root to check (--check, --apply, --split); default -R, else the Tom root above the folder started in, else the nearest repos.yaml',
+    description: 'The root to check (--check, --apply, --split); default -R, else the Tom root above the folder started in, else the nearest repos.yaml',
     valueName: 'path',
   ),
   OptionDefinition.flag(
     name: 'check',
-    description:
-        'Every difference between repos.yaml and the tree for this host (the default; exit 1 on a finding)',
+    description: 'Every difference between repos.yaml and the tree for this host (the default; exit 1 on a finding)',
   ),
   OptionDefinition.flag(
     name: 'apply',
-    description:
-        "Write each parent's generated .gitignore block (commits nothing); with --split: write the workspace files",
+    description: "Write each parent's generated .gitignore block (commits nothing); with --split: write the workspace files",
   ),
   OptionDefinition.flag(
     name: 'split',
-    description:
-        "Move every row below a kind: workspace entry into that workspace's own repos.yaml (a dry run without --apply)",
+    description: "Move every row below a kind: workspace entry into that workspace's own repos.yaml (a dry run without --apply)",
   ),
 ];
 
 const skillreposCommand = CommandDefinition(
   name: 'skill-repos',
   group: fleetSkillsGroup,
-  description:
-      "repos.yaml read and checked as the skills do: repos.py's rows, tom_repos' --check, --apply and --split",
+  description: "repos.yaml read and checked as the skills do: repos.py's rows, tom_repos' --check, --apply and --split",
   details: '''
 The skill tom_repos and the reads of its library repos.py, byte for byte.
 The view is composed: the root's repos.yaml (the one at or above the folder
@@ -2977,13 +2943,11 @@ the rows below a workspace into its own repos.yaml.
 const skillworkspacesOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'list',
-    description:
-        "Every workspace entry: present / absent, branch, clean, ahead / behind, repositories (the skill's --list)",
+    description: "Every workspace entry: present / absent, branch, clean, ahead / behind, repositories (the skill's --list)",
   ),
   OptionDefinition.option(
     name: 'add',
-    description:
-        'Clone the workspace, then its own entries for this host round by round, and its links',
+    description: 'Clone the workspace, then its own entries for this host round by round, and its links',
     valueName: 'workspace',
   ),
   OptionDefinition.flag(name: 'quiet', description: 'No [info] lines'),
@@ -3017,8 +2981,7 @@ const skillworkspacesOptions = <OptionDefinition>[
   ),
   OptionDefinition.option(
     name: 'remove',
-    description:
-        "Delete the workspace's folder from this machine, when everything in it is clean and pushed",
+    description: "Delete the workspace's folder from this machine, when everything in it is clean and pushed",
     valueName: 'workspace',
   ),
   OptionDefinition.option(
@@ -3036,8 +2999,7 @@ const skillworkspacesOptions = <OptionDefinition>[
 const skillworkspacesCommand = CommandDefinition(
   name: 'skill-workspaces',
   group: fleetSkillsGroup,
-  description:
-      'The workspaces of the root listed, registered, removed or resolved, as tom_workspaces does',
+  description: 'The workspaces of the root listed, registered, removed or resolved, as tom_workspaces does',
   details: '''
 The skill tom_workspaces (but --add, which clones with the skills'
 library). A workspace is an entry of kind: workspace, a folder with its own
@@ -3100,14 +3062,12 @@ const skillsetupworkspaceOptions = <OptionDefinition>[
   OptionDefinition.flag(name: 'quiet', description: 'No [info] lines'),
   OptionDefinition.option(
     name: 'query',
-    description:
-        "fleet_setup.py's answers: machine (this host's id), hosts (one row per host), driver, check (every finding; exit 3), private-re",
+    description: "fleet_setup.py's answers: machine (this host's id), hosts (one row per host), driver, check (every finding; exit 3), private-re",
     valueName: 'query',
   ),
   OptionDefinition.option(
     name: 'write',
-    description:
-        'Write .tom/fleet.yaml from a JSON document of its shape, after the check',
+    description: 'Write .tom/fleet.yaml from a JSON document of its shape, after the check',
     valueName: 'json',
   ),
 ];
@@ -3115,8 +3075,7 @@ const skillsetupworkspaceOptions = <OptionDefinition>[
 const skillsetupworkspaceCommand = CommandDefinition(
   name: 'skill-setup-workspace',
   group: fleetSkillsGroup,
-  description:
-      "The fleet setup .tom/fleet.yaml read, checked and written, as tom_setup_workspace's library does",
+  description: "The fleet setup .tom/fleet.yaml read, checked and written, as tom_setup_workspace's library does",
   details: '''
 The fleet setup of a Tom root (the root at or above the folder you start
 in, or --root): the machines, how the driver reaches each, the driver, the
@@ -3159,16 +3118,14 @@ const skillstatusOptions = <OptionDefinition>[
   ),
   OptionDefinition.flag(
     name: 'rows',
-    description:
-        'The rows status_probe.sh prints (REPO, RUNBRANCH, OLDTREE, PROBED), byte for byte',
+    description: 'The rows status_probe.sh prints (REPO, RUNBRANCH, OLDTREE, PROBED), byte for byte',
   ),
 ];
 
 const skillstatusCommand = CommandDefinition(
   name: 'skill-status',
   group: fleetSkillsGroup,
-  description:
-      'The state of every repository of this host against origin, as the fleet status probe reports it',
+  description: 'The state of every repository of this host against origin, as the fleet status probe reports it',
   details: '''
 What status_probe.sh answers on a host, for tom_fleet_status: the root, then
 this host's entries of repos.yaml (every kind), deepest first. After a fetch
@@ -3203,19 +3160,16 @@ const skilldirtyscanOptions = <OptionDefinition>[
   ),
   OptionDefinition.flag(
     name: 'rows',
-    description:
-        'The rows of tom_dirty_work --scan (DIRTY, GROUP, UNKNOWN, SCANNED), byte for byte',
+    description: 'The rows of tom_dirty_work --scan (DIRTY, GROUP, UNKNOWN, SCANNED), byte for byte',
   ),
   OptionDefinition.option(
     name: 'baseline',
-    description:
-        'Record every path uncommitted now in this file (for :skill-reconcile-code --own-since) instead of scanning',
+    description: 'Record every path uncommitted now in this file (for :skill-reconcile-code --own-since) instead of scanning',
     valueName: 'file',
   ),
   OptionDefinition.option(
     name: 'role',
-    description:
-        'driver (default) or peer (default: TOM_FR_ROLE): on a peer the modified build artefacts are left out of the groups (the reconcile puts them back) and the rows add ARTEFACT and UNPUSHED',
+    description: 'driver (default) or peer (default: TOM_FR_ROLE): on a peer the modified build artefacts are left out of the groups (the reconcile puts them back) and the rows add ARTEFACT and UNPUSHED',
     valueName: 'driver|peer',
   ),
 ];
@@ -3223,8 +3177,7 @@ const skilldirtyscanOptions = <OptionDefinition>[
 const skilldirtyscanCommand = CommandDefinition(
   name: 'skill-dirty-scan',
   group: fleetSkillsGroup,
-  description:
-      "The uncommitted work of this host's repositories, grouped as tom_dirty_work scans it",
+  description: "The uncommitted work of this host's repositories, grouped as tom_dirty_work scans it",
   details: '''
 The scan behind tom_dirty_work: this host's code, fork and upstream entries,
 deepest first, each followed by its run worktrees under .worktrees/, then the
@@ -3262,8 +3215,7 @@ row for each local commit with real changes.
 const skillbuildbinariesOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'binaries',
-    description:
-        'The tom_binaries clone (default: the binaries entry of repos.yaml, else <workspace>/tom_binaries)',
+    description: 'The tom_binaries clone (default: the binaries entry of repos.yaml, else <workspace>/tom_binaries)',
     valueName: 'dir',
   ),
   OptionDefinition.flag(
@@ -3354,8 +3306,7 @@ astgen, tom_bs), with the same steps and the same --as-committed.
 const skillbuildbinariesCommand = CommandDefinition(
   name: 'skill-build-binaries',
   group: fleetSkillsGroup,
-  description:
-      'Build the release binaries into tom_binaries/tom/<platform>/, buildkit itself included',
+  description: 'Build the release binaries into tom_binaries/tom/<platform>/, buildkit itself included',
   details: _skillBuildDetails,
   exitCodes: {
     0: 'every release binary of this platform was built and is in place',
@@ -3378,8 +3329,7 @@ const skillbuildbinariesCommand = CommandDefinition(
 const skillbuildallbinariesCommand = CommandDefinition(
   name: 'skill-build-all-binaries',
   group: fleetSkillsGroup,
-  description:
-      'Build every binary of every project (the check that everything compiles): the release ones into tom/<platform>/, the others into the ignored all/<platform>/',
+  description: 'Build every binary of every project (the check that everything compiles): the release ones into tom/<platform>/, the others into the ignored all/<platform>/',
   details: _skillBuildDetails,
   exitCodes: {
     0: 'the full build passed and every release binary is in place',
@@ -3400,8 +3350,7 @@ const skillbuildallbinariesCommand = CommandDefinition(
 const skillbuildcorebinariesCommand = CommandDefinition(
   name: 'skill-build-core-binaries',
   group: fleetSkillsGroup,
-  description:
-      'Build the core binaries into tom_binaries/tom/<platform>/: buildkit (bk, findproject, wssetup), testkit, issuekit, d4rtgen, reflectiongenerator, astgen, tom_bs',
+  description: 'Build the core binaries into tom_binaries/tom/<platform>/: buildkit (bk, findproject, wssetup), testkit, issuekit, d4rtgen, reflectiongenerator, astgen, tom_bs',
   details: _skillBuildDetails,
   exitCodes: {
     0: 'every core binary of this platform was built and is in place',
@@ -3424,8 +3373,7 @@ const skillbuildcorebinariesCommand = CommandDefinition(
 const skillpushbinariesOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'binaries',
-    description:
-        'The tom_binaries clone (default: the kind: binaries entry of repos.yaml for this host)',
+    description: 'The tom_binaries clone (default: the kind: binaries entry of repos.yaml for this host)',
     valueName: 'dir',
   ),
   OptionDefinition.flag(
@@ -3442,8 +3390,7 @@ const skillpushbinariesOptions = <OptionDefinition>[
 const skillpushbinariesCommand = CommandDefinition(
   name: 'skill-push-binaries',
   group: fleetSkillsGroup,
-  description:
-      'Commit tom_binaries and push it, rebased onto what the other platforms pushed; never forced',
+  description: 'Commit tom_binaries and push it, rebased onto what the other platforms pushed; never forced',
   details: '''
 The skill tom_push_binaries on this host's kind: binaries entry of
 repos.yaml, with its log lines and exit codes: git add -A; a clean tree

@@ -1302,6 +1302,7 @@ bk :check --path tom_ai/core --no-cache    # the projects of a path, every item 
 bk :check --changed                        # the same items, the report narrowed to the change
 bk :check --scope _ai                      # from the Tom root: the AI state's rules only
 bk :check --scope _ai --staged             # the commit being made in _ai (the pre-commit hook)
+bk :check --scope _ai --rule ai.claims --rule ai.dispatch --fix   # the _ai guard's two repairs, then what is left
 bk :check --json                           # the run's record as JSON
 bk :check --timings                        # the parts, each batch and the slowest items
 ```
@@ -1324,6 +1325,12 @@ bk :check --timings                        # the parts, each batch and the slowe
 - `--staged` judges the commit being made, as a pre-commit hook does: only the rules that judge a commit run (they
   declare it: `StagedUse.judge` or `.only`; the `_ai` commit guard and commit scope), they read the git index against
   HEAD, and nothing is served from or written to the cache. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
+- `--fix` applies the repairs of the selected rules that declare one (`CheckRule.fix`) before they are checked, and
+  then reports what is left: `repaired: <file>` for every file a repair wrote, `left for a human: <note>` for every
+  case it declined, and `fix: <n> file(s) repaired   <m> note(s) left for a human` (on stderr with `--json`). Only on
+  request, never in a hook: `--fix` with `--staged` is a usage error (exit 2). The `_ai` guard's two repairs are rules'
+  repairs: `ai.claims` writes each `ACTIVE SET` header's recomputable values back, `ai.dispatch` sets each abandoned
+  `in-progress` mark back to `not-started`.
 - Written-off links are exceptions with a reason, e.g. `checks: exceptions: [{rule: links.dead, path: _restructuring/**,
   count: 7, reason: "..."}]` in `buildkit_master.yaml`: a `count` holds the area exactly.
 - Every setting example: `checks: settings: dart.analyze: {infos: true}` in `buildkit_master.yaml` (any level the rule

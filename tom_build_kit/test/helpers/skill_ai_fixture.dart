@@ -85,9 +85,8 @@ final String? aiStateDir = () {
 /// The skip reason of a case that needs the real `_ai`'s guard and hook.
 final String? aiGuardSkip =
     aiStateDir != null &&
-        File(
-          p.join(aiStateDir!, 'schemas', 'todo_schema_guard.py'),
-        ).existsSync() &&
+        File(p.join(aiStateDir!, 'schemas', 'todo_schema_guard.py'))
+            .existsSync() &&
         File(p.join(aiStateDir!, '.githooks', 'pre-commit')).existsSync()
     ? (aiPyDeps ? null : 'NOT MEASURED: python3 lacks pyyaml/jsonschema')
     : 'NOT MEASURED: no _ai guard under TOM_AI_DIR (or the root\'s _ai)';
@@ -95,9 +94,8 @@ final String? aiGuardSkip =
 /// The skip reason of a case that needs the real corpus validator.
 final String? aiValidatorSkip =
     aiStateDir != null &&
-        File(
-          p.join(aiStateDir!, 'schemas', 'validate_todo_corpus.py'),
-        ).existsSync()
+        File(p.join(aiStateDir!, 'schemas', 'validate_todo_corpus.py'))
+            .existsSync()
     ? (aiPyDeps ? null : 'NOT MEASURED: python3 lacks pyyaml/jsonschema')
     : 'NOT MEASURED: no validator under TOM_AI_DIR (or the root\'s _ai)';
 
@@ -182,6 +180,11 @@ class AiFixture {
       'GIT_CONFIG_GLOBAL': config.path,
       'GIT_CONFIG_NOSYSTEM': '1',
       'TOM_FIXTURE_HERMETIC_GITCONFIG': config.path,
+      // The `_ai` pre-commit hook runs `buildkit :check --scope _ai --staged`;
+      // the fixture's `_ai` has no workspace above it, so buildkit would
+      // write its run record into the repository (an untracked testlog/).
+      // Live, the record goes to the Tom root's testlog/.
+      'TOM_NO_RUN_RECORD': '1',
     };
     for (final k in [
       'TOM_WS_ROOT',
@@ -326,9 +329,8 @@ Future<AiRun> runAi(
     'TOM_FR_FLEET_RUN': '1',
     ...extraEnv,
   };
-  final cli = CliArgParser(
-    toolDefinition: buildkitTool,
-  ).parse(['-R', root, ...args]);
+  final cli = CliArgParser(toolDefinition: buildkitTool)
+      .parse(['-R', root, ...args]);
   if (cli.argumentErrors.isNotEmpty) {
     return (exit: 1, out: '', err: cli.argumentErrors.join('\n'));
   }

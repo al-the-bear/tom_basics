@@ -1,9 +1,9 @@
 /// `:check` through buildkit's runner: the first rule (config.schemas-fresh,
 /// selected with `--rule config`; BK-CHK-7 runs the shared validations)
 /// over a workspace, the cache, the selection, the report, `--json`,
-/// `--timings`, and the run's own record in `testlog/results/`.
+/// `--timings`, `--fix`, and the run's own record in `testlog/results/`.
 ///
-/// Test IDs: BK-CHK-1..10.
+/// Test IDs: BK-CHK-1..11.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -44,6 +44,31 @@ class _DescriptionRule extends CheckRule {
           evidence: context.scope.projectId,
         ),
   ];
+}
+
+/// [_DescriptionRule] with a repair: it writes the missing description,
+/// except into a package named `keep`, which it leaves for a human.
+class _FixingDescriptionRule extends _DescriptionRule {
+  const _FixingDescriptionRule();
+  @override
+  bool get fixes => true;
+  @override
+  Future<RuleFixResult> fix(RuleContext context) async {
+    final written = <String>[];
+    final notes = <String>[];
+    for (final f in context.snapshot.glob('pubspec.yaml')) {
+      final text = context.snapshot.text(f)!;
+      if (text.contains('description:')) continue;
+      if (text.contains('name: keep')) {
+        notes.add('$f: the description is the owner\'s to write');
+        continue;
+      }
+      File(p.join(context.snapshot.tomRoot, f))
+          .writeAsStringSync('${text}description: Repaired.\n');
+      written.add(f);
+    }
+    return RuleFixResult(written: written, notes: notes);
+  }
 }
 
 /// A project rule that judges a commit only: it runs with `--staged`.
@@ -463,5 +488,59 @@ checks:
     expect(staged, contains('test.staged'));
     expect(staged, contains('staged true'));
     expect(staged, isNot(contains('test.description')));
+  });
+
+  test('BK-CHK-11: --fix applies the repairs, prints each file written and '
+      'each note left for a human, and reports what is left; not with '
+      '--staged [2026-12-27]', () async {
+    File(p.join(ws, 'k', 'pubspec.yaml'))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('name: keep\n');
+    const rules = [_FixingDescriptionRule()];
+    final (plainCode, plain) = await buildkit([
+      ':check',
+      '--jobs',
+      '1',
+    ], rules: rules);
+    expect(plainCode, 1);
+    expect(plain, isNot(contains('fix:')));
+    expect(
+      File(p.join(ws, 'b', 'pubspec.yaml')).readAsStringSync(),
+      'name: b\n',
+    );
+
+    final (code, text) = await buildkit([
+      ':check',
+      '--fix',
+      '--jobs',
+      '1',
+    ], rules: rules);
+    expect(
+      File(p.join(ws, 'b', 'pubspec.yaml')).readAsStringSync(),
+      'name: b\ndescription: Repaired.\n',
+    );
+    expect(text, contains('  repaired: ws/b/pubspec.yaml'));
+    expect(
+      text,
+      contains(
+        '  left for a human: ws/k/pubspec.yaml: the description is the '
+        'owner\'s to write',
+      ),
+    );
+    expect(
+      text,
+      contains('fix: 1 file(s) repaired   1 note(s) left for a human'),
+    );
+    // The report after the repairs: only the package left for a human fails.
+    expect(code, 1);
+    expect(text, contains('test.description.missing'));
+    expect(text, isNot(contains('[b]')));
+
+    final (stagedCode, _) = await buildkit([
+      ':check',
+      '--fix',
+      '--staged',
+    ], rules: rules);
+    expect(stagedCode, 2);
   });
 }

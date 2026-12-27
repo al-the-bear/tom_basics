@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.97.0
+
+### Added
+
+- `:check --fix`: the repairs of the selected rules that declare one run
+  before they are checked, and the report shows what is left; each file a
+  repair wrote (`repaired: <file>`), each note it left for a human, and the
+  counts are printed. The `_ai` guard's two repairs come with it
+  (tom_aibuild_base 0.31.0): `ai.claims` repairs the `ACTIVE SET` headers,
+  `ai.dispatch` resets abandoned `in-progress` marks. Not with `--staged`
+  (exit 2). BK-CHK-11.
+
 ## 1.96.0
 
 ### Added
