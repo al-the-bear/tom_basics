@@ -3,7 +3,7 @@
 /// a test profile — typed reading, the problems they report, and the
 /// schema's declarations.
 ///
-/// Test IDs: AIBBAS-TFM-1..8.
+/// Test IDs: AIBBAS-TFM-1..9.
 library;
 
 import 'package:test/test.dart';
@@ -276,6 +276,48 @@ test-profiles:
               'drive': ['t.dart'],
               'run-id': '{date}-base',
               'logs': 'testlog/base_{id}',
+            },
+          },
+        },
+      }),
+      isEmpty,
+    );
+  });
+
+  test('AIBBAS-TFM-9: a companion app\'s drive report names the file the '
+      'drive command reports to, one per driven file [2026-12-27]', () {
+    final problems = <ConfigProblem>[];
+    final profiles = _read('''
+test-profiles:
+  base:
+    companion-app:
+      app: test/app
+      drive: [t.dart]
+      drive-command: flutter test {file} --file-reporter json:{out}/{base}.result.json
+      drive-report: "{out}/{base}.result.json"
+  plain:
+    companion-app: {app: test/app, drive: [t.dart]}
+  shared:
+    companion-app: {app: a, drive: [t.dart], drive-report: "{out}/all.json"}
+''', problems).testProfiles;
+    expect(profiles.keys, ['base', 'plain']);
+    expect(
+      profiles['base']!.companionApp!.driveReport,
+      '{out}/{base}.result.json',
+    );
+    expect(profiles['plain']!.companionApp!.driveReport, isNull);
+    expect(problems.map((p) => '${p.key}: ${p.message}'), [
+      'test-profiles.shared: companion-app.drive-report: has no `{base}` or '
+          '`{file}`: every driven file needs its own report',
+    ]);
+    expect(
+      validateSchema(buildkitSchema, {
+        'test-profiles': {
+          'base': {
+            'companion-app': {
+              'app': 'a',
+              'drive': ['t.dart'],
+              'drive-report': '{out}/{base}.json',
             },
           },
         },

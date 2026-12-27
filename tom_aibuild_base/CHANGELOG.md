@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0
+
+### Added
+
+- Companion apps take `drive-report:`: the file the drive command writes its
+  package:test JSON report to (`--file-reporter json:<file>`, one per driven
+  file); the results are read from there and the command's output, the file's
+  log, stays readable.
+
 ## 0.33.1
 
 ### Added

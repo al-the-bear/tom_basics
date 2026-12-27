@@ -301,6 +301,7 @@ class CompanionApp {
     this.stages = const [],
     this.runId = defaultCompanionRunId,
     this.logs = defaultCompanionLogs,
+    this.driveReport,
   });
 
   final String app;
@@ -322,6 +323,13 @@ class CompanionApp {
   /// `logs:`: the folder of the run's logs, relative to the project, with
   /// `{profile}` and `{id}`.
   final String logs;
+
+  /// `drive-report:`: the file the drive command writes its package:test
+  /// JSON report to (`--file-reporter json:<file>`), relative to the
+  /// project, with the drive command's words (`{out}`, `{base}`, ...); its
+  /// results are read from there, and the command's output, the readable
+  /// reporter's, stays the file's log. Null: the command reports on stdout.
+  final String? driveReport;
 }
 
 /// `platform:` of a test profile: [command] run in a container of [os] —
@@ -422,6 +430,7 @@ readProfileFamilies(
       'stages',
       'run-id',
       'logs',
+      'drive-report',
     });
     Duration duration(String key, Duration fallback) {
       if (rawApp[key] == null) return fallback;
@@ -475,6 +484,15 @@ readProfileFamilies(
     if (!logs.contains('{id}')) {
       r.problem('$at.logs', 'has no `{id}`: every run needs its own folder');
     }
+    final driveReport = r.string(rawApp['drive-report'], '$at.drive-report');
+    if (driveReport != null &&
+        !driveReport.contains('{base}') &&
+        !driveReport.contains('{file}')) {
+      r.problem(
+        '$at.drive-report',
+        'has no `{base}` or `{file}`: every driven file needs its own report',
+      );
+    }
     if (appDir != null) {
       app = CompanionApp(
         app: appDir,
@@ -489,6 +507,7 @@ readProfileFamilies(
         stages: stages,
         runId: runId,
         logs: logs,
+        driveReport: driveReport,
       );
     }
   }

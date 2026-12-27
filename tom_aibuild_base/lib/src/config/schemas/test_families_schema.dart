@@ -245,6 +245,12 @@ const companionAppSchema = SchemaNode(
       type: 'string',
       minLength: 1,
     ),
+    'drive-report': SchemaNode(
+      description:
+          'The file the drive command writes its package:test JSON report to (`--file-reporter json:<file>`), relative to the project, with `{out}`, `{base}`, `{file}`, `{id}`; its results are read from there and the command\'s output stays the file\'s log. Default: the command reports on stdout.',
+      type: 'string',
+      minLength: 1,
+    ),
     'logs': SchemaNode(
       description:
           'The folder of the run\'s logs, relative to the project, with `{profile}` and `{id}` (it must contain `{id}`); default `testlog/families/companion_{profile}_{id}`.',

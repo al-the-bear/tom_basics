@@ -106,7 +106,8 @@ test-profiles:
       ready: 'listening on'                  # a regular expression of its output
       ready-timeout: 120s
       drive: test/flutter_base_*_test.dart   # the files, driven one by one
-      drive-command: flutter test {file} --reporter json --timeout 65s
+      drive-command: flutter test {file} --timeout 65s --file-reporter json:{out}/{base}.result.json
+      drive-report: "{out}/{base}.result.json"  # the results; the output stays readable
       idle-timeout: 300s                     # killed without output for that long
       timeout: 900s                          # killed after that long in all
       run-id: "{date}-base"                  # the run's {id}; default {date}
@@ -118,7 +119,7 @@ test-profiles:
         inventory: {at: after, command: "dart run ../tool/framework_error_inventory.dart {out} --summary"}
 ```
 
-The drive command reports in the package:test JSON protocol (the default `flutter test {file} --reporter json`); each test it reports is recorded, a file killed by the watchdog or reporting nothing is `drive > <file>`. A stage runs before the driven files (`at: before`, the default) or after them, in the project; its `skip:` callback is evaluated on the process's one D4rt interpreter, created on first use and kept warm for the whole run. `{out}` is the run's folder, `logs:` (default `testlog/families/companion_{profile}_{id}`; it must hold `{id}`), with the logs of the build, the app, each file and each stage; `{id}` is the run's id, `run-id:` with `{date}` its start minute `YYYYMMDD-HHMM` (default `{date}`); a run given an id on the command line takes that instead, so two runs can share one folder name. The drive command also sees `{base}`, the driven file's name without `.dart`. `drive-command` must hold `{file}`; `ready` goes with `start`.
+The drive command reports in the package:test JSON protocol: on its output (the default `flutter test {file} --reporter json`), or into the file `drive-report:` names (`--file-reporter json:<file>`, one per driven file: it holds `{base}` or `{file}`), so that its output — the file's log — stays the readable reporter's; each test it reports is recorded, a file killed by the watchdog or reporting nothing is `drive > <file>`. A stage runs before the driven files (`at: before`, the default) or after them, in the project; its `skip:` callback is evaluated on the process's one D4rt interpreter, created on first use and kept warm for the whole run. `{out}` is the run's folder, `logs:` (default `testlog/families/companion_{profile}_{id}`; it must hold `{id}`), with the logs of the build, the app, each file and each stage; `{id}` is the run's id, `run-id:` with `{date}` its start minute `YYYYMMDD-HHMM` (default `{date}`); a run given an id on the command line takes that instead, so two runs can share one folder name. The drive command also sees `{base}`, the driven file's name without `.dart`. `drive-command` must hold `{file}`; `ready` goes with `start`.
 
 ## `platform:` (a test profile)
 
