@@ -894,11 +894,58 @@ final buildkitSchema = SchemaDocument(
                   description: 'Path or glob of the report it writes.',
                   type: 'string',
                 ),
+                'each': SchemaNode(
+                  ref: '#/definitions/eachEntries',
+                  description:
+                      'Instead of `tool:` or `command:`: programs run one by one after `build:`, each run one test.',
+                ),
+                'build': SchemaNode(
+                  description:
+                      'With `each:`, a command run first; a failing build stops the run.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+                'env': SchemaNode(
+                  description:
+                      'With `each:`, environment variables for every run.',
+                  type: 'object',
+                  additionalProperties: SchemaNode(type: 'string'),
+                ),
               },
               oneOf: [
                 SchemaNode(required: ['tool']),
                 SchemaNode(required: ['command']),
+                SchemaNode(required: ['each']),
               ],
+              not: SchemaNode(
+                anyOf: [
+                  // build: and env: go with each:.
+                  SchemaNode(
+                    allOf: [
+                      SchemaNode(not: SchemaNode(required: ['each'])),
+                      SchemaNode(
+                        anyOf: [
+                          SchemaNode(required: ['build']),
+                          SchemaNode(required: ['env']),
+                        ],
+                      ),
+                    ],
+                  ),
+                  // each: reports by exit codes.
+                  SchemaNode(
+                    allOf: [
+                      SchemaNode(required: ['each']),
+                      SchemaNode(
+                        anyOf: [
+                          SchemaNode(required: ['report']),
+                          SchemaNode(required: ['report-path']),
+                          SchemaNode(required: ['args']),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           'command': SchemaNode(
@@ -923,37 +970,9 @@ final buildkitSchema = SchemaDocument(
           ),
           'env': SchemaNode(ref: '#/definitions/runnerTemplate/properties/env'),
           'each': SchemaNode(
+            ref: '#/definitions/eachEntries',
             description:
-                'The per-file runner, in place of `runner:` and `command:`: after `build:`, each entry runs its `command:` once for every file its `files:` globs match (sorted, relative to the project), or once without `files:`, and records one test per run, passed when it exits 0. In the command and the name, {file} is the file\'s path relative to the project and {file-name} its name without the extension; `env:` applies to every run.',
-            type: 'array',
-            minItems: 1,
-            items: SchemaNode(
-              type: 'object',
-              additionalProperties: false,
-              required: ['command'],
-              properties: {
-                'files': SchemaNode(
-                  ref: '#/definitions/stringOrList',
-                  description:
-                      'Globs, relative to the project, of the files the command runs for; a glob that matches no file fails the run.',
-                ),
-                'command': SchemaNode(
-                  description: 'The shell command, run in the project folder.',
-                  type: 'string',
-                  minLength: 1,
-                ),
-                'name': SchemaNode(
-                  description:
-                      'The test\'s name; default {file}. Needed without `files:`.',
-                  type: 'string',
-                  minLength: 1,
-                ),
-              },
-              anyOf: [
-                SchemaNode(required: ['files']),
-                SchemaNode(required: ['name']),
-              ],
-            ),
+                'The per-file runner, in place of `runner:` and `command:`: after `build:`, each entry runs its `command:` once for every file its `files:` globs match (sorted, relative to the project), or once without `files:`, and records one test per run, passed when it exits 0. `env:` applies to every run.',
           ),
           'coverage': SchemaNode(
             description:
@@ -1338,6 +1357,39 @@ final buildkitSchema = SchemaDocument(
     ),
     'pipelines': pipelinesSchema,
     'pipelineSteps': pipelineStepsSchema,
+    'eachEntries': SchemaNode(
+      description:
+          'Commands run once per file of a glob, or once: each run is one test, passed when it exits 0. In the command and the name, {file} is the file\'s path relative to the project and {file-name} its name without the extension.',
+      type: 'array',
+      minItems: 1,
+      items: SchemaNode(
+        type: 'object',
+        additionalProperties: false,
+        required: ['command'],
+        properties: {
+          'files': SchemaNode(
+            ref: '#/definitions/stringOrList',
+            description:
+                'Globs, relative to the project, of the files the command runs for; a glob that matches no file fails the run.',
+          ),
+          'command': SchemaNode(
+            description: 'The shell command, run in the project folder.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'name': SchemaNode(
+            description:
+                'The test\'s name; default {file}. Needed without `files:`.',
+            type: 'string',
+            minLength: 1,
+          ),
+        },
+        anyOf: [
+          SchemaNode(required: ['files']),
+          SchemaNode(required: ['name']),
+        ],
+      ),
+    ),
     'stringOrList': SchemaNode(
       oneOf: [
         SchemaNode(type: 'string'),

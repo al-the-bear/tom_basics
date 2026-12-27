@@ -1,7 +1,7 @@
 /// The schema validator: the draft-07 keywords SchemaNode declares, on
 /// small schemas and on the build files' own.
 ///
-/// Test IDs: AIBBAS-VAL-1..7.
+/// Test IDs: AIBBAS-VAL-1..8.
 library;
 
 import 'package:test/test.dart';
@@ -240,5 +240,51 @@ void main() {
     );
     // build: without a runner, a command or each: stays refused.
     expect(check({'build': 'make'}), isNotEmpty);
+  });
+
+  test('AIBBAS-VAL-8: a tester runs a tool, a command or each: (with build: '
+      'and env:), exactly one of them [2026-12-27]', () {
+    List<String> check(Map<String, Object?> tester) => [
+      for (final v in validateSchema(buildkitSchema, {
+        'testkit': {
+          'testers': [tester],
+        },
+      }))
+        '$v',
+    ];
+    expect(
+      check({
+        'name': 'samples',
+        'build': 'npm run build',
+        'env': {'A': 'b'},
+        'each': [
+          {'command': 'node dist/examples/a.js', 'name': 'examples/a.ts'},
+        ],
+      }),
+      isEmpty,
+    );
+    expect(check({'name': 'golden', 'command': 'sh golden.sh'}), isEmpty);
+    // each: beside command:; build: without each:; each: with a report.
+    expect(
+      check({
+        'name': 'x',
+        'command': 'y',
+        'each': [
+          {'command': 'z', 'name': 'z'},
+        ],
+      }),
+      isNotEmpty,
+    );
+    expect(check({'name': 'x', 'command': 'y', 'build': 'b'}), isNotEmpty);
+    expect(
+      check({
+        'name': 'x',
+        'report': 'tap',
+        'each': [
+          {'command': 'z', 'name': 'z'},
+        ],
+      }),
+      isNotEmpty,
+    );
   });
 }

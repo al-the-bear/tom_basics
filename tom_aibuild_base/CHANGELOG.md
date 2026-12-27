@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.0
+
+### Added
+
+- A custom tester (`testkit: testers:`) may run programs one by one: `each:`
+  with its `build:` and `env:`, instead of `tool:` or `command:`. Exactly one
+  of the three; `build:` and `env:` go with `each:`, and `report:`,
+  `report-path:` and `args:` do not. The entries of `testkit: each:` and a
+  tester's `each:` are one definition, `eachEntries`. AIBBAS-VAL-8.
+
 ## 0.36.0
 
 ### Added
