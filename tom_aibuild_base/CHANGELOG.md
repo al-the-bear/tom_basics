@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.46.0
+
+### Added
+
+- `bundle-native:` of `buildkit.yaml` (`BundleNativeConfig`,
+  `BundleNativeFile`): the native binaries `buildkit :bundle-native` places
+  in a macOS application bundle — each file's source in the binaries layer
+  (`{platform}` the host's), its folder in the bundle, its ad-hoc signing
+  identifier, `optional` and `fresh`; `root` and `debug`. Read typed, its
+  problems reported, declared in the schema. AIBBAS-BNC-1..3.
+
 ## 0.45.0
 
 ### Changed

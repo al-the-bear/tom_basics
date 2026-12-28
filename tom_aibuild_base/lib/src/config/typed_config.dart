@@ -6,6 +6,7 @@
 library;
 
 import '../model/config_file.dart';
+import 'bundle_native_config.dart';
 import 'checks_config.dart';
 import 'package_release_config.dart';
 import 'profiles_config.dart';
@@ -105,6 +106,7 @@ const projectTypedKeys = {
   runProfilesKey,
   benchKey,
   packageKey,
+  bundleNativeKey,
   conformanceKey,
   goldenKey,
   examplesKey,
@@ -220,6 +222,7 @@ class ProjectConfig {
     this.runProfiles,
     this.bench,
     this.package,
+    this.bundleNative,
     this.conformance,
     this.golden,
     this.examples,
@@ -249,6 +252,10 @@ class ProjectConfig {
 
   /// How the project is packaged (`package:`); null without it.
   final PackageConfig? package;
+
+  /// The native binaries placed in its macOS application bundle
+  /// (`bundle-native:`); null without it.
+  final BundleNativeConfig? bundleNative;
 
   /// The corpus and its runner per language (`conformance:`); null without.
   final ConformanceConfig? conformance;
@@ -327,6 +334,11 @@ class ProjectConfig {
     BenchEntry.read(file.raw[benchKey], file: file.path, problems: problems),
     PackageConfig.read(
       file.raw[packageKey],
+      file: file.path,
+      problems: problems,
+    ),
+    BundleNativeConfig.read(
+      file.raw[bundleNativeKey],
       file: file.path,
       problems: problems,
     ),

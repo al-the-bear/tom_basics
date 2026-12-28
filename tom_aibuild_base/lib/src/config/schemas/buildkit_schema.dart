@@ -5,6 +5,8 @@ library;
 
 import 'package:tom_build_base/tom_build_base_v2.dart' show projectIdPattern;
 
+import '../bundle_native_config.dart'
+    show bundleIdentifierPattern, bundleNativeKey;
 import '../schema_node.dart';
 import '../project_tools.dart' show toolNamePattern, toolsKey;
 import '../profiles_config.dart'
@@ -278,6 +280,66 @@ final buildkitSchema = SchemaDocument(
         ),
       ),
       'package': packageSchema,
+      bundleNativeKey: SchemaNode(
+        description:
+            'The native binaries `buildkit :bundle-native` places in the project\'s macOS application bundle (an Xcode Run Script phase calls it with the build settings CONFIGURATION, TARGET_BUILD_DIR and WRAPPER_NAME): each copied from the binaries layer (TOM_BINARIES_ROOT, else the parent of TOM_BINARY_PATH, else `root`, else the workspace\'s repository of kind binaries) into the bundle; one with `sign` is copied to a new file, signed ad hoc and renamed into place. Release and Profile builds bundle; Debug only with `debug: true`; TOM_BUNDLE_NATIVE_BINARIES=YES or NO overrides.',
+        type: 'object',
+        additionalProperties: false,
+        required: ['files'],
+        properties: {
+          'root': SchemaNode(
+            description:
+                'The binaries layer, relative to the project, when the environment names none; default the workspace\'s repository of kind binaries.',
+            type: 'string',
+            minLength: 1,
+          ),
+          'debug': SchemaNode(
+            description: 'Debug builds bundle too.',
+            type: 'boolean',
+            defaultValue: false,
+          ),
+          'files': SchemaNode(
+            description: 'The files, in the order they are placed.',
+            type: 'array',
+            minItems: 1,
+            items: SchemaNode(
+              type: 'object',
+              additionalProperties: false,
+              required: ['from', 'to'],
+              properties: {
+                'from': SchemaNode(
+                  description:
+                      'The source, relative to the binaries layer; `{platform}` is the host\'s binaries platform (darwin-arm64). A trailing `/` copies a folder\'s contents.',
+                  type: 'string',
+                  minLength: 1,
+                ),
+                'to': SchemaNode(
+                  description:
+                      'The destination folder, relative to the application bundle (`Contents/MacOS`).',
+                  type: 'string',
+                ),
+                'sign': SchemaNode(
+                  description:
+                      'Sign it ad hoc with this identifier (`codesign --force --sign - --identifier <sign>`).',
+                  type: 'string',
+                  pattern: bundleIdentifierPattern,
+                ),
+                'optional': SchemaNode(
+                  description: 'A missing source is skipped, not a failure.',
+                  type: 'boolean',
+                  defaultValue: false,
+                ),
+                'fresh': SchemaNode(
+                  description:
+                      'The destination folder is emptied before this entry is copied.',
+                  type: 'boolean',
+                  defaultValue: false,
+                ),
+              },
+            ),
+          ),
+        },
+      ),
       conformanceKey: conformanceSchema,
       goldenKey: goldenSchema,
       examplesKey: examplesSchema,

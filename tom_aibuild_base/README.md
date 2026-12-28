@@ -79,6 +79,10 @@ folder.
   :package` builds, and `release:` of a `buildkit_master.yaml`, at its top
   level and per `scopes:` entry (`ReleaseEntry`: kinds `snapshot`, `apt`,
   `vsix`, `website`), which `buildkit :release` publishes.
+- **Native binaries in an app bundle** — `bundle-native:` of a
+  `buildkit.yaml` (`BundleNativeConfig`): the files `buildkit
+  :bundle-native` copies from the binaries layer into a macOS application
+  bundle, each to its folder of the bundle, the executables signed ad hoc.
 - **Test profiles** — the `test-profiles:` section of a `buildkit.yaml`
   (`TestProfile`): services from a Docker image or a Compose file, their
   readiness, environment, tags, time zones, PATH, tokens, `all-skipped:` and

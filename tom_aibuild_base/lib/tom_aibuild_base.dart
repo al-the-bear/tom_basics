@@ -349,6 +349,12 @@ export 'src/config/schema_files.dart'
         writeSchemaFiles;
 export 'src/config/project_tools.dart'
     show ProjectTool, toolNamePattern, toolsKey;
+export 'src/config/bundle_native_config.dart'
+    show
+        BundleNativeConfig,
+        BundleNativeFile,
+        bundleIdentifierPattern,
+        bundleNativeKey;
 export 'src/config/package_release_config.dart'
     show
         DebPackage,
