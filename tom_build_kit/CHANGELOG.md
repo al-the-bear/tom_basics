@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.110.0
+
+### Changed
+
+- On tom_aibuild_base 0.44.0: `:check` gains the build and generated output
+  rules `dartdoc.build` (opt-in), `generated.analyze`, `dart.compiles`
+  (opt-in), `dart.shipped-imports` and the workspace rule `dart.downstream`;
+  `generated.fresh` runs a package's own registered `generators`.
+
 ## 1.109.0
 
 ### Changed
