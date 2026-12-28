@@ -127,11 +127,40 @@ List<(int, String)> danglingReferences(String text) {
 /// anchors as GitHub numbers them, the `id` / `name` of its HTML elements
 /// (`<a id="ov-x"></a>`) and its DocSpecs heading ids (`<!--[FRE-REQU-3]-->`,
 /// which the MD Browser resolves).
-Set<String> documentAnchors(String text) => {
-  ...MarkdownOutline.parse(text).anchors,
-  for (final m in _htmlId.allMatches(text)) m[1]!.toLowerCase(),
-  for (final m in _docSpecsId.allMatches(text)) m[1]!.toLowerCase(),
-};
+Set<String> documentAnchors(String text) {
+  final prose = _outsideFences(text);
+  return {
+    ...MarkdownOutline.parse(text).anchors,
+    for (final m in _htmlId.allMatches(prose)) m[1]!.toLowerCase(),
+    for (final m in _docSpecsId.allMatches(prose)) m[1]!.toLowerCase(),
+  };
+}
+
+/// [text] with the lines of its fenced code blocks (fences included)
+/// blanked: an id quoted in a code sample defines no anchor.
+String _outsideFences(String text) {
+  final open = RegExp(r'^ {0,3}(`{3,}|~{3,})');
+  final out = <String>[];
+  String? fence;
+  for (final line in text.split('\n')) {
+    if (fence != null) {
+      final close = RegExp(
+        '^ {0,3}${RegExp.escape(fence[0])}{${fence.length},}\\s*\$',
+      );
+      if (close.hasMatch(line.replaceAll('\r', ''))) fence = null;
+      out.add('');
+      continue;
+    }
+    final m = open.firstMatch(line);
+    if (m != null) {
+      fence = m.group(1);
+      out.add('');
+      continue;
+    }
+    out.add(line);
+  }
+  return out.join('\n');
+}
 
 /// Decodes `%XX` escapes as a renderer does (a target is a URL); a target
 /// that does not decode is taken as written.

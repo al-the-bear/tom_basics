@@ -95,6 +95,16 @@ an indicator — `?` `[` `]` `{`
         ),
         {'ov-x', 'y'},
       );
+      expect(
+        documentAnchors(
+          '## Usage\n\n```html\n<a id="quoted"></a>\n```\n\n'
+          '~~~\n<!--[FENCED-ID]-->\n~~~\n<a id="real"></a>\n',
+        ),
+        {'usage', 'real'},
+        reason:
+            'an id quoted in a fenced block defines no anchor (tom_core '
+            'check_doc_tocs.py self-test; tom_core 05b_wst7)',
+      );
     });
   });
 

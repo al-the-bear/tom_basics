@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.43.0
+
+### Added
+
+- The section, path and file rules: `docs.section-refs` (a `§ n` reference
+  names a document and a section it has; the guidelines' `[file.md § n]` rule
+  headings name a file the guideline reader finds and a section it has),
+  `docs.source-paths` (a `**Source:**` pointer resolves), `docs.toc` (a table
+  of contents lists the document's headings, in order), `files.svg-wellformed`
+  (an SVG is well-formed XML) — run class `repository` — and
+  `docs.line-citations` (a comment, figure or guide names a thing, not a line
+  number), `docs.readme-status` (a README's stated version is the pubspec's
+  and it states no test count), `pubspec.boilerplate` (no generator
+  placeholder or tutorial commentary) — run class `project`, opt-in with
+  `enabled: true`. The ports of
+  tom_core's `check_section_refs.py`, `check_section_numbers.py`,
+  `check_doc_source_paths.py`, `check_source_citations.py`,
+  `check_doc_tocs.py`, `check_figure_wellformed.py`, `check_readme_status.py`
+  and `check_pubspec_boilerplate.py`. AIBBAS-SRF-1..12, AIBBAS-SRC-1..8,
+  AIBBAS-LCI-1..11, AIBBAS-TOC-1..8, AIBBAS-SVG-1..6, AIBBAS-RST-1..7,
+  AIBBAS-PBP-1..7.
+
+### Fixed
+
+- `links.anchor`: an `<a id>` or DocSpecs id written inside a fenced code
+  block no longer counts as an anchor the document defines.
+
 ## 0.42.0
 
 ### Added

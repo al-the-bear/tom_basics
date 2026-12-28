@@ -32,7 +32,7 @@ tools:` and listed by `toolRulesOf(model)` ([project_tools.md](project_tools.md#
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->58 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->79 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -68,6 +68,13 @@ committed JSON schemas of the build files and of the model's JSON
 | `DartSamplesRule` | `docs.dart-samples` | [The document rules](#the-document-rules) |
 | `ErrorKeysRule` | `docs.error-keys` | [The document rules](#the-document-rules) |
 | `AttributionsRule` | `docs.attributions` | [The document rules](#the-document-rules) |
+| `SectionRefsRule` | `docs.section-refs` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `SourcePathsRule` | `docs.source-paths` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `LineCitationsRule` | `docs.line-citations` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `TocRule` | `docs.toc` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `SvgWellformedRule` | `files.svg-wellformed` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `ReadmeStatusRule` | `docs.readme-status` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `PubspecBoilerplateRule` | `pubspec.boilerplate` | [The section, path and file rules](#the-section-path-and-file-rules) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -95,6 +102,22 @@ committed JSON schemas of the build files and of the model's JSON
 | `ForbiddenPatternsRule` | `code.forbidden-patterns` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `AnalyzerExcludesRule` | `code.analyzer-excludes` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `GeneratorSkewRule` | `code.generator-skew` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `AiShapeRule` | `ai.shape` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiReferencesRule` | `ai.references` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiClaimsRule` | `ai.claims` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiQuotationsRule` | `ai.quotations` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiScopeRule` | `ai.scope` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiArtefactsRule` | `ai.artefacts` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiDispatchRule` | `ai.dispatch` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiOwnershipRule` | `ai.ownership` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiBlockingRule` | `ai.blocking` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiLayoutRule` | `ai.layout` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiQuestRecordsRule` | `ai.quest-records` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiReleasesRule` | `ai.releases` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiReleasesAdvisoryRule` | `ai.releases-advisory` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiCommitScopeRule` | `ai.commit-scope` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiCommitGuardRule` | `ai.commit-guard` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
+| `AiCommitGuardAdvisoryRule` | `ai.commit-guard-advisory` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
 
 <!-- /index -->
 
@@ -395,6 +418,36 @@ code. They are the ports of tom_core's `check_doc_dart_blocks.py`,
 **Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
 list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every
 file below it. A reference or a code root outside the package so invalidates the verdict like a file of its own.
+
+## The section, path and file rules
+
+Seven rules hold what a document points at — a section, a path, a line, its
+own headings — and two files to their form. They are the ports of tom_core's
+`check_section_refs.py` with `check_section_numbers.py`,
+`check_doc_source_paths.py`, `check_source_citations.py`, the
+table-of-contents half of `check_doc_tocs.py` (its anchor half is
+`links.anchor`), `check_figure_wellformed.py`, `check_readme_status.py` and
+`check_pubspec_boilerplate.py`. The repository rules read the repository's
+tracked files and are on wherever they apply; the three project rules are
+opt-in (`enabled: true`), since most packages outside tom_core carry a
+backlog of them.
+
+| Id | Run class | Holds |
+| --- | --- | --- |
+| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`) |
+| `docs.source-paths` | `repository` | a `**Source:**` pointer names a path that exists in the repository, the Tom root or `roots` (`.unresolved`); a backticked `lib/src/<dir>/` claim names a directory that exists or one a removal record (`removalRecords`) names (`.unrecorded`) |
+| `docs.line-citations` | `project` | a Dart comment, an SVG figure or a navigating document (`README.md`, `doc/`, `guides`) names a thing, not a line: `file.ext:42` (`.cross`) or `line 42` with no file (`.self`); the citable extensions are those of the repository's files (`vocabulary`, `extensions`) |
+| `docs.toc` | `repository` | a contents heading (`headings`, default `Table of Contents`) lists every section of its level (`.missing`), no entry that resolves to no heading (`.stale`), in the document's order (`.order`) |
+| `files.svg-wellformed` | `repository` | every SVG (`files`) is well-formed XML (`.malformed`, with line and column; `.unreadable`), since a figure that does not parse renders as nothing |
+| `docs.readme-status` | `project` | the README's `## Status` section (`readme`, `heading`) states the pubspec's version (`.version`) and no test count (`.test-count`, `testCount`); `required` makes a missing section a finding (`.missing`) |
+| `pubspec.boilerplate` | `project` | the pubspec carries no generator placeholder description (`.placeholder-description`), no missing description (`.no-description`, `requireDescription`) and none of the `flutter create` / `dart create` tutorial comments (`.commentary`) |
+
+`docs.section-refs` and `docs.source-paths` read documents outside their
+repository, so their verdicts are never cached. tom_core's configuration (the
+agent container's `buildkit_master.yaml`) names its specifications
+(`namedDocuments`), leaves its README's index of working documents out, and
+gives `docs.source-paths` the sibling repository and the completion corpus as
+removal records.
 
 ## The marker rules
 

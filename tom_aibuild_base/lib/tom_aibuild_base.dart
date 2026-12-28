@@ -130,6 +130,13 @@ export 'src/check/apidocs/exported_api.dart'
 export 'src/check/rules/api_signatures_rule.dart' show ApiSignaturesRule;
 export 'src/check/rules/api_summary_rule.dart' show ApiSummaryRule;
 export 'src/check/rules/attributions_rule.dart' show AttributionsRule;
+export 'src/check/rules/section_refs_rule.dart' show SectionRefsRule;
+export 'src/check/rules/source_paths_rule.dart' show SourcePathsRule;
+export 'src/check/rules/line_citations_rule.dart' show LineCitationsRule;
+export 'src/check/rules/toc_rule.dart' show TocRule;
+export 'src/check/rules/svg_wellformed_rule.dart' show SvgWellformedRule;
+export 'src/check/rules/readme_status_rule.dart' show ReadmeStatusRule;
+export 'src/check/rules/pubspec_boilerplate_rule.dart' show PubspecBoilerplateRule;
 export 'src/check/rules/dart_blocks_rule.dart' show DartBlocksRule;
 export 'src/check/rules/dart_samples_rule.dart' show DartSamplesRule;
 export 'src/check/rules/doc_inventory_rules.dart'
