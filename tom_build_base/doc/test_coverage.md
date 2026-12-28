@@ -97,7 +97,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 82 | [Declared Natures](#82-declared-natures) | 10 | 10✅ | `v2/traversal/declared_natures_test.dart` | [→](#82-declared-natures) |
 | 83 | [Wired Option Values](#83-wired-option-values) | 4 | 4✅ | `v2/core/wired_option_values_test.dart` | [→](#83-wired-option-values) |
 | 84 | [Nested Invocation Folder](#84-nested-invocation-folder) | 4 | 4✅ | `v2/core/nested_invocation_folder_test.dart` | [→](#84-nested-invocation-folder) |
-| — | **Total** | **1352** | **1352✅** | | |
+| 85 | [Command Usage Exit Code](#85-command-usage-exit-code) | 2 | 2✅ | `v2/core/command_usage_exit_code_test.dart` | [→](#85-command-usage-exit-code) |
+| — | **Total** | **1354** | **1354✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1700,6 +1701,17 @@ over quietly, as one without the command's natures is.
 
 ---
 
+## 85. Command Usage Exit Code
+
+**Test file:** `test/v2/core/command_usage_exit_code_test.dart` (a strict tool with two commands, one setting `usageExitCode: 2`)
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-CUEC-1 | A command's own exit code | ✅ | An option the command does not declare ends the run with its `usageExitCode`; the command alone passes. |
+| BLDBAS-CUEC-2 | The tool's exit code | ✅ | A command without one keeps the tool's `usageErrorExitCode`. |
+
+---
+
 ## Test Gaps & Potential Additions
 
 The current test suite is comprehensive. Areas where additional tests could be valuable:
@@ -1712,4 +1724,4 @@ The current test suite is comprehensive. Areas where additional tests could be v
 | `--dump-definitions` output format | Tested in ToolRunner | Validate complete YAML structure | Low |
 | ConfigLoader with nested `@{...}` in `@[...]` | ✅ Recursive test exists | Additional nesting depth scenarios | Low |
 
-Overall coverage assessment: **Excellent — 1352 tests covering all features.**
+Overall coverage assessment: **Excellent — 1354 tests covering all features.**

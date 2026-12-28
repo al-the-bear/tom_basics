@@ -788,7 +788,7 @@ class ToolRunner {
       }
       return ToolResult.failure(
         'Invalid arguments: ${cliArgs.argumentErrors.join('; ')}',
-        exitCode: tool.usageErrorExitCode,
+        exitCode: _argumentErrorExitCode(cliArgs, tool),
       );
     }
 
@@ -920,7 +920,7 @@ class ToolRunner {
           }
           return ToolResult.failure(
             'Invalid arguments: ${cliArgs.argumentErrors.join('; ')}',
-            exitCode: tool.usageErrorExitCode,
+            exitCode: _argumentErrorExitCode(cliArgs, _effectiveTool),
           );
         }
       }
@@ -2001,6 +2001,18 @@ class ToolRunner {
       cliArgs,
     );
     return ToolResult.fromItems([result, ?extra]);
+  }
+
+  /// The exit code of the run's argument errors: the highest
+  /// [CommandDefinition.usageExitCode] among the commands it names, else
+  /// [ToolDefinition.usageErrorExitCode].
+  static int _argumentErrorExitCode(CliArgs cliArgs, ToolDefinition tool) {
+    int? code;
+    for (final name in cliArgs.commands) {
+      final own = tool.findCommand(name)?.usageExitCode;
+      if (own != null && (code == null || own > code)) code = own;
+    }
+    return code ?? tool.usageErrorExitCode;
   }
 
   /// Lazy wire nested tools into the effective tool definition.

@@ -90,6 +90,13 @@ class CommandDefinition {
   /// not stopped by a missing build environment.
   final bool needsEnvironment;
 
+  /// The exit code an argument error of a run naming this command ends with
+  /// (an option it does not declare, a malformed value), when it is not the
+  /// tool's [ToolDefinition.usageErrorExitCode]; null: the tool's. A command
+  /// that stands in for a script with its own convention sets it (the fleet
+  /// skills refuse an unknown argument with 2).
+  final int? usageExitCode;
+
   /// Text shown in the command's help after [description]: what it does
   /// step by step, its rules. Plain text, lines kept.
   final String? details;
@@ -122,6 +129,7 @@ class CommandDefinition {
     this.hidden = false,
     this.parallel = false,
     this.needsEnvironment = true,
+    this.usageExitCode,
     this.details,
     this.exitCodes,
     this.group,

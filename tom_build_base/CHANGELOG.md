@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.81.0
+
+### Added
+
+- `CommandDefinition.usageExitCode`: the exit code a run's argument errors
+  end with (an option the command does not declare, a malformed value) when
+  it names that command, instead of the tool's `usageErrorExitCode`; the
+  highest wins when several of the run's commands set one. For a command that
+  stands in for a script with its own convention (buildkit's fleet-skill
+  commands refuse an unknown argument with 2). BLDBAS-CUEC-1..2.
+
 ## 2.80.2
 
 ### Fixed
