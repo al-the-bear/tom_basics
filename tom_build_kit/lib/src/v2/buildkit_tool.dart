@@ -9,7 +9,8 @@ import '../version.versioner.dart';
 import '../wssetup/wssetup_tool.dart' show wssetupOptions;
 import 'executors/git_executors.dart' show gitstatusMessages;
 import 'binaries/binaries_messages.dart' show binAllMessages;
-import 'skill/skill_messages.dart' show skillAllMessages, skillJsonTopic;
+import 'skill/skill_messages.dart'
+    show skillAllMessages, skillJsonTopic, skillUsageExitCode;
 import 'ws/ws_messages.dart' show wsAllMessages;
 import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverCommands;
 import 'ws/ws_install_command.dart' show wsinstallCommand;
@@ -2944,6 +2945,7 @@ const skillreconcileOptions = <OptionDefinition>[
 
 const skillreconcileCommand = CommandDefinition(
   name: 'skill-reconcile-code',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "This host's code repositories reconciled as tom_reconcile_code does: "
@@ -3071,6 +3073,7 @@ const skillreposOptions = <OptionDefinition>[
 
 const skillreposCommand = CommandDefinition(
   name: 'skill-repos',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: "repos.yaml read and checked as the skills do: repos.py's rows, tom_repos' --check, --apply and --split",
   details: '''
@@ -3181,6 +3184,7 @@ const skillworkspacesOptions = <OptionDefinition>[
 
 const skillworkspacesCommand = CommandDefinition(
   name: 'skill-workspaces',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: 'The workspaces of the root listed, registered, removed or resolved, as tom_workspaces does',
   details: '''
@@ -3257,6 +3261,7 @@ const skillsetupworkspaceOptions = <OptionDefinition>[
 
 const skillsetupworkspaceCommand = CommandDefinition(
   name: 'skill-setup-workspace',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: "The fleet setup .tom/fleet.yaml read, checked and written, as tom_setup_workspace's library does",
   details: '''
@@ -3307,6 +3312,7 @@ const skillstatusOptions = <OptionDefinition>[
 
 const skillstatusCommand = CommandDefinition(
   name: 'skill-status',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: 'The state of every repository of this host against origin, as the fleet status probe reports it',
   details: '''
@@ -3359,6 +3365,7 @@ const skilldirtyscanOptions = <OptionDefinition>[
 
 const skilldirtyscanCommand = CommandDefinition(
   name: 'skill-dirty-scan',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: "The uncommitted work of this host's repositories, grouped as tom_dirty_work scans it",
   details: '''
@@ -3488,6 +3495,7 @@ astgen, tom_bs), with the same steps and the same --as-committed.
 
 const skillbuildbinariesCommand = CommandDefinition(
   name: 'skill-build-binaries',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: 'Build the release binaries into tom_binaries/tom/<platform>/, buildkit itself included',
   details: _skillBuildDetails,
@@ -3511,6 +3519,7 @@ const skillbuildbinariesCommand = CommandDefinition(
 
 const skillbuildallbinariesCommand = CommandDefinition(
   name: 'skill-build-all-binaries',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: 'Build every binary of every project (the check that everything compiles): the release ones into tom/<platform>/, the others into the ignored all/<platform>/',
   details: _skillBuildDetails,
@@ -3532,6 +3541,7 @@ const skillbuildallbinariesCommand = CommandDefinition(
 
 const skillbuildcorebinariesCommand = CommandDefinition(
   name: 'skill-build-core-binaries',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: 'Build the core binaries into tom_binaries/tom/<platform>/: buildkit (bk, findproject, wssetup), testkit, issuekit, d4rtgen, reflectiongenerator, astgen, tom_bs',
   details: _skillBuildDetails,
@@ -3572,6 +3582,7 @@ const skillpushbinariesOptions = <OptionDefinition>[
 
 const skillpushbinariesCommand = CommandDefinition(
   name: 'skill-push-binaries',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description: 'Commit tom_binaries and push it, rebased onto what the other platforms pushed; never forced',
   details: '''

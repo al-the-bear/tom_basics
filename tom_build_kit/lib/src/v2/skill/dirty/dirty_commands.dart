@@ -11,6 +11,7 @@ library;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../buildkit_tool.dart' show fleetSkillsGroup;
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'dirty_work_executor.dart';
 
 export 'dirty_preflight.dart'
@@ -119,6 +120,7 @@ const skillDirtyWorkOptions = <OptionDefinition>[
 /// `:skill-dirty-work`, the skill tom_dirty_work.
 const skillDirtyWorkCommand = CommandDefinition(
   name: dirtyWorkCommandName,
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Find the uncommitted work on every fleet host and carry out what the '

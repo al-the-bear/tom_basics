@@ -17,6 +17,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../buildkit_tool.dart' show fleetSkillsGroup;
 import '../skill_fleet.dart';
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'fleet_skill_support.dart';
 import 'fleet_status_run.dart';
 import 'fleet_verify_run.dart';
@@ -64,6 +65,7 @@ const skillfleetstatusOptions = <OptionDefinition>[
 /// `buildkit :skill-fleet-status`.
 const skillfleetstatusCommand = CommandDefinition(
   name: 'skill-fleet-status',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Ask every fleet host how far behind it is, per repository of repos.yaml, and say so',
@@ -111,6 +113,7 @@ host is git fetch.
 /// `buildkit :skill-fleet-verify`.
 const skillfleetverifyCommand = CommandDefinition(
   name: 'skill-fleet-verify',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "The todo guard's toolchain versions and verdict per fleet host; an unreachable host is named, never dropped",

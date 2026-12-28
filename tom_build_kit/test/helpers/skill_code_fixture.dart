@@ -235,7 +235,11 @@ Future<CodeRun> runCode(
     toolDefinition: buildkitTool,
   ).parse(['-R', root, ...args]);
   if (cli.argumentErrors.isNotEmpty) {
-    return (exit: 1, out: '', err: cli.argumentErrors.join('\n'));
+    // As ToolRunner ends it: the command's usageExitCode, else the tool's.
+    final exit =
+        buildkitTool.findCommand(args.first.substring(1))?.usageExitCode ??
+        buildkitTool.usageErrorExitCode;
+    return (exit: exit, out: '', err: cli.argumentErrors.join('\n'));
   }
   final CommandExecutor executor = switch (args.first) {
     ':skill-pull-code' => SkillPullCodeExecutor(

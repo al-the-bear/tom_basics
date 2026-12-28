@@ -11,8 +11,16 @@
   (`--rule dartdoc.vanished-names --repo tom_ai/d4rt`). BK-CHK-13.
 - `:check` refusals are printed (the runner printed no message for them).
 
+### Changed
+
+- On tom_build_base 2.81.0 (was `^2.80.2`).
+
 ### Added
 
+- The `:skill-*` commands answer an option they do not declare with exit 2,
+  as the skill scripts answer an unknown argument (was 1, buildkit's usage
+  exit code); `CommandDefinition.usageExitCode` of tom_build_base 2.81.0,
+  set on every skill command. BK-CSK-32, BK-FRN-25a.
 - `:check` refuses (exit 2) a `--repo` that is no repository of the
   workspace, a `--path` that does not exist, and a `--repo` / `--path`
   selection that matches no item of the selected rules: a narrowed run that

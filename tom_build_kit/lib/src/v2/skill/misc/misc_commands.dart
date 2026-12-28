@@ -25,6 +25,7 @@ import '../code/skill_git.dart';
 import '../code/skill_log.dart';
 import '../code/skill_repo_steps.dart';
 import '../fleet_run/fleet_run_commands.dart' show SkillPullExecutor;
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'misc_support.dart';
 import 'skill_app_locks.dart';
 import 'skill_clone.dart';
@@ -48,6 +49,7 @@ const _quiet = OptionDefinition.flag(
 /// `:skill-clone`.
 const skillCloneCommand = CommandDefinition(
   name: 'skill-clone',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "A new machine's tree of independent clones set up from repos.yaml, as "
@@ -121,6 +123,7 @@ The skill tom_clone (positional: the target folder).
 /// `:skill-release`.
 const skillReleaseCommand = CommandDefinition(
   name: 'skill-release',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "A workspace folder's public code repositories published as one commit "
@@ -204,6 +207,7 @@ last release; no repository is written. Requires git, gitleaks and gh.
 /// `:skill-pull-binaries`.
 const skillPullBinariesCommand = CommandDefinition(
   name: 'skill-pull-binaries',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'tom_binaries synced with "latest wins" (fetched, reset to origin), as '
@@ -236,6 +240,7 @@ missing clone is skipped. --dry-run shows the commands.
 /// `:skill-app-locks`.
 const skillAppLocksCommand = CommandDefinition(
   name: 'skill-app-locks',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'The tracked pubspec.lock files kept to the derived rule, as '

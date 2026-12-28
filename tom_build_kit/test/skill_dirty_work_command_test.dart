@@ -495,7 +495,7 @@ void main() {
           ),
         );
         r = await f.bk(['--nonsense'], classifier: _noCheck);
-        expect(r.exit, isNonZero, reason: 'an unknown option is a usage error');
+        expect(r.exit, 2, reason: 'an unknown option is refused before work');
         r = await f.bk([], classifier: _noCheck);
         expect(r.exit, 2);
         expect(

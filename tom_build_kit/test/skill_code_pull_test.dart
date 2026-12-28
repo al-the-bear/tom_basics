@@ -361,14 +361,15 @@ void main() {
 
   group('usage', () {
     test(
-      'BK-CSK-32: an unknown argument and a missing fleet setup are exit 2; '
-      'an undeclared option is refused by buildkit\'s parser [2026-12-24]',
+      'BK-CSK-32: an unknown argument, an undeclared option and a missing '
+      'fleet setup are exit 2 [2026-12-24]',
       () async {
         final r = await runCode(f, h1, [':skill-pull-code', 'extra']);
         expect(r.exit, 2);
         expect(r.err, contains('tom_pull_code: unknown argument(s): extra'));
         final o = await runCode(f, h1, [':skill-pull-code', '--bogus']);
-        expect(o.exit, isNot(0));
+        expect(o.exit, 2, reason: o.err);
+        expect(o.err, contains('has no option'));
         File('$h1/.tom/fleet.yaml').deleteSync();
         File('$h1/.tom/machine_id').deleteSync();
         final s = await runCode(f, h1, [':skill-pull-code']);

@@ -25,6 +25,7 @@ import '../code/skill_git.dart';
 import '../code/skill_log.dart';
 import '../code/skill_repo_steps.dart';
 import '../skill_fleet.dart';
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'ai_merge_drivers.dart';
 import 'ai_paths.dart';
 import 'ai_quests.dart';
@@ -64,6 +65,7 @@ merge delivers governs that merge.''';
 /// `:skill-pull-ai`.
 const skillPullAiCommand = CommandDefinition(
   name: 'skill-pull-ai',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'The remote merged into every AI-state clone and repo-based quest of '
@@ -102,6 +104,7 @@ TOM_TODO_SWEEP_INTERVAL_MIN minutes (default 60); advisory, its own step line.
 /// `:skill-push-ai`.
 const skillPushAiCommand = CommandDefinition(
   name: 'skill-push-ai',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Every change of the AI-state clones and repo-based quests '
@@ -136,6 +139,7 @@ restored; a missing clone is not cloned.
 /// `:skill-reconcile-ai`.
 const skillReconcileAiCommand = CommandDefinition(
   name: 'skill-reconcile-ai',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Every AI-state clone and repo-based quest of this host reconciled in '
@@ -177,6 +181,7 @@ run (TOM_FR_FLEET_RUN=1) it is left to the orchestrator.
 /// `:skill-ai-quests`.
 const skillAiQuestsCommand = CommandDefinition(
   name: 'skill-ai-quests',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "The repo-based quests of an _ai, as the skills' ai_quests.py prints "
@@ -222,6 +227,7 @@ repo: url, branch; type multi: repo {name, url}), or a checkout
 /// `:skill-todo-corpus-sweep`.
 const skillTodoCorpusSweepCommand = CommandDefinition(
   name: 'skill-todo-corpus-sweep',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "THIS host's todo-corpus sweep and what it did, for tom_fleet_verify "

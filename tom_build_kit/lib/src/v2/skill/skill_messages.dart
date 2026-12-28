@@ -7,6 +7,11 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ws/ws_messages.dart' show wsManifest;
 
+/// The exit code of a `:skill-*` command's argument error (an option or an
+/// argument it does not know): 2, refused before any work, as the skill
+/// scripts answer it (`CommandDefinition.usageExitCode`).
+const skillUsageExitCode = 2;
+
 /// `skill-unknown`: a repository under the root that is no entry stops the
 /// run before anything is touched.
 const skillUnknown = MessageDefinition(

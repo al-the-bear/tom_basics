@@ -21,6 +21,7 @@ import '../dirty/dirty_preflight.dart' show skillDirtyPreflightHook;
 import '../../buildkit_tool.dart' show fleetSkillsGroup;
 import '../../executors/locks_executor.dart';
 import '../skill_fleet.dart';
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'skill_artefacts.dart' show SkillTargets;
 import 'skill_code_pull.dart';
 import 'skill_code_push.dart';
@@ -36,6 +37,7 @@ const _quiet = OptionDefinition.flag(
 /// `:skill-pull-code`.
 const skillPullCodeCommand = CommandDefinition(
   name: 'skill-pull-code',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'The code others published taken in and the upstreams put at their pin, '
@@ -109,6 +111,7 @@ The rules for pull and reconcile (the root's repo_skills.md § 2.4):
 /// `:skill-push-code`.
 const skillPushCodeCommand = CommandDefinition(
   name: 'skill-push-code',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Hand-committed code published per repository as tom_push_code does: '
@@ -147,6 +150,7 @@ The skill tom_push_code, over this host's code and fork entries and the root.
 /// `:skill-local-push`.
 const skillLocalPushCommand = CommandDefinition(
   name: 'skill-local-push',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "This machine's committed work pushed per repository as tom_local_push "

@@ -31,6 +31,7 @@ import '../code/skill_repo_steps.dart'
         skillTomRootError;
 import '../fleet_status/fleet_walk.dart';
 import '../skill_fleet.dart';
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'fleet_run_create_all_binaries.dart';
 import 'fleet_run_decisions.dart';
 import 'fleet_run_engine.dart';
@@ -136,6 +137,7 @@ person, never scheduled.
 /// `:skill-full-reconcile-code`.
 const skillFullReconcileCodeCommand = CommandDefinition(
   name: 'skill-full-reconcile-code',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'tom_reconcile_code on every online host of the fleet by the symmetric '
@@ -163,6 +165,7 @@ const skillFullReconcileCodeCommand = CommandDefinition(
 /// `:skill-full-reconcile-ai`.
 const skillFullReconcileAiCommand = CommandDefinition(
   name: 'skill-full-reconcile-ai',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'tom_reconcile_ai on every online ai:true host of the fleet by the '
@@ -190,6 +193,7 @@ const skillFullReconcileAiCommand = CommandDefinition(
 /// `:skill-full-reconcile`.
 const skillFullReconcileCommand = CommandDefinition(
   name: 'skill-full-reconcile',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Both writable layers fleet-wide, code then AI, each by the symmetric '
@@ -218,6 +222,7 @@ const skillFullReconcileCommand = CommandDefinition(
 /// `:skill-create-all-binaries`.
 const skillCreateAllBinariesCommand = CommandDefinition(
   name: 'skill-create-all-binaries',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Every platform built once from what its builder has checked out (in '
@@ -289,6 +294,7 @@ $_fleetDetails''',
 /// `:skill-pull`.
 const skillPullCommand = CommandDefinition(
   name: 'skill-pull',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'This host pulled in all layers: tom_pull_code, tom_pull_ai, '
@@ -317,6 +323,7 @@ run that skill on its own.
 /// `:skill-push`.
 const skillPushCommand = CommandDefinition(
   name: 'skill-push',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       "This host's writable layers pushed: tom_push_ai, tom_push_binaries, "
@@ -345,6 +352,7 @@ here: run that skill on its own.
 /// `:skill-reconcile`.
 const skillReconcileCommand = CommandDefinition(
   name: 'skill-reconcile',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'This host reconciled: tom_reconcile_code, then tom_reconcile_ai, as '

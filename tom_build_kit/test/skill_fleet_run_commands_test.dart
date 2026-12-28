@@ -375,13 +375,15 @@ void main() {
     tearDown(() => f.dispose());
 
     test(
-      'BK-FRN-25a --no-lock, --dirty, --rounds and an unknown flag: exit 2',
+      'BK-FRN-25a --no-lock, --dirty, --rounds, an unknown argument and an '
+      'undeclared option: exit 2',
       () async {
         for (final (args, msg) in [
           (['--no-lock'], 'takes no fleet lock'),
           (['--dirty=x'], "--dirty must be ask or hold (got 'x')"),
           (['--rounds', '0'], "--rounds must be a positive integer (got '0')"),
           (['bogus'], 'tom_full_reconcile_ai: unknown argument(s): bogus'),
+          (['--bogus'], 'has no option'),
         ]) {
           final r = await fleetRunBk(
             f.host(1),

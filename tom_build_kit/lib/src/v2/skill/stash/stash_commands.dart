@@ -6,6 +6,7 @@ library;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../buildkit_tool.dart' show fleetSkillsGroup;
+import '../skill_messages.dart' show skillUsageExitCode;
 import 'stash_triage_executor.dart';
 
 /// Options for skill-stash-triage (build_tom 04_wst2).
@@ -44,6 +45,7 @@ const skillStashTriageOptions = <OptionDefinition>[
 /// `:skill-stash-triage`, the skill tom_stash_triage.
 const skillStashTriageCommand = CommandDefinition(
   name: 'skill-stash-triage',
+  usageExitCode: skillUsageExitCode,
   group: fleetSkillsGroup,
   description:
       'Every git stash on this machine read, exported and judged, as '

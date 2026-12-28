@@ -308,6 +308,7 @@ Future<({int exit, String out, String err})> fleetRunBk(
         ),
       },
       output: StringBuffer(),
+      errorOutput: err,
     ).run(args);
     return (exit: result.exitCode, out: '$out', err: '$err');
   } finally {
