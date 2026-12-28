@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.45.0
+
+### Changed
+
+- `docs.api-signatures` compares the quotes it took for usage samples: a line
+  ending in `;` no longer makes a fence a sample, so summaries that end every
+  quoted declaration with `;` are held to the code. A fence is a sample when it
+  has a body, holds only `import` lines, or parses as statements of which one
+  does something; `this` / `super`, a bare `const X(...)` or `X()` and a
+  `final T name;` without a value stay quotes. A `typedef` under a type heading
+  is held to the export, a type quoted whole to its modifiers and members, a
+  `typedef X =` line continues on the next. Generated `*.b.dart` libraries are
+  not read. AIBBAS-APS-9..10.
+
 ## 0.44.0
 
 ### Added

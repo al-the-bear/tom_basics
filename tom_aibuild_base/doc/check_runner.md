@@ -361,11 +361,17 @@ PATH, so the package needs `dart pub get` first (`.not-resolved` names the
 command). A fence holding declarations is compared member by member with the
 type it documents — the class its constructor names, else the nearest heading
 naming an exported type; positional parameters by position, named ones by name,
-types structurally (a typedef expanded, a raw generic at its bounds). A fence
-with a body or statements is a usage sample and only counted; a fence that
-parses as neither is a fault. The port of tom_core's
-`check_api_signatures.py`; a package takes about as long as the analyzer needs
-to resolve it.
+types structurally (a typedef expanded, a raw generic at its bounds). A
+`typedef` is held to the export under whichever heading it stands, and a type
+quoted whole (`abstract class X { ... }`) to its modifiers and each member. A
+quote may end with `;` or not. A fence is a usage sample, only counted, when it
+has a body (`=>`, a block), holds only `import` lines, or parses as statements
+of which one does something (a call, an assignment, a variable with a value);
+what only a class can hold stays a quote: `this` or `super`, a bare
+`const X(...)` or `X()`, a `final T name;` without a value. A fence that parses
+as neither declarations nor statements is a fault. Generated `*.b.dart`
+libraries are not read. A package takes about as long as the analyzer needs to
+resolve it.
 
 **The document inventory rules.** Six rules hold a region that undertakes to list
 something completely to what it lists, because a reader takes the silence of a

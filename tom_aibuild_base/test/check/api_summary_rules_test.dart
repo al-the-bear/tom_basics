@@ -5,7 +5,7 @@
 /// fill_api_reference.py and check_api_signatures.py (their self-tests
 /// ported).
 ///
-/// Test IDs: AIBBAS-APS-1..8.
+/// Test IDs: AIBBAS-APS-1..10.
 @Timeout(Duration(minutes: 5))
 library;
 
@@ -359,6 +359,37 @@ class TomComponent {
 
 /// Makes clients.
 abstract interface class TomFactory {}
+
+/// A point.
+class TomPoint {
+  /// A point at [x], [y].
+  const TomPoint(this.x, this.y);
+
+  /// A point from [json].
+  factory TomPoint.fromJson(Map<String, Object?> json) => const TomPoint(0, 0);
+
+  /// The origin.
+  TomPoint.origin() : x = 0, y = 0;
+
+  /// The horizontal coordinate.
+  final int x;
+
+  /// The vertical coordinate.
+  final int y;
+}
+
+/// Makes a point.
+typedef TomPointMaker =
+    TomPoint Function({required int x, required int y});
+
+/// Keys.
+abstract final class TomKeys {
+  /// Registers [key].
+  static void register(String key, {bool replace = false}) {}
+
+  /// The keys.
+  static Iterable<String> get keys => const [];
+}
 ''');
       final got = Process.runSync(
         'dart',
@@ -414,6 +445,115 @@ abstract interface class TomFactory
           '### TomComponent\n\n```dart\nfinal c = TomComponent(int);\n```\n',
         ),
         isEmpty,
+      );
+    });
+
+    // A summary that ends every quoted declaration with `;`, the convention of
+    // the TomSpecs summaries: each quote is compared, not taken for a sample.
+    const semicolons = '''
+# Sig
+
+### TomPoint
+
+```dart
+const TomPoint(this.x, this.y);
+factory TomPoint.fromJson(Map<String, Object?> json);
+TomPoint.origin();
+final int x;
+```
+
+```dart
+typedef TomPointMaker =
+    TomPoint Function({required int x, required int y});
+```
+
+```dart
+abstract final class TomKeys {
+  static void register(String key, {bool replace = false});
+  static Iterable<String> get keys;
+}
+```
+''';
+
+    Future<Tally> tally(String summary) async {
+      write('tom_sig/doc/api/api_summary_sig.md', summary);
+      return (await checkApiSignatures(
+        pkg,
+        p.join(pkg, 'doc', 'api'),
+        'tom_sig',
+        sdkPath: p.dirname(sdkLibraryRoot()!),
+      ))!;
+    }
+
+    test('AIBBAS-APS-9: quotes ending in `;` are compared, a typedef under a '
+        'type heading and a type quoted whole included; each damaged once is '
+        'reported [2026-12-28]', () async {
+      final clean = await tally(semicolons);
+      expect(clean.faults, isEmpty);
+      expect(clean.programs, 0);
+      expect(clean.members, 8);
+      final cases = {
+        'const TomPoint(this.x, this.y);': (
+          'TomPoint(this.x, this.y);',
+          'is const, quoted without it',
+        ),
+        'factory TomPoint.fromJson(': (
+          'TomPoint.fromJson(',
+          'is a factory, quoted as generative',
+        ),
+        'final int x;': ('final String x;', '`int`, quoted as `String`'),
+        '{required int x, required int y}': (
+          '{required int x, int? y}',
+          'quoted as',
+        ),
+        'abstract final class TomKeys': (
+          'abstract class TomKeys',
+          'quoted as `abstract class`',
+        ),
+        '{bool replace = false}': ('{bool replace = true}', 'defaults to'),
+      };
+      for (final MapEntry(key: old, value: (replacement, expected))
+          in cases.entries) {
+        final got = (await tally(
+          semicolons.replaceFirst(old, replacement),
+        )).faults;
+        expect(
+          got.any((f) => f.contains(expected)),
+          isTrue,
+          reason: '$old -> $replacement: $got',
+        );
+      }
+    });
+
+    test('AIBBAS-APS-10: usage samples are counted and not compared: a call, '
+        'an assignment, an await, import lines; a truncated quote is a fault '
+        '[2026-12-28]', () async {
+      const samples = '''
+### TomPoint
+
+```dart
+final p = TomPoint.fromJson({'x': 1});
+```
+
+```dart
+registerPoints();
+final origin = await loadOrigin();
+```
+
+```dart
+import 'package:tom_sig/tom_sig.dart';
+```
+''';
+      final got = await tally(samples);
+      expect(got.faults, isEmpty);
+      expect(got.programs, 3);
+      expect(got.members, 0);
+      final truncated = await tally(
+        '### TomPoint\n\n```dart\nTomPoint.fromJson(Map<String, Object?> json\n```\n',
+      );
+      expect(
+        truncated.faults.single,
+        contains('does not parse as a signature'),
       );
     });
 

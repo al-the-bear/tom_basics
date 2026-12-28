@@ -11,11 +11,17 @@
 /// (`abstract interface class X`) is held to the class's modifiers; one
 /// quoting top-level functions, getters or a `typedef` to those exports.
 ///
-/// A fence must parse as declarations: the one parse error tolerated is the
-/// missing body a quoted signature always has; anything else is a fault,
-/// unless the fence parses as statements, which makes it a usage sample. A
-/// fence with a body or a statement is a usage sample too, counted and not
-/// compared. Types are compared structurally: a typedef with its arguments,
+/// A fence is a usage sample, counted and not compared, when it has a body
+/// (`=>`, a block), holds only directives (`import` lines), or parses as
+/// statements of which one does something: a call, an assignment, a variable
+/// with a value. What only a class can hold is a quote, never a sample: a
+/// fence using `this` or `super`, a bare `const X(...)` or `X()` (a value
+/// built and dropped), a `final T name;` without a value. A `typedef` is held
+/// to the export whichever section quotes it; a type quoted whole
+/// (`abstract class X { ... }`) to its modifiers and each of its members.
+/// Any other fence must parse as declarations: the one parse error tolerated
+/// is the missing body a quoted signature always has; anything else is a
+/// fault, unless the fence parses as statements. Types are compared structurally: a typedef with its arguments,
 /// a raw generic for its instantiation to bounds, a function type with
 /// parameter names and a record with its named fields in any order are the
 /// type the analyzer expands. A default the declaration names bare
@@ -62,7 +68,11 @@ Future<Tally?> checkApiSignatures(
             .listSync()
             .whereType<File>()
             .map((f) => f.path)
-            .where((x) => x.endsWith('.dart') && x != barrel)
+            // Generated bridges (`*.b.dart`) are API no summary documents.
+            .where(
+              (x) =>
+                  x.endsWith('.dart') && !x.endsWith('.b.dart') && x != barrel,
+            )
             .toList()
           ..sort();
     final namespaces = <Element? Function(String)>[];
@@ -152,11 +162,45 @@ Iterable<Fence> fences(String text) sync* {
   }
 }
 
-/// A fence is a program, not a list of signatures, when it carries a body,
-/// a statement or a type *with* its body: `=>`, a `{` that opens a block, a
-/// line ending in `;`. A summary quotes declarations without either. Those
-/// are usage samples, which a check of the documents' Dart samples is the instrument for.
-final _program = RegExp(r'=>|\)\s*(async\s*)?\{|;\s*(//.*)?$', multiLine: true);
+/// A fence is a program, not a list of signatures, when it carries a body:
+/// `=>` or a `{` that opens a block. A line ending in `;` does not make one:
+/// a summary may end every quoted declaration with `;`. A fence of statements
+/// is recognised by [isStatements] instead.
+final _program = RegExp(r'=>|\)\s*(async\s*)?\{', multiLine: true);
+
+/// Whether [body] is code to run rather than declarations to quote: it parses
+/// as statements, and one of them does more than declare a variable without a
+/// value (`final String name;` quotes a field as well as it declares a local).
+bool isStatements(String body) {
+  final parsed = parseString(
+    content: 'Future<void> _sample() async {\n$body\n}\n',
+    throwIfDiagnostics: false,
+  );
+  if (parsed.errors.isNotEmpty) return false;
+  // `this` and `super` exist only inside a class, so a fence using them quotes
+  // a member (`const Point(this.x, this.y);`), whatever else it parses as.
+  if (RegExp(r'\b(this|super)\b').hasMatch(body)) return false;
+  final function = parsed.unit.declarations
+      .whereType<FunctionDeclaration>()
+      .first;
+  final block = (function.functionExpression.body as BlockFunctionBody).block;
+  return block.statements.any(
+    (statement) => switch (statement) {
+      // A lone `const X(...)` does nothing as code: it quotes a constructor.
+      ExpressionStatement(:final InstanceCreationExpression expression) =>
+        expression.keyword?.lexeme != 'const',
+      // A lone `Point()` builds a value and drops it: it quotes a constructor.
+      ExpressionStatement(:final MethodInvocation expression)
+          when expression.target == null &&
+              RegExp(r'^[A-Z]').hasMatch(expression.methodName.name) =>
+        false,
+      VariableDeclarationStatement(:final variables) => variables.variables.any(
+        (v) => v.initializer != null,
+      ),
+      _ => true,
+    },
+  );
+}
 
 /// A quoted type header with no body: `abstract interface class TomX`, whose
 /// claim is the modifiers.
@@ -164,6 +208,69 @@ final _typeHeader = RegExp(
   r'^\s*((?:abstract\s+|base\s+|final\s+|interface\s+|sealed\s+|mixin\s+)*)'
   r'class\s+([A-Z]\w*)[^\n]*$',
 );
+
+/// A fence of directives only: `import`, `export`, `part`, `library` lines.
+final _directives = RegExp(
+  r'^\s*(?:(?:import|export|part|library)\b[^\n]*\n?\s*)+$',
+);
+
+/// A type quoted with its body: modifiers, `class X ... {`, members, `}`.
+final _typeWithBody = RegExp(
+  r'^((?:abstract\s+|base\s+|final\s+|interface\s+|sealed\s+|mixin\s+)*)'
+  r'class\s+([A-Z]\w*)[^{]*\{[\s\S]*\}$',
+);
+
+/// Checks a type quoted whole against the exported class [name]: the
+/// modifiers of its header and each member of its body.
+void checkTypeWithBody(
+  String where,
+  String name,
+  String body,
+  Element? Function(String) lookUp,
+  Tally tally,
+) {
+  final element = lookUp(name);
+  if (element is! ClassElement) {
+    tally.members++;
+    tally.faults.add('$where  `$name` is not a class the package exports');
+    return;
+  }
+  final parsed = parseString(content: body, throwIfDiagnostics: false);
+  if (!parsesAsSignatures(
+    parsed.errors.map((e) => e.diagnosticCode.lowerCaseName),
+  )) {
+    unparsed(where, body, tally);
+    return;
+  }
+  final declaration = parsed.unit.declarations
+      .whereType<ClassDeclaration>()
+      .first;
+  final quoted = [
+    if (declaration.abstractKeyword != null) 'abstract',
+    if (declaration.baseKeyword != null) 'base',
+    if (declaration.finalKeyword != null) 'final',
+    if (declaration.interfaceKeyword != null) 'interface',
+    if (declaration.sealedKeyword != null) 'sealed',
+    if (declaration.mixinKeyword != null) 'mixin',
+  ];
+  final real = modifiers(element);
+  tally.members++;
+  if (quoted.join(' ') != real.join(' ')) {
+    tally.faults.add(
+      '$where  $name: is `${[...real, 'class'].join(' ')}`, '
+      'quoted as `${[...quoted, 'class'].join(' ')}`',
+    );
+  }
+  final members = declaration.body is BlockClassBody
+      ? (declaration.body as BlockClassBody).members
+      : const <ClassMember>[];
+  for (final member in members) {
+    tally.members++;
+    for (final problem in compare(member, element)) {
+      tally.faults.add('$where  $name${memberLabel(member)}: $problem');
+    }
+  }
+}
 
 /// The type a signature fence quotes the members of: the class its first
 /// constructor names, else the heading above it.
@@ -184,8 +291,26 @@ void checkFence(
   final annotationOnly =
       fence.body.trimLeft().startsWith('@') &&
       afterAnnotations(fence.body).isEmpty;
-  if (annotationOnly || _program.hasMatch(fence.body)) {
+  if (annotationOnly ||
+      _program.hasMatch(fence.body) ||
+      isStatements(fence.body)) {
     tally.programs++;
+    return;
+  }
+  // A fence of import lines shows how to reach the API; it quotes none.
+  if (_directives.hasMatch(fence.body)) {
+    tally.programs++;
+    return;
+  }
+  // A typedef is a top-level declaration, whichever type's section quotes it.
+  if (fence.body.trimLeft().startsWith('typedef ')) {
+    checkTopLevel(where, fence.body, lookUp, tally);
+    return;
+  }
+  // A type quoted whole, `abstract class X { members }`: its modifiers and
+  // each member.
+  if (_typeWithBody.firstMatch(fence.body.trim()) case final whole?) {
+    checkTypeWithBody(where, whole.group(2)!, fence.body, lookUp, tally);
     return;
   }
   final header = _typeHeader.firstMatch(fence.body.trim());
@@ -399,7 +524,9 @@ String terminate(String body) {
     if (depth <= 0 &&
         trimmed.isNotEmpty &&
         !trimmed.endsWith(';') &&
-        !trimmed.endsWith(',')) {
+        !trimmed.endsWith(',') &&
+        // `typedef X =` and a wrapped `=>`-less initializer go on below.
+        !trimmed.endsWith('=')) {
       final comment = line.length > code.length
           ? line.substring(code.length)
           : '';
