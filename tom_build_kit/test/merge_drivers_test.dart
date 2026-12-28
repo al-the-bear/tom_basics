@@ -352,15 +352,15 @@ void main() {
   test('BK-MRG-9: the command line as git runs it: the driver names, the '
       'argument count, %A written through buildkit [2026-12-24]', () async {
     final lines = <String>[];
-    expect(aiMergeDriverCliMain(['nope'], lines.add), 1);
+    expect(mergeDriverCliMain(['nope'], lines.add), 1);
     expect(
       lines.single,
       startsWith(
-        'aiMergeDriverCli: the first argument is the driver: ai-yaml-smart, ',
+        'merge-driver: the first argument is the driver: ai-yaml-smart, ',
       ),
     );
     lines.clear();
-    expect(aiMergeDriverCliMain(['ai-trail', 'a', 'b'], lines.add), 1);
+    expect(mergeDriverCliMain(['ai-trail', 'a', 'b'], lines.add), 1);
     expect(lines.single, 'ai-trail: expected 5 args (%O %A %B %L %P)');
     final f = files(cases['md probe'] as Map);
     final err = StringBuffer();
@@ -440,8 +440,9 @@ void main() {
     }
 
     test(
-      'BK-MRG-10: --register writes the six drivers run through '
-      'buildkit; -n only shows them; usage errors exit 2 [2026-12-24]',
+      'BK-MRG-10: --register writes the eight drivers (the six _ai and the '
+      'two L1) run through buildkit; -n only shows them; usage errors exit 2 '
+      '[2026-12-24]',
       () async {
         var r = await drivers([
           '-n',
@@ -451,7 +452,7 @@ void main() {
           wrapper,
         ]);
         expect(r.exit, 0, reason: r.err);
-        expect(r.out.trim().split('\n'), hasLength(6));
+        expect(r.out.trim().split('\n'), hasLength(8));
         expect(get('merge.ai-trail.driver'), isNull);
         r = await drivers([
           ':merge-drivers',
@@ -460,12 +461,13 @@ void main() {
           wrapper,
         ]);
         expect(r.exit, 0, reason: r.err);
-        for (final d in aiMergeDrivers.keys) {
+        expect(mergeDriverNames, hasLength(8));
+        for (final d in mergeDriverNames) {
           expect(
             get('merge.$d.driver'),
             '"$wrapper" :merge-driver $d %O %A %B %L %P',
           );
-          expect(get('merge.$d.name'), aiMergeDriverTitles[d]);
+          expect(get('merge.$d.name'), mergeDriverTitles[d]);
         }
         expect((await drivers([':merge-drivers'])).exit, 2);
         expect(
@@ -493,7 +495,7 @@ void main() {
         expect(r.exit, 0, reason: '${r.out}${r.err}');
         expect(
           RegExp(r'^OK ', multiLine: true).allMatches(r.out),
-          hasLength(6),
+          hasLength(8),
           reason: r.out,
         );
         // A todo file merged by git with the registered ai-yaml-smart.

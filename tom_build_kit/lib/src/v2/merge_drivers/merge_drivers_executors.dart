@@ -34,7 +34,7 @@ class MergeDriverExecutor extends CommandExecutor {
   Future<ToolResult> executeWithoutTraversal(CliArgs args) async {
     final e = err ?? stderr;
     final argv = args.commandArgs['merge-driver']?.positionalArgs ?? const [];
-    final code = aiMergeDriverCliMain(argv, e.writeln);
+    final code = mergeDriverCliMain(argv, e.writeln);
     return _exit(code, 'merge-driver');
   }
 }
@@ -64,8 +64,8 @@ class MergeDriversExecutor extends CommandExecutor {
     final given = opts['drivers'];
     final drivers = given is String && given.isNotEmpty
         ? given.split(',').where((d) => d.isNotEmpty).toList()
-        : aiMergeDrivers.keys.toList();
-    final unknown = drivers.where((d) => !aiMergeDrivers.containsKey(d));
+        : mergeDriverNames;
+    final unknown = drivers.where((d) => !mergeDriverTitles.containsKey(d));
     if (unknown.isNotEmpty || drivers.isEmpty) {
       e.writeln('FAIL unknown or no drivers: ${unknown.join(', ')}');
       return _exit(2, 'usage');
@@ -101,10 +101,13 @@ class MergeDriversExecutor extends CommandExecutor {
       return const ToolResult.success();
     }
     var failed = 0;
+    final width = drivers.fold<int>(0, (w, d) => d.length > w ? d.length : w);
     for (final d in drivers) {
       final command = registeredMergeDriver(d, environment: environment);
       if (command == null) {
-        o.writeln('FAIL ${d.padRight(17)} not registered in global git config');
+        o.writeln(
+          'FAIL ${d.padRight(width)} not registered in global git config',
+        );
         failed++;
         continue;
       }
@@ -113,7 +116,7 @@ class MergeDriversExecutor extends CommandExecutor {
         command,
         environment: environment,
       );
-      o.writeln('${ok ? 'OK  ' : 'FAIL'} ${d.padRight(17)} $reason');
+      o.writeln('${ok ? 'OK  ' : 'FAIL'} ${d.padRight(width)} $reason');
       if (!ok) failed++;
     }
     return _exit(failed == 0 ? 0 : 1, 'probe');

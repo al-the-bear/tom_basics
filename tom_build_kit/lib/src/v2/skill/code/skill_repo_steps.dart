@@ -27,6 +27,8 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../executors/locks_executor.dart';
+import '../../merge_drivers/merge_driver_probe.dart';
+import '../../merge_drivers/merge_l1.dart';
 import '../skill_fleet.dart';
 import '../skill_repos.dart';
 import 'skill_git.dart';
@@ -677,12 +679,42 @@ class SkillRepoSteps {
 
   /// `tom_register_generated_merge_driver`: registers
   /// `generated-newer-wins` and `pubspec-lock-last-changed` in the global
-  /// configuration and binds the generated files to them through the
-  /// global `core.attributesFile`; `false` when a source is missing.
-  Future<bool> registerGeneratedMergeDriver() async {
+  /// configuration, run through buildkit (`:merge-driver`; [buildkit], else
+  /// the running buildkit, else the PATH's), and binds the generated files to
+  /// them through the global `core.attributesFile` (the skills'
+  /// `tom_generated.gitattributes`); `false` when a file is missing or git
+  /// config fails. A buildkit that does not know the drivers yet (before
+  /// 1.103.0) leaves them to the skills' Python drivers, as the bash library
+  /// does, so a host keeps one set whichever tool runs.
+  Future<bool> registerGeneratedMergeDriver({String? buildkit}) async {
     final drivers = p.join(skillsLib, 'merge_drivers');
-    final driverSrc = p.join(drivers, 'tom_generated_newer_wins.py');
     final attrSrc = p.join(drivers, 'tom_generated.gitattributes');
+    final g = git.at(root);
+    Future<bool> set(String key, String value) =>
+        g.ok(['config', '--global', key, value]);
+    const l1 = [generatedNewerWins, pubspecLockLastChanged];
+    final bk = resolveBuildkit(given: buildkit, environment: environment);
+    if (File(attrSrc).existsSync() &&
+        bk != null &&
+        buildkitKnowsMergeDrivers(bk, l1, environment: environment)) {
+      final problem = registerMergeDrivers(bk, l1, environment: environment);
+      if (problem != null) {
+        log.warn(problem);
+        return false;
+      }
+      return set('core.attributesFile', _native(attrSrc));
+    }
+    return _registerPythonL1(drivers, attrSrc, set);
+  }
+
+  /// The L1 drivers as the skills' Python scripts, for a host whose
+  /// buildkit predates them (the former registration, unchanged).
+  Future<bool> _registerPythonL1(
+    String drivers,
+    String attrSrc,
+    Future<bool> Function(String, String) set,
+  ) async {
+    final driverSrc = p.join(drivers, 'tom_generated_newer_wins.py');
     if (!File(driverSrc).existsSync()) {
       log.warn(
         "merge driver source missing: $driverSrc — cannot register 'generated-newer-wins'",
@@ -696,12 +728,9 @@ class SkillRepoSteps {
       return false;
     }
     final py = Platform.isWindows ? 'py -3' : 'python3';
-    final g = git.at(root);
-    Future<bool> set(String key, String value) =>
-        g.ok(['config', '--global', key, value]);
     if (!await set(
           'merge.generated-newer-wins.name',
-          'Generated build-artifact newer-build-wins merge',
+          l1MergeDriverTitles[generatedNewerWins]!,
         ) ||
         !await set(
           'merge.generated-newer-wins.driver',
@@ -719,7 +748,7 @@ class SkillRepoSteps {
     }
     return await set(
           'merge.pubspec-lock-last-changed.name',
-          'pubspec.lock: the side changed last wins whole',
+          l1MergeDriverTitles[pubspecLockLastChanged]!,
         ) &&
         await set(
           'merge.pubspec-lock-last-changed.driver',

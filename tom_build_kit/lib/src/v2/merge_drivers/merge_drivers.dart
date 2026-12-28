@@ -5,7 +5,8 @@
 /// drivers (`.claude/skills/_lib/merge_drivers/ts/`, the bundle
 /// `tom_binaries/merge_drivers/ai_merge_drivers.cjs`), with their results on
 /// the same fixtures. Git runs them as
-/// `buildkit :merge-driver <driver> %O %A %B %L %P`.
+/// `buildkit :merge-driver <driver> %O %A %B %L %P`, as it runs the two L1
+/// drivers of build artefacts (`merge_l1.dart`).
 library;
 
 import 'dart:io';
@@ -14,6 +15,7 @@ import 'merge_block_history.dart';
 import 'merge_common.dart';
 import 'merge_history_json.dart';
 import 'merge_history_md.dart';
+import 'merge_l1.dart';
 import 'merge_md_sections.dart';
 import 'merge_trail.dart';
 import 'merge_yaml_smart.dart';
@@ -42,6 +44,19 @@ const Map<String, String> aiMergeDriverTitles = {
   'ai-history-json': 'AI history.json timestamp merge',
   'ai-history-md': 'AI history.md timestamp merge',
   'ai-md-sections': 'AI Markdown merge by ## section',
+};
+
+/// Every merge driver buildkit runs, in the order the registration and the
+/// probe walk them: the six `_ai` drivers, then the two L1 drivers.
+final List<String> mergeDriverNames = [
+  ...aiMergeDrivers.keys,
+  ...l1MergeDriverTitles.keys,
+];
+
+/// The `merge.<driver>.name` git shows, for every driver.
+const Map<String, String> mergeDriverTitles = {
+  ...aiMergeDriverTitles,
+  ...l1MergeDriverTitles,
 };
 
 /// Merge two texts with [driver].
@@ -101,12 +116,14 @@ String? readSide(String file) {
 /// The command line of a driver as git runs it: `<driver> %O %A %B %L %P`
 /// ([argv] without the command). Answers the exit code; messages go to
 /// [stderr].
-int aiMergeDriverCliMain(List<String> argv, void Function(String) stderr) {
+int mergeDriverCliMain(List<String> argv, void Function(String) stderr) {
   final driver = argv.isEmpty ? '' : argv.first;
+  final l1 = runL1MergeDriver(driver, argv.skip(1).toList());
+  if (l1 != null) return l1;
   if (!aiMergeDrivers.containsKey(driver)) {
     stderr(
-      'aiMergeDriverCli: the first argument is the driver: '
-      '${aiMergeDrivers.keys.join(', ')}',
+      'merge-driver: the first argument is the driver: '
+      '${mergeDriverNames.join(', ')}',
     );
     return 1;
   }

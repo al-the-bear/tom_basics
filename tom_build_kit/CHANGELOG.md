@@ -13,10 +13,24 @@
 
 ### Changed
 
+- The fleet registers buildkit's merge drivers: the `:skill-*` commands
+  register the six `_ai` drivers through buildkit and probe them in Dart (no
+  Node bundle, no Python probe), and the L1 drivers through buildkit when the
+  buildkit found has them (else the skills' Python drivers, as the skills'
+  bash library does); `:ws-install` registers the L1 drivers through the same
+  buildkit. `:merge-driver` names every driver in its usage error.
 - On tom_build_base 2.81.0 (was `^2.80.2`).
 
 ### Added
 
+- The two L1 merge drivers in Dart: `buildkit :merge-driver
+  generated-newer-wins` (versioner, reflection and bridge files: the higher
+  build wins whole, then the later build time, else theirs) and
+  `pubspec-lock-last-changed` (an application's tracked lock: the side the
+  newer commit wrote wins whole), ported from the skills' Python drivers with
+  their fixture cases and the Python results (BK-ML1-1..6). `:merge-drivers
+  --register | --check` covers all eight drivers; the probe keeps the higher
+  build's side whole for `generated-newer-wins`.
 - The `:skill-*` commands answer an option they do not declare with exit 2,
   as the skill scripts answer an unknown argument (was 1, buildkit's usage
   exit code); `CommandDefinition.usageExitCode` of tom_build_base 2.81.0,

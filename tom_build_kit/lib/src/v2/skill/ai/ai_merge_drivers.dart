@@ -1,57 +1,48 @@
 /// The `_ai` merge drivers before a merge in `_ai`: the parts of
 /// `.claude/skills/_lib/merge_drivers_lib.sh` the AI skills call —
-/// `tom_node_path`, `tom_ai_merge_drivers_bundle`,
 /// `tom_register_ai_merge_drivers`, `tom_check_ai_merge_drivers` and
 /// `tom_refresh_merge_attributes`.
 ///
-/// The drivers themselves are not ported here (build_tom 04_wst3): they
-/// stay the Node bundle `<tom_binaries>/merge_drivers/ai_merge_drivers.cjs`,
-/// registered in the global git configuration with this host's Node, and
-/// probed by behaviour with the skills' Python probe
-/// `merge_drivers/probe_ai_merge_drivers.py`, exactly as the scripts do.
+/// The drivers are buildkit's (build_tom 04_wst3, 04_wst21): registered in
+/// the global git configuration as
+/// `"<buildkit>" :merge-driver <driver> %O %A %B %L %P` (the running
+/// buildkit, else the one on the PATH) and probed by behaviour through the
+/// line git runs, in Dart (`merge_driver_probe.dart`). The skills' bash
+/// library registers the same lines, so a host keeps one set whichever tool
+/// runs.
 library;
 
-import 'dart:io';
-
-import 'package:path/path.dart' as p;
-
+import '../../merge_drivers/merge_driver_probe.dart';
+import '../../merge_drivers/merge_drivers.dart' show aiMergeDriverTitles;
 import '../../ws/ws_common.dart';
 import '../code/skill_git.dart';
 import '../code/skill_log.dart';
 import 'ai_paths.dart';
-import 'ai_support.dart';
 
 /// `TOM_AI_MERGE_DRIVERS`: `<driver>` → the `merge.<driver>.name` git shows.
-const aiMergeDrivers = {
-  'ai-yaml-smart': 'AI state YAML smart merge',
-  'ai-block-history': 'AI compacted_history.md block merge',
-  'ai-trail': 'AI trail block/timestamp merge',
-  'ai-history-json': 'AI history.json timestamp merge',
-  'ai-history-md': 'AI history.md timestamp merge',
-  'ai-md-sections': 'AI Markdown merge by ## section',
-};
-
-/// `TOM_AI_MERGE_DRIVERS_NEWER`: drivers some hosts' bundle may predate
-/// (warned and left unregistered there).
-const aiMergeDriversNewer = ['ai-md-sections'];
-
-/// The bundle's driver names, asked of the bundle itself.
-const _namesScript =
-    'try { console.log(require(process.argv[1]).AI_MERGE_DRIVER_NAMES.join(" ")); } '
-    'catch (e) { process.exit(1); }';
+const aiMergeDrivers = aiMergeDriverTitles;
 
 /// The `_ai` merge drivers of one run.
 class AiMergeDrivers {
-  AiMergeDrivers(this.paths, {required this.skillsLib, this.environment});
+  AiMergeDrivers(
+    this.paths, {
+    required this.skillsLib,
+    this.environment,
+    this.buildkit,
+  });
 
-  /// Where `tom_binaries` is (its bundle).
+  /// Where the run works (its git and log).
   final AiPaths paths;
 
-  /// The skills' library (`_tom_lib_dir`): the probe's folder.
+  /// The skills' library (`_tom_lib_dir`).
   final String skillsLib;
 
-  /// The environment Node, Python and git run with.
+  /// The environment git and the drivers run with.
   final Map<String, String>? environment;
+
+  /// The buildkit git runs the drivers through; default the running
+  /// buildkit, else the one on the PATH.
+  final String? buildkit;
 
   /// The drivers [register] registered last (the probe's list).
   final registered = <String>[];
@@ -59,156 +50,61 @@ class AiMergeDrivers {
   SkillGit get git => paths.git;
   SkillLog get log => paths.log;
 
-  Map<String, String> get _env => environment ?? Platform.environment;
-
-  /// `tom_node_path`: this host's Node, absolute (nvm's default when `PATH`
-  /// has none); null when there is none.
-  String? nodePath() {
-    var node = aiWhich('node', _env);
-    if (node == null) {
-      final nvm = _env['NVM_DIR'] ?? p.join(_env['HOME'] ?? '', '.nvm');
-      if (File(p.join(nvm, 'nvm.sh')).existsSync()) {
-        node = _nvmDefault(nvm);
-      }
-    }
-    if (node == null || node.isEmpty) return null;
-    if (!node.endsWith('.exe') && File('$node.exe').existsSync()) {
-      node = '$node.exe';
-    }
-    return aiNativePath(node);
-  }
-
-  String? _nvmDefault(String nvm) {
-    try {
-      final r = Process.runSync('bash', [
-        '-c',
-        '. "\$1/nvm.sh" >/dev/null 2>&1 && nvm which default',
-        '_',
-        nvm,
-      ], environment: _env);
-      final last = '${r.stdout}'.trim().split('\n').last.trim();
-      return last.isNotEmpty && File(last).existsSync() ? last : null;
-    } on ProcessException {
-      return null;
-    }
-  }
-
-  /// `tom_ai_merge_drivers_bundle`: the built drivers in tom_binaries; null
-  /// after tom_binaries_path's error line.
-  String? bundle() {
-    final bin = paths.binariesPath();
-    return bin == null ? null : '$bin/merge_drivers/ai_merge_drivers.cjs';
-  }
-
   /// `tom_register_ai_merge_drivers`: the six drivers in the global git
-  /// configuration, run by this host's Node from tom_binaries; `false` for
-  /// no Node, no bundle, or a bundle lacking a driver that is not newer.
+  /// configuration, run through buildkit; `false` when there is no buildkit
+  /// or git config fails.
   Future<bool> register() async {
-    final node = nodePath();
-    if (node == null) {
-      log.error(
-        'no Node on this host: the _ai merge drivers need it (install Node, '
-        'https://nodejs.org).',
-      );
-      return false;
-    }
-    final found = bundle();
-    if (found == null) return false;
-    if (!File(found).existsSync()) {
-      log.error('the built _ai merge drivers are missing: $found');
-      log.error(
-        "  pull the binaries layer first: /tom_pull_binaries (or git -C "
-        "'${p.dirname(p.dirname(found))}' pull).",
-      );
-      return false;
-    }
-    final native = aiNativePath(found);
-    final have = await _bundleNames(node, native);
     registered.clear();
-    final g = git.at(paths.root);
-    for (final e in aiMergeDrivers.entries) {
-      final name = e.key;
-      if (have != null && !have.contains(name)) {
-        if (aiMergeDriversNewer.contains(name)) {
-          log.warn(
-            "this host's build of the _ai merge drivers predates '$name': not "
-            'registered, its files are text-merged until /tom_pull_binaries '
-            'brings the new build.',
-          );
-          await g.run(['config', '--global', '--unset', 'merge.$name.driver']);
-          continue;
-        }
-        log.error(
-          "the built _ai merge drivers ($native) lack '$name': pull the "
-          'binaries layer (/tom_pull_binaries).',
-        );
-        return false;
-      }
-      registered.add(name);
-      if (!await g.ok(['config', '--global', 'merge.$name.name', e.value]) ||
-          !await g.ok([
-            'config',
-            '--global',
-            'merge.$name.driver',
-            '"$node" "$native" $name %O %A %B %L %P',
-          ])) {
-        return false;
-      }
+    final bk = resolveBuildkit(given: buildkit, environment: environment);
+    if (bk == null) {
+      log.error(
+        'no buildkit to run the _ai merge drivers (none on the PATH): put '
+        'the binaries layer on the PATH (buildkit :ws-install).',
+      );
+      return false;
     }
+    final drivers = aiMergeDrivers.keys.toList();
+    final problem = registerMergeDrivers(bk, drivers, environment: environment);
+    if (problem != null) {
+      log.error(problem);
+      return false;
+    }
+    registered.addAll(drivers);
     return true;
   }
 
-  /// The names the bundle exports, or null (an older build: every driver
-  /// registered).
-  Future<Set<String>?> _bundleNames(String node, String bundle) async {
-    try {
-      final r = await Process.run(node, [
-        '-e',
-        _namesScript,
-        bundle,
-      ], environment: environment);
-      final names = '${r.stdout}'.trim();
-      if (r.exitCode != 0 || names.isEmpty) return null;
-      return names.split(RegExp(r'\s+')).toSet();
-    } on ProcessException {
-      return null;
-    }
-  }
-
   /// `tom_check_ai_merge_drivers`: register, then probe every registered
-  /// driver by behaviour; `false` (a hard stop: do not merge) when either
-  /// fails.
+  /// driver by behaviour through the line git runs; `false` (a hard stop: do
+  /// not merge) when either fails.
   Future<bool> check() async {
     if (!await register()) {
       log.error('could not register the _ai merge drivers from this checkout.');
       return false;
     }
-    final probe = aiNativePath(
-      p.join(skillsLib, 'merge_drivers', 'probe_ai_merge_drivers.py'),
-    );
-    final py = Platform.isWindows ? const ['py', '-3'] : const ['python3'];
-    ProcessResult r;
-    try {
-      r = await Process.run(py.first, [
-        ...py.skip(1),
-        probe,
-        '--drivers',
-        registered.join(','),
-      ], environment: environment);
-    } on ProcessException catch (e) {
-      r = ProcessResult(0, 127, '', '${py.first}: ${e.message}');
+    final failures = <String>[];
+    for (final d in registered) {
+      final line = registeredMergeDriver(d, environment: environment);
+      if (line == null) {
+        failures.add('FAIL $d: not registered in global git config');
+        continue;
+      }
+      final (ok, reason) = await probeMergeDriver(
+        d,
+        line,
+        environment: environment,
+      );
+      if (!ok) failures.add('FAIL $d: $reason');
     }
-    if (r.exitCode == 0) return true;
+    if (failures.isEmpty) return true;
     log.error('the _ai merge drivers failed their probe on this machine:');
-    for (final line in '${r.stdout}${r.stderr}'.split('\n')) {
-      if (line.trim().isNotEmpty) log.error('    ${line.replaceAll('\r', '')}');
+    for (final line in failures) {
+      log.error('    $line');
     }
     log.error(
       '  A failing ai-yaml-smart drops one side of every *.todo.yaml; do not merge.',
     );
     log.error(
-      '  The drivers run on Node from tom_binaries/merge_drivers/; the probe '
-      'needs Python 3 (py -3 on Windows).',
+      '  The drivers run through buildkit (buildkit :merge-drivers --check).',
     );
     return false;
   }

@@ -1,5 +1,6 @@
-/// The command definitions and executors of the `_ai` merge drivers
-/// (build_tom 04_wst3).
+/// The command definitions and executors of the merge drivers: the six `_ai`
+/// drivers (build_tom 04_wst3) and the two L1 drivers of build artefacts
+/// (build_tom 04_wst21).
 library;
 
 import 'package:tom_build_base/tom_build_base_v2.dart';
@@ -10,8 +11,8 @@ import 'merge_drivers_executors.dart';
 const mergeDriverCommand = CommandDefinition(
   name: 'merge-driver',
   description:
-      'One `_ai` merge driver as git runs it: <driver> %O %A %B %L %P - '
-      'merges theirs into ours (%A)',
+      'One merge driver as git runs it: <driver> %O %A %B %L %P - merges '
+      'theirs into ours (%A)',
   details: '''
 The six `_ai` merge drivers, in Dart (the TypeScript bundle's port; decision
 DP-part-bootstrap-5 (a)). Git runs them from the global git config, as
@@ -24,9 +25,17 @@ does not touch keep their text), ai-block-history (compacted_history.md),
 ai-trail (live and summary trails), ai-history-json, ai-history-md,
 ai-md-sections (Markdown by ## section). The sides are read with LF line
 endings and %A is written with LF.
+
+The two L1 drivers of build artefacts never line-merge: one side wins whole
+and they always exit 0. generated-newer-wins (versioner, reflection and bridge
+files): the higher buildNumber, then the later build time, else theirs.
+pubspec-lock-last-changed (an application's tracked pubspec.lock): the side
+whose content the newer commit wrote, else theirs. On a peer of a fleet run
+(TOM_FR_ROLE=peer) theirs, the target, wins. The skills' attributes file
+(tom_generated.gitattributes, the global core.attributesFile) binds them.
 ''',
   exitCodes: {
-    0: 'merged (%A written), or ours kept',
+    0: 'merged (%A written), or ours kept; always for the L1 drivers',
     1:
         'git keeps its conflict markers (unrecognised or unparseable input, '
         'bad arguments), or ai-md-sections wrote its own markers',
@@ -41,14 +50,19 @@ endings and %A is written with LF.
 const mergeDriversCommand = CommandDefinition(
   name: 'merge-drivers',
   description:
-      'Register the `_ai` merge drivers in the global git config (--register) '
-      'and probe them by behaviour (--check)',
+      'Register the merge drivers in the global git config (--register) and '
+      'probe them by behaviour (--check)',
   details: '''
---register writes merge.<driver>.name and merge.<driver>.driver for the six
-`_ai` drivers, each run through this buildkit (its absolute path; --command
-names another). --check registers them, then runs each registered driver on a
-small three-way merge through the command line git runs and requires both
-sides kept and LF line endings (the probe of probe_ai_merge_drivers.py).
+--register writes merge.<driver>.name and merge.<driver>.driver for the eight
+drivers (the six `_ai` drivers and the two L1 drivers generated-newer-wins and
+pubspec-lock-last-changed), each run through this buildkit (its absolute path;
+--command names another). --check registers them, then runs each registered
+driver on a small three-way merge through the command line git runs: an `_ai`
+driver must keep both sides with LF line endings (the probe of
+probe_ai_merge_drivers.py), generated-newer-wins must keep the side with the
+higher build whole, pubspec-lock-last-changed the side theirs whole where no
+commit wrote either. The attributes binding the L1 drivers to their files is
+the skills' (tom_register_generated_merge_driver).
 ''',
   exitCodes: {
     0: 'registered; with --check every driver passed its probe',
@@ -66,7 +80,7 @@ sides kept and LF line endings (the probe of probe_ai_merge_drivers.py).
     ),
     OptionDefinition.option(
       name: 'drivers',
-      description: 'Only these drivers (comma-separated); default all six',
+      description: 'Only these drivers (comma-separated); default all eight',
       valueName: 'a,b',
     ),
     OptionDefinition.option(

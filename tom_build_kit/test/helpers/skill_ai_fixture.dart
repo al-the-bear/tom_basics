@@ -15,6 +15,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
+import 'package:tom_build_kit/src/v2/merge_drivers/merge_driver_probe.dart'
+    show resolveBuildkit;
 import 'package:tom_build_kit/src/v2/skill/ai/ai_commands.dart';
 import 'package:tom_build_kit/src/v2/skill/code/skill_git.dart';
 import 'package:tom_build_kit/src/v2/skill/code/skill_log.dart';
@@ -122,24 +124,18 @@ final String? aiBundle = () {
   return null;
 }();
 
-/// Whether a Node runs here (PATH, else nvm's default).
-final bool aiNode = () {
-  final drivers = AiMergeDrivers(
-    AiPaths(root: '/', host: '', git: SkillGit(SkillLog())),
-    skillsLib: '',
-  );
-  return drivers.nodePath() != null;
-}();
+/// Whether a buildkit runs the merge drivers here (the PATH's).
+final bool aiBuildkit = resolveBuildkit() != null;
 
-/// The skip reason of a case that merges through the real drivers.
+/// The skip reason of a case that merges through the real drivers: they run
+/// through buildkit, in the commands and in the scripts (the bash library
+/// registers the same lines); the scripts' probe needs python3.
 final String? aiDriversSkip =
     aiSkillsSkip ??
-    (aiBundle == null
-        ? 'NOT MEASURED: no built _ai merge drivers in the root\'s tom_binaries'
-        : !aiNode
-        ? 'NOT MEASURED: no Node on this host'
+    (!aiBuildkit
+        ? 'NOT MEASURED: no buildkit on the PATH to run the merge drivers'
         : !aiScriptsRun
-        ? 'NOT MEASURED: python3 (the drivers\' probe) is not here'
+        ? 'NOT MEASURED: python3 (the scripts\' probe) is not here'
         : null);
 
 /// The origins' url prefix (`insteadOf` the fixture's `origin/`).

@@ -722,9 +722,9 @@ class WsInstall {
         problem ?? 'the six _ai drivers -> $bk',
       );
     }
-    // The generated-file drivers, as the skills register them (their port to
-    // buildkit is build_tom 04_wst13).
-    final l1 = await steps.registerGeneratedMergeDriver();
+    // The generated-file drivers, through the same buildkit, bound by the
+    // skills' attributes file.
+    final l1 = await steps.registerGeneratedMergeDriver(buildkit: bk);
     _part(
       'generated-file merge drivers',
       l1,

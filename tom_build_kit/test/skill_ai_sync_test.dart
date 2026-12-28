@@ -118,21 +118,21 @@ void main() {
       }
     });
 
-    test('BK-AIS-72: the real check without the bundle names it and stops '
-        '[2026-12-24]', () async {
-      final bundle = File(
-        p.join(h, 'bin', 'merge_drivers', 'ai_merge_drivers.cjs'),
+    test('BK-AIS-72: the real check without a buildkit on the PATH names it '
+        'and stops [2026-12-24]', () async {
+      // The drivers run through buildkit; a PATH without one leaves nothing
+      // to register (the test runs on dart, so no buildkit is this process).
+      final path = [
+        for (final d in (Platform.environment['PATH'] ?? '').split(':'))
+          if (!File(p.join(d, 'buildkit')).existsSync()) d,
+      ].join(':');
+      final r = await skill(
+        h,
+        ':skill-pull-ai',
+        extraEnv: {'PATH': path},
       );
-      if (bundle.existsSync()) bundle.deleteSync();
-      final r = await skill(h, ':skill-pull-ai');
       expect(r.exit, 1);
-      expect(
-        r.err,
-        anyOf(
-          contains('the built _ai merge drivers are missing'),
-          contains('no Node on this host'),
-        ),
-      );
+      expect(r.err, contains('no buildkit to run the _ai merge drivers'));
       expect(r.err, contains('could not register the _ai merge drivers'));
     }, skip: aiSkillsSkip);
 

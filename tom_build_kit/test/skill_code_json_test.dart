@@ -21,6 +21,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
+import 'package:tom_build_kit/src/v2/merge_drivers/merge_driver_probe.dart';
+import 'package:tom_build_kit/src/v2/merge_drivers/merge_l1.dart';
 import 'package:tom_build_kit/src/v2/skill/code/skill_code_reconcile.dart';
 import 'package:tom_build_kit/src/v2/skill/code/skill_git.dart';
 import 'package:tom_build_kit/src/v2/skill/code/skill_log.dart';
@@ -106,6 +108,16 @@ const em = [
     'options': [],
   },
 ];
+
+/// Whether the buildkit the steps resolve registers the L1 drivers itself.
+bool _buildkitHasL1(Map<String, String> env) {
+  final bk = resolveBuildkit(environment: env);
+  return bk != null &&
+      buildkitKnowsMergeDrivers(bk, const [
+        generatedNewerWins,
+        pubspecLockLastChanged,
+      ], environment: env);
+}
 
 void main() {
   group('A. skill_json.py', () {
@@ -334,7 +346,11 @@ void main() {
           '--global',
           'merge.generated-newer-wins.driver',
         ]),
-        contains('tom_generated_newer_wins.py'),
+        // buildkit's driver when the buildkit found knows it (1.103.0 on),
+        // else the skills' Python driver.
+        _buildkitHasL1(f.env)
+            ? contains(':merge-driver generated-newer-wins %O %A %B %L %P')
+            : contains('tom_generated_newer_wins.py'),
       );
       expect(
         f.out(f.base, ['config', '--global', 'core.attributesFile']),
