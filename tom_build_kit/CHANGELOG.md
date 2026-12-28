@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.107.0
+
+### Changed
+
+- On tom_aibuild_base 0.41.0: `:check` gains the rules of Dart in documents
+  `docs.dart-blocks`, `docs.dart-samples`, `docs.error-keys` and
+  `docs.attributions`.
+
 ## 1.106.0
 
 ### Changed
