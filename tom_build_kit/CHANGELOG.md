@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.109.0
+
+### Changed
+
+- On tom_aibuild_base 0.43.0: `:check` gains the section, path and file
+  rules `docs.section-refs` (with the guidelines' `[file.md § n]` rule
+  headings), `docs.source-paths`, `docs.toc` and `files.svg-wellformed`
+  (repository), and the opt-in `docs.line-citations`, `docs.readme-status`
+  and `pubspec.boilerplate` (project); `links.anchor` takes no id inside a
+  fenced block as an anchor.
+
 ## 1.108.0
 
 ### Changed
