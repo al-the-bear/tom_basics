@@ -1370,6 +1370,15 @@ const CliArgs _populatedArgs = CliArgs(
       options: {'opt': 'v'},
     ),
   },
+  commandOccurrences: [
+    PerCommandArgs(
+      commandName: 'build',
+      projectPatterns: ['cp'],
+      excludePatterns: ['ce'],
+      options: {'opt': 'v'},
+      positionalArgs: ['occ'],
+    ),
+  ],
   extraOptions: {'extra': 'x'},
   argumentErrors: ['`-s-`: refused'],
 );
@@ -1433,6 +1442,11 @@ Map<String, Object?> _fieldsOf(CliArgs a) => {
       per.options,
     ]),
   ),
+  'commandOccurrences': [
+    for (final per in a.commandOccurrences)
+      <Object?>[per.projectPatterns, per.excludePatterns, per.options,
+        per.positionalArgs],
+  ],
   'extraOptions': a.extraOptions,
   'argumentErrors': a.argumentErrors,
 };

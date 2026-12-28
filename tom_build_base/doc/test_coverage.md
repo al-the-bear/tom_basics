@@ -98,7 +98,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 83 | [Wired Option Values](#83-wired-option-values) | 4 | 4✅ | `v2/core/wired_option_values_test.dart` | [→](#83-wired-option-values) |
 | 84 | [Nested Invocation Folder](#84-nested-invocation-folder) | 4 | 4✅ | `v2/core/nested_invocation_folder_test.dart` | [→](#84-nested-invocation-folder) |
 | 85 | [Command Usage Exit Code](#85-command-usage-exit-code) | 2 | 2✅ | `v2/core/command_usage_exit_code_test.dart` | [→](#85-command-usage-exit-code) |
-| — | **Total** | **1354** | **1354✅** | | |
+| 86 | [Repeated Commands](#86-repeated-commands) | 5 | 5✅ | `v2/core/repeated_command_test.dart` | [→](#86-repeated-commands) |
+| — | **Total** | **1359** | **1359✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1712,6 +1713,20 @@ over quietly, as one without the command's natures is.
 
 ---
 
+## 86. Repeated Commands
+
+**Test file:** `test/v2/core/repeated_command_test.dart`
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-RPC-1 | Own arguments per occurrence | ✅ | `:validate a --root-type SBP :validate b c --root-type RSP`: two occurrences, each with its positionals and option, no error. |
+| BLDBAS-RPC-2 | One-value option within an occurrence | ✅ | `--root-type` twice after one `:validate` is still refused. |
+| BLDBAS-RPC-3 | `forOccurrence` | ✅ | Each occurrence's view: its own `commandArgs` entry and positionals (leading ones kept); a command given once is the run itself. |
+| BLDBAS-RPC-4 | Without traversal | ✅ | A repeated command that visits no projects runs `executeWithoutTraversal` once per occurrence with its own positionals and options. |
+| BLDBAS-RPC-5 | With traversal | ✅ | A repeated traversal command visits each project once per occurrence with that occurrence's option; `afterTraversal` runs once. |
+
+---
+
 ## Test Gaps & Potential Additions
 
 The current test suite is comprehensive. Areas where additional tests could be valuable:
@@ -1724,4 +1739,4 @@ The current test suite is comprehensive. Areas where additional tests could be v
 | `--dump-definitions` output format | Tested in ToolRunner | Validate complete YAML structure | Low |
 | ConfigLoader with nested `@{...}` in `@[...]` | ✅ Recursive test exists | Additional nesting depth scenarios | Low |
 
-Overall coverage assessment: **Excellent — 1354 tests covering all features.**
+Overall coverage assessment: **Excellent — 1359 tests covering all features.**

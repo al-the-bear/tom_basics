@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.82.0
+
+### Fixed
+
+- A command given more than once in one run runs once per occurrence, each
+  with its own options and positionals (`tool :a x :a y` runs `:a x`, then
+  `:a y`). The parser kept one state per command name, so the second
+  occurrence replaced the first one's arguments and both ran with the last
+  (`tomspecs :spec-validate a :spec-validate b` validated `b` twice).
+  A one-value option counts once per occurrence. New:
+  `CliArgs.commandOccurrences` and `CliArgs.forOccurrence(i)`; a repeated
+  command's `afterTraversal` runs once. BLDBAS-RPC-1..5.
+
 ## 2.81.0
 
 ### Added

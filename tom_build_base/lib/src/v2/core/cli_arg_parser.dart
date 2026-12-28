@@ -180,6 +180,14 @@ class CliArgs {
   final List<String> commands;
   final Map<String, PerCommandArgs> commandArgs;
 
+  /// The arguments of each occurrence of a command, in the order of
+  /// [commands] (index `i` belongs to `commands[i]`). [commandArgs] holds one
+  /// entry per command name; for a command given more than once
+  /// (`tool :a x :a y`) that entry is its last occurrence's, and
+  /// [forOccurrence] gives the view in which an earlier occurrence's own
+  /// options and positionals are the command's.
+  final List<PerCommandArgs> commandOccurrences;
+
   // Extra options captured as key-value pairs
   final Map<String, dynamic> extraOptions;
 
@@ -233,6 +241,7 @@ class CliArgs {
     this.passthroughArgs = const [],
     this.commands = const [],
     this.commandArgs = const {},
+    this.commandOccurrences = const [],
     this.extraOptions = const {},
     this.argumentErrors = const [],
   });
@@ -499,6 +508,7 @@ class CliArgs {
     List<String>? passthroughArgs,
     List<String>? commands,
     Map<String, PerCommandArgs>? commandArgs,
+    List<PerCommandArgs>? commandOccurrences,
     Map<String, dynamic>? extraOptions,
     List<String>? argumentErrors,
   }) {
@@ -548,8 +558,38 @@ class CliArgs {
       passthroughArgs: passthroughArgs ?? this.passthroughArgs,
       commands: commands ?? this.commands,
       commandArgs: commandArgs ?? this.commandArgs,
+      commandOccurrences: commandOccurrences ?? this.commandOccurrences,
       extraOptions: extraOptions ?? this.extraOptions,
       argumentErrors: argumentErrors ?? this.argumentErrors,
+    );
+  }
+
+  /// The view of this run for the occurrence [index] of [commands]: for a
+  /// command given more than once (`tool :a x :a y`), its
+  /// [commandArgs] entry is that occurrence's own (options, project
+  /// patterns, positionals) and [positionalArgs] holds the run's leading
+  /// positionals (before any command) and that occurrence's, so each
+  /// occurrence runs as its own invocation. A command given once is
+  /// unchanged: the run as it is.
+  CliArgs forOccurrence(int index) {
+    if (index < 0 ||
+        index >= commands.length ||
+        index >= commandOccurrences.length) {
+      return this;
+    }
+    final name = commands[index];
+    if (commands.where((c) => c == name).length < 2) return this;
+    final own = commandOccurrences[index];
+    final afterCommands = commandOccurrences.fold<int>(
+      0,
+      (n, o) => n + o.positionalArgs.length,
+    );
+    final leading = positionalArgs.length >= afterCommands
+        ? positionalArgs.sublist(0, positionalArgs.length - afterCommands)
+        : const <String>[];
+    return copyWith(
+      commandArgs: {...commandArgs, name: own},
+      positionalArgs: [...leading, ...own.positionalArgs],
     );
   }
 
@@ -701,9 +741,7 @@ class CliArgParser {
           result.positionalArgs.isEmpty &&
           toolDefinition!.findCommand(arg) != null) {
         final cmdName = toolDefinition!.findCommand(arg)!.name;
-        result.commands.add(cmdName);
-        result.currentCommand = cmdName;
-        result.commandArgs[cmdName] = _PerCommandState();
+        result.startCommand(cmdName);
         i++;
         continue;
       }
@@ -711,9 +749,7 @@ class CliArgParser {
       // Check for command (starts with :)
       if (arg.startsWith(':')) {
         final cmdName = arg.substring(1);
-        result.commands.add(cmdName);
-        result.currentCommand = cmdName;
-        result.commandArgs[cmdName] = _PerCommandState();
+        result.startCommand(cmdName);
         i++;
         continue;
       }
@@ -876,12 +912,7 @@ class CliArgParser {
         } else if (declared.type != OptionType.flag) {
           final multi = declared.type == OptionType.multiOption;
           if (!multi) {
-            _noteSingleValue(
-              state,
-              state.currentCommand!,
-              declared.name,
-              value!,
-            );
+            _noteSingleValue(state, state.commandScope, declared.name, value!);
           }
           _store(cmdState.options, declared.name, value!, multi: multi);
           return;
@@ -903,7 +934,7 @@ class CliArgParser {
         if (value != null) {
           final multi = own.type == OptionType.multiOption;
           if (!multi) {
-            _noteSingleValue(state, state.currentCommand!, own.name, value);
+            _noteSingleValue(state, state.commandScope, own.name, value);
           }
           _store(cmdState.options, own.name, value, multi: multi);
           return;
@@ -927,7 +958,7 @@ class CliArgParser {
           _store(cmdState.options, name, value, multi: true);
         } else {
           if (value != null) {
-            _noteSingleValue(state, state.currentCommand!, name, value);
+            _noteSingleValue(state, state.commandScope, name, value);
           }
           cmdState.options[name] = value ?? true;
         }
@@ -1291,10 +1322,11 @@ class CliArgParser {
   void _applyCommandOptionRules(_ParseState state) {
     final def = toolDefinition;
     if (def == null) return;
-    for (final entry in state.commandArgs.entries) {
-      final cmd = def.findCommand(entry.key);
+    // Every occurrence: a command given twice has two sets of options.
+    for (var i = 0; i < state.occurrences.length; i++) {
+      final cmd = def.findCommand(state.commands[i]);
       if (cmd == null) continue;
-      final options = entry.value.options;
+      final options = state.occurrences[i].options;
       for (final opt in cmd.options) {
         if (opt.type == OptionType.multiOption && opt.splitCommas) {
           final given = options[opt.name];
@@ -1670,6 +1702,24 @@ class _ParseState {
   final List<String> passthroughArgs = [];
   final List<String> commands = [];
   final Map<String, _PerCommandState> commandArgs = {};
+
+  /// One state per occurrence, aligned with [commands]; [commandArgs] maps a
+  /// name to its latest occurrence's state (the one being filled).
+  final List<_PerCommandState> occurrences = [];
+
+  /// A new occurrence of the command [name]: its own state, current until
+  /// the next command.
+  void startCommand(String name) {
+    final state = _PerCommandState();
+    commands.add(name);
+    currentCommand = name;
+    commandArgs[name] = state;
+    occurrences.add(state);
+  }
+
+  /// The scope a command's single-value option is counted in: the current
+  /// occurrence, so `:a --x 1 :a --x 2` gives each occurrence its own.
+  String get commandScope => '$currentCommand#${occurrences.length}';
   final Map<String, dynamic> extraOptions = {};
   String? currentCommand;
 
@@ -1723,6 +1773,10 @@ class _ParseState {
           (e) => MapEntry(e.key, e.value.toPerCommandArgs()),
         ),
       ),
+      commandOccurrences: [
+        for (var i = 0; i < occurrences.length; i++)
+          occurrences[i].toPerCommandArgs(),
+      ],
       extraOptions: extraOptions,
       argumentErrors: argumentErrors,
     );

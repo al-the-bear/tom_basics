@@ -38,7 +38,7 @@ Multi-command tools that use a `<tool>_master.yaml` provide built-in help topics
 **Built-in help topics (provided by `tom_build_base`):**
 
 | Topic | Description |
-|-------|-------------|
+| --- | --- |
 | `placeholders` | All placeholder types (`%{...}`, `@[...]`, `@{...}`, `${...}`, `$VAR`) with examples |
 | `defines` | Persistent key-value pairs in `<tool>_master.yaml`, `:define`, `:defines`, `:undefine` commands |
 | `macros` | Runtime command-line shortcuts stored in `<tool>_macros.yaml`, `@macro` invocation |
@@ -51,7 +51,7 @@ Multi-command tools that use a `<tool>_master.yaml` provide built-in help topics
 
 The help output footer lists all available topics:
 
-```
+```text
 Help topics:          <tool> help <topic>
   defines             Persistent key-value pairs for configuration placeholders
   macros              Runtime command-line shortcuts
@@ -109,7 +109,7 @@ astgen -i                    # Inner-first git mode
 ### Scanning and Traversal
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--scan=<path>` | `-s` | Scan directory for projects; several roots comma-separated (`-s tom_ai/basics,tom_ai/devops`), each visited, a project once |
 | `--recursive` | `-r` | Also scan inside projects for nested projects (e.g. `test/` fixtures); folders without a `pubspec.yaml` are always scanned |
 | `--build-order` | `-b` | Sort projects in dependency build order (`dependencies` only by default) |
@@ -190,7 +190,7 @@ it).
 ### Workspace Root
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--root` | `-R` | Bare: auto-detect workspace root |
 | `--root=<path>` | `-R` | Use specified path as workspace root |
 | `--workspace-recursion` | `-w` | Also run in the nested workspaces (folders with their own `buildkit_master.yaml`) the traversal skips: the tool shells out to each with the run's arguments (without the scan roots); for a mixed command+pipeline invocation the pipelines delegate too (pipeline-only invocations recurse by default). A tool declares it (buildkit does). |
@@ -203,7 +203,7 @@ the current directory.
 ### Git Repository Traversal
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--inner-first-git` | `-i` | Scan git repos, process innermost (deepest) first |
 | `--outer-first-git` | `-o` | Scan git repos, process outermost (shallowest) first |
 | `--top-repo` | `-T` | Find topmost git repo by traversing up (requires `-i` or `-o`) |
@@ -223,6 +223,7 @@ A submodule checkout also matches by its submodule name. `%{git.isSubmodule}` sa
 submodule checkout or a worktree); it is information only, and neither the filters nor the order depend on it.
 
 **Use cases:**
+
 - `-i`: For commit/push operations (leaf repos first)
 - `-o`: For pull/fetch operations (parent repos first)
 - `-T`: Find and operate on the parent repository containing the current directory
@@ -284,7 +285,7 @@ gitcommit -T -i -m "Update all"
 ### Modes
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--modes=<mode>` | | Active modes for mode-specific defines (e.g., `DEV,CI`) |
 
 Modes activate mode-specific configuration sections. They affect define resolution, pipeline behavior, and any mode-prefixed YAML keys. See [Modes and Placeholders](modes_and_placeholders.md) for the full specification.
@@ -298,12 +299,13 @@ buildkit --modes= :compiler        # Explicitly disable all modes
 ### Exclusion Patterns
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--exclude=<glob>` | `-x` | Exclude patterns (path-based globs) |
 | `--exclude-projects=<pattern>` | | Exclude projects by name or path |
 | `--recursion-exclude=<glob>` | | Exclude patterns during recursive scan |
 
 **Pattern syntax:**
+
 - `*` matches any characters except `/`
 - `**` matches any characters including `/`
 - Can be specified multiple times
@@ -320,7 +322,7 @@ astgen --recursion-exclude='**/.git/**,**/node_modules/**'
 These options are part of `commonOptions` in the V2 `ToolRunner` framework and are available to all V2 tools:
 
 | Option | Abbr | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `--verbose` | `-v` | Enable verbose output |
 | `--dry-run` | `-n` | Show what would be done without executing |
 | `--list` | `-l` | Run nothing: alone, list the commands and pipelines; with a command, the projects it would run on; with a pipeline name, its steps |
@@ -372,6 +374,8 @@ The navigation and framework options of a run apply to all of its commands, wher
 There is no way to take an option away from one command. `-X-` (one letter, e.g. `-s-`, `-v-`) and `--name-` (e.g. `--scan-`) are refused with an error before anything runs, rather than read as an option with the value `-`; run that command on its own without the option instead. A value ending in a dash is still a value: `-sdir-` scans `dir-`. `CliArgs.argumentErrors` holds the refusals for a caller that parses arguments itself.
 
 An option that takes one value is given once. Given twice — `-s a -s b`, `-R x -R y`, `--config` twice, a command's own one-value option twice in that command — the run is refused before anything runs, with an error naming the option and both values (`` `--scan` given twice (`a`, then `b`) ``), even when both values are the same. Several scan roots are written once, comma-separated: `--scan a,b`. Options that take several values (`--project`, `--exclude`, `--exclude-projects`, `--recursion-exclude`, `--group`, `--nature`, `--modes`, a declared multi option) may be repeated, and so may flags; the same one-value option in two different commands of a run (`:a --out x :b --out y`) is one value each.
+
+A command may be given more than once in a run, and each occurrence runs with its own arguments: `tomspecs :spec-validate a.yaml :spec-validate b.yaml --root-type RSP` validates `a.yaml`, then `b.yaml` with `--root-type RSP`. The options and positionals written after an occurrence (up to the next command) are that occurrence's alone; its one-value options count once per occurrence, so `:a --out x :a --out y` is no repetition, while `--out` twice after one `:a` is refused as above. A command that visits projects runs once per occurrence in each project, in the order given, and its end-of-run summary (`afterTraversal`) runs once. For an executor, `CliArgs.commandOccurrences` holds each occurrence's arguments in the order of `commands`, and `CliArgs.forOccurrence(i)` is the run as occurrence `i` sees it (ToolRunner hands each occurrence that view); `commandArgs` keeps one entry per command name, the last occurrence's.
 
 ## Implementation Guide
 
@@ -489,7 +493,8 @@ void _printUsage() {
 ```
 
 ### Using ProjectDiscovery (Manual Approach)
-```
+
+```text
 
 ### Generating Consistent Help Output
 
@@ -530,7 +535,7 @@ void _printUsage(ArgParser parser) {
 ### Functions
 
 | Function | Description |
-|----------|-------------|
+| --- | --- |
 | `isHelpCommand(args)` | Check if first arg is a help command |
 | `isVersionCommand(args)` | Check if first arg is a version command |
 | `addNavigationOptions(parser)` | Add standard navigation options to ArgParser |
@@ -548,7 +553,7 @@ void _printUsage(ArgParser parser) {
 ### Navigation Classes
 
 | Class | Description |
-|-------|-------------|
+| --- | --- |
 | `ProjectNavigator` | Unified project navigation with configurable features |
 | `NavigationConfig` | Configuration for which features to enable |
 | `NavigationDefaults` | Navigation defaults loaded from master config |
@@ -559,7 +564,7 @@ void _printUsage(ArgParser parser) {
 ### NavigationConfig Properties
 
 | Property | Type | Default | Description |
-|----------|------|---------|-------------|
+| --- | --- | --- | --- |
 | `usePathExclude` | `bool` | `true` | Apply `--exclude` patterns |
 | `useNameExclude` | `bool` | `true` | Apply `--exclude-projects` patterns |
 | `useModulesFilter` | `bool` | `true` | Apply `--modules` filter |
@@ -575,20 +580,21 @@ void _printUsage(ArgParser parser) {
 Skip files allow directories to be excluded from tool processing without command-line options.
 
 | Skip File | Scope | Description |
-|-----------|-------|-------------|
+| --- | --- | --- |
 | `tom_skip.yaml` | **Global** | Skips directory for ALL tools |
 | `{basename}_skip.yaml` | **Tool-specific** | Skips directory for one tool only |
 
 **Tool-specific skip files:**
 
 | Tool | Skip file |
-|------|-----------|
+| --- | --- |
 | `buildkit` | `buildkit_skip.yaml` |
 | `testkit` | `testkit_skip.yaml` |
 | `issuekit` | `issuekit_skip.yaml` |
 | `linkkit` | `linkkit_skip.yaml` |
 
 **Resolution order:** When scanning a directory, tools check for:
+
 1. `tom_skip.yaml` — if present, skip for ALL tools
 2. `{basename}_skip.yaml` — if present, skip for this tool only
 
@@ -625,7 +631,7 @@ too, without a marker file (`upstreamPaths`).
 ### NavigationResult Properties
 
 | Property | Type | Description |
-|----------|------|-------------|
+| --- | --- | --- |
 | `paths` | `List<String>` | Discovered project or repo paths |
 | `isGitMode` | `bool` | True if git traversal was used |
 | `hasError` | `bool` | True if an error occurred |
@@ -634,7 +640,7 @@ too, without a marker file (`upstreamPaths`).
 ### WorkspaceNavigationArgs Properties
 
 | Property | Type | Description |
-|----------|------|-------------|
+| --- | --- | --- |
 | `scan` | `String?` | Scan directory path |
 | `recursive` | `bool` | Descend into projects for nested ones (containers are always scanned) |
 | `buildOrder` | `bool` | Sort by dependency order |
@@ -655,7 +661,7 @@ too, without a marker file (`upstreamPaths`).
 ### WorkspaceNavigationArgs Methods
 
 | Method | Description |
-|--------|-------------|
+| --- | --- |
 | `withDefaults()` | Apply default scan/recursive/build-order if no explicit nav |
 | `copyWith(...)` | Create modified copy |
 
@@ -664,7 +670,7 @@ too, without a marker file (`upstreamPaths`).
 All these tools share identical navigation options:
 
 | Tool | Package | Purpose | V2 |
-|------|---------|---------|-----|
+| --- | --- | --- | --- |
 | `buildkit` | tom_build_kit | Pipeline orchestration | Yes |
 | `versioner` | tom_build_kit | Version file generation | — |
 | `compiler` | tom_build_kit | Cross-platform compilation | — |

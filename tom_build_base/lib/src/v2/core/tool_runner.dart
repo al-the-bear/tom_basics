@@ -1053,8 +1053,13 @@ class ToolRunner {
   /// If commands are not traversal-compatible, falls back to legacy
   /// command-by-command execution.
   Future<ToolResult> _runMultiCommandFolderByFolder(CliArgs cliArgs) async {
-    final resolved = <({CommandDefinition cmd, CommandExecutor executor})>[];
-    for (final cmdName in cliArgs.commands) {
+    // Each occurrence of a command runs with its own arguments
+    // (`tool :a x :a y` runs `:a x`, then `:a y`): `args` is the run as that
+    // occurrence sees it (CliArgs.forOccurrence).
+    final resolved =
+        <({CommandDefinition cmd, CommandExecutor executor, CliArgs args})>[];
+    for (var i = 0; i < cliArgs.commands.length; i++) {
+      final cmdName = cliArgs.commands[i];
       final cmd = _effectiveTool.findCommand(cmdName);
       if (cmd == null) {
         // Keep existing error semantics via single-command path.
@@ -1064,7 +1069,11 @@ class ToolRunner {
       if (executor == null) {
         return ToolResult.failure('No executor for command: ${cmd.name}');
       }
-      resolved.add((cmd: cmd, executor: executor));
+      resolved.add((
+        cmd: cmd,
+        executor: executor,
+        args: cliArgs.forOccurrence(i),
+      ));
     }
 
     // If any command is non-traversal, preserve legacy behavior.
@@ -1074,7 +1083,7 @@ class ToolRunner {
         final result = await _runWithTraversal(
           entry.executor,
           entry.cmd,
-          cliArgs,
+          entry.args,
         );
         results.addAll(result.itemResults);
         if (!result.success) return result;
@@ -1096,7 +1105,7 @@ class ToolRunner {
         final result = await _runWithTraversal(
           entry.executor,
           entry.cmd,
-          cliArgs,
+          entry.args,
         );
         results.addAll(result.itemResults);
         if (!result.success) return result;
@@ -1153,7 +1162,7 @@ class ToolRunner {
       // filter pipeline, so they have to be handed to the audit explicitly.
       additionalProjectPatterns: [
         for (final entry in resolved)
-          ...?cliArgs.commandArgs[entry.cmd.name]?.projectPatterns,
+          ...?entry.args.commandArgs[entry.cmd.name]?.projectPatterns,
       ],
       allowUnmatchedProjectPatterns: cliArgs.allowEmpty,
       run: (context) async {
@@ -1166,25 +1175,31 @@ class ToolRunner {
               })
             >[];
 
-        // Resolve args once per folder.
+        // Resolve args once per folder (per occurrence view of a repeated
+        // command).
         final placeholderCtx = ExecutePlaceholderContext.fromCommandContext(
           context,
           executionRoot,
-        );
-        final placeholderResolvedArgs = cliArgs.withResolvedStrings(
-          (s) => ExecutePlaceholderResolver.resolveCommand(
-            s,
-            placeholderCtx,
-            skipUnknown: true,
-          ),
         );
         final projectDefines = _loadProjectDefines(
           context.fsFolder.path,
           masterDefines,
           cliArgs.modes,
         );
-        final resolvedArgs = placeholderResolvedArgs.withResolvedStrings(
-          (s) => _resolveDefineString(s, projectDefines),
+        final resolvedByArgs = <CliArgs, CliArgs>{};
+        CliArgs resolveFor(CliArgs args) => resolvedByArgs.putIfAbsent(
+          args,
+          () => args
+              .withResolvedStrings(
+                (s) => ExecutePlaceholderResolver.resolveCommand(
+                  s,
+                  placeholderCtx,
+                  skipUnknown: true,
+                ),
+              )
+              .withResolvedStrings(
+                (s) => _resolveDefineString(s, projectDefines),
+              ),
         );
 
         for (final entry in resolved) {
@@ -1194,11 +1209,11 @@ class ToolRunner {
           if (!_hasNatureName(context, entry.cmd.worksWithNatureNames)) {
             continue;
           }
-          if (!entry.executor.appliesTo(context, cliArgs)) continue;
+          if (!entry.executor.appliesTo(context, entry.args)) continue;
           if (!_contextPassesPerCommandFilters(
             context,
             traversalInfo,
-            cliArgs,
+            entry.args,
             entry.cmd,
           )) {
             continue;
@@ -1206,7 +1221,7 @@ class ToolRunner {
           runnable.add((
             cmd: entry.cmd,
             executor: entry.executor,
-            resolvedArgs: resolvedArgs,
+            resolvedArgs: resolveFor(entry.args),
           ));
         }
 
@@ -1280,7 +1295,11 @@ class ToolRunner {
     );
     if (unmatchedError != null) return ToolResult.failure(unmatchedError);
 
+    // Once per command: a repeated command's occurrences share an executor
+    // and its results.
+    final summed = <String>{};
     for (final entry in resolved) {
+      if (!summed.add(entry.cmd.name)) continue;
       final extra = await _afterTraversal(entry.executor, entry.cmd.name, [
         for (final r in results)
           if (r.commandName == entry.cmd.name) r,
