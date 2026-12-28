@@ -10,7 +10,15 @@ library;
 
 import 'dart:io';
 
-import 'package:tom_aibuild_base/tom_aibuild_base.dart' show ConfigEditOp;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show
+        ConfigEditOp,
+        HttpPubDevIndex,
+        LockRepairOutcome,
+        LockRepairReport,
+        LockRepairRunner,
+        PubDevIndex,
+        repairLocks;
 import 'package:tom_build_base/tom_build_base.dart';
 
 import '../builtin_commands.dart';
@@ -81,6 +89,19 @@ import 'pub_get_runner.dart';
 /// Uses framework traversal to work on each project individually.
 /// Detects Flutter projects and uses appropriate command.
 class PubGetExecutor extends CommandExecutor {
+  /// [index] and [runner] are the lock repair's (tests hand stubs); default
+  /// pub.dev with the day cache, and pub itself.
+  PubGetExecutor({this.index, LockRepairRunner? runner})
+    : _runner = runner ?? _runLockRepair;
+
+  /// Where the published versions come from; default pub.dev.
+  final PubDevIndex? index;
+  final LockRepairRunner _runner;
+
+  /// The repair's counts over the run, for the summary line.
+  int _moved = 0, _held = 0, _failed = 0, _repaired = 0;
+  String? _notMeasured;
+
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async {
     final projectPath = context.path;
@@ -88,6 +109,8 @@ class PubGetExecutor extends CommandExecutor {
     // Detect if this is a Flutter project
     final isFlutter = context.hasNature<FlutterProjectFolder>();
     final executable = isFlutter ? 'flutter' : 'dart';
+
+    if (!_lockRepairOff(args)) await _repairLock(projectPath, args.dryRun);
 
     if (args.dryRun) {
       print(
@@ -113,6 +136,84 @@ class PubGetExecutor extends CommandExecutor {
         'pubgetall',
       ].any((c) => args.optionsFor(c)['enforce-lockfile'] == true),
     );
+  }
+
+  static bool _lockRepairOff(CliArgs args) => [
+    'pubget',
+    'pubgetall',
+  ].any((c) => args.optionsFor(c)['no-lock-repair'] == true);
+
+  /// The pre-step: the targeted repair of the project's library lock
+  /// (tom_aibuild_base `repairLocks`; a tracked lock is left alone), one
+  /// line per moved, held or failed package.
+  Future<void> _repairLock(String projectPath, bool dryRun) async {
+    if (_notMeasured != null) return;
+    final LockRepairReport report = await repairLocks(
+      packages: [projectPath],
+      index: index ?? HttpPubDevIndex(),
+      runner: _runner,
+      dryRun: dryRun,
+    );
+    if (report.notMeasured != null) {
+      _notMeasured = report.notMeasured;
+      return;
+    }
+    for (final r in report.results) {
+      _repaired++;
+      switch (r.outcome) {
+        case LockRepairOutcome.moved:
+          _moved++;
+          print('  locks: moved ${r.moved.join(', ')}');
+        case LockRepairOutcome.wouldMove:
+          _moved++;
+          print('  [DRY RUN] locks: ${r.command.join(' ')} (${r.reason})');
+        case LockRepairOutcome.held:
+          _held++;
+          print('  locks: held ${r.held.join('; ')}');
+        case LockRepairOutcome.failed:
+          _failed++;
+          print('  locks: `${r.command.join(' ')}` failed: ${r.detail}');
+        case LockRepairOutcome.unchanged:
+          break;
+      }
+    }
+  }
+
+  @override
+  Future<ItemResult?> afterTraversal(
+    List<ItemResult> results,
+    CliArgs args,
+  ) async {
+    if (_lockRepairOff(args)) return null;
+    if (_notMeasured != null) {
+      print('locks: not measured ($_notMeasured); nothing repaired');
+    } else if (_repaired > 0 || results.isNotEmpty) {
+      final failed = _failed > 0 ? ', $_failed failed' : '';
+      print(
+        args.dryRun
+            ? 'locks: $_moved to move, $_held held$failed (dry run)'
+            : 'locks: $_moved moved, $_held held$failed',
+      );
+    }
+    // The executor may serve another run in this process.
+    _moved = _held = _failed = _repaired = 0;
+    _notMeasured = null;
+    return null;
+  }
+}
+
+/// Runs a pub command for the lock repair; on Windows through the shell.
+Future<(int, String)> _runLockRepair(List<String> command, String cwd) async {
+  try {
+    final r = await Process.run(
+      command.first,
+      command.sublist(1),
+      workingDirectory: cwd,
+      runInShell: Platform.isWindows,
+    );
+    return (r.exitCode, '${r.stderr}\n${r.stdout}');
+  } on ProcessException catch (e) {
+    return (127, e.message);
   }
 }
 

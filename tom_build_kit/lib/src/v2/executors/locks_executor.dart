@@ -707,111 +707,71 @@ class _LocksRun {
     return suiteVerdict(code, output);
   }
 
-  /// `--upgrade`: every lock below the walk with a stale `tom_*` resolution
-  /// gets `pub upgrade`; then the packages that reach an upgraded package by
-  /// `path:` are upgraded too (a fixture compiles its host's new `lib/`
-  /// against its own resolution, so it moves with it). A tracked lock that
-  /// changed is listed (`LOCK`) for the commit.
+  /// `--upgrade`: the targeted repair (tom_aibuild_base `repairLocksBelow`)
+  /// of every lock below the walk, tracked ones included: a lock with stale
+  /// `tom_*` resolutions gets `pub upgrade --unlock-transitive` of them, and
+  /// nothing else moves; a package that reaches a moved one by `path:`
+  /// follows. A tracked lock that changed is listed (`LOCK`) for the commit.
   Future<int> upgradeStale() async {
-    final walk = walkLocks(within ?? tomRoot).packages;
-    final stale = <String, List<LockResolution>>{};
-    try {
-      for (final dir in walk) {
-        final lockText = _read(p.join(dir, 'pubspec.lock'));
-        if (lockText == null) continue;
-        final found = [
-          for (final r in await assessLock(
-            lockText: lockText,
-            pubspecText: _read(p.join(dir, 'pubspec.yaml')),
-            index: index,
-          ))
-            if (r.verdict == LockVerdict.stale) r,
-        ];
-        if (found.isNotEmpty) stale[dir] = found;
-      }
-    } on PubDevUnavailable catch (e) {
-      sink.writeln('NOT MEASURED: $e; nothing upgraded');
+    final report = await repairLocksBelow(
+      within ?? tomRoot,
+      index: index,
+      runner: runner,
+      includeTracked: true,
+      dryRun: dryRun,
+    );
+    if (report.notMeasured != null) {
+      sink.writeln('NOT MEASURED: ${report.notMeasured}; nothing upgraded');
       return 2;
     }
     final problems = <String>[];
-    final changed = <String>[];
-    Future<void> upgrade(String dir, String why) async {
-      final tool = isFlutterPubspec(_read(p.join(dir, 'pubspec.yaml')) ?? '')
-          ? 'flutter'
-          : 'dart';
-      if (dryRun) {
-        sink.writeln('would upgrade  ${rel(dir)}  ($tool pub upgrade; $why)');
-        return;
-      }
-      final lock = p.join(dir, 'pubspec.lock');
-      final before = _read(lock);
-      final (code, output) = await runner([tool, 'pub', 'upgrade'], dir);
-      if (code != 0) {
-        problems.add(
-          '${rel(dir)}: `$tool pub upgrade` failed: ${lastLine(output, code)}',
-        );
-        return;
-      }
-      sink.writeln('upgraded  ${rel(dir)}  ($why)');
-      if (_read(lock) != before) changed.add(dir);
-    }
-
-    for (final e in stale.entries) {
-      await upgrade(
-        e.key,
-        e.value.map((r) => '${r.name} ${r.locked} -> ${r.newest}').join(', '),
-      );
-    }
-    if (!dryRun) {
-      final moved = {for (final d in changed) p.normalize(d)};
-      for (final dir in walk) {
-        if (moved.contains(dir) || stale.containsKey(dir)) continue;
-        final host = _pathDependencyOn(dir, moved);
-        if (host != null) await upgrade(dir, 'reaches ${rel(host)} by path');
+    var stale = 0;
+    for (final r in report.results) {
+      final label = rel(r.directory);
+      final why = r.follows != null
+          ? 'reaches ${rel(r.follows!)} by path'
+          : r.reason;
+      if (r.follows == null && r.command.isNotEmpty) stale++;
+      switch (r.outcome) {
+        case LockRepairOutcome.wouldMove:
+          sink.writeln('would upgrade  $label  (${r.command.join(' ')}; $why)');
+        case LockRepairOutcome.moved:
+          final what = r.moved.isEmpty ? why : r.moved.join(', ');
+          sink.writeln(
+            'upgraded  $label  ($what${r.follows != null ? '; $why' : ''})',
+          );
+        case LockRepairOutcome.unchanged:
+          sink.writeln('unchanged $label  ($why)');
+        case LockRepairOutcome.held:
+          sink.writeln('HELD  $label: ${r.held.join('; ')}');
+        case LockRepairOutcome.failed:
+          problems.add('$label: `${r.command.join(' ')}` failed: ${r.detail}');
       }
     }
-    for (final dir in changed) {
-      final repo = _repositoryOf(dir);
+    for (final r in report.results) {
+      if (!r.lockChanged || !r.tracked) continue;
+      final repo = _repositoryOf(r.directory);
       if (repo == null) continue;
       final lockRel = p
           .split(
-            p.relative(p.join(dir, 'pubspec.lock'), from: repo.absolutePath),
+            p.relative(
+              p.join(r.directory, 'pubspec.lock'),
+              from: repo.absolutePath,
+            ),
           )
           .join('/');
-      final tracked = Process.runSync('git', [
-        '-C',
-        repo.absolutePath,
-        'ls-files',
-        '--',
-        lockRel,
-      ]).stdout.toString().trim();
-      if (tracked.isNotEmpty) {
-        sink.writeln('LOCK ${repo.path.isEmpty ? '.' : repo.path}\t$lockRel');
-      }
+      sink.writeln('LOCK ${repo.path.isEmpty ? '.' : repo.path}\t$lockRel');
     }
     for (final pr in problems) {
       sink.writeln('FAIL  $pr');
     }
+    final changed = report.results.where((r) => r.lockChanged).length;
+    sink.writeln(report.summary);
     sink.writeln(
-      'buildkit :locks upgrade: ${stale.length} lock(s) stale, '
-      '${changed.length} changed, ${problems.length} problem(s)',
+      'buildkit :locks upgrade: $stale lock(s) stale, '
+      '$changed changed, ${problems.length} problem(s)',
     );
     return problems.isEmpty ? 0 : 1;
-  }
-
-  /// The package of [moved] the package at [dir] depends on by `path:`, or
-  /// null.
-  String? _pathDependencyOn(String dir, Set<String> moved) {
-    final text = _read(p.join(dir, 'pubspec.yaml'));
-    if (text == null) return null;
-    for (final m in RegExp(
-      r'''^\s+path:\s*['"]?([^'"\n#]+?)['"]?\s*$''',
-      multiLine: true,
-    ).allMatches(text)) {
-      final target = p.normalize(p.join(dir, m.group(1)!.trim()));
-      if (moved.contains(target)) return target;
-    }
-    return null;
   }
 
   static const _operations = [

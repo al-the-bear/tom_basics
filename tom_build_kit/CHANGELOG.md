@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.104.0
+
+### Changed
+
+- `:locks --upgrade` is the targeted repair of tom_aibuild_base 0.38.0
+  (`repairLocksBelow`): a lock with stale `tom_*` resolutions gets
+  `pub upgrade --unlock-transitive <the stale packages>` instead of a plain
+  `pub upgrade`, so no third-party dependency moves; held resolutions are
+  reported (HELD), not tried; a package reaching a moved one by `path:`
+  follows with the moved names it locks; the summary
+  `locks: <n> moved, <m> held`. BK-LCK-10, BK-LCK-13.
+
+### Added
+
+- `:pubget` / `:pubgetall` repair the project's library lock before
+  `pub get` (a stale `tom_*` resolution against pub.dev), print a `locks:`
+  line per repaired project and the summary `locks: <n> moved, <m> held` at
+  the end; a tracked lock is left alone, offline it is not measured;
+  `--no-lock-repair` turns it off. The `build` pipeline gets it through its
+  `:pubget`. BK-PUBLR-1..2.
+
 ## 1.103.1
 
 ### Fixed

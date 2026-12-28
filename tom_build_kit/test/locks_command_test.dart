@@ -7,7 +7,7 @@
 /// The skill's own cases (the `…_wsnew` guard, the missing fleet setup) stay
 /// with the skill: buildkit needs neither.
 ///
-/// Test IDs: BK-LCK-1..11.
+/// Test IDs: BK-LCK-1..13.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -568,23 +568,27 @@ repos:
     expect(text, contains('NOT MEASURED'));
   });
 
-  test('BK-LCK-10: --upgrade upgrades each stale lock, then the packages '
-      'that reach an upgraded one by path; LOCK for a tracked lock that '
-      'changed; --dry-run plans the first pass only [2026-12-23]', () async {
+  test('BK-LCK-10: --upgrade moves each stale lock with pub upgrade '
+      '--unlock-transitive of its stale tom_* packages, then the packages '
+      'that reach a moved one by path with the moved names they lock; LOCK '
+      'for a tracked lock that changed; --dry-run plans the first pass only '
+      '[2026-12-28]', () async {
     trackLocks();
     write('code/sub/tool/pubspec.lock', lock({'tom_y': ('hosted', '1.0.0')}));
     write(
       'code/sub/tool/test/fixture_pkg/pubspec.yaml',
       'name: fixture_pkg\ndependencies:\n  tool:\n    path: ../..\n',
     );
-    write('code/sub/tool/test/fixture_pkg/pubspec.lock', lock({}));
+    write(
+      'code/sub/tool/test/fixture_pkg/pubspec.lock',
+      lock({'tom_y': ('hosted', '1.1.0')}),
+    );
     final index = MapPubDevIndex([
       pkg('tom_y', ['1.0.0', '1.1.0']),
     ]);
     Future<(int, String)> stub(List<String> command, String cwd) async {
-      File(
-        p.join(cwd, 'pubspec.lock'),
-      ).writeAsStringSync(lock({'tom_y': ('hosted', '1.1.0')}));
+      File(p.join(cwd, 'pubspec.lock'))
+          .writeAsStringSync(lock({'tom_y': ('hosted', '1.1.0')}));
       return (0, 'ok');
     }
 
@@ -594,8 +598,15 @@ repos:
       runner: stub,
     );
     expect(calls, isEmpty);
-    expect(text, contains('would upgrade  code/sub/tool  (dart pub upgrade; '));
+    expect(
+      text,
+      contains(
+        'would upgrade  code/sub/tool  (dart pub upgrade --unlock-transitive '
+        'tom_y; tom_y 1.0.0 -> 1.1.0)',
+      ),
+    );
     expect(text, isNot(contains('fixture_pkg')));
+    expect(text, contains('locks: 1 to move, 0 held (dry run)'));
     (code, text) = await locks(
       ['--upgrade', '--path', 'code/sub'],
       index: index,
@@ -603,12 +614,68 @@ repos:
     );
     expect(code, 0, reason: text);
     expect(calls, [
-      'code/sub/tool dart pub upgrade',
-      'code/sub/tool/test/fixture_pkg dart pub upgrade',
+      'code/sub/tool dart pub upgrade --unlock-transitive tom_y',
+      'code/sub/tool/test/fixture_pkg dart pub upgrade --unlock-transitive '
+          'tom_y',
     ]);
+    expect(text, contains('upgraded  code/sub/tool  (tom_y 1.0.0 -> 1.1.0)'));
     expect(text, contains('reaches code/sub/tool by path'));
     expect(text, contains('LOCK code/sub\ttool/pubspec.lock'));
     expect(text, isNot(contains('LOCK code/sub\ttool/test')));
+    expect(text, contains('locks: 1 moved, 0 held'));
+  });
+
+  test('BK-LCK-13: --upgrade unlocks only the stale tom_* packages: a '
+      'third-party or current tom_* resolution is not named, a held one is '
+      'reported and not tried, a resolution pub leaves behind is held '
+      '[2026-12-28]', () async {
+    write(
+      'code/sub/lib_only/pubspec.lock',
+      lock({
+        'analyzer': ('hosted', '10.0.0'),
+        'http': ('hosted', '1.0.0'),
+        'tom_y': ('hosted', '1.0.0'),
+        'tom_z': ('hosted', '2.0.0'),
+        'tom_h': ('hosted', '1.0.0'),
+      }),
+    );
+    final index = MapPubDevIndex([
+      pkg('tom_y', ['1.0.0', '1.1.0']),
+      pkg('tom_z', ['2.0.0']),
+      pkg('http', ['1.0.0', '1.5.0']),
+      PubPackage('tom_h', [
+        const PubVersion('1.0.0'),
+        const PubVersion('1.1.0', dependencies: {'analyzer': '^14.0.0'}),
+      ]),
+    ]);
+    var (code, text) = await locks([
+      '--upgrade',
+      '--path',
+      'code/sub/lib_only',
+    ], index: index);
+    expect(calls, [
+      'code/sub/lib_only dart pub upgrade --unlock-transitive tom_y',
+    ]);
+    expect(code, 0, reason: text);
+    expect(
+      text,
+      contains('HELD  code/sub/lib_only: tom_h 1.0.0 -> 1.1.0 needs'),
+    );
+    expect(text, contains('tom_y 1.0.0 -> 1.1.0 did not move'));
+    expect(text, contains('locks: 0 moved, 1 held'));
+    (code, text) = await locks(
+      ['--upgrade', '--path', 'code/sub/lib_only'],
+      index: index,
+      runner: (command, cwd) async => (1, 'Because x\nversion solving failed.'),
+    );
+    expect(code, 1, reason: text);
+    expect(
+      text,
+      contains(
+        'FAIL  code/sub/lib_only: `dart pub upgrade --unlock-transitive '
+        'tom_y` failed: version solving failed.',
+      ),
+    );
   });
 
   test('BK-LCK-11: --commit-dirty commits a modified tracked application '

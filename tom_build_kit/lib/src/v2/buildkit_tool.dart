@@ -258,6 +258,13 @@ const pubgetOptions = <OptionDefinition>[
         'the committed lock, never a write or an upgrade (an untracked lock '
         'resolves as always)',
   ),
+  OptionDefinition.flag(
+    name: 'no-lock-repair',
+    description:
+        'Do not repair the library lock first (by default a stale tom_* '
+        'resolution against pub.dev gets pub upgrade --unlock-transitive of '
+        'it before pub get)',
+  ),
 ];
 
 /// Options for status command.
@@ -670,8 +677,9 @@ const locksOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'upgrade',
     description:
-        '`pub upgrade` every lock with a stale tom_* resolution, then the '
-        'packages that reach an upgraded one by path',
+        'The repair: `pub upgrade --unlock-transitive <the stale tom_* '
+        'packages>` in every lock with one (nothing else moves), then the '
+        'packages that reach a moved one by path',
   ),
   OptionDefinition.flag(
     name: 'commit-dirty',
@@ -2265,8 +2273,12 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
   <package>` in every package whose lock resolves an older hosted version;
   `upgraded`, `held` (tried twice) or `failed` per package; `--test` runs
   testkit in each upgraded one.
-- `--upgrade`: `pub upgrade` in every package with a stale lock, then in the
-  packages that reach an upgraded one by `path:`; LOCK lines as above.
+- `--upgrade`: the repair of a stale lock: `pub upgrade --unlock-transitive
+  <the stale tom_* packages>` in every lock with one (never a plain
+  `pub upgrade`, so no third-party package moves), then the packages that
+  reach a moved one by `path:` with the moved names they lock; HELD for a
+  resolution that cannot move; LOCK lines as above; the summary
+  `locks: <n> moved, <m> held`.
 - `--commit-dirty`: each modified tracked application lock whose
   `pub get --enforce-lockfile` passes is committed by path as
   `Locks: refresh (<host>)` (LOCKCOMMIT / LOCKFAIL lines).
@@ -2394,9 +2406,11 @@ const statusCommand = CommandDefinition(
 const pubgetCommand = CommandDefinition(
   name: 'pubget',
   description:
-      'Run dart/flutter pub get on projects (a version-solving failure '
-      'with git packages in an untracked lock is retried once with pub '
-      'upgrade of those packages)',
+      'Run dart/flutter pub get on projects, after repairing a stale tom_* '
+      'resolution of an untracked lock (pub upgrade --unlock-transitive, '
+      'summary line `locks: <n> moved, <m> held`; --no-lock-repair turns it '
+      'off); a version-solving failure with git packages in an untracked '
+      'lock is retried once with pub upgrade of those packages',
   aliases: ['pg'],
   options: pubgetOptions,
   worksWithNatures: {DartProjectFolder},

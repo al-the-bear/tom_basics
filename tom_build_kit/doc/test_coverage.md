@@ -768,6 +768,15 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 | BK-PUBGIT-2 | Tracked lock left alone | ✅ | A lock git tracks is not upgraded; `:pubget` fails as `pub get` did. |
 | BK-PUBGIT-3 | Git packages of a lock | ✅ | `gitPackagesInLock` names the `source: git` packages in the lock's order; none for a missing file. |
 
+### Pub Get — Lock Repair
+
+**Test file:** `test/pubget_lock_repair_test.dart` (a recorded pub.dev index and a stub for the repair's pub; `pub get` itself runs on a package without dependencies).
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BK-PUBLR-1 | Stale library lock repaired | ✅ | A stale `tom_*` resolution gets `dart pub upgrade --unlock-transitive tom_x` before `pub get`; the project prints `locks: moved ...`, the run ends with `locks: 1 moved, 0 held`. |
+| BK-PUBLR-2 | Off switch, tracked lock | ✅ | `--no-lock-repair` runs no repair and prints no summary; a tracked lock is left alone (`locks: 0 moved, 0 held`). |
+
 ---
 
 ## 21. Status — Git Mode

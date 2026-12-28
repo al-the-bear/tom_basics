@@ -214,6 +214,15 @@ once with `pub upgrade <every git package of the lock>` and prints `Retrying wit
 for a Flutter package); the project's result says `pub get OK after pub upgrade ...`. A tracked lock (an
 application's) is never upgraded this way: its failure is reported as it is.
 
+**A stale `tom_*` resolution is repaired first.** Before `pub get`, `:pubget` and `:pubgetall` judge the project's
+untracked (library) lock against pub.dev, as `:locks --check` does, and give a lock with a stale `tom_*` resolution
+`pub upgrade --unlock-transitive <the stale packages>`: they move, nothing else does. Each project with a stale or
+held resolution prints a `locks:` line (`moved tom_x 1.0.0 -> 1.2.0`, `held ...`), and the run ends with one summary
+line, `locks: <n> moved, <m> held`. A tracked lock is left alone (moving it means a commit: `:locks --upgrade`);
+offline the step is skipped and the summary says `locks: not measured`. `--no-lock-repair` turns it off. The `build`
+pipeline runs it through its `:pubget`; `buildupdate` runs `:pubupdate`, whose `pub upgrade` moves every
+dependency anyway.
+
 ### Skipping unchanged projects
 
 `:compiler`, `:versioner`, `:runner` (with `--command=build`, the default) and the code generators buildkit runs as
@@ -1417,7 +1426,7 @@ mode to the packages at or below a folder (relative to the current folder, else 
 | `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
 | `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
 | `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; `--test` runs testkit in each upgraded package |
-| `--upgrade` | `pub upgrade` in every package with a stale lock, then in the packages reaching an upgraded one by `path:`; LOCK lines for tracked locks |
+| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held` |
 | `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
 
 `--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
