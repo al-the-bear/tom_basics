@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.111.0
+
+### Changed
+
+- On tom_aibuild_base 0.45.0: `:check`'s `docs.api-signatures` compares the
+  quotes it took for usage samples (a line ending in `;` no longer makes a
+  fence a sample), reads a `typedef` under a type heading and a type quoted
+  whole, and skips generated `*.b.dart` libraries.
+
 ## 1.110.0
 
 ### Changed
