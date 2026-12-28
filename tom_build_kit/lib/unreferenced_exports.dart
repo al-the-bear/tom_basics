@@ -6,3 +6,5 @@ library;
 
 export 'src/unreferenced/unreferenced_config.dart';
 export 'src/unreferenced/unreferenced_exports.dart';
+export 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show ExportedSymbol, exportedSymbolsOf, exportedTopLevelOf;

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.105.0
+
+### Changed
+
+- `:apisummary`'s check is tom_aibuild_base's (0.39.0: `checkApiSummary`,
+  `apiSummaryFilesOf`, `exportedSymbolsOf` / `exportedTopLevelOf`), the one
+  implementation behind it and the `docs.api-summary` rule of `:check`;
+  `lib/src/apisummary/api_summary_check.dart` is gone. `:check` gains the
+  rules `docs.api-summary` and `docs.api-signatures`.
+
 ## 1.104.0
 
 ### Changed

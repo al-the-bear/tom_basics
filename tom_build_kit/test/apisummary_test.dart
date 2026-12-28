@@ -10,7 +10,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:tom_build_kit/src/apisummary/api_summary_check.dart';
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show apiSummaryFilesOf, checkApiSummary;
 
 final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
 

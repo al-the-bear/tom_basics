@@ -1129,6 +1129,13 @@ one-word heading (`### Codes`) is read as prose unless the package declares the 
 
 Run it by hand from the repository, or from a pipeline step (`buildkit :apisummary --strict`); it is never scheduled.
 
+**One implementation with `:check`.** The comparison is tom_aibuild_base's `checkApiSummary`, which the `:check` rule
+`docs.api-summary` runs too (its findings `.missing` and `.stale`). The rule adds what the command has no option for:
+`alsoFrom`, the packages whose API a package re-exports and documents as its own (a package split in two, whose
+re-exported names the command reports as not in the API), and `modules`, the conventions of a reference organised by
+module, with a repair under `--fix`. A package configured that way is checked with
+`buildkit :check --rule docs.api-summary`.
+
 ### Apireference Command
 
 The `apireference` command renders a package's combined API reference PDF from its hand-authored documents — the
@@ -1268,6 +1275,8 @@ project gets are:
 | `locks.tracked` | project | an application package (a tracked `bin/*.dart`, or a Flutter app) tracks its `pubspec.lock`; a library keeps it ignored | — |
 | `docs.config-reference` | project | R-CFG: a Tom library package's configuration reference (`doc/configuration.md`) names every environment variable and setting key its code reads, and every variable it lists is read somewhere; an application once its settings name its reference | `reference:`, `roots:`, `envPrefixes:`, `keySources:`, `ignore:` (every level) |
 | `docs.api-names` | project | R-API: the `Tom*` names and members a package's documents (and configured specifications) give exist in the workspace's code — also with type arguments or arguments, and a family by its prefix; with `members:` a member belongs to its type or a supertype, and a member table's rows to the types its lead-in and heading name; with `existence:` no existence table denies a declared type; vocabulary tables match a Dart enum or a JSON list; never cached | `documents:` (files, folders, a `*` in the last segment), `code:`, `ownPrefixes:`, `calls:`, `members:`, `existence:`, `history:`, `vocabularies:` (every level) |
+| `docs.api-summary` | project | R-API: a package's `doc/api/` names its public API and nothing else (`:apisummary`'s check: `.missing`, `.stale`); with `modules:` the conventions of a reference organised by module — one summary per module, the index, full `Source:` lists, every type, function, enum and member named — repaired by `--fix` | `alsoFrom:` (packages re-exported and documented as the package's own), `modules:` (`{layer, topLevel?}`) (every level) |
+| `docs.api-signatures` | project | R-API: every signature a summary quotes in a ```` ```dart ```` fence agrees with the analyzer's element model of the package — the member, `const` / `factory` / `static`, return and parameter types, kinds and defaults, a class header's modifiers; needs the package resolved (`dart pub get`) | — |
 | `docs.figures` | repository | R-FIG: the number after a `<!-- figure: <query> -->` marker in a tracked document is the count of the query's items (`files`, `dirs`, `matches`, `captures`, `distinct`, `todos`, `rows`, `among`, `sum`); never cached | `exclude:` |
 | `docs.index` | repository | R-IDX: the region between `<!-- index: <query> -->` and `<!-- /index -->` lists the query's items, no more, no fewer (`column`, `multiset`, `words`, `contains`); never cached | `exclude:` |
 | `docs.prerequisites` | repository | R-PRE: an instruction that sets a secret-named variable names one a `prerequisites.yaml` offers; configured instruction rules say what must stand around it | `instructions:`, `exclude:` |
