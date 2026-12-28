@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.106.0
+
+### Changed
+
+- On tom_aibuild_base 0.40.0: `:check` gains the document inventory rules
+  `docs.overview-types`, `docs.class-inventory`, `docs.test-inventory`,
+  `docs.kinds`, `docs.module-dependencies` and `docs.dependencies`.
+
 ## 1.105.0
 
 ### Changed
