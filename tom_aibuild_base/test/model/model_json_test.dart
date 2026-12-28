@@ -107,6 +107,8 @@ checks:
       'locks.sdk': 'project',
       'docs.config-reference': 'project',
       'docs.api-names': 'project',
+      'docs.api-summary': 'project',
+      'docs.api-signatures': 'project',
       'docs.figures': 'repository',
       'docs.index': 'repository',
       'docs.prerequisites': 'repository',

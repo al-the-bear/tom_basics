@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.39.0
+
+### Added
+
+- `docs.api-summary` (R-API): a package's `doc/api/` against its public API.
+  The names are `buildkit :apisummary`'s check (`checkApiSummary`,
+  `apiSummaryFilesOf`, moved here from tom_build_kit with the export reader
+  `exportedSymbolsOf` / `exportedTopLevelOf`): `.missing`, `.stale`.
+  `alsoFrom` counts the API of re-exported packages as the package's own.
+  With `modules: {layer, topLevel?}` the conventions of a reference organised
+  by module (`checkApiReferenceModules`): one summary per module, the index,
+  full `Source:` lists, every type, function, enum and member named; `--fix`
+  writes what they miss (`fillApiReference`). The ports of tom_core's
+  `check_api_reference.py` and `fill_api_reference.py`. AIBBAS-APS-1..6.
+- `docs.api-signatures` (R-API): every signature a summary quotes in a
+  ```` ```dart ```` fence agrees with the analyzer's element model of the
+  package (`checkApiSignatures`, `Tally`). The port of tom_core's
+  `check_api_signatures.py`. AIBBAS-APS-7..8.
+- `analyzer` is a direct dependency (it was resolved through tom_build_base).
+
 ## 0.38.0
 
 ### Added

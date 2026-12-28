@@ -105,6 +105,8 @@ void main() {
       'locks.sdk',
       'docs.config-reference',
       'docs.api-names',
+      'docs.api-summary',
+      'docs.api-signatures',
       'docs.figures',
       'docs.index',
       'docs.prerequisites',

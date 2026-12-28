@@ -105,6 +105,30 @@ export 'src/check/rules/api_name_claims.dart'
         isRecordDocument,
         memberTableFaults,
         tableCells;
+export 'src/check/apidocs/api_summary_check.dart'
+    show
+        ApiSummaryFinding,
+        ApiSummaryReport,
+        apiSummaryFilesOf,
+        checkApiSummary,
+        kApiSummaryDir;
+export 'src/check/apidocs/api_reference_modules.dart'
+    show
+        ApiModuleLayout,
+        ApiReferenceFinding,
+        ApiReferencePackage,
+        abbreviatedEntries,
+        checkApiReferenceModules,
+        memberNameOf,
+        sourceListOf,
+        withoutBlockComments;
+export 'src/check/apidocs/api_reference_writer.dart'
+    show fillApiReference, furtherMembersHeading;
+export 'src/check/apidocs/api_signatures.dart' show Tally, checkApiSignatures;
+export 'src/check/apidocs/exported_api.dart'
+    show ExportedSymbol, exportedSymbolsOf, exportedTopLevelOf;
+export 'src/check/rules/api_signatures_rule.dart' show ApiSignaturesRule;
+export 'src/check/rules/api_summary_rule.dart' show ApiSummaryRule;
 export 'src/check/rules/api_names_rule.dart'
     show
         ApiNamesRule,

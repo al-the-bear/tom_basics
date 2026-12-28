@@ -56,6 +56,8 @@ committed JSON schemas of the build files and of the model's JSON
 | `LocksSdkRule` | `locks.sdk` | [The lock policy](#the-lock-policy) |
 | `ConfigReferenceRule` | `docs.config-reference` | [The document rules](#the-document-rules) |
 | `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
+| `ApiSummaryRule` | `docs.api-summary` | [The document rules](#the-document-rules) |
+| `ApiSignaturesRule` | `docs.api-signatures` | [The document rules](#the-document-rules) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -200,7 +202,7 @@ run it.
 
 ## The document rules
 
-Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), each one rule, on for every Tom library package
+Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), R-CFG one rule and R-API three, on for every Tom library package
 (a `tom_*` package without an executable); an application runs them once its `checks: settings:` name its own documents.
 Both are project rules; their parameters may be set at every level, the project's included.
 
@@ -208,6 +210,8 @@ Both are project rules; their parameters may be set at every level, the project'
 | --- | --- | --- |
 | `docs.config-reference` | R-CFG | the configuration reference (`reference`, default `doc/configuration.md`) names every configuration name the code of the `roots` (default `lib`, `bin`) reads (`.undocumented`; without a reference every name read is one), and every environment variable it lists in a table row or a list item is mentioned by some source file of the roots or the package, its tests and build files included (`.unread`) |
 | `docs.api-names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`), a span with type arguments or arguments (`TomList<E>`, `TomStore.open(path)`) by its name and a family (`TomAnimated*`) by its prefix; with `members: true` `Type.member` against the type and its supertypes and member tables against their owners (`.member`); with `existence: true` an existence table denying a declared type (`.denied`); `history` sections are not read; and each of `vocabularies` matches the code (`.vocabulary`) |
+| `docs.api-summary` | R-API | the API reference (`doc/api/`) names the package's public API and nothing else — the check of `buildkit :apisummary`: a public symbol no summary names (`.missing`), a name a summary presents as API that the package does not declare (`.stale`); with `modules` the conventions of a reference organised by module (`.no-reference`, `.no-index`, `.no-summary`, `.orphan-summary`, `.index-link`, `.source`, `.index`, `.unnamed`, `.functions`, `.enums`, `.members`); its fix writes what the module checks miss |
+| `docs.api-signatures` | R-API | every signature a summary quotes in a ` ```dart ` fence agrees with the analyzer's element model of the package: the member exists, `const` / `factory` / `static`, the return type, each parameter's kind, type and default, a class header's modifiers, a top-level declaration's export (`.mismatch`); a package without resolved dependencies is `.not-resolved` |
 
 **What `docs.config-reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
 `String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
@@ -261,6 +265,51 @@ record of what it removed names it on purpose. A `documents` entry may name
 files by a `*` in its last segment (`../completion/tom_core_kernel_*.md`).
 tom_core's documents are its first configuration (the agent container's
 `buildkit_master.yaml`, its `scopes:` entries for `tom_ai/core`).
+
+**`docs.api-summary`: one implementation with `buildkit :apisummary`.** The
+names are the check `buildkit :apisummary` runs (`checkApiSummary`, moved here
+from tom_build_kit): a public symbol is a declaration the package's entry points
+(every library directly under `lib/`) export, their `export` chains followed; a
+type is named when its name stands anywhere in a summary, a member when it
+stands in its type's section (`### Type`). A name is presented as API by a
+`### Name` heading, the first cell of a member table and a `` `Type.member` ``
+code span. `alsoFrom` lists the folders (relative to the
+package) of packages whose API this package re-exports and documents as its
+own, a package split in two (`tom_core_kernel` documents `tom_core_kernel_base`):
+their entry points and declarations count as the package's. Without settings the
+rule runs for every Tom library with summaries.
+
+**The module checks** (`modules: {layer, topLevel?}`). A module is a folder
+under `lib/src/<layer>/` (`layer: ""` for `lib/src/` itself) holding a file one
+of the package's libraries exports; `topLevel` names the module the files
+straight under it form. A file of another package re-exported is read as its
+own, and a file that only forwards (`export 'package:...';`) as its target.
+Each module has `doc/api/api_summary_<module>.md`, linked from
+`api_summary_index.md`; its `Source:` list (one line, wrapped, or bulleted,
+full paths) names exactly the exported files; it names every exported type and
+function, the index too; free functions stand in `## Global Functions and
+Constants`, every enum has a heading and the `## Enums` section; each class it
+gives a section names every public member (a field, getter, method or
+constructor), found by the member regex of the port. A name these checks report
+is not reported again as `.missing`. The repair (`buildkit :check --fix`) writes
+a summary for a module without one, completes Source lists, the index and
+sections, and adds a member it misses under a heading of its own
+(`furtherMembersHeading`), leaving what a person wrote. tom_core's five
+references (kernel `tombase`, server `tomserver`, flutter `tomclient`,
+tom_flutter_ui and agentic) are its first configuration, the ports of
+`check_api_reference.py` and `fill_api_reference.py`.
+
+**`docs.api-signatures` resolves the package.** It runs the analyzer over the
+package with the Dart SDK of `DART_SDK`, `FLUTTER_ROOT` or the `dart` on the
+PATH, so the package needs `dart pub get` first (`.not-resolved` names the
+command). A fence holding declarations is compared member by member with the
+type it documents — the class its constructor names, else the nearest heading
+naming an exported type; positional parameters by position, named ones by name,
+types structurally (a typedef expanded, a raw generic at its bounds). A fence
+with a body or statements is a usage sample and only counted; a fence that
+parses as neither is a fault. The port of tom_core's
+`check_api_signatures.py`; a package takes about as long as the analyzer needs
+to resolve it.
 
 **Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
 list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every

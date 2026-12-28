@@ -3,7 +3,7 @@ description: >-
   The workspace model of the Tom build tools: the root, workspace folders,
   repositories, projects and AI state of a Tom workspace, discovered in one
   pass on tom_build_base.
-version: 0.38.0
+version: 0.39.0
 repository: https://github.com/al-the-bear/tom_basics
 homepage: https://github.com/al-the-bear/tom_basics/tree/main/tom_aibuild_base
 topics:
@@ -14,6 +14,10 @@ environment:
   sdk: ^3.11.4
 
 dependencies:
+  # The API-summary checks (docs.api-summary, docs.api-signatures and
+  # buildkit :apisummary): the parser and the element model of the code a
+  # summary documents.
+  analyzer: ^14.0.0
   # Comparing YAML read back in ConfigEditor.
   collection: ^1.18.0
   # Content hashes of the check runner's inputs and cache keys.
