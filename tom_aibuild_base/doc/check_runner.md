@@ -180,6 +180,24 @@ are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.
 
+### The repair
+
+A stale resolution is a repair-class finding (root guideline
+`checks_and_scripts.md` § 3): `repairLocks` (and `repairLocksBelow`, over every
+package with a lock below a package or repository folder) runs
+`dart|flutter pub upgrade --unlock-transitive <the stale tom_* packages>` in each
+lock with one. That moves the stale packages and what they need, nothing else:
+never a plain `pub upgrade` (it would move third-party dependencies too), never
+`--major-versions`, never a deleted lock. A package that reaches a moved one by
+`path:` (a fixture below its host) follows with the moved names it locks. Each
+package's result is `moved`, `held` (a held resolution is reported and not
+tried; a stale one pub left behind is held too) or `failed` (pub's last line);
+the report's one summary line is `locks: <n> moved, <m> held`. Library locks
+(untracked) by default; a tracked application lock only with `includeTracked`,
+since moving one means a commit. Offline nothing runs and the report says the
+locks were not measured. `buildkit :locks --upgrade` and the `:pubget` pre-step
+run it.
+
 ## The document rules
 
 Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), each one rule, on for every Tom library package

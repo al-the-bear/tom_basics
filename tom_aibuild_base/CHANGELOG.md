@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.38.0
+
+### Added
+
+- The targeted lock repair: `repairLocks` and `repairLocksBelow` run
+  `dart|flutter pub upgrade --unlock-transitive <the stale tom_* packages>` in
+  each lock with a stale `tom_*` resolution (against pub.dev), never a plain
+  `pub upgrade`, `--major-versions` or a deleted lock; held resolutions are
+  reported, not tried; a package reaching a moved one by `path:` follows.
+  Results per package `moved` / `held` / `failed`, the summary
+  `locks: <n> moved, <m> held`; library locks by default, tracked ones on
+  request; offline nothing runs. AIBBAS-LRP-1..8.
+
 ## 0.37.0
 
 ### Added
