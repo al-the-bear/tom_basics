@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.41.0
+
+### Added
+
+- The rules of Dart in documents (R-API, run class `project`):
+  `docs.dart-blocks` (every ```` ```dart ```` fence analyzed in a generated
+  scratch package: it parses, its framework names resolve, and the fences
+  marked `complete`, `intended` or `quote` hold to their claim; opt-in with
+  `enabled: true`), `docs.dart-samples` (a constructor call matches the
+  declared constructor), `docs.error-keys` (error keys raised, documented and
+  tested agree) and `docs.attributions` (prose naming a source file names
+  only types that file declares). The ports of tom_core's
+  `check_doc_dart_blocks.py`, `check_doc_samples.py`,
+  `check_doc_error_keys.py` and `check_doc_attributions.py`.
+  AIBBAS-DBL-1..13, AIBBAS-DSA-1..12, AIBBAS-ERK-1..10, AIBBAS-ATT-1..9.
+
 ## 0.40.0
 
 ### Added

@@ -129,6 +129,9 @@ export 'src/check/apidocs/exported_api.dart'
     show ExportedSymbol, exportedSymbolsOf, exportedTopLevelOf;
 export 'src/check/rules/api_signatures_rule.dart' show ApiSignaturesRule;
 export 'src/check/rules/api_summary_rule.dart' show ApiSummaryRule;
+export 'src/check/rules/attributions_rule.dart' show AttributionsRule;
+export 'src/check/rules/dart_blocks_rule.dart' show DartBlocksRule;
+export 'src/check/rules/dart_samples_rule.dart' show DartSamplesRule;
 export 'src/check/rules/doc_inventory_rules.dart'
     show
         ClassInventoryRegion,
@@ -140,6 +143,7 @@ export 'src/check/rules/doc_inventory_rules.dart'
         TestInventoryRule;
 export 'src/check/rules/doc_inventory_support.dart'
     show DeclarationKinds, declarationOf, moduleSource, packageNamed;
+export 'src/check/rules/error_keys_rule.dart' show ErrorKeysRule;
 export 'src/check/rules/api_names_rule.dart'
     show
         ApiNamesRule,

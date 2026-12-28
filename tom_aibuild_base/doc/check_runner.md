@@ -64,6 +64,10 @@ committed JSON schemas of the build files and of the model's JSON
 | `KindsRule` | `docs.kinds` | [The document rules](#the-document-rules) |
 | `ModuleDependenciesRule` | `docs.module-dependencies` | [The document rules](#the-document-rules) |
 | `DependenciesRule` | `docs.dependencies` | [The document rules](#the-document-rules) |
+| `DartBlocksRule` | `docs.dart-blocks` | [The document rules](#the-document-rules) |
+| `DartSamplesRule` | `docs.dart-samples` | [The document rules](#the-document-rules) |
+| `ErrorKeysRule` | `docs.error-keys` | [The document rules](#the-document-rules) |
+| `AttributionsRule` | `docs.attributions` | [The document rules](#the-document-rules) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -208,9 +212,10 @@ run it.
 
 ## The document rules
 
-Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), R-CFG one rule and R-API nine, on for every Tom library package
+Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), R-CFG one rule and R-API thirteen, on for every Tom library package
 (a `tom_*` package without an executable); an application runs them once its `checks: settings:` name its own documents.
-`docs.test-inventory`, `docs.module-dependencies` and `docs.dependencies` read only the documents their settings name.
+`docs.test-inventory`, `docs.module-dependencies` and `docs.dependencies` read only the documents their settings name;
+`docs.dart-blocks` runs only with `enabled: true`.
 All are project rules; their parameters may be set at every level, the project's included.
 
 | Rule | Class | What it checks |
@@ -225,6 +230,10 @@ All are project rules; their parameters may be set at every level, the project's
 | `docs.kinds` | R-API | a table whose first header cell is `Type`, `Symbol`, `Member`, `Widget` or `Declaration` and whose second is `Kind` names each symbol's kind as Dart declares it: the modifiers and keyword verbatim, `const <Type>` / `final <Type>`, `function`, `getter`, a plural for several (`.wrong`); a first cell naming no symbol is `.unnamed` |
 | `docs.module-dependencies` | R-API | with `modules: {root, document}`, each module document's `## Dependencies` table `\| Dependency \| Kind \| Imported by \| For \|` against the module's imports: a row per `dart:` library, package and sibling module (`.missing`, `.extra`), its kind (`.kind`), its importing files (`.importers`, `every file`, `N of M files` above six: `.count`), a reason (`.for`), in order (`.order`) |
 | `docs.dependencies` | R-API | a package document of `documents` (its opening line `` `tom_pkg/` — … `` names a folder with a pubspec) has a `Dependencies` section (`.no-section`) naming every entry of `dependencies` and `dev_dependencies` as a whole code span (`.missing`) |
+| `docs.dart-blocks` | R-API | with `enabled: true`, every ` ```dart ` fence of the package's `doc/`, its `*.md` and its `lib/**.md` (`exclude`, default `doc/api`) is analyzed in a generated scratch package: it parses in one of the contexts a sample occupies (`.parse`), and every framework name it uses (`Tom*`, an argument to a `Tom*` call, a member a `Tom*` base is claimed to give) resolves (`.framework`); a fence marked `complete` analyzes clean (`.complete`), one marked `intended` names something unbuilt (`.intended`), one marked `quote` declares only members and supertypes the real type has (`.quote`) |
+| `docs.dart-samples` | R-API | a constructor call in a ` ```dart ` fence of the `documents` (default the package) matches the constructor its package declares: no positional argument to a named-only constructor (`.positional`), no named argument first to a positional one (`.named`), the count of an all-required positional list (`.arity`), a quoted signature's parameter kind (`.signature`), no `const` of a class without a `const` constructor (`.const`); a marker entry naming no package is `.package` |
+| `docs.error-keys` | R-API | an error key the package's `lib/` or `bin/` raises is named by one of its tests (`.untested`); with `documents` (completion documents) and `modules` (`{root, document}`) the Error keys sections and module guides name every key their module raises (`.absent`) and no key it does not (`.unknown`) |
+| `docs.attributions` | R-API | prose that names a source file of the package and then, still about it, names a type names one the file declares (`.misattributed`) |
 
 **What `docs.config-reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
 `String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
@@ -351,6 +360,36 @@ those did:
 tom_core's documents are their first configuration (the agent container's
 `buildkit_master.yaml`, its `scopes:` entries for `tom_ai/core`, its packages
 and the two demo apps).
+
+**Dart in documents.** Four rules hold what a document says in Dart to the
+code. They are the ports of tom_core's `check_doc_dart_blocks.py`,
+`check_doc_samples.py`, `check_doc_error_keys.py` and
+`check_doc_attributions.py`:
+
+- `docs.dart-blocks` is opt-in (`enabled: true`) because it resolves the
+  package: it writes the package's fences into a scratch package at
+  `<package>/.dart_tool/buildkit/doc_dart_blocks/`, runs `dart pub get` and
+  `dart analyze`, and leaves behind exactly the samples that failed, as the
+  evidence. A sample is read against its package's barrel, the kernel's (and
+  `tom_core_kernel_io.dart` outside Flutter) when the package depends on the
+  kernel, and `package:material_ui/material_ui.dart` in a Flutter package; an
+  application without a barrel against its `tom_*` dependencies'. `{ ... }`
+  and `// ...` elisions are honoured; a fence importing another package is
+  skipped. A sample's own fiction (`Person`, `settings`) is allowed; a
+  framework name is a claim. The samples resolve against other packages, so
+  the verdict is never cached.
+- `docs.dart-samples` reads the text only: a document outside the package (the
+  completion corpus) is judged against the package its name places it in, the
+  longest `tom_*` package prefix, or the packages a
+  `<!-- doc-samples: packages a, b/c -->` marker lists (`.package` when an
+  entry is no package).
+- `docs.error-keys` reads a key from the first string argument of a
+  `...Exception(` or `...Error(` call and from `errorKey:`; a test names a key
+  when the key is written in it (`throwsA(isA<...>())` names none). `alsoFrom`
+  adds packages holding part of the package's code, `testedBy` packages whose
+  tests count for it, `untested: false` switches the untested check off.
+- `docs.attributions` judges a claim: one cited file and the prose still
+  speaking about it; a type named with no file beside it is no claim.
 
 **Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
 list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every

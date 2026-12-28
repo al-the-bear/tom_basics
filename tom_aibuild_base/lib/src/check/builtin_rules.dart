@@ -18,6 +18,10 @@ import 'rules/ai/todo_schema_guard.dart';
 import 'rules/ai/todo_shape.dart';
 import 'rules/api_names_rule.dart';
 import 'rules/api_signatures_rule.dart';
+import 'rules/attributions_rule.dart';
+import 'rules/dart_blocks_rule.dart';
+import 'rules/dart_samples_rule.dart';
+import 'rules/error_keys_rule.dart';
 import 'rules/doc_inventory_rules.dart';
 import 'rules/api_summary_rule.dart';
 import 'rules/artifact_rules.dart';
@@ -81,6 +85,10 @@ const List<CheckRule> builtinRules = [
   KindsRule(),
   ModuleDependenciesRule(),
   DependenciesRule(),
+  DartBlocksRule(),
+  DartSamplesRule(),
+  ErrorKeysRule(),
+  AttributionsRule(),
   DocsFiguresRule(),
   DocsIndexRule(),
   DocsPrerequisitesRule(),
