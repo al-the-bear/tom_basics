@@ -1282,7 +1282,7 @@ other.
 unreferenced:
   root: ..                    # the directory holding the audited packages
   package-prefix: my_         # which of them are audited
-  exclude: [my_testkit]       # audited by name
+  exclude: [my_testkit]       # left out of the audit
   consumer-repositories:      # packages here are consumers only
     - ../../other_repo
   allow:
@@ -1298,7 +1298,10 @@ declaration. Tests, READMEs, `example/` and `tool/` are not consumers; a
 finding says whether a test names the symbol. A member marked
 `@visibleForTesting` passes while a test names it. A symbol unreferenced by
 design goes in `allow:` with a reason; an entry that stops matching fails the
-audit, and so does an entry without a reason.
+audit. An entry without a reason is refused when the section is read, and so
+is one whose package the audit does not cover: a package outside
+`package-prefix`, one in `exclude`, or one that is not under `root` (a typo).
+Such an entry could never match a finding.
 
 ```bash
 buildkit -p . :unreferenced            # exit code is the verdict

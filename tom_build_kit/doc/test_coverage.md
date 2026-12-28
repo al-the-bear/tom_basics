@@ -27,7 +27,7 @@ This document lists all testable features across buildkit tools and tracks test 
 | 12 | [Execute Command — Placeholder Resolution](#12-execute-command--placeholder-resolution) | 14 | 14✅ | `execute_command_test.dart` | [→](#12-execute-command--placeholder-resolution) |
 | 13 | [Script Utilities — Multi-Line & Stdin](#13-script-utilities--multi-line--stdin) | 12 | 12✅ | `script_utils_test.dart` | [→](#13-script-utilities--multi-line--stdin) |
 | 14 | [Built-in Commands — Parsing & Resolution](#14-built-in-commands--parsing--resolution) | 19 | 19✅ | `builtin_commands_test.dart` | [→](#14-built-in-commands--parsing--resolution) |
-| 15 | [Unreferenced — Export Audit](#15-unreferenced--export-audit) | 9 | 9✅ | `unreferenced_exports_test.dart` | [→](#15-unreferenced--export-audit) |
+| 15 | [Unreferenced — Export Audit](#15-unreferenced--export-audit) | 12 | 12✅ | `unreferenced_exports_test.dart` | [→](#15-unreferenced--export-audit) |
 | 16 | [Build, Clean — Per Nature](#16-build-clean--per-nature) | 7 | 7✅ | `project_action_test.dart` | [→](#16-build-clean--per-nature) |
 | 17 | [Projects — The Project Listing](#17-projects--the-project-listing) | 12 | 12✅ | `projects_command_test.dart` | [→](#17-projects--the-project-listing) |
 | 18 | [Versioner — Build Number](#2-versioner--version-file-generation) | 5 | 5✅ | `versioner_build_number_test.dart` | [→](#2-versioner--version-file-generation) |
@@ -36,7 +36,7 @@ This document lists all testable features across buildkit tools and tracks test 
 | 21 | [Status — Git Mode](#21-status--git-mode) | 1 | 1✅ | `status_git_mode_test.dart` | [→](#21-status--git-mode) |
 | 21 | [wssetup — Tree Setup](#21-wssetup--tree-setup) | 13 | 13✅ | `wssetup_test.dart` | [→](#21-wssetup--tree-setup) |
 | 22 | [Skill Entries — Workspaces](#22-skill-entries--workspaces) | 2 | 2✅ | `skill_entries_workspace_test.dart` | [→](#22-skill-entries--workspaces) |
-| — | **Total** | **206** | **206✅** | | |
+| — | **Total** | **209** | **209✅** | | |
 
 ---
 
@@ -680,6 +680,9 @@ workspace protocol, so it runs whatever the state of the workspace.
 | UNREF-7 | The command fails on findings | ✅ | And names them; a project without the section is skipped. |
 | UNREF-8 | The command passes when everything is allowlisted | ✅ | And says how much it checked. |
 | UNREF-9 | A prefix that matches nothing | ✅ | NOT MEASURED, a failure. |
+| UNREF-10 | A consumer repository's tests | ✅ | A test seam a consumer repository's suite names is in use; one only a consumer's `lib/` names is used, not a seam. |
+| UNREF-11 | An entry for a package the audit does not cover | ✅ | Refused, naming each: outside the prefix, excluded, or no such package under the root (a typo); a covered entry is not named. |
+| UNREF-12 | The command and an uncovered entry | ✅ | Fails, naming the package. |
 
 ## 16. Test Infrastructure — Workspace Clone and Clean Check
 

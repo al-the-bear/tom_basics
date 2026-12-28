@@ -2,9 +2,10 @@
 /// tree planted to break each rule makes it fire, a stale allowlist entry
 /// fails it, a tree with nothing exported proves nothing — and the
 /// `unreferenced:` section of `buildkit.yaml` configures it, refusing an
-/// allowlist entry without a reason.
+/// allowlist entry without a reason or one naming a package the audit does
+/// not cover.
 ///
-/// Test IDs: UNREF-1 – UNREF-10
+/// Test IDs: UNREF-1 – UNREF-12
 @TestOn('!browser')
 @Timeout(Duration(minutes: 2))
 library;
@@ -212,6 +213,7 @@ void alphaSibling() {}
           '    - package: my_alpha\n      symbol: alphaDead\n'
           '      reason: planted\n',
         ),
+        'repo/my_alpha/pubspec.yaml': pubspec('my_alpha'),
         'repo/my_other/buildkit.yaml': 'versioner: {}\n',
       });
       final config = UnreferencedExportsConfig.load(
@@ -242,6 +244,43 @@ void alphaSibling() {}
             (e) => e.message,
             'message',
             contains('reason'),
+          ),
+        ),
+      );
+    });
+
+    test('UNREF-11: an allowlist entry naming a package the audit does not '
+        'cover is refused: outside the prefix, excluded, or no such package '
+        'under the root (a typo) [2026-12-28]', () {
+      final root = fixture({
+        'repo/my_alpha/pubspec.yaml': pubspec('my_alpha'),
+        'repo/my_kit/pubspec.yaml': pubspec('my_kit'),
+        'repo/other_pkg/pubspec.yaml': pubspec('other_pkg'),
+        'repo/my_host/buildkit.yaml': section(
+          [
+            for (final package in [
+              'my_alpha',
+              'other_pkg',
+              'my_kit',
+              'my_alpah',
+            ])
+              '    - package: $package\n      symbol: alphaDead\n'
+                  '      reason: planted\n',
+          ].join(),
+        ),
+      });
+      expect(
+        () => UnreferencedExportsConfig.load(p.join(root, 'repo', 'my_host')),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains('`other_pkg`: outside `package-prefix: my_`'),
+              contains('`my_kit`: excluded'),
+              contains('`my_alpah`: no such package under'),
+              isNot(contains('`my_alpha`')),
+            ),
           ),
         ),
       );
@@ -306,6 +345,20 @@ void alphaSibling() {}
       final result = await run(p.join(root, 'my_alpha'));
       expect(result.success, isFalse);
       expect(result.error, contains('NOT MEASURED'));
+    });
+
+    test('UNREF-12: the command fails on an allowlist entry for a package the '
+        'audit does not cover, naming it [2026-12-28]', () async {
+      final root = fixture({
+        ...tree(),
+        'my_alpha/buildkit.yaml':
+            'unreferenced:\n  root: ..\n  package-prefix: my_\n'
+            '  allow:\n    - package: my_gamma\n      symbol: x\n'
+            '      reason: planted\n',
+      });
+      final result = await run(p.join(root, 'my_alpha'));
+      expect(result.success, isFalse);
+      expect(result.error, contains('`my_gamma`: no such package under'));
     });
   });
 }

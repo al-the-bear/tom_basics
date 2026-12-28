@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.101.0
+
+### Added
+
+- `:unreferenced`: an allowlist entry for a package the audit does not cover
+  (outside `package-prefix`, in `exclude`, or no package of that name under
+  `root`, a typo) is refused when the `unreferenced:` section is read, each
+  such package named with why; such an entry could never match a finding.
+  UNREF-11..12.
+
 ## 1.100.0
 
 ### Changed

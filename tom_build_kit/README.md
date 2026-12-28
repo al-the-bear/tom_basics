@@ -213,14 +213,16 @@ Options:
 build, a getter nothing reads, a setting saved and never acted on. A test seam
 marked `@visibleForTesting` passes while a test names it; a symbol
 unreferenced by design is allowlisted with its reason, and an entry that
-stops matching a finding fails the audit. The project's `buildkit.yaml` says
-what is audited:
+stops matching a finding fails the audit. An entry without a reason, or for a
+package the audit does not cover (outside `package-prefix`, excluded, or not
+under `root`), is refused when the section is read. The project's
+`buildkit.yaml` says what is audited:
 
 ```yaml
 unreferenced:
   root: ..                    # holds the audited packages
   package-prefix: my_         # which of them are audited
-  exclude: [my_testkit]
+  exclude: [my_testkit]       # left out of the audit
   consumer-repositories: [../../other_repo]   # consumers only
   allow:
     - package: my_core

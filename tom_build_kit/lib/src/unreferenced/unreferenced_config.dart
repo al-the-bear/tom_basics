@@ -6,7 +6,7 @@
 /// unreferenced:
 ///   root: ..                      # holds the audited packages (from here)
 ///   package-prefix: my_           # which of them are audited
-///   exclude: [my_testkit]         # audited by name, not by prefix
+///   exclude: [my_testkit]         # left out of the audit
 ///   consumer-repositories:        # packages here are consumers only
 ///     - ../../other_repo
 ///   allow:
@@ -14,11 +14,15 @@
 ///       symbol: Store.reserved     # `Name` or `Type.member`
 ///       reason: the later release that reads it
 /// ```
+///
+/// Every allowlist entry names a package the audit covers: under `root`,
+/// named with `package-prefix`, not in `exclude`.
 library;
 
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_build_base/seams.dart' show packagesIn;
 import 'package:yaml/yaml.dart';
 
 import 'unreferenced_exports.dart';
@@ -49,9 +53,10 @@ class UnreferencedExportsConfig {
   /// [projectDir]; null when the file or the section is absent.
   ///
   /// A section that is present but malformed — a missing prefix, an allowlist
-  /// entry without a package, symbol or reason — throws a [FormatException]
-  /// naming what is wrong: an allowlist entry with no reason is the one thing
-  /// the list exists to forbid.
+  /// entry without a package, symbol or reason, or one naming a package the
+  /// audit does not cover — throws a [FormatException] naming what is wrong:
+  /// an allowlist entry with no reason is the one thing the list exists to
+  /// forbid, and one for an uncovered package could never match a finding.
   static UnreferencedExportsConfig? load(String projectDir) {
     final file = File(p.join(projectDir, 'buildkit.yaml'));
     if (!file.existsSync()) return null;
@@ -95,10 +100,21 @@ class UnreferencedExportsConfig {
       }
       allow.add(AllowedUnreferencedExport(package, symbol, reason.trim()));
     }
+    final root = resolve(section['root']);
+    final exclude = {for (final name in _strings(section['exclude'])) name};
+    final uncovered = _uncoveredEntries(allow, root, prefix, exclude);
+    if (uncovered.isNotEmpty) {
+      throw FormatException(
+        '${file.path}: every `$unreferencedConfigKey.allow` entry names a '
+        'package the audit covers (under `root`, named with '
+        '`package-prefix`, not excluded); these do not: '
+        '${uncovered.join('; ')}',
+      );
+    }
     return UnreferencedExportsConfig(
-      root: resolve(section['root']),
+      root: root,
       packagePrefix: prefix,
-      exclude: {for (final name in _strings(section['exclude'])) name},
+      exclude: exclude,
       consumerRepositories: [
         for (final path in _strings(section['consumer-repositories']))
           resolve(path),
@@ -115,6 +131,27 @@ class UnreferencedExportsConfig {
     consumerRepositories: consumerRepositories,
     allowlist: allowlist,
   );
+}
+
+/// The allowlist entries whose package the audit does not cover, each with
+/// why: an entry for such a package can never match a finding.
+List<String> _uncoveredEntries(
+  List<AllowedUnreferencedExport> allow,
+  String root,
+  String prefix,
+  Set<String> exclude,
+) {
+  if (allow.isEmpty) return const [];
+  final present = {for (final pubspec in packagesIn(root)) pubspec.name};
+  return [
+    for (final package in {for (final entry in allow) entry.package})
+      if (!package.startsWith(prefix))
+        '`$package`: outside `package-prefix: $prefix`'
+      else if (exclude.contains(package))
+        '`$package`: excluded'
+      else if (!present.contains(package))
+        '`$package`: no such package under $root',
+  ];
 }
 
 List<String> _strings(Object? value) => switch (value) {
