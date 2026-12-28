@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.44.0
+
+### Added
+
+- The build and generated output rules: `dartdoc.build` (`dart doc` builds
+  silently and every link lands in a dependency; opt-in), `generated.analyze`
+  (the generated files the analysis options exclude are analyzed),
+  `dart.compiles` (`dart analyze` of `lib` and `test` reports no error;
+  opt-in), `dart.shipped-imports` (a published package ships no import of a
+  file outside it) — run class `project` — and `dart.downstream` (the
+  configured consumers of the workspace still analyze; run class
+  `workspace`). `generated.fresh` runs a package's own registered generators
+  (`generators`) and compares their outputs. The ports of tom_core's
+  `check_dartdoc_build.py` with `dartdoc_links.py`,
+  `check_reflection_artifacts.py`, `package_compile_guard.dart`,
+  `check_shipped_imports.py`, `check_generated_resource_tables.py` and
+  `check_downstream_consumers.py`. AIBBAS-DDB-1..12, AIBBAS-GAN-1..7,
+  AIBBAS-DCO-1..8, AIBBAS-SHI-1..10, AIBBAS-GFT-1..8, AIBBAS-DWN-1..7.
+
 ## 0.43.0
 
 ### Added

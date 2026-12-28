@@ -19,6 +19,11 @@ import 'rules/ai/todo_shape.dart';
 import 'rules/api_names_rule.dart';
 import 'rules/api_signatures_rule.dart';
 import 'rules/attributions_rule.dart';
+import 'rules/dartdoc_build_rule.dart';
+import 'rules/generated_analyze_rule.dart';
+import 'rules/dart_compiles_rule.dart';
+import 'rules/shipped_imports_rule.dart';
+import 'rules/downstream_rule.dart';
 import 'rules/section_refs_rule.dart';
 import 'rules/source_paths_rule.dart';
 import 'rules/line_citations_rule.dart';
@@ -104,6 +109,11 @@ const List<CheckRule> builtinRules = [
   SvgWellformedRule(),
   ReadmeStatusRule(),
   PubspecBoilerplateRule(),
+  DartdocBuildRule(),
+  GeneratedAnalyzeRule(),
+  DartCompilesRule(),
+  ShippedImportsRule(),
+  DownstreamRule(),
   DocsFiguresRule(),
   DocsIndexRule(),
   DocsPrerequisitesRule(),

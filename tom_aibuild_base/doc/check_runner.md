@@ -32,7 +32,7 @@ tools:` and listed by `toolRulesOf(model)` ([project_tools.md](project_tools.md#
 committed JSON schemas of the build files and of the model's JSON
 (`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
-`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->79 rules
+`builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->84 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
 
 <!-- index: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->
@@ -75,6 +75,11 @@ committed JSON schemas of the build files and of the model's JSON
 | `SvgWellformedRule` | `files.svg-wellformed` | [The section, path and file rules](#the-section-path-and-file-rules) |
 | `ReadmeStatusRule` | `docs.readme-status` | [The section, path and file rules](#the-section-path-and-file-rules) |
 | `PubspecBoilerplateRule` | `pubspec.boilerplate` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `DartdocBuildRule` | `dartdoc.build` | [The shared validations](#the-shared-validations) |
+| `GeneratedAnalyzeRule` | `generated.analyze` | [The shared validations](#the-shared-validations) |
+| `DartCompilesRule` | `dart.compiles` | [The shared validations](#the-shared-validations) |
+| `ShippedImportsRule` | `dart.shipped-imports` | [The shared validations](#the-shared-validations) |
+| `DownstreamRule` | `dart.downstream` | [The shared validations](#the-shared-validations) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -128,7 +133,12 @@ committed JSON schemas of the build files and of the model's JSON
 | `dart.analyze` | `project` | Dart packages (`dart`, `dart_package`, `dart_console`, `flutter`) | `dart analyze --format=machine` once per package: every error and warning a finding at its file and line (code `dart.analyze.error` / `.warning`, the analyzer's code as evidence); a package without `.dart_tool/package_config.json` is `dart.analyze.not-resolved` | `infos` (false): report infos too |
 | `dart.format` | `project` | Dart packages | only the Dart files changed against HEAD (`changedOnly`), with `dart format --output=none --set-exit-if-changed`: each one it would change is `dart.format.unformatted`; never a whole package (DP-part-inventory-7 (c): a publishing step may reformat), never writing | `exclude` (the generated kinds: `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
 | `markdown.lint` | `workspace` | every changed Markdown file of the run's repositories | markdownlint-cli2 called once per run from the workspace folder (its `.markdownlint-cli2.yaml`) with every changed `*.md` as a literal path; each finding `markdown.lint.<md0nn>` at its file and line | `version` (0.25.0, workspace only); `executable` (empty: the pinned installation; workspace only) |
-| `generated.fresh` | `project` | packages with the nature `d4rt` or `reflection` | the generated files are what their generator writes now, by content: `d4rtgen --dry-run` (each bridge it would change or create) and `reflectiongenerator --check` (each reflection file stale or missing); nothing is written | `d4rtgen`, `reflectiongenerator` (the executables, workspace only) |
+| `generated.fresh` | `project` | packages with the nature `d4rt` or `reflection` | the generated files are what their generator writes now, by content: `d4rtgen --dry-run` (each bridge it would change or create), `reflectiongenerator --check` (each reflection file stale or missing) and the package's own generators (`generators`), each run with a scratch folder standing in for its outputs and every output compared with the committed file (`.stale` with the count of differing lines, `.missing`, `.no-output`, `.failed`); nothing is written | `d4rtgen`, `reflectiongenerator`, `flutterRoot` (workspace only); `generators` (project only: `{script \| command, outputs, workingDirectory?}`) |
+| `generated.analyze` | `project` | Dart packages with generated files (`files`, default `**.reflection.dart`, `**.reflection_segment.dart`) | the generated files the analysis options exclude are analyzed by name: a name that no longer resolves is `generated.analyze.error` at its line (`severities`, default error) | `files`, `severities` |
+| `dart.compiles` | `project` | Dart packages, opt-in (`enabled: true`) | `dart analyze` of `paths` (default `lib`, `test`) reports no error (`.error`); the analyzer's verdict must agree with what was read (`.misread`), every path holds Dart (`.empty-path`, `.missing-path`); never cached | `enabled`, `paths`, `dart` |
+| `dart.shipped-imports` | `project` | published Dart packages (not `publish_to: none`) | a shipped file (tracked, not excluded by `.pubignore` or `.gitignore`) imports, exports or includes no file outside the package (`.outside-package`); the directives are read from the parsed unit | `exclude` |
+| `dartdoc.build` | `project` | Dart packages, opt-in (`enabled: true`) | `dart doc` into `.dart_tool/buildkit/dartdoc/` builds without a warning or error (each at its element's file and line) and every link of the rendered prose lands in a package the writer depends on (`.stray-link`; `allow`); never cached | `enabled`, `links`, `allow` |
+| `dart.downstream` | `workspace` | the configured `consumers` (packages, or folders whose subfolders are packages) | each consumer resolves (`pub get`) and analyzes against the workspace as it is: every diagnostic a finding at its file (`.error`, `.warning`, `.info`), its generated files analyzed by name (`.generated`); never cached | `consumers`, `pubGet`, `infos`, `generated` |
 
 **One analysis per package per run.** An item is one call of its tool on
 its package; the verdict cache keeps it until a declared input changes:
