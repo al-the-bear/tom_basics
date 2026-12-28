@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.103.1
+
+### Fixed
+
+- `:merge-drivers --check` (and the skill commands' merge-driver check) on
+  Windows: the probe ran the registered line through `cmd /c`, which strips
+  the quotes of a line starting with a quoted executable, so every driver
+  failed with "not found" although git, which runs drivers through its own
+  sh, merged correctly. The probe now runs the line's words directly on
+  Windows. BK-MRG-13.
+
 ## 1.103.0
 
 ### Fixed

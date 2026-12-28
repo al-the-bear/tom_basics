@@ -551,5 +551,30 @@ void main() {
       expect(reason, 'the merge lost theirsentry');
       expect(registeredMergeDriver('ai-trail', environment: env), isNull);
     });
+
+    test('BK-MRG-13: the probe splits the driver line into its words, as '
+        "git's sh does, so a quoted executable with spaces runs on Windows "
+        'without cmd [2026-12-28]', () {
+      expect(
+        splitDriverCommandLine(
+          '"C:/Program Files/tom bin/buildkit.exe" :merge-driver ai-trail '
+          '"C:/Temp/a b/O_x" "C:/Temp/A_x" "C:/Temp/B_x" 7 x.md',
+        ),
+        [
+          'C:/Program Files/tom bin/buildkit.exe',
+          ':merge-driver',
+          'ai-trail',
+          'C:/Temp/a b/O_x',
+          'C:/Temp/A_x',
+          'C:/Temp/B_x',
+          '7',
+          'x.md',
+        ],
+      );
+      expect(
+        splitDriverCommandLine("python3  'a b.py'  \"q\\\"x\" plain"),
+        ['python3', 'a b.py', 'q"x', 'plain'],
+      );
+    });
   });
 }

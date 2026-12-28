@@ -212,6 +212,51 @@ String? registeredMergeDriver(
   return line.isEmpty ? null : line;
 }
 
+/// The words of a driver command line as sh splits them: blanks separate
+/// words, single quotes keep everything literal, double quotes keep blanks
+/// and take a backslash before `"` or `\\` as an escape.
+List<String> splitDriverCommandLine(String line) {
+  final words = <String>[];
+  final word = StringBuffer();
+  var inWord = false;
+  String? quote;
+  for (var i = 0; i < line.length; i++) {
+    final c = line[i];
+    if (quote == "'") {
+      if (c == "'") {
+        quote = null;
+      } else {
+        word.write(c);
+      }
+    } else if (quote == '"') {
+      if (c == '"') {
+        quote = null;
+      } else if (c == r'\' &&
+          i + 1 < line.length &&
+          (line[i + 1] == '"' || line[i + 1] == r'\')) {
+        word.write(line[++i]);
+      } else {
+        word.write(c);
+      }
+    } else if (c == ' ' || c == '\t') {
+      if (inWord) {
+        words.add(word.toString());
+        word.clear();
+        inWord = false;
+      }
+    } else {
+      inWord = true;
+      if (c == "'" || c == '"') {
+        quote = c;
+      } else {
+        word.write(c);
+      }
+    }
+  }
+  if (inWord) words.add(word.toString());
+  return words;
+}
+
 /// One driver probed through [command] (the line git runs): (ok, reason).
 Future<(bool, String)> probeMergeDriver(
   String driver,
@@ -237,9 +282,14 @@ Future<(bool, String)> probeMergeDriver(
         .replaceAll('%B', quote(paths['B']!))
         .replaceAll('%L', '7')
         .replaceAll('%P', name);
+    // Git runs a driver through its own sh. On Windows that sh is Git
+    // Bash's, not on the PATH of a process outside it, and cmd /c strips the
+    // quotes of a line that starts with a quoted executable: run its words
+    // directly instead.
+    final words = splitDriverCommandLine(line);
     final run = await Process.run(
-      Platform.isWindows ? 'cmd' : 'sh',
-      Platform.isWindows ? ['/c', line] : ['-c', line],
+      Platform.isWindows ? words.first : 'sh',
+      Platform.isWindows ? words.sublist(1) : ['-c', line],
       environment: environment,
       // Outside any repository: no history decides the lock's probe.
       workingDirectory: work.path,
