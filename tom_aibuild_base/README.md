@@ -98,9 +98,15 @@ folder.
   `runScript` for `buildkit :dcli`; a tool built on it adds its own bridges
   and imports to the one interpreter (`ScriptEngine.extend`); see
   [doc/d4rt.md](doc/d4rt.md).
-- **Two libraries** — `tom_aibuild_base.dart` (the model; no D4rt, DCli or
-  analyzer import) and `d4rt.dart` (the D4rt part); scripts import
-  `scripting.dart`.
+- **JSON Schema** — `JsonSchemaValidator`: Draft 7 and Draft 2020-12
+  (`$dynamicRef` included) with python-jsonschema's semantics — the same
+  errors at the same instance paths in the same words — every reference
+  resolved offline through a `JsonSchemaRegistry` of vendored schemas, the
+  Draft 7 and 2020-12 meta-schemas bundled; the rule `files.json-schema`
+  validates every tracked file that names a schema.
+- **Three libraries** — `tom_aibuild_base.dart` (the model; no D4rt, DCli or
+  analyzer import), `d4rt.dart` (the D4rt part) and `json_schema.dart` (the
+  validator alone, for a package's tests); scripts import `scripting.dart`.
 
 ## Documentation
 

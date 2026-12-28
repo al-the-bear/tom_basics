@@ -1,0 +1,91 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "Order events",
+    "version": "1.2.0",
+    "description": "Events of the order service.",
+    "contact": {"name": "Orders team", "email": "orders@example.org"},
+    "license": {"name": "MIT"},
+    "tags": [{"name": "orders"}]
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "production": {
+      "host": "broker.example.org:5672",
+      "protocol": "amqp",
+      "description": "The production broker",
+      "bindings": {"amqp": {"bindingVersion": "0.3.0"}}
+    }
+  },
+  "channels": {
+    "orderCreated": {
+      "address": "orders.created",
+      "messages": {"orderCreated": {"$ref": "#/components/messages/OrderCreated"}},
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {"name": "orders", "type": "topic", "durable": true, "autoDelete": false, "vhost": "/"},
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "orderShipped": {
+      "address": "orders.{orderId}.shipped",
+      "parameters": {"orderId": {"description": "The order"}},
+      "messages": {"orderShipped": {"$ref": "#/components/messages/OrderShipped"}}
+    }
+  },
+  "operations": {
+    "publishOrderCreated": {
+      "action": "send",
+      "channel": {"$ref": "#/channels/orderCreated"},
+      "messages": [{"$ref": "#/channels/orderCreated/messages/orderCreated"}],
+      "bindings": {"amqp": {"expiration": 100000, "deliveryMode": 2, "mandatory": false, "bindingVersion": "0.3.0"}}
+    },
+    "receiveOrderShipped": {
+      "action": "receive",
+      "channel": {"$ref": "#/channels/orderShipped"},
+      "reply": {"address": {"location": "$message.header#/replyTo"}, "channel": {"$ref": "#/channels/orderCreated"}}
+    }
+  },
+  "components": {
+    "schemas": {
+      "Order": {
+        "type": "object",
+        "required": ["id", "total"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "total": {"type": "number", "minimum": 0},
+          "lines": {"type": "array", "items": {"$ref": "#/components/schemas/Line"}},
+          "status": {"type": "string", "enum": ["open", "shipped"]}
+        }
+      },
+      "Line": {
+        "type": "object",
+        "properties": {"sku": {"type": "string"}, "quantity": {"type": "integer", "minimum": 1}},
+        "additionalProperties": false
+      }
+    },
+    "messages": {
+      "OrderCreated": {
+        "name": "OrderCreated",
+        "title": "An order was created",
+        "contentType": "application/json",
+        "headers": {"type": "object", "properties": {"replyTo": {"type": "string"}}},
+        "payload": {"$ref": "#/components/schemas/Order"},
+        "correlationId": {"location": "$message.header#/correlationId"},
+        "examples": [{"name": "small", "payload": {"id": "a", "total": 3}}]
+      },
+      "OrderShipped": {
+        "name": "OrderShipped",
+        "payload": {
+          "schemaFormat": "application/schema+json;version=draft-07",
+          "schema": {"type": "object", "properties": {"carrier": {"type": "string"}}}
+        },
+        "traits": [{"$ref": "#/components/messageTraits/Common"}]
+      }
+    },
+    "messageTraits": {"Common": {"headers": {"type": "object"}}},
+    "securitySchemes": {"user": {"type": "userPassword"}}
+  }
+}

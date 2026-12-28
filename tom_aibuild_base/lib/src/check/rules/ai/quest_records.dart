@@ -30,11 +30,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
-import 'package:json_schema/json_schema.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import '../../../config/checks_config.dart' show CheckSeverity;
+import '../../../json_schema/json_schema_validator.dart';
+import '../../../json_schema/python_semantics.dart';
 import '../../rule.dart';
 import 'corpus.dart';
 
@@ -66,42 +67,6 @@ String _pyStr(Object? v) => switch (v) {
   false => 'False',
   _ => '$v',
 };
-
-/// Python's `repr()` of a plain JSON value.
-String pyRepr(Object? v) {
-  if (v is String) {
-    final q = v.contains("'") && !v.contains('"') ? '"' : "'";
-    final b = StringBuffer(q);
-    for (final r in v.runes) {
-      final c = String.fromCharCode(r);
-      if (c == r'\') {
-        b.write(r'\\');
-      } else if (c == q) {
-        b.write('\\$q');
-      } else if (c == '\n') {
-        b.write(r'\n');
-      } else if (c == '\r') {
-        b.write(r'\r');
-      } else if (c == '\t') {
-        b.write(r'\t');
-      } else if (r < 0x20 || r == 0x7f) {
-        b.write('\\x${r.toRadixString(16).padLeft(2, '0')}');
-      } else {
-        b.write(c);
-      }
-    }
-    b.write(q);
-    return '$b';
-  }
-  if (v is List) return '[${v.map(pyRepr).join(', ')}]';
-  if (v is Map) {
-    return '{${v.entries.map((e) => '${pyRepr(e.key)}: ${pyRepr(e.value)}').join(', ')}}';
-  }
-  if (v is double && v == v.truncateToDouble() && v.isFinite) {
-    return v.toStringAsFixed(1);
-  }
-  return _pyStr(v);
-}
 
 /// Python's iteration of `x or []`: a list's items, a string's characters, a
 /// mapping's keys.
@@ -145,176 +110,16 @@ Set<String>? questRepoPaths(String root) {
   return out;
 }
 
-/// The schema errors of [data] as `(path segments, where, message)`, in the
-/// shape and wording of Python's `jsonschema` (Draft 2020-12), sorted by
-/// path. `package:json_schema` reports a missing property twice, one extra
-/// property per error and an `allOf` as one error without its cause; this
-/// reports them as `jsonschema` does.
+/// The schema errors of [data] as `(where, message)`, in the shape and
+/// wording of Python's `jsonschema` (Draft 2020-12), sorted by path; `where`
+/// is `(top)` at the root.
 List<(String, String)> questSchemaErrors(
-  Object? schemaJson,
-  JsonSchema schema,
+  JsonSchemaValidator validator,
   Object? data,
-) {
-  final out = <(List<Object>, String)>[];
-  _translate(schemaJson, schema, data, const [], out);
-  final indexed = out.indexed.toList()
-    ..sort((a, b) {
-      final c = _comparePath(a.$2.$1, b.$2.$1);
-      return c != 0 ? c : a.$1.compareTo(b.$1);
-    });
-  return [
-    for (final (_, (path, message)) in indexed)
-      (path.isEmpty ? '(top)' : path.join('/'), message),
-  ];
-}
-
-int _comparePath(List<Object> a, List<Object> b) {
-  for (var i = 0; i < a.length && i < b.length; i++) {
-    final x = a[i], y = b[i];
-    final c = x is int && y is int
-        ? x.compareTo(y)
-        : x.toString().compareTo(y.toString());
-    if (c != 0) return c;
-  }
-  return a.length.compareTo(b.length);
-}
-
-/// The instance path `/a/0/b` of [root] as typed segments (a list's index
-/// an int), and the value there.
-(List<Object>, Object?) _locate(Object? root, String instancePath) {
-  final segs = <Object>[];
-  Object? here = root;
-  if (instancePath.isEmpty) return (segs, here);
-  for (final s in instancePath.substring(1).split('/')) {
-    if (here is List) {
-      final i = int.tryParse(s);
-      segs.add(i ?? s);
-      here = (i != null && i >= 0 && i < here.length) ? here[i] : null;
-    } else {
-      segs.add(s);
-      here = here is Map ? here[s] : null;
-    }
-  }
-  return (segs, here);
-}
-
-Object? _schemaAt(Object? schemaJson, String schemaPath) {
-  Object? here = schemaJson;
-  final path = schemaPath.startsWith('/')
-      ? schemaPath.substring(1)
-      : schemaPath;
-  if (path.isEmpty) return here;
-  for (final s in path.split('/')) {
-    if (here is Map) {
-      here = here[s];
-    } else if (here is List) {
-      final i = int.tryParse(s);
-      here = i == null || i >= here.length ? null : here[i];
-    } else {
-      return null;
-    }
-  }
-  return here;
-}
-
-void _translate(
-  Object? schemaJson,
-  JsonSchema schema,
-  Object? data,
-  List<Object> base,
-  List<(List<Object>, String)> out,
-) {
-  final errors = schema.validate(data).errors;
-  final extras = <String, List<String>>{};
-  final extrasAt = <String, List<Object>>{};
-  final seenRequired = <String>{};
-  for (final e in errors) {
-    final (segs, value) = _locate(data, e.instancePath);
-    final path = [...base, ...segs];
-    final sub = _schemaAt(schemaJson, e.schemaPath);
-    final m = e.message;
-    if (m.startsWith('required prop missing: ')) {
-      // Reported on the object and again on the property: keep the first.
-      final prop = m.substring(23).split(' from ').first;
-      final key = '${e.schemaPath}|$prop';
-      if (!seenRequired.add(key)) continue;
-      out.add((path, '${pyRepr(prop)} is a required property'));
-    } else if (m.startsWith('unallowed additional property ')) {
-      final k = path.join('/');
-      extras.putIfAbsent(k, () => []).add(m.substring(30));
-      extrasAt[k] = path;
-    } else if (m.startsWith('enum violated')) {
-      out.add((
-        path,
-        '${pyRepr(value)} is not one of ${pyRepr(_get(sub, 'enum'))}',
-      ));
-    } else if (m.startsWith('type: wanted')) {
-      out.add((
-        path,
-        '${pyRepr(value)} is not of type ${pyRepr(_get(sub, 'type'))}',
-      ));
-    } else if (m.startsWith('const violated')) {
-      out.add((path, '${pyRepr(_get(sub, 'const'))} was expected'));
-    } else if (m.startsWith('pattern violated')) {
-      out.add((
-        path,
-        '${pyRepr(value)} does not match ${pyRepr(_get(sub, 'pattern'))}',
-      ));
-    } else if (m.startsWith('minLength violated')) {
-      final n = _get(sub, 'minLength');
-      out.add((
-        path,
-        n == 1
-            ? '${pyRepr(value)} should be non-empty'
-            : '${pyRepr(value)} is too short',
-      ));
-    } else if (m.startsWith('maxLength exceeded')) {
-      out.add((path, '${pyRepr(value)} is too long'));
-    } else if (m.startsWith('uniqueItems violated')) {
-      out.add((path, '${pyRepr(value)} has non-unique elements'));
-    } else if (m.contains(': allOf violated')) {
-      // jsonschema reports the failing branches' own errors.
-      final branches = sub is List ? sub : _get(sub, 'allOf');
-      if (branches is List) {
-        for (final b in branches) {
-          _branch(schemaJson, b, value, path, out);
-        }
-      }
-    } else {
-      out.add((path, m));
-    }
-  }
-  for (final e in extras.entries) {
-    final names = e.value.map(pyRepr).join(', ');
-    out.add((
-      extrasAt[e.key]!,
-      'Additional properties are not allowed ($names '
-          '${e.value.length == 1 ? 'was' : 'were'} unexpected)',
-    ));
-  }
-}
-
-/// One `allOf` branch: an `if` / `then` / `else` branch is judged as
-/// `jsonschema` does (the `then` or `else` errors), another branch by
-/// itself.
-void _branch(
-  Object? schemaJson,
-  Object? branch,
-  Object? value,
-  List<Object> path,
-  List<(List<Object>, String)> out,
-) {
-  if (branch is! Map) return;
-  JsonSchema make(Object? s) =>
-      JsonSchema.create(s!, schemaVersion: SchemaVersion.draft2020_12);
-  if (branch.containsKey('if')) {
-    final ok = make(branch['if']).validate(value).isValid;
-    final next = ok ? branch['then'] : branch['else'];
-    if (next != null) _translate(next, make(next), value, path, out);
-    return;
-  }
-  _translate(branch, make(branch), value, path, out);
-}
+) => [
+  for (final e in sortedByPath(validator.errors(data)))
+    (e.path.isEmpty ? '(top)' : e.location, e.message),
+];
 
 /// `(path, reason)` for every finding of the `_ai` at absolute [aiDir]; the
 /// path relative to it, with `/`. [root]: the Tom root (default: beside the
@@ -326,16 +131,11 @@ List<(String, String)> checkQuestRecords(
   bool schema = true,
 }) {
   root ??= p.dirname(Directory(aiDir).resolveSymbolicLinksSync());
-  Object? schemaJson;
-  JsonSchema? validator;
+  JsonSchemaValidator? validator;
   if (schema) {
     final f = File(p.join(root, questSchemaPath));
     if (f.existsSync()) {
-      schemaJson = jsonDecode(f.readAsStringSync());
-      validator = JsonSchema.create(
-        schemaJson!,
-        schemaVersion: SchemaVersion.draft2020_12,
-      );
+      validator = JsonSchemaValidator(jsonDecode(f.readAsStringSync()));
     }
   }
   final known = questRepoPaths(root);
@@ -366,11 +166,7 @@ List<(String, String)> checkQuestRecords(
       return false;
     }
     if (validator != null) {
-      for (final (where, message) in questSchemaErrors(
-        schemaJson,
-        validator,
-        data,
-      )) {
+      for (final (where, message) in questSchemaErrors(validator, data)) {
         found.add((rel, 'schema: $where: $message'));
       }
     }

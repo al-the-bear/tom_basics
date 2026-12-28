@@ -139,6 +139,7 @@ checks:
       'todos.blocks': 'repository',
       'docs.runner-output': 'project',
       'docs.docspecs': 'repository',
+      'files.json-schema': 'repository',
       'docs.table-paths': 'workspace',
       'files.machine-paths': 'repository',
       'files.tracked-generated': 'repository',

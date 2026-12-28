@@ -1,0 +1,158 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Orders",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "jsonSchemaDialect": "https://spec.openapis.org/oas/3.1/dialect/base",
+  "servers": [
+    {
+      "url": "https://{host}/api",
+      "variables": {
+        "host": {
+          "default": "example.org"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/orders/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getOrder",
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          },
+          "2XX0": {
+            "description": "x"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "orderShipped": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Order"
+              }
+            }
+          }
+        },
+        "responses": {}
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Order": {
+        "type": 12,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "minLength": -1
+          },
+          "lines": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              }
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          },
+          "status": {
+            "enum": [
+              "open",
+              "shipped"
+            ],
+            "discriminator": {
+              "propertyName": "status"
+            }
+          },
+          "note": {
+            "anyOf": []
+          }
+        },
+        "unevaluatedProperties": false,
+        "xml": {
+          "name": "order"
+        }
+      },
+      "Line": {
+        "$id": "https://example.org/line",
+        "$anchor": "line",
+        "type": "object",
+        "properties": {
+          "sku": {
+            "$ref": "#/$defs/sku"
+          }
+        },
+        "$defs": {
+          "sku": {
+            "type": [
+              "string",
+              7
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "An error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "token": "x"
+    }
+  ],
+  "bogus": 1
+}

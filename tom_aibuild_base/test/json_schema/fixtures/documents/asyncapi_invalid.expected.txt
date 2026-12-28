@@ -1,0 +1,8 @@
+ | additionalProperties | 'extra' does not match any of the regexes: '^x-[\\w\\d\\.\\x2d_]+$'
+channels/orderCreated | oneOf | {'address': 5, 'messages': {'orderCreated': {'$ref': '#/components/messages/OrderCreated'}}, 'bindings': {'amqp': {'is': 'exchange2', 'exchange': {'name': 'orders', 'type': 'topic', 'durable': True, 'autoDelete': False, 'vhost': '/'}, 'bindingVersion': '0.3.0'}}} is not valid under any of the given schemas
+components/messages/OrderCreated | oneOf | {'name': 'OrderCreated', 'title': 'An order was created', 'contentType': 'application/json', 'headers': {'type': 'object', 'properties': {'replyTo': {'type': 'string'}}}, 'payload': {'$ref': '#/components/schemas/Order'}, 'correlationId': {'location': '$message.header#/correlationId'}, 'examples': [{'bogus': 1}]} is not valid under any of the given schemas
+components/schemas/Line/additionalProperties | type | 'no' is not of type 'object', 'boolean'
+components/schemas/Line/additionalProperties | anyOf | 'no' is not valid under any of the given schemas
+info | required | 'title' is a required property
+operations/publishOrderCreated | oneOf | {'action': 'publish', 'channel': {'$ref': '#/channels/orderCreated'}, 'messages': [{'$ref': '#/channels/orderCreated/messages/orderCreated'}], 'bindings': {'amqp': {'expiration': 100000, 'deliveryMode': 2, 'mandatory': False, 'bindingVersion': '0.3.0'}}} is not valid under any of the given schemas
+servers/production | oneOf | {'host': 'broker.example.org:5672', 'description': 'The production broker', 'bindings': {'amqp': {'bindingVersion': '0.3.0'}}} is not valid under any of the given schemas

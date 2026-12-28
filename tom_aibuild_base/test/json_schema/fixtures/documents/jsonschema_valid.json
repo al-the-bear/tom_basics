@@ -1,0 +1,76 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://tom.al-the-bear.dev/schemas/ai/quest.schema.json",
+    "title": "A quest's own record",
+    "description": "Two files take this schema. (1) _ai/quests/<id>/quest.yaml: a quest's own record - its type and the repositories it works on; the quest's id is its folder's name. A folder quest is its folder: the quests are derived from the folders under _ai/quests/, no list names them. (2) _ai/quest_repos/<id>.quest.yaml: the descriptor of a repo-based quest (repo, multi) - where it is cloned from (url and branch, or the multi-quest repository), written when the quest is created or added and tracked in _ai, so that the next reconcile brings it to every machine, which can then clone the quest. A checkout in _ai/quests/ without a descriptor is an untracked repo quest: the QUEST MANAGEMENT panel flags it and offers to create the descriptor. Root guideline: quests_and_processes.md.",
+    "type": "object",
+    "required": ["type"],
+    "properties": {
+        "type": {
+            "enum": ["folder", "repo", "multi"],
+            "description": "folder: a folder tracked in _ai. repo: a clone of its own repository (url, branch). multi: a worktree of the bare clone _ai/.quest-repos/<repo name>.git, branch quest/<id>."
+        },
+        "url": { "type": "string", "minLength": 1, "description": "repo: the repository the quest folder is a clone of." },
+        "branch": { "type": "string", "minLength": 1, "default": "main", "description": "repo: the branch checked out." },
+        "repo": {
+            "type": "object",
+            "description": "multi: the multi-quest repository the quest is a branch of.",
+            "required": ["name", "url"],
+            "properties": {
+                "name": { "type": "string", "pattern": "^[A-Za-z0-9_]+$", "description": "Its name: the bare clone is _ai/.quest-repos/<name>.git." },
+                "url": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+        },
+        "repositories": {
+            "type": "array",
+            "description": "The repositories this quest works on: paths as the root's repos.yaml names them (an entry's `path`, '.' for the root itself), e.g. inhouse/second_wind/enterprise_flutter/tom_agent_container/tom_ai/vscode. Kept by whoever works on the quest; the _ai checks report a path repos.yaml does not have. Empty for a quest without code (an idea, a plan, an external project).",
+            "items": { "type": "string", "minLength": 1, "pattern": "^(\\.|[A-Za-z0-9_][A-Za-z0-9_./-]*)$" },
+            "uniqueItems": true
+        },
+        "key": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{1,5}$",
+            "description": "The quest's short key for its issue ids, unique across the workspace's quests (the _ai checks). A new quest gets the initials of its id's _-separated parts in upper case (tom_core: TC), extended by the next character of the last part while the key is taken."
+        },
+        "products": {
+            "type": "array",
+            "description": "The quest's products: what has a specification and releases (Tom UAM is the product tom_uam), addressed <product>@<quest> across quests and released as <product>@<version> inside the quest. A product is not a project: a project is a code package (buildkit's project ids). There is no default product: a quest without products is valid.",
+            "items": {
+                "type": "object",
+                "required": ["id", "name"],
+                "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Unique in the quest." },
+                    "name": { "type": "string", "minLength": 1, "description": "The display name." },
+                    "description": { "type": "string", "description": "One paragraph." },
+                    "folder": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]*$",
+                        "description": "The product folder, relative to the root as repositories writes them, inside one of the quest's repositories (the _ai checks). Any folder; below it releases/<version>/ per release and the product's README.md. None for a product without a specification."
+                    },
+                    "projects": {
+                        "type": "array",
+                        "description": "Buildkit project ids (as tomAi_listProjects answers them). A project may belong to several products.",
+                        "items": { "type": "string", "minLength": 1 },
+                        "uniqueItems": true
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "issue_intake": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The GitHub repositories whose reports the quest takes in (issuekit :incoming, :accept; build_tom issues_in_quests.md \u00a7 7.1). By default the repositories (the origin of their repos.yaml entries) that hold the projects of the quest's products; add and exclude change that. A repository is taken in by one quest at most (issuekit :validate).",
+            "properties": {
+                "add": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }, "description": "Repositories it takes in besides its products' repositories, <owner>/<repo>." },
+                "exclude": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }, "description": "Repositories it does not take in, <owner>/<repo>." }
+            }
+        }
+    },
+    "allOf": [
+        { "if": { "properties": { "type": { "const": "repo" } } }, "then": { "required": ["url"] } },
+        { "if": { "properties": { "type": { "const": "multi" } } }, "then": { "required": ["repo"] } }
+    ],
+    "additionalProperties": false
+}

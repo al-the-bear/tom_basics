@@ -1,0 +1,10 @@
+ | unevaluatedProperties | Unevaluated properties are not allowed ('bogus' was unexpected)
+components/schemas/Line/$defs/sku/type | anyOf | ['string', 7] is not valid under any of the given schemas
+components/schemas/Order/properties/id/minLength | minimum | -1 is less than the minimum of 0
+components/schemas/Order/properties/note/anyOf | minItems | [] should be non-empty
+components/schemas/Order/type | anyOf | 12 is not valid under any of the given schemas
+info | required | 'version' is a required property
+paths//orders/{id}/get/responses | unevaluatedProperties | Unevaluated properties are not allowed ('2XX0' was unexpected)
+paths//orders/{id}/parameters/0/in | enum | 'body' is not one of ['query', 'header', 'path', 'cookie']
+security/0/token | type | 'x' is not of type 'array'
+webhooks/orderShipped/post/responses | minProperties | {} should be non-empty

@@ -278,6 +278,8 @@ export 'src/check/rules/artifact_rules.dart'
         trackedGeneratedReason;
 export 'src/check/rules/docspecs_rule.dart'
     show DocSpecsRule, docspecDeclaration, docspecSchemaFile;
+export 'src/check/rules/json_schema_rule.dart'
+    show JsonSchemaRule, namedSchema, readDocument, yamlLine;
 export 'src/check/rules/table_paths_rule.dart' show TablePathsRule;
 export 'src/check/rules/code_pattern_rules.dart'
     show

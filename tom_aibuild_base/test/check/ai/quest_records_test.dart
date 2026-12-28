@@ -9,9 +9,9 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:json_schema/json_schema.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:tom_aibuild_base/json_schema.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/quest_records.dart';
 
 String? _liveTomRoot() {
@@ -384,21 +384,14 @@ void main() {
   });
 
   group('schema messages', () {
-    late Object? schemaJson;
-    late JsonSchema schema;
+    late JsonSchemaValidator schema;
     setUp(() {
-      schemaJson = jsonDecode(File(schemaFile!).readAsStringSync());
-      schema = JsonSchema.create(
-        schemaJson!,
-        schemaVersion: SchemaVersion.draft2020_12,
+      schema = JsonSchemaValidator(
+        jsonDecode(File(schemaFile!).readAsStringSync()),
       );
     });
     List<String> errors(Object? data) => [
-      for (final (where, message) in questSchemaErrors(
-        schemaJson,
-        schema,
-        data,
-      ))
+      for (final (where, message) in questSchemaErrors(schema, data))
         '$where: $message',
     ];
 

@@ -16,6 +16,7 @@ import 'dart:io';
 import 'package:json_schema/json_schema.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:tom_aibuild_base/json_schema.dart' show JsonSchemaReferenceError;
 import 'package:tom_aibuild_base/src/check/rules/ai/corpus.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_shape.dart';
 
@@ -212,7 +213,7 @@ void main() {
         'Additional properties are not allowed (‘completed’ was unexpected)',
       ),
     ]) {
-      final e = ShapeError(keyword, message, const []);
+      final e = JsonSchemaError(keyword, message, const []);
       expect(classifyShapeError(e), [
         String.fromCharCodes(message.runes.take(60)),
       ]);
@@ -476,9 +477,15 @@ void main() {
   test('AIBBAS-TSH-19: an unresolvable or remote \$ref is refused, not '
       'passed', () {
     final v = TodoSchemaValidator({r'$ref': r'#/$defs/missing'});
-    expect(() => v.iterErrors(1), throwsStateError);
+    expect(
+      () => v.iterErrors(1),
+      throwsA(isA<JsonSchemaReferenceError>()),
+    );
     final remote = TodoSchemaValidator({r'$ref': 'http://x/y.json'});
-    expect(() => remote.iterErrors(1), throwsStateError);
+    expect(
+      () => remote.iterErrors(1),
+      throwsA(isA<JsonSchemaReferenceError>()),
+    );
   });
 
   test('AIBBAS-TSH-20: the verdicts agree with package:json_schema on the '

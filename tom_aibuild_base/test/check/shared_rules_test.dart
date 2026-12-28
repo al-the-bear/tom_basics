@@ -137,6 +137,7 @@ void main() {
       'todos.blocks',
       'docs.runner-output',
       'docs.docspecs',
+      'files.json-schema',
       'docs.table-paths',
       'files.machine-paths',
       'files.tracked-generated',

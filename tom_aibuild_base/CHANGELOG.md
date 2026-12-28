@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.42.0
+
+### Added
+
+- A JSON Schema validator (library `json_schema.dart`): Draft 7 and Draft
+  2020-12 with `$dynamicRef` / `$dynamicAnchor`, the unevaluated keywords and
+  `$id` / `$anchor` resolution, with python-jsonschema's semantics (the same
+  errors at the same instance paths in the same words) and a registry of
+  vendored schemas resolved by `$id` offline, the Draft 7 and 2020-12
+  meta-schemas bundled. Proved against jsonschema 4.26 on the OpenAPI 3.1,
+  JSON Schema 2020-12 and AsyncAPI 3.0.0 meta-schemas. AIBBAS-JSV-1..14,
+  AIBBAS-JSP-1..2.
+- `files.json-schema` (repository): every tracked JSON or YAML file that
+  names a JSON Schema (the yaml-language-server line or a top-level
+  `$schema`) validates against it; every JSON Schema is held to its dialect's
+  meta-schema. AIBBAS-JSR-1..5.
+
+### Changed
+
+- `ai.shape` and `ai.quest-records` validate with the new validator: the
+  todo schema in Draft 7 with the `date` format, the quest schema in 2020-12
+  without the translation of `package:json_schema`'s errors, which is now a
+  dev dependency (the cross-check of the todo validator's verdicts).
+
 ## 0.41.0
 
 ### Added

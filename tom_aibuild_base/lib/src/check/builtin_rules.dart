@@ -34,6 +34,7 @@ import 'rules/dartdoc_references_rule.dart';
 import 'rules/dart_format_rule.dart';
 import 'rules/docspecs_rule.dart';
 import 'rules/fork_rules.dart';
+import 'rules/json_schema_rule.dart';
 import 'rules/generated_fresh_rule.dart';
 import 'rules/generator_skew_rule.dart';
 import 'rules/link_rules.dart';
@@ -109,6 +110,7 @@ const List<CheckRule> builtinRules = [
   TodoBlocksRule(),
   DocsRunnerOutputRule(),
   DocSpecsRule(),
+  JsonSchemaRule(),
   TablePathsRule(),
   MachinePathsRule(),
   TrackedGeneratedRule(),
