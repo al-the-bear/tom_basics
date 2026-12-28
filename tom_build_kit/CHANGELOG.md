@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.102.0
+
+### Fixed
+
+- `:mdformat` writes a pipe inside a code span of a table cell as `\|`:
+  `` `a || b` `` was split into `| |` cells, changing the code (and GFM had
+  already split the cell there). BK-MDFMT-17.
+
+### Changed
+
+- `:mdformat` leaves a line starting with `+` and a space right under a prose
+  line (or indented under a list item's line) as it is and reports it with
+  its file and line, failing the run: a sentence wrapped before a plus sign,
+  which it used to rewrite as a `-` list item. `formatMarkdownWithFindings`
+  answers the findings. BK-MDFMT-18..19.
+
 ## 1.101.0
 
 ### Added

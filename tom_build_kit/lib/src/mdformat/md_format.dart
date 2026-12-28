@@ -6,11 +6,17 @@
 ///
 /// - tables in the compact style (`| a | b |`, `| --- |`), alignment colons
 ///   kept, missing cells filled with empty ones; a table that continues a
-///   list item keeps the indentation of its header row on every row;
+///   list item keeps the indentation of its header row on every row; a pipe
+///   inside a code span of a cell is written `\|`, so the span stays one
+///   cell;
 /// - a blank line around headings, fenced code blocks and tables, and before
 ///   a list that follows a paragraph;
 /// - `text` as the language of a fence that names none;
-/// - `-` as the unordered list marker;
+/// - `-` as the unordered list marker, except on a `+ ` line right under a
+///   line that is no sibling list item (prose, or an item's line it is
+///   indented under): that is a sentence wrapped before a plus sign, which
+///   CommonMark reads as a list item; it stays as it is and is reported
+///   ([MarkdownFinding]), for a person to rewrap;
 /// - no trailing whitespace (two spaces stay where they make a hard line
 ///   break), no runs of blank lines, one newline at the end.
 ///
@@ -23,7 +29,39 @@
 library;
 
 /// The formatted form of [source].
-String formatMarkdown(String source) => _MarkdownFormatter(source).format();
+String formatMarkdown(String source) => formatMarkdownWithFindings(source).text;
+
+/// The formatted form of [source] with what the formatter left for a person.
+MarkdownFormatResult formatMarkdownWithFindings(String source) {
+  final formatter = _MarkdownFormatter(source);
+  final text = formatter.format();
+  return MarkdownFormatResult(text, List.unmodifiable(formatter._findings));
+}
+
+/// A line the formatter does not change because only a person can fix it.
+class MarkdownFinding {
+  const MarkdownFinding(this.line, this.message);
+
+  /// The line in the source, from 1.
+  final int line;
+  final String message;
+
+  @override
+  String toString() => '$line: $message';
+}
+
+/// The formatted text and the findings.
+class MarkdownFormatResult {
+  const MarkdownFormatResult(this.text, this.findings);
+  final String text;
+  final List<MarkdownFinding> findings;
+}
+
+/// The finding of a `+ ` line right under prose.
+const plusLineFinding =
+    'a line starting with `+ ` right under a prose line: a sentence wrapped '
+    'before a plus sign, which Markdown reads as a list item; rewrap it (or '
+    'write a list with `-` after a blank line)';
 
 final _quotePrefix = RegExp(r'^((?:[ \t]{0,3}>[ \t]?)*)');
 final _fenceOpen = RegExp(r'^([ \t]*)(`{3,}|~{3,})(.*)$');
@@ -40,6 +78,11 @@ class _MarkdownFormatter {
 
   final List<String> _lines;
   final List<String> _out = [];
+  final List<MarkdownFinding> _findings = [];
+
+  /// The indentation of the list marker on the last line written when that
+  /// line is a list item's own line; null after any other line.
+  String? _lastItemIndent;
 
   /// Whether a list is open: its items, their continuation lines and the
   /// blank lines between them. A list continues until a line at the margin
@@ -78,6 +121,8 @@ class _MarkdownFormatter {
 
   /// Handles the block starting at line [i]; answers the next line.
   int _block(int i) {
+    final afterItemAt = _lastItemIndent;
+    _lastItemIndent = null;
     final line = _lines[i];
     final prefix = _quotePrefix.firstMatch(line)![1]!;
     final body = line.substring(prefix.length);
@@ -108,6 +153,19 @@ class _MarkdownFormatter {
     final bullet = _thematicBreak.hasMatch(body)
         ? null
         : _bulletItem.firstMatch(body);
+    if (bullet != null &&
+        bullet[2] == '+' &&
+        !_lastIsBlank &&
+        afterItemAt != bullet[1] &&
+        !_afterComment) {
+      // A sentence wrapped before a plus sign: kept, reported. A `+` item
+      // continues a list only as a sibling of the item line right above it
+      // (the same indentation); under prose, or deeper under an item's
+      // line, it is text that happens to start with a plus.
+      _findings.add(MarkdownFinding(i + 1, plusLineFinding));
+      _out.add(_trimEnd(line, i));
+      return i + 1;
+    }
     final ordered = bullet == null ? _orderedItem.firstMatch(body) : null;
     if (bullet != null || (ordered != null && _canStartList(ordered))) {
       if (atMargin && !_listOpen) _separate(prefix);
@@ -122,6 +180,7 @@ class _MarkdownFormatter {
           : '$prefix${ordered![1]}${_markerSpace(ordered[2]!)}'
                 '${_trimEnd(ordered[3]!, i)}';
       _out.add(text);
+      _lastItemIndent = bullet != null ? bullet[1] : null;
       return i + 1;
     }
     _out.add(_trimEnd(line, i));
@@ -238,8 +297,10 @@ class _MarkdownFormatter {
     return b.toString();
   }
 
-  /// The cells of a table row: split at every unescaped `|` (GFM splits
-  /// inside code spans too), the outer pipes dropped, each cell trimmed.
+  /// The cells of a table row: split at every unescaped `|` outside a code
+  /// span, the outer pipes dropped, each cell trimmed. GFM splits inside a
+  /// code span too, so a pipe there is written `\|` (GFM's way to keep it in
+  /// the span): `` `a || b` `` stays one cell instead of becoming three.
   static List<String> _cells(String row) {
     var text = row.trim();
     if (text.startsWith('|')) text = text.substring(1);
@@ -255,6 +316,8 @@ class _MarkdownFormatter {
           ..write(ch)
           ..write(text[k + 1]);
         k++;
+      } else if (ch == '`') {
+        k = _codeSpan(text, k, cell) - 1;
       } else if (ch == '|') {
         cells.add(cell.toString().trim());
         cell.clear();
@@ -264,6 +327,46 @@ class _MarkdownFormatter {
     }
     cells.add(cell.toString().trim());
     return cells;
+  }
+
+  /// Copies the backtick run at [start] of [text] into [cell]: with its code
+  /// span up to the closing run of the same length, each unescaped `|` in it
+  /// written `\|`; without a closing run only the backticks, which are text
+  /// then. Answers the index after what it copied.
+  static int _codeSpan(String text, int start, StringBuffer cell) {
+    var end = start;
+    while (end < text.length && text[end] == '`') {
+      end++;
+    }
+    final run = end - start;
+    var k = end;
+    while (k < text.length) {
+      if (text[k] != '`') {
+        k++;
+        continue;
+      }
+      var close = k;
+      while (close < text.length && text[close] == '`') {
+        close++;
+      }
+      if (close - k == run) {
+        cell.write(text.substring(start, end));
+        final content = text.substring(end, k);
+        for (var c = 0; c < content.length; c++) {
+          final ch = content[c];
+          if (ch == '|' && (c == 0 || content[c - 1] != r'\')) {
+            cell.write(r'\|');
+          } else {
+            cell.write(ch);
+          }
+        }
+        cell.write(text.substring(k, close));
+        return close;
+      }
+      k = close;
+    }
+    cell.write(text.substring(start, end));
+    return end;
   }
 
   /// Trailing whitespace dropped; two spaces kept where they make a hard

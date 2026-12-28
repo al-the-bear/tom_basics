@@ -1812,7 +1812,7 @@ bk :mdformat --exclude "doc/legacy/**" .
 
 | Element | Written as |
 | --- | --- |
-| Tables | The compact style: `\| a \| b \|`, `\| --- \|` (alignment colons kept), missing cells filled with empty ones, a blank line around the table; a table that continues a list item keeps its indentation (the header row's, on every row) |
+| Tables | The compact style: `\| a \| b \|`, `\| --- \|` (alignment colons kept), missing cells filled with empty ones, a blank line around the table; a table that continues a list item keeps its indentation (the header row's, on every row); a pipe inside a code span of a cell written `\|` (GFM splits a cell at every unescaped pipe, code spans included) |
 | Headings, fenced code blocks | A blank line around them |
 | Fences | A fence without a language gets `text` |
 | Lists | `-` as the bullet marker, one space after a marker, a blank line between a paragraph and the list under it |
@@ -1828,6 +1828,17 @@ bk :mdformat --exclude "doc/legacy/**" .
   their quote lines;
 - what a renderer reads differently once changed: `2.` under a paragraph line stays text, a line continuing a list item
   does not loosen the list, `<br>` stays in its cell.
+
+**What it reports and leaves to you:** a line starting with `+` and a space right under a prose line, or indented under
+a list item's line, is a sentence wrapped before a plus sign (`library + headers` broken after `library`), which
+Markdown reads as a list item. It stays as it is and is listed with its file and line; the run fails (exit 1), with
+`--check` and without. Rewrap the sentence. A `+` list after a blank line, and a `+` item right after a sibling item,
+are lists and get `-`.
+
+```text
+  doc/guide.md:14: a line starting with `+ ` right under a prose line: ...
+mdformat: 1 line(s) to fix by hand (left as they are)
+```
 
 **Which files:** a file named on the command line is formatted wherever it is. A folder walk leaves out hidden
 folders, `build`, `node_modules`, `testlog`, `generated-doc`, `ztmp`, the nested repositories `repos.yaml` lists as
@@ -1845,7 +1856,7 @@ mdformat: 12 file(s), 1 formatted (18 ms)
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Formatted (with `--check`: every file is formatted) |
-| 1 | With `--check`: a file is not formatted; the files are listed |
+| 1 | With `--check`: a file is not formatted; the files are listed. In either mode: a line to fix by hand (a `+` line under prose), listed with file and line |
 | 2 | A path that does not exist |
 
 **Options:**

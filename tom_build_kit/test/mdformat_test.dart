@@ -2,7 +2,9 @@
 // that the workspace's markdownlint configuration accepts, with the
 // workspace's own document forms kept. BK-MDFMT-1..9 call the formatter,
 // 10..12 the file walk, 13 the real executable, 14 markdownlint itself (when
-// `npx markdownlint-cli2` is on the PATH), 15..16 tables in list items.
+// `npx markdownlint-cli2` is on the PATH), 15..16 tables in list items,
+// 17 pipes in a table cell's code span, 18..19 a `+ ` line inside prose
+// (reported, kept).
 @TestOn('vm')
 @Timeout(Duration(minutes: 4))
 library;
@@ -13,6 +15,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/mdformat/md_format.dart';
 import 'package:tom_build_kit/src/mdformat/md_format_files.dart';
+import 'package:tom_build_kit/src/v2/executors/mdformat_executor.dart';
+import 'package:tom_build_base/tom_build_base_v2.dart';
 
 final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
 
@@ -377,6 +381,80 @@ repos:
         return;
       }
       expect(lint.exitCode, 0, reason: output);
+    });
+  });
+
+  group('pipes in code spans and `+ ` lines', () {
+    test('BK-MDFMT-17: a code span in a table cell keeps its pipes, written '
+        'as `\\|`; an escaped pipe and a lone backtick stay [2026-12-28]', () {
+      const source =
+          '| ID | Condition | Note |\n'
+          '| --- | --- | --- |\n'
+          '| G1 | `!named.containsKey(p) || named[p] == null` | '
+          '`(maxLines == null) || (maxLines >= minLines)` |\n'
+          '| G2 | `a \\| b` | x |\n'
+          '| G3 | a ` b | c |\n';
+      const expected =
+          '| ID | Condition | Note |\n'
+          '| --- | --- | --- |\n'
+          '| G1 | `!named.containsKey(p) \\|\\| named[p] == null` | '
+          '`(maxLines == null) \\|\\| (maxLines >= minLines)` |\n'
+          '| G2 | `a \\| b` | x |\n'
+          '| G3 | a ` b | c |\n';
+      expect(_fmt(source), expected);
+      expect(_fmt(expected), expected, reason: 'a second run changes nothing');
+      expect(
+        _fmt('| a |\n| --- |\n| ``x | `y` | z`` |\n'),
+        '| a |\n| --- |\n| ``x \\| `y` \\| z`` |\n',
+        reason: 'a double-backtick span holds single backticks',
+      );
+    });
+
+    test(
+      'BK-MDFMT-18: a `+ ` line right under prose is kept and reported; a '
+      '`+` item after a blank line or another item is a list [2026-12-28]',
+      () {
+        const prose =
+            'The shutter\n  + 38 px padding of the bar.\n\n'
+            '- Row(Icon\n    + SizedBox + Text(title)) in the header.\n';
+        final result = formatMarkdownWithFindings(prose);
+        expect(result.text, prose, reason: 'the lines are left as they are');
+        expect([for (final f in result.findings) f.line], [2, 5]);
+        expect(result.findings.first.message, contains('`+ `'));
+        final list = formatMarkdownWithFindings('Intro\n\n+ one\n+ two\n');
+        expect(list.text, 'Intro\n\n- one\n- two\n');
+        expect(list.findings, isEmpty);
+        expect(
+          formatMarkdownWithFindings('Intro:\n* one\n+   two\n').findings,
+          isEmpty,
+        );
+      },
+    );
+
+    test('BK-MDFMT-19: the command lists each finding with file and line and '
+        'fails, also when it formats [2026-12-28]', () async {
+      final root = Directory.systemTemp.createTempSync('bk_mdformat_plus_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final file = File(p.join(root.path, 'a.md'))
+        ..writeAsStringSync('# T\nText\nsome\n+ more text\n');
+      final report = formatMarkdownFiles(
+        [file.path],
+        workingDirectory: root.path,
+        check: true,
+      );
+      expect(report.findings.single.$2.line, 4);
+      for (final check in [true, false]) {
+        final out = StringBuffer();
+        final result = await MdformatExecutor(out: out).executeWithoutTraversal(
+          CliArgs(
+            positionalArgs: [file.path],
+            extraOptions: {if (check) 'check': true},
+          ),
+        );
+        expect(result.success, isFalse, reason: '$out');
+        expect('$out', contains('a.md:4:'));
+      }
+      expect(file.readAsStringSync(), '# T\n\nText\nsome\n+ more text\n');
     });
   });
 }

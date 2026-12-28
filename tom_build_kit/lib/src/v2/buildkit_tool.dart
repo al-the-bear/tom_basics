@@ -1686,7 +1686,13 @@ workspace's markdownlint configuration accepts their layout. Only the
 layout changes: no line is rewrapped, fence contents, front matter and HTML
 comments stay as they are (DocSpecs' docspec line and heading ids,
 markdownlint comments), and the review notation (inline marks, comment and
-question blocks) is kept.
+question blocks) is kept. A pipe inside a code span of a table cell is
+written `\\|`, so the span stays in its cell.
+
+A line starting with `+` and a space right under a prose line (or indented
+under a list item's line) is a sentence wrapped before a plus sign, which
+Markdown reads as a list item: it is left as it is, listed with its file and
+line, and fails the run (exit 1) in either mode; rewrap it.
 
 A folder walk leaves out hidden folders, build output (build, node_modules,
 testlog, generated-doc), ztmp, nested repositories that are forks, upstream
@@ -1696,7 +1702,9 @@ on the command line is formatted wherever it is, unless it is generated.
 ''',
   exitCodes: {
     0: 'formatted (with --check: every file is formatted)',
-    1: 'with --check: a file is not formatted',
+    1:
+        'with --check: a file is not formatted; in either mode: a line to fix '
+        'by hand (a `+` line under prose), listed with file and line',
     2: 'a path that does not exist',
   },
   options: mdformatOptions,

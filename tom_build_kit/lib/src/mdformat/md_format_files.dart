@@ -44,7 +44,12 @@ bool isGeneratedMarkdown(String file) {
 
 /// One file's outcome.
 class MdformatFile {
-  const MdformatFile(this.path, {required this.changed, this.skipped});
+  const MdformatFile(
+    this.path, {
+    required this.changed,
+    this.skipped,
+    this.findings = const [],
+  });
 
   /// The file, as found (relative to the working directory when below it).
   final String path;
@@ -54,6 +59,9 @@ class MdformatFile {
 
   /// Why a file named explicitly was not formatted.
   final String? skipped;
+
+  /// The lines only a person can fix ([MarkdownFinding]).
+  final List<MarkdownFinding> findings;
 }
 
 /// The outcome of a run.
@@ -76,6 +84,12 @@ class MdformatReport {
 
   /// The files read.
   int get checked => files.where((f) => f.skipped == null).length;
+
+  /// Every finding with the file it is in.
+  List<(MdformatFile, MarkdownFinding)> get findings => [
+    for (final f in files)
+      for (final finding in f.findings) (f, finding),
+  ];
 }
 
 /// Formats the Markdown under [paths] (files or folders, relative to
@@ -105,10 +119,12 @@ MdformatReport formatMarkdownFiles(
 
   void formatFile(String file) {
     final source = File(file).readAsStringSync();
-    final formatted = formatMarkdown(source);
-    final changed = formatted != source;
-    if (changed && !check) File(file).writeAsStringSync(formatted);
-    results.add(MdformatFile(shown(file), changed: changed));
+    final result = formatMarkdownWithFindings(source);
+    final changed = result.text != source;
+    if (changed && !check) File(file).writeAsStringSync(result.text);
+    results.add(
+      MdformatFile(shown(file), changed: changed, findings: result.findings),
+    );
   }
 
   void walk(String dir, {required bool inAi}) {

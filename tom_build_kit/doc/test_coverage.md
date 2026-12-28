@@ -538,6 +538,9 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-MDFMT-14 | markdownlint | ✅ | `npx markdownlint-cli2` with the workspace's `.markdownlint-cli2.yaml` reports nothing on formatted files. |
 | BK-MDFMT-15 | Table in a list item | ✅ | A table continuing a list item keeps its indentation and is normalised inside it (a mis-indented row aligned); a table at the margin is not indented. |
 | BK-MDFMT-16 | Nested tables kept | ✅ | A formatted table in a numbered item and in a quoted list item is left as it is. |
+| BK-MDFMT-17 | Pipes in a cell's code span | ✅ | The two pipes of an `or` inside a code span in a table cell are written escaped, so the span stays one cell; an escaped pipe and a lone backtick stay; a double-backtick span holding backticks; a second run changes nothing. |
+| BK-MDFMT-18 | A `+` line under prose | ✅ | Kept byte for byte and reported with its line, under a paragraph and indented under an item's line; a `+` list after a blank line, and a `+` item after a sibling item, become `-` without a finding. |
+| BK-MDFMT-19 | The command and a `+` line | ✅ | Lists the finding as `file:line:` and fails, with `--check` and when formatting; the line stays. |
 
 ### Resources step of `:build`
 

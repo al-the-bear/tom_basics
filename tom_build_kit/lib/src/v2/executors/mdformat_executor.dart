@@ -17,7 +17,9 @@ const int mdformatExitUnformatted = 1;
 
 /// Formats the Markdown under the given paths (default: the current
 /// folder); with `--check` lists the files that are not formatted and exits
-/// [mdformatExitUnformatted], writing nothing.
+/// [mdformatExitUnformatted], writing nothing. A line only a person can fix
+/// (a `+ ` line under prose) is listed with its file and line and fails the
+/// run with the same exit code, in either mode.
 class MdformatExecutor extends CommandExecutor {
   MdformatExecutor({this.out});
 
@@ -64,12 +66,27 @@ class MdformatExecutor extends CommandExecutor {
     for (final f in report.changed) {
       sink.writeln('  ${check ? 'not formatted' : 'formatted'} ${f.path}');
     }
+    for (final (file, finding) in report.findings) {
+      sink.writeln('  ${file.path}:${finding.line}: ${finding.message}');
+    }
     final changed = report.changed.length;
     sink.writeln(
       'mdformat: ${report.checked} file(s), $changed '
       '${check ? 'not formatted' : 'formatted'} '
       '(${watch.elapsedMilliseconds} ms)',
     );
+    final findings = report.findings.length;
+    if (findings > 0) {
+      sink.writeln(
+        'mdformat: $findings line(s) to fix by hand (left as they are)',
+      );
+    }
+    if (findings > 0 && !args.dryRun) {
+      return ToolResult.failure(
+        '$findings line(s) to fix by hand',
+        exitCode: mdformatExitUnformatted,
+      );
+    }
     if (check && changed > 0 && !args.dryRun) {
       return ToolResult.failure(
         '$changed file(s) not formatted (run buildkit :mdformat)',
