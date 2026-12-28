@@ -27,6 +27,7 @@ import 'executors/apidoc_executor.dart';
 import 'executors/apireference_executor.dart';
 import 'executors/apisummary_executor.dart';
 import 'executors/boundaries_executor.dart';
+import 'executors/bundle_native_executor.dart';
 import 'executors/doccheck_executor.dart';
 import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
@@ -433,6 +434,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     benchCommandName: BenchExecutor(),
     pipelineCommandName: PipelineExecutor(),
     packageCommandName: PackageExecutor(),
+    bundleNativeCommandName: BundleNativeExecutor(),
     releaseCommandName: ReleaseExecutor(),
     configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
     configAddCommandName: ConfigEditExecutor(ConfigEditOp.add),

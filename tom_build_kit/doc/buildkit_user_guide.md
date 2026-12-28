@@ -666,8 +666,9 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
 | `run` | Run a project's `run:` profile: its command, `flutter run` with device and configuration, or `dart run` (see [Run and Bench Commands](#run-and-bench-commands)) |
 | `bench` | Run the `bench:` programs and show their `[PERF]` lines; `--collect` keeps a run, `--compare` compares two (see [Run and Bench Commands](#run-and-bench-commands)) |
-| `package` | Build the project's packages (`package:`): a VSIX per platform, Debian packages, an MSIX, a zipped macOS app; `--install`, `--reinstall-for-testing`, `--sign` (see [Package and Release Commands](#package-and-release-commands)) |
-| `release` | Publish a repository's `release:` entries of a kind: a snapshot, an APT repository, VSIX assets of a GitHub release, a website (see [Package and Release Commands](#package-and-release-commands)) |
+| `package` | Build the project's packages (`package:`): a VSIX per platform, Debian packages, an MSIX, a zipped macOS app; `--install`, `--reinstall-for-testing`, `--sign` (see [Package, Bundle and Release Commands](#package-bundle-and-release-commands)) |
+| `bundle-native` | Place the native binaries of `bundle-native:` in the project's macOS app bundle, the executables signed ad hoc: an Xcode Run Script phase (see [Package, Bundle and Release Commands](#package-bundle-and-release-commands)) |
+| `release` | Publish a repository's `release:` entries of a kind: a snapshot, an APT repository, VSIX assets of a GitHub release, a website (see [Package, Bundle and Release Commands](#package-bundle-and-release-commands)) |
 | `pipeline` | Run a pipeline of the project (`pipelines:` of its `buildkit.yaml`) or of the workspace (see [Pipelines](#pipelines)) |
 | `regenerate` | Regenerate the generated artefacts of the selected projects (the `regenerate:` entries — fixtures, schemas, OpenAPI, migrations, assets —, the D4rt bridges and reflection files) whose inputs, outputs or generator changed; `--check` says whether they are current, writing nothing (see [Regenerate Command](#regenerate-command)) |
 | `locks` | The lock policy: application locks tracked and current against pub.dev; upgrades for a package, after a release and of stale locks; refresh and the commit safety net (see [Locks Command](#locks-command)) |
@@ -1756,7 +1757,7 @@ bk :bench --collect --label cache                   # run the benchmarks and kee
 bk :bench --compare --fail-on-regression            # the two newest runs of each benchmark
 ```
 
-### Package and Release Commands
+### Package, Bundle and Release Commands
 
 **Package.** `package` builds what `package:` of the project's `buildkit.yaml` declares (the project of the current
 folder, the one `-p` names, or the only one that declares any); `--only <kind>` takes one kind, `--platform` one target,
@@ -1791,6 +1792,39 @@ package:
     architectures: [amd64, arm64]
     files: [{from: "build/linux/{arch}/release/bundle", to: /opt/tom-secrets-manager}]
     container: ubuntu:24.04
+```
+
+**Bundle native binaries.** `bundle-native [--app <bundle>] [--configuration <c>] [--platform <p>]` places the files
+`bundle-native:` of the project's `buildkit.yaml` declares inside its macOS application bundle: the project of the
+current folder (or of `PROJECT_DIR`, or the one `-p` names). An Xcode Run Script phase calls it, and it reads the build
+settings: the bundle is `TARGET_BUILD_DIR`/`WRAPPER_NAME`, the configuration `CONFIGURATION`.
+
+- Release and Profile builds bundle; Debug skips unless the section says `debug: true`.
+  `TOM_BUNDLE_NATIVE_BINARIES=YES` always bundles, `NO` never.
+- The files come from the binaries layer: `TOM_BINARIES_ROOT`, else the parent of `TOM_BINARY_PATH`, else `root:`
+  (relative to the project), else the workspace's repository of kind `binaries`. `{platform}` in `from` is the host's
+  binaries platform (`darwin-arm64`).
+- A required file that is missing fails the run before anything is copied, naming it and the two remedies;
+  `optional: true` skips a missing one. `fresh: true` empties the destination folder first; a `from` ending in `/`
+  copies a folder's contents.
+- A file with `sign:` is copied to a new file beside its place, signed ad hoc (`codesign --force --sign - --identifier
+  <sign>`) and renamed into place: overwriting a signed executable in place leaves the kernel's cached signature
+  stale, and later starts of it hang. Xcode signs the app afterwards.
+- Failures are written as `error:` lines, which Xcode lists. `--dry-run` prints every step and does none.
+
+```yaml
+bundle-native:
+  files:
+    - {from: "tom/{platform}/tom_office_host", to: Contents/MacOS, sign: tom_office_host}
+    - {from: "pdfium/{platform}/libpdfium.dylib", to: Contents/Frameworks, sign: libpdfium}
+    - {from: "pdfium/{platform}/pdfium.version.json", to: Contents/Resources}
+    - {from: "pdfium/{platform}/LICENSE", to: Contents/Resources/licenses/pdfium, optional: true, fresh: true}
+    - {from: "pdfium/{platform}/licenses/", to: Contents/Resources/licenses/pdfium, optional: true}
+```
+
+```bash
+# the Run Script phase of the Runner target
+cd "$PROJECT_DIR/.." && buildkit :bundle-native
 ```
 
 **Release.** `release --kind <kind> [<name> ...]` publishes the `release:` entries of that kind: those named, else those

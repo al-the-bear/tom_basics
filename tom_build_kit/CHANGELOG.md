@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.112.0
+
+### Added
+
+- `:bundle-native`: the native binaries `bundle-native:` of a project's
+  `buildkit.yaml` declares placed inside its macOS application bundle, for
+  an Xcode Run Script phase (`CONFIGURATION`, `TARGET_BUILD_DIR`,
+  `WRAPPER_NAME`, `PROJECT_DIR`): Release and Profile builds bundle, Debug
+  only with `debug: true` (`TOM_BUNDLE_NATIVE_BINARIES` overrides); the
+  binaries layer from `TOM_BINARIES_ROOT`, `TOM_BINARY_PATH`, `root:` or the
+  workspace's binaries repository; a missing binary fails before anything
+  is copied; a signed file is copied to a new file, signed ad hoc and
+  renamed into place. On tom_aibuild_base 0.46.0. BK-BNA-1..8.
+
 ## 1.111.0
 
 ### Changed

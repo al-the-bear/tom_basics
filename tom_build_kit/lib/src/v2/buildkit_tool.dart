@@ -1423,6 +1423,66 @@ kept for the whole run; a chained tool is a `buildkit :<tool>` step.
   ],
 );
 
+const bundleNativeCommand = CommandDefinition(
+  name: 'bundle-native',
+  description:
+      'Place the native binaries of bundle-native: in the project\'s macOS '
+      'app bundle, signed ad hoc (an Xcode Run Script phase)',
+  details: '''
+`buildkit :bundle-native [--app <bundle>] [--configuration <c>]
+[--platform <p>]` places the files `bundle-native:` of the project's
+`buildkit.yaml` declares (the project of the current folder, or of
+`PROJECT_DIR`, or the one `-p` names) inside the application bundle: each
+from the binaries layer (`TOM_BINARIES_ROOT`, else the parent of
+`TOM_BINARY_PATH`, else the section's `root:`, else the workspace's
+repository of kind binaries; `{platform}` the host's, e.g. darwin-arm64) to
+its folder of the bundle. A file with `sign:` is copied to a new file,
+signed ad hoc (`codesign --force --sign - --identifier <sign>`) and renamed
+into place: overwriting a signed executable in place leaves the kernel's
+cached signature stale and later starts hang.
+
+Called from an Xcode Run Script phase it reads the build settings: the
+bundle is `TARGET_BUILD_DIR`/`WRAPPER_NAME`, the configuration
+`CONFIGURATION`. Release and Profile builds bundle; Debug skips unless the
+section says `debug: true`; `TOM_BUNDLE_NATIVE_BINARIES=YES` always
+bundles, `NO` never. A required binary that is missing fails the run before
+anything is copied, naming it and the remedies. `--dry-run` prints every
+step and does none.
+''',
+  exitCodes: {
+    0: 'the files are placed, or the build skips them',
+    1: 'a binary is missing or a step failed',
+    2: 'no project declares bundle-native:, or no bundle, configuration or binaries layer',
+  },
+  options: [
+    OptionDefinition.option(
+      name: 'app',
+      description:
+          'The application bundle (default TARGET_BUILD_DIR/WRAPPER_NAME)',
+      valueName: 'bundle',
+    ),
+    OptionDefinition.option(
+      name: 'configuration',
+      description: 'The build configuration (default CONFIGURATION)',
+      valueName: 'c',
+    ),
+    OptionDefinition.option(
+      name: 'platform',
+      description:
+          'The binaries platform {platform} stands for (default the host\'s)',
+      valueName: 'p',
+    ),
+  ],
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :bundle-native',
+    'buildkit -p tom_forge_app :bundle-native --app build/Tom.app --configuration Release --dry-run',
+  ],
+);
+
 const packageCommand = CommandDefinition(
   name: 'package',
   description:
@@ -4012,6 +4072,7 @@ final buildkitTool = ToolDefinition(
     benchCommand,
     pipelineCommand,
     packageCommand,
+    bundleNativeCommand,
     releaseCommand,
     configSetCommand,
     configAddCommand,
