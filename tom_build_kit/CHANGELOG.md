@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.103.0
+
+### Fixed
+
+- `:check --repo` and `--path` are relative to the folder buildkit runs in:
+  they were resolved against the Tom root, so in a workspace folder below it
+  `--repo tom_ai/d4rt` selected nothing and the run reported every item
+  passed. A repository rule's item is selected by its repository
+  (`--rule dartdoc.vanished-names --repo tom_ai/d4rt`). BK-CHK-13.
+- `:check` refusals are printed (the runner printed no message for them).
+
+### Added
+
+- `:check` refuses (exit 2) a `--repo` that is no repository of the
+  workspace, a `--path` that does not exist, and a `--repo` / `--path`
+  selection that matches no item of the selected rules: a narrowed run that
+  checked nothing never reports a pass. BK-CHK-14.
+
 ## 1.102.0
 
 ### Fixed

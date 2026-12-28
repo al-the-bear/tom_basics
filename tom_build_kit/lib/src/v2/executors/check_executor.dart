@@ -48,10 +48,10 @@ class CheckExecutor extends CommandExecutor {
     final options = args.optionsFor(checkCommandName);
     final fix = options['fix'] == true;
     if (fix && options['staged'] == true) {
-      return const ToolResult.failure(
-        ':check: --fix repairs the working tree; a staged run judges the '
-        'commit being made and repairs nothing',
-        exitCode: 2,
+      return _refuse(
+        sink,
+        '--fix repairs the working tree; a staged run judges the commit '
+        'being made and repairs nothing',
       );
     }
     final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
@@ -61,6 +61,17 @@ class CheckExecutor extends CommandExecutor {
       projectRoot: root,
       log: stderr.writeln,
     );
+    // `--repo` and `--path` as the user typed them: relative to the folder
+    // buildkit runs in (the model resolves a relative path against the Tom
+    // root, which is another folder in a workspace below it).
+    final repositories = [
+      for (final r in _list(options['repo'])) args.resolveInvocationPath(r),
+    ];
+    final paths = [
+      for (final x in _list(options['path'])) args.resolveInvocationPath(x),
+    ];
+    final refusal = _selectionRefusal(model, repositories, paths);
+    if (refusal != null) return _refuse(sink, refusal);
     final jobsRaw = options['jobs'] ?? args.extraOptions['jobs'];
     final jobs =
         int.tryParse('${jobsRaw ?? ''}') ??
@@ -77,8 +88,8 @@ class CheckExecutor extends CommandExecutor {
         conditions: scriptConditions(model),
         selection: CheckSelection(
           projects: args.projectPatterns,
-          repositories: _list(options['repo']),
-          paths: _list(options['path']),
+          repositories: repositories,
+          paths: paths,
           rules: _list(options['rule']),
           changed: options['changed'] == true,
           scopes: _list(options['scope']),
@@ -105,6 +116,15 @@ class CheckExecutor extends CommandExecutor {
         sink.writeln(_timings(run));
       }
     }
+    if ((repositories.isNotEmpty || paths.isNotEmpty) && record.items.isEmpty) {
+      // Nothing checked is no pass: a narrowed run that matched nothing
+      // would otherwise answer "every item passed".
+      return _refuse(
+        sink,
+        '--repo / --path matched no item of the selected rules; nothing was '
+        'checked',
+      );
+    }
     final failed = record.items
         .where(
           (i) =>
@@ -117,6 +137,41 @@ class CheckExecutor extends CommandExecutor {
             ':check: $failed item(s) failed',
             exitCode: record.exitCode,
           );
+  }
+
+  /// A refusal of the command line, exit 2, written where the report goes:
+  /// the runner does not print a standalone command's failure message.
+  static ToolResult _refuse(StringSink sink, String why) {
+    sink.writeln('Error: :check: $why');
+    return ToolResult.failure(':check: $why', exitCode: 2);
+  }
+
+  /// Why the selection is refused before the run: a `--repo` that is no
+  /// repository of the workspace, or a `--path` that does not exist; null
+  /// when it stands. [repositories] and [paths] are absolute.
+  static String? _selectionRefusal(
+    WorkspaceModel model,
+    List<String> repositories,
+    List<String> paths,
+  ) {
+    for (final repo in repositories) {
+      final rel = model.paths.relative(repo);
+      final known =
+          rel != null &&
+          model.repositories.any(
+            (r) => r.onDisk && model.paths.key(r.path) == model.paths.key(rel),
+          );
+      if (!known) {
+        return '--repo $repo: no repository of the workspace (repos.yaml) '
+            'is there';
+      }
+    }
+    for (final path in paths) {
+      if (FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound) {
+        return '--path $path: no such file or folder';
+      }
+    }
+    return null;
   }
 
   /// What `--fix` did: each file a repair wrote, each note it left for a

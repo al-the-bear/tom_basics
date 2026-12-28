@@ -2,9 +2,10 @@
 /// selected with `--rule config`; BK-CHK-7 runs the shared validations)
 /// over a workspace, the cache, the selection, the report, `--json`,
 /// `--timings`, `--fix`, the run's own record in `testlog/results/`, and a
-/// rule of `checks: tools:` (a project's program run as a check).
+/// rule of `checks: tools:` (a project's program run as a check), and
+/// `--repo` / `--path` given relative to the folder buildkit runs in.
 ///
-/// Test IDs: BK-CHK-1..12.
+/// Test IDs: BK-CHK-1..14.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -93,6 +94,25 @@ class _StagedRule extends CheckRule {
   Future<List<RuleFinding>> check(RuleContext context) async => [
     RuleFinding('test.staged.seen', 'staged ${context.snapshot.staged}'),
   ];
+}
+
+/// A repository rule: one item per repository, no findings.
+class _RepositoryRule extends CheckRule {
+  const _RepositoryRule();
+  @override
+  String get id => 'test.repository';
+  @override
+  int get version => 1;
+  @override
+  String get title => 'a repository rule';
+  @override
+  String get rationale => 'a test rule';
+  @override
+  RuleRunClass get runClass => RuleRunClass.repository;
+  @override
+  RuleInputs get inputs => const RuleInputs(deterministic: false);
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async => const [];
 }
 
 void main() {
@@ -591,5 +611,81 @@ checks:
       '--no-cache',
     ], rules: const []);
     expect(passed, 0, reason: again);
+  });
+
+  group('--repo and --path relative to where buildkit runs', () {
+    const rules = [_RepositoryRule(), _DescriptionRule()];
+    setUp(() {
+      // Run from the workspace folder `ws` below the Tom root; `ws/r` is a
+      // repository of the root's repos.yaml.
+      File(p.join(ws, 'r', 'c', 'pubspec.yaml'))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('name: c\ndescription: C.\n');
+      Process.runSync('git', ['init', '-q'], workingDirectory: p.join(ws, 'r'));
+      File(p.join(root.path, 'repos.yaml')).writeAsStringSync(
+        'version: 2\nroot: {url: "git@example.org:o/root.git", '
+        'branch: main}\nrepos:\n'
+        '  - {path: ws/r, url: "git@example.org:o/r.git", kind: code, '
+        'branch: main}\n',
+      );
+    });
+
+    Future<(int, String)> check(List<String> args) => buildkit([
+      ':check',
+      '--json',
+      '--jobs',
+      '1',
+      '--no-cache',
+      ...args,
+    ], rules: rules);
+
+    List<String> scopes(String json) => [
+      for (final i in RunRecord.fromJson(
+        jsonDecode(json) as Map<String, Object?>,
+      ).items)
+        '${i.id} ${i.scope.path}',
+    ];
+
+    test('BK-CHK-13: a repository rule\'s item and the repository\'s projects '
+        'are selected by --repo and --path as typed in the workspace folder '
+        '[2026-12-28]', () async {
+      for (final selection in [
+        ['--repo', 'r'],
+        ['--path', 'r'],
+        ['--repo', p.join(ws, 'r')],
+      ]) {
+        final (code, text) = await check(selection);
+        expect(code, 0, reason: '$selection: $text');
+        expect(scopes(text), [
+          'test.repository r',
+          'test.description r/c',
+        ], reason: '$selection');
+      }
+    });
+
+    test('BK-CHK-14: a --repo naming no repository, a --path that does not '
+        'exist, and a selection that matches no item are refused, exit 2 '
+        '[2026-12-28]', () async {
+      final (noRepo, t1) = await check(['--repo', 'a']);
+      expect(noRepo, 2, reason: t1);
+      expect(t1, contains('no repository of the workspace'));
+      final (noPath, t2) = await check(['--path', 'missing']);
+      expect(noPath, 2, reason: t2);
+      expect(t2, contains('no such file or folder'));
+      final (noItem, t3) = await buildkit(
+        [
+          ':check',
+          '--rule',
+          'test.description',
+          '--path',
+          'r/c/pubspec.yaml',
+          '--jobs',
+          '1',
+        ],
+        rules: const [_RepositoryRule()],
+      );
+      expect(noItem, 2, reason: t3);
+      expect(t3, contains('matched no item'));
+    });
   });
 }

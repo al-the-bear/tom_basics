@@ -1320,6 +1320,11 @@ bk :check --timings                        # the parts, each batch and the slowe
   exception in a `buildkit.yaml` covers only its project.
 - `--changed` runs the same items, served from the cache, and reports the findings in files changed against HEAD and
   the findings that are new against the last stored run.
+- `--repo <path>` and `--path <path>` are relative to the folder buildkit runs in. `--repo` keeps one repository: its
+  projects and its item of each repository rule (`--rule dartdoc.vanished-names --repo tom_ai/d4rt` runs the d4rt
+  item); `--path` keeps the projects at, below or above the path and the repositories holding them. A `--repo` that is
+  no repository of the workspace, a `--path` that does not exist, and a selection that matches no item of the selected
+  rules are refused (exit 2): a narrowed run that checked nothing never reports a pass.
 - `--scope <path>` keeps the items whose scope is at or below the path (relative to the Tom root): `--scope _ai` runs
   the rules of the AI state's repository and nothing else, the workspace rules included.
 - `--staged` judges the commit being made, as a pre-commit hook does: only the rules that judge a commit run (they

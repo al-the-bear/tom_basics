@@ -459,15 +459,18 @@ const checkOptions = <OptionDefinition>[
   OptionDefinition.multi(
     name: 'path',
     description:
-        'Only the projects at, below or above this path; repeatable or '
+        'Only the projects at, below or above this path, and the '
+        'repositories holding them (relative to the folder buildkit runs '
+        'in; a path that does not exist is refused); repeatable or '
         'comma-separated',
     valueName: 'path',
   ),
   OptionDefinition.multi(
     name: 'repo',
     description:
-        'Only the projects of this repository (its path); '
-        'repeatable or comma-separated',
+        'Only this repository: its projects and its item of a repository '
+        'rule (its path, relative to the folder buildkit runs in; a path '
+        'that is no repository is refused); repeatable or comma-separated',
     valueName: 'path',
   ),
   OptionDefinition.multi(
@@ -2004,7 +2007,14 @@ rules that judge a commit run (the commit guard and the commit scope of `_ai`;
 a rule declares it), they read the git index against HEAD, and no verdict is
 cached. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
 ''',
-  exitCodes: {0: 'every item passed', 1: 'an item failed'},
+  exitCodes: {
+    0: 'every item passed',
+    1: 'an item failed',
+    2:
+        'a refused command line: --fix with --staged, a --repo that is no '
+        'repository, a --path that does not exist, a --repo / --path '
+        'selection that matched no item',
+  },
   options: checkOptions,
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
