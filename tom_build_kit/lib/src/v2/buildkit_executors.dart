@@ -34,8 +34,6 @@ import 'executors/regenerate_executor.dart';
 import 'executors/tool_executor.dart';
 import 'executors/mdformat_executor.dart';
 import 'executors/stats_executor.dart';
-import 'executors/tom_resource_translation_executor.dart';
-import 'executors/tom_resources_executor.dart';
 import 'executors/docsite_executor.dart';
 import 'executors/buildsorter_executor.dart';
 import 'executors/bumppubspec_executor.dart';
@@ -338,9 +336,6 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     configSetCommandName: ConfigEditExecutor(ConfigEditOp.set),
     configAddCommandName: ConfigEditExecutor(ConfigEditOp.add),
     configRemoveCommandName: ConfigEditExecutor(ConfigEditOp.remove),
-    'tom-resources': TomResourcesExecutor(),
-    'tom-resource-export': TomResourceExportExecutor(),
-    'tom-resource-import': TomResourceImportExecutor(),
     'docsite': DocsiteExecutor(),
     'publisher': PublisherExecutor(),
     'projects': ProjectsExecutor(),

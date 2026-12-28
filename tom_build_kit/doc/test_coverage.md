@@ -539,67 +539,15 @@ Unit tests for argument parsing and command shorthand resolution.
 | BK-MDFMT-15 | Table in a list item | ✅ | A table continuing a list item keeps its indentation and is normalised inside it (a mis-indented row aligned); a table at the margin is not indented. |
 | BK-MDFMT-16 | Nested tables kept | ✅ | A formatted table in a numbered item and in a quoted list item is left as it is. |
 
-### Tom-resources
+### Resources step of `:build`
 
-**Test file:** `test/tom_resources_test.dart` (BK-TOMRES-1..13 and 17..22 call the assembly on fixture packages written under `.dart_tool`; 14..16 and 23..24 run `bin/buildkit.dart` on them)
-
-| ID | Feature | Status | How to Test |
-| --- | --- | --- | --- |
-| BK-TOMRES-1 | Mounts and output | ✅ | The application's own texts and a package under their scopes, written to the default output in the mounts' order, each block in its file's order. |
-| BK-TOMRES-2 | Two scopes, a nested scope | ✅ | A package mounted twice appears twice; `workbench.explorer` nests one level deeper. |
-| BK-TOMRES-3 | Stable output, `check` | ✅ | A second run writes nothing; the check passes, then reports a changed file and writes nothing. |
-| BK-TOMRES-4 | Overrides | ✅ | An override replaces a text; Tom Core's `form` captions are added. |
-| BK-TOMRES-5 | A missing language | ✅ | A package without the language and one lacking entries are filled from English, in English's order, each with a warning. |
-| BK-TOMRES-6 | The Dart source | ✅ | `dart:` writes `textResources` with every language's map. |
-| BK-TOMRES-7 | Dart escaping | ✅ | Quotes, dollars and line breaks are escaped. |
-| BK-TOMRES-8 | No reference file | ✅ | A mounted package without its English file is reported with package and scope. |
-| BK-TOMRES-9 | The same scope twice | ✅ | Reported, naming both packages. |
-| BK-TOMRES-10 | A scope that is another package's entry | ✅ | Reported in either order of the mounts. |
-| BK-TOMRES-11 | Inside another block, no such entry | ✅ | Allowed: the package is placed beside the block's own entries. |
-| BK-TOMRES-12 | An override for nothing | ✅ | Reported with its path. |
-| BK-TOMRES-13 | Malformed input | ✅ | Scopes Tom Core refuses, an unknown key, no mounts, a package that is no dependency. |
-| BK-TOMRES-14 | The command | ✅ | `:tom-resources` writes the file; `--check` passes, then fails once the file is changed. |
-| BK-TOMRES-15 | A report fails the command | ✅ | Exit 1 with the message. |
-| BK-TOMRES-16 | `:build` assembles first | ✅ | The build step finds the assembled file. |
-| BK-TOMRES-17 | The authorization file | ✅ | Each package's `_auth.json` under its scopes (twice for a package mounted twice), a package without one skipped, no `policy` key without a policy; the text files hold none of it. |
-| BK-TOMRES-18 | Nothing to authorize | ✅ | No package file and no policy: no authorization file. |
-| BK-TOMRES-19 | The policy, stable output, other paths | ✅ | The policy follows the catalogue as written (key order kept); a second run leaves the file unchanged; `auth-output` and `auth-policy` move both files. |
-| BK-TOMRES-20 | Collisions | ✅ | Two mounts at one scope, a mount inside another's entry: the texts' rules and messages. |
-| BK-TOMRES-21 | A package file Tom Core refuses | ✅ | The message names the package's file and the entry. |
-| BK-TOMRES-22 | The policy checked | ✅ | An unknown tag, an unknown grade, a role without a fallback, a pattern matching no element (a typo, a package without elements, a section), each naming the policy file and the entry. |
-| BK-TOMRES-23 | `--check` and the authorization file | ✅ | Passes after a run, fails once the policy changes, naming the file. |
-| BK-TOMRES-24 | A refused policy fails the command | ✅ | Exit 1 with the policy file and entry. |
-
-### Tom-resource-export and Tom-resource-import
-
-**Test file:** `test/tom_resource_translation_test.dart` (BK-TOMXL-1..41 call the library on a fixture package written under `.dart_tool`; 50..51 run `bin/buildkit.dart` on it)
+**Test file:** `test/build_resources_step_test.dart` (runs `bin/buildkit.dart :build` on a temporary workspace, with a fake `resourcekit` on the PATH that records its arguments; the resource commands themselves are resourcekit's, `tom_ai/core/tom_resource_kit/doc/test_coverage.md`)
 
 | ID | Feature | Status | How to Test |
 | --- | --- | --- | --- |
-| BK-TOMXL-1 | A parameter | ✅ | A `<ph/>` naming it, its marker kept: the text comes back as it was. |
-| BK-TOMXL-2 | Blocks | ✅ | `%{if}` and `%{for}` are `<pc>`; `%{elseif}`, `%{else}` and a parameter inside are codes of their block. |
-| BK-TOMXL-3 | A doubled prefix | ✅ | `$${name}` is plain `${name}` in XLIFF and doubled again on the way back. |
-| BK-TOMXL-4 | Writing and reading | ✅ | A document written and read keeps its codes, their markers and the target language. |
-| BK-TOMXL-10 | The export | ✅ | One file per language, a unit per text in file order; key directives and `@ref:` left out. |
-| BK-TOMXL-11 | Notes and codes | ✅ | `tom:suffix`, `tom:element`, `tom:parameters`; the `<ph/>` and `<pc>` as written. |
-| BK-TOMXL-12 | Plural forms | ✅ | Polish gets `one`, `few`, `many`, `other`; a form the reference lacks takes its `other` text, with a note. |
-| BK-TOMXL-13 | Existing translations | ✅ | The target when the markers match; a `tom:previous` note when they do not. |
-| BK-TOMXL-20 | The round trip | ✅ | Reordered placeholders and a moved condition come back and render; raw and escaped texts kept; an untranslated text left out. |
-| BK-TOMXL-21 | A tool's file | ✅ | `<sc/>`/`<ec/>` pairs and two segments are read as one text. |
-| BK-TOMXL-22 | An existing language file | ✅ | What the import does not touch, structure included, is kept. |
-| BK-TOMXL-23 | Nothing translated | ✅ | No language file is written. |
-| BK-TOMXL-30 | A missing placeholder | ✅ | Refused, naming the unit; nothing written. |
-| BK-TOMXL-31 | An added placeholder | ✅ | Refused. |
-| BK-TOMXL-32 | A placeholder twice | ✅ | Refused. |
-| BK-TOMXL-33 | An `%{else}` out of its condition | ✅ | Refused: the pairing is broken. |
-| BK-TOMXL-34 | A block as a standalone code | ✅ | Refused. |
-| BK-TOMXL-35 | An `<sc/>` without `<ec/>` | ✅ | The file is refused, naming the unit. |
-| BK-TOMXL-36 | A count without a needed form | ✅ | Refused, naming the forms. |
-| BK-TOMXL-37 | Another package's file | ✅ | Refused. |
-| BK-TOMXL-40 | Configuration | ✅ | `tom-resource-translation:` languages and dir, the language files without it, `--languages`; an unknown key. |
-| BK-TOMXL-41 | Unit ids | ✅ | A key that is no XML name token gets an encoded id and its key as `name`. |
-| BK-TOMXL-50 | The commands | ✅ | `:tom-resource-export <dir>` writes there; `:tom-resource-import <file>` takes only that file back. |
-| BK-TOMXL-51 | A refused unit | ✅ | Fails `:tom-resource-import`, naming the unit. |
+| BK-BRS-1 | resourcekit first | ✅ | A project with a `tom-resources:` section runs `resourcekit --nested :tom-resources` in its folder before its build step. |
+| BK-BRS-2 | A failure stops the build | ✅ | A failing resourcekit fails `:build` before its step; a project without the section does not run it. |
+| BK-BRS-3 | No resourcekit | ✅ | `:build` fails, saying how to build resourcekit or put the binaries layer on the PATH. |
 
 ### Docsite
 

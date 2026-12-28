@@ -25,7 +25,6 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
 import 'profile_executors.dart' show runBuildProfile;
-import 'tom_resources_executor.dart';
 
 /// The actions that behave the same in every language.
 enum ProjectAction {
@@ -323,9 +322,10 @@ class ProjectActionExecutor extends CommandExecutor {
     }
 
     // An application's resource files (texts, authorization) are assembled
-    // before its build (`tom-resources:`, buildkit :tom-resources).
-    if (action == ProjectAction.build) {
-      final resources = await runTomResourcesStep(context);
+    // before its build: `resourcekit :tom-resources` (Tom Core's tool), in a
+    // project with a `tom-resources:` section.
+    if (action == ProjectAction.build && hasTomResourcesSection(context.path)) {
+      final resources = await runResourcekitStep(context);
       if (!resources.success) return resources;
     }
     for (final command in step.commands) {
@@ -386,4 +386,50 @@ class ProjectActionExecutor extends CommandExecutor {
       File(path).deleteSync();
     }
   }
+}
+
+/// Whether the project in [dir] has a `tom-resources:` section in its
+/// `buildkit.yaml`: its resource files are assembled before its build.
+bool hasTomResourcesSection(String dir) {
+  final file = File(p.join(dir, 'buildkit.yaml'));
+  if (!file.existsSync()) return false;
+  try {
+    final doc = loadYaml(file.readAsStringSync());
+    return doc is YamlMap && doc.containsKey('tom-resources');
+  } on YamlException {
+    return false;
+  }
+}
+
+/// `resourcekit :tom-resources` in [context]'s project (resourcekit, package
+/// tom_resource_kit, owns the resource files; from the binaries layer or the
+/// PATH). A missing binary fails the build with what to do.
+Future<ItemResult> runResourcekitStep(CommandContext context) async {
+  print('  \$ resourcekit :tom-resources');
+  final int code;
+  try {
+    code = await runBinaryStreaming('resourcekit', [
+      '--nested',
+      ':tom-resources',
+    ], context.path);
+  } on ProcessException catch (e) {
+    return ItemResult.failure(
+      path: context.path,
+      name: context.name,
+      error:
+          'resources: resourcekit could not be started (${e.message}): build '
+          "it with 'buildkit :comp' in tom_resource_kit, or put the binaries "
+          'layer on the PATH',
+      exitCode: 1,
+    );
+  }
+  if (code == 0) {
+    return ItemResult.success(path: context.path, name: context.name);
+  }
+  return ItemResult.failure(
+    path: context.path,
+    name: context.name,
+    error: 'resources: resourcekit :tom-resources exited with $code',
+    exitCode: 1,
+  );
 }

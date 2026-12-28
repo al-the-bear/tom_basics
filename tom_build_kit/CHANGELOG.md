@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.100.0
+
+### Changed
+
+- `:tom-resources`, `:tom-resource-export` and `:tom-resource-import` are
+  resourcekit's (tom_resource_kit, Tom Core's resource tool): they need Tom
+  Core's text and authorization model. buildkit chains them
+  (`nested_tools:` of `buildkit_master.yaml`), so `buildkit :tom-resources`
+  and the XLIFF commands run as before, with their options, arguments and
+  relative paths. `:build` runs `resourcekit :tom-resources` first in a
+  project with a `tom-resources:` section and fails, saying how to get it,
+  when resourcekit cannot be started. BK-BRS-1..3.
+- On tom_build_base 2.80.2 (was `^2.79.0`): a chained command's value options,
+  positionals and the folder buildkit was started in reach the nested tool,
+  and chained tools are wired from the workspace `-R` names when buildkit is
+  started outside it.
+- On tom_aibuild_base 0.37.0 (was `^0.35.1`).
+
+### Removed
+
+- The dependencies on tom_core_kernel and xml.
+
 ## 1.99.0
 
 ### Added
