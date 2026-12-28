@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.108.0
+
+### Changed
+
+- On tom_aibuild_base 0.42.0: `:check` gains `files.json-schema` (every
+  tracked JSON or YAML file that names a JSON Schema validates against it,
+  offline, with python-jsonschema's verdicts); `ai.shape` and
+  `ai.quest-records` validate with the same validator.
+
 ## 1.107.0
 
 ### Changed
