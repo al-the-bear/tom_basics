@@ -37,16 +37,16 @@ Each library is its own entry point; `tom_test_support.dart` exports them all.
 | `tomFindWorkspaceRoot` | function | `roots.dart` | The nearest directory holding `buildkit_master.yaml`, or null |
 | `tomWorkspaceZtmp` | function | `roots.dart` | The workspace's `ztmp` folder, created on demand |
 | `tomFindUp` | function | `roots.dart` | The upward walk for a landmark |
-| `tomRepositoryMarker` / `tomWorkspaceMarker` | constants | `roots.dart` | `tom_repository.yaml` / `buildkit_master.yaml` |
+| `tomRepositoryMarker` / `tomWorkspaceMarker` | const Strings | `roots.dart` | `tom_repository.yaml` / `buildkit_master.yaml` |
 | `tomDartCli` / `requireTomDartCli` | functions | `dart_cli.dart` | The Dart CLI a test may spawn: null / a `StateError` when there is none |
 | `tomDartFrom` / `tomDartOnPath` | functions | `dart_cli.dart` | The two steps behind `tomDartCli` |
 | `tomMissingDartReason` | function | `dart_cli.dart` | Why no Dart CLI was found, as a sentence |
 | `tomPumpUntil` | function | `pump_until.dart` | Pump frames and let real time pass until a condition holds |
-| `TomPumpUntilTimeout` | exception | `pump_until.dart` | What was waited for, how long, and what was on screen |
-| `tomDefaultPumpUntilTimeout` / `tomDefaultPumpUntilStep` | constants | `pump_until.dart` | 2 minutes / 250 ms |
+| `TomPumpUntilTimeout` | class | `pump_until.dart` | What was waited for, how long, and what was on screen |
+| `tomDefaultPumpUntilTimeout` / `tomDefaultPumpUntilStep` | const Durations | `pump_until.dart` | 2 minutes / 250 ms |
 | `tomSettleUntil` | function | `settle.dart` | Read until a value is accepted, with back-off |
-| `TomSettleTimeout` | exception | `settle.dart` | What was waited for and the last value read |
-| `tomLiveSettleTimeout` / `tomLiveSettleSlowAfter` | constants | `settle.dart` | 30 s / 2 s |
+| `TomSettleTimeout` | class | `settle.dart` | What was waited for and the last value read |
+| `tomLiveSettleTimeout` / `tomLiveSettleSlowAfter` | const Durations | `settle.dart` | 30 s / 2 s |
 | `TomGitHubLiveConfig` | class | `github_live.dart` | The live suite's repositories and token, or null when not enabled |
 | `TomGitHubCredentialClass` | class | `github_live.dart` | A credential's family and scopes, and whether it reaches every repository |
 | `tomClassifyGitHubCredential` | function | `github_live.dart` | A `TomGitHubCredentialClass` from response headers |
@@ -54,15 +54,15 @@ Each library is its own entry point; `tom_test_support.dart` exports them all.
 | `tomLiveEnabled`, `tomWideTokenAllowed`, `tomEarnSecondaryLimitEnabled` | function / getters | `github_live.dart` | The opt-in flags |
 | `tomGitHubRepoAdminToken` | getter | `github_live.dart` | The repository-administration token, or null |
 | `tomLiveSkipTitle` / `tomLiveSkipReason` | functions | `github_live.dart` | The gate as a test title / a `skip:` reason |
-| `tomGitHubTokenVar`, `tomLiveVar`, `tomGitHubRepoVar`, `tomGitHubRepo2Var`, `tomGitHubRepoAdminTokenVar`, `tomEarnSecondaryLimitVar`, `tomWideTokenVar`, `tomDefaultGitHubTestRepo` | constants | `github_live.dart` | The variable names and the default scratch repository |
+| `tomGitHubTokenVar`, `tomLiveVar`, `tomGitHubRepoVar`, `tomGitHubRepo2Var`, `tomGitHubRepoAdminTokenVar`, `tomEarnSecondaryLimitVar`, `tomWideTokenVar`, `tomDefaultGitHubTestRepo` | const Strings | `github_live.dart` | The variable names and the default scratch repository |
 | `TomGiteaServer` | class | `gitea.dart` | A disposable Gitea container |
-| `TomBrowserSuite` | class | `browser_suite.dart` | Runs `test/browser/` on Chrome from a VM test |
+| `TomBrowserSuite` | final class | `browser_suite.dart` | Runs `test/browser/` on Chrome from a VM test |
 | `TomCorsProxy` | class | `cors_proxy.dart` | A loopback reverse proxy that adds CORS headers |
 | `processTreeOf` / `aliveAmong` | functions | `process_tree.dart` | A process and its descendants / which pids still run |
 | `TomWorkspaceClone` | class | `workspace_clone.dart` | The machine's clone of the workspace for build-tool tests |
 | `tomIsWorkspaceClone` / `tomRequireWorkspaceClone` | functions | `workspace_clone.dart` | Whether a directory is a clone's root / throw unless inside one |
-| `tomMarkWorkspaceClone` / `tomWorkspaceCloneSkipFile` | function / constant | `workspace_clone.dart` | Write `tom_skip.yaml` into a clone's root (kept out of its git status), so the tools leave the clone out when they walk from above |
-| `tomTestWorkspaceEnv` / `tomWorkspaceCloneMarker` | constants | `workspace_clone.dart` | `TOM_TEST_WORKSPACE` / `tom_workspace_clone.json` |
+| `tomMarkWorkspaceClone` / `tomWorkspaceCloneSkipFile` | function / const String | `workspace_clone.dart` | Write `tom_skip.yaml` into a clone's root (kept out of its git status), so the tools leave the clone out when they walk from above |
+| `tomTestWorkspaceEnv` / `tomWorkspaceCloneMarker` | const Strings | `workspace_clone.dart` | `TOM_TEST_WORKSPACE` / `tom_workspace_clone.json` |
 | `TomLicence` | enum | `licence_audit.dart` | The licences the audit recognises |
 | `TomLinkedPackage` | typedef | `licence_audit.dart` | A linked package: name, root, whether it is the SDK's |
 | `tomResolvedPackages` / `tomLinkedPackages` / `tomAuditLicences` | functions | `licence_audit.dart` | Resolve, walk, audit |

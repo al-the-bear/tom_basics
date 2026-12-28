@@ -31,8 +31,8 @@ object.
 ## Overview
 
 | Type | Kind | Purpose |
-| ---- | ---- | ------- |
-| `TomFileSystem` | interface | The contract: list, stat, read, write, create, rename, trash, delete, watch, save and the event streams |
+| --- | --- | --- |
+| `TomFileSystem` | abstract interface class | The contract: list, stat, read, write, create, rename, trash, delete, watch, save and the event streams |
 | `TomFileSystemBase` | abstract class | What every implementation does the same way: URIs against the root, text over bytes, `save` and the event streams |
 | `TomMemoryFileSystem` | class | A file system held in memory |
 | `TomLocalFileSystem` | class | A local folder as a file system (`io.dart`) |
@@ -41,8 +41,8 @@ object.
 | `TomFileEntryKind` | enum | `file`, `directory`, `link` |
 | `TomFileRevision` | class | The version of a file as it was read: size, SHA-256 and modification time |
 | `TomFileContent` | class | A file's bytes and the revision they were read at |
-| `TomFileConflict` | exception | A write refused because the file is no longer the expected revision |
-| `TomFileSystemException` | exception | A path the in-memory file system does not have, or already has |
+| `TomFileConflict` | class | A write refused because the file is no longer the expected revision |
+| `TomFileSystemException` | class | A path the in-memory file system does not have, or already has |
 | `TomFileChange` | class | A change under a watched root |
 | `TomFileChangeEvent` | class | A create, write, rename or delete made through a file system |
 | `TomFileChangeType` | enum | `created`, `modified`, `deleted` |
@@ -112,7 +112,7 @@ attaches by extending `TomFileSystemBase` and announcing its own changes with
 `emitChange`.
 
 | Member | What it does |
-| ------ | ------------ |
+| --- | --- |
 | `root` | The root directory, an absolute directory URI with a trailing `/`. |
 | `uriOf(path)` / `pathOf(uri)` | A root-relative path to its absolute URI, and back. |
 | `list(directory)` | The entries of a directory, one level, unsorted. |
@@ -236,7 +236,7 @@ missing.
 `list` answers the entries of one directory, unsorted. A `TomFileEntry` carries:
 
 | Field | Meaning |
-| ----- | ------- |
+| --- | --- |
 | `name` | The entry's own name. |
 | `path` | Its path relative to the root (`''` for the root). |
 | `uri` | Its absolute URI. |
@@ -305,7 +305,7 @@ final subscription = changes?.listen((change) => print(change.path));
 How each implementation watches:
 
 | Implementation | Watching |
-| -------------- | -------- |
+| --- | --- |
 | `TomMemoryFileSystem` | Every change made through it. |
 | `TomLocalFileSystem` on macOS and Windows | The platform's recursive `Directory.watch`. |
 | `TomLocalFileSystem` on Linux | `TomDirectoryWatches`: one watch per directory `descend` admits, a new one for each directory that appears, and the watches of a directory that goes are dropped. `Directory.watch` is not recursive on Linux. |
@@ -356,7 +356,7 @@ synchronously; `onDidChange` and `onDidSave` deliver theirs asynchronously.
 The `TomFileSystemFolders` extension adds, on every `TomFileSystem`:
 
 | Member | What it does |
-| ------ | ------------ |
+| --- | --- |
 | `folderOf(uri)` | The folder holding `uri`. |
 | `ensureFolder(folder)` | Makes the folder and its parents when it does not exist. |
 | `writeTextMakingFolder(uri, text)` | `writeText`, making the folder first when it is missing. |
@@ -382,7 +382,7 @@ print(tomLooksLikeText(head)); // true
 ## Error Handling
 
 | Situation | What happens |
-| --------- | ------------ |
+| --- | --- |
 | A revision-checked write to a changed file | `TomFileConflict`; `current` is the revision there now. Nothing is written. |
 | A revision-checked write to a deleted file | `TomFileConflict` with `current` null. |
 | `read` of a missing file | In memory: `TomFileSystemException` ("No such file"). On disk: `dart:io`'s `FileSystemException`. |
