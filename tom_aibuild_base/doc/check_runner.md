@@ -58,6 +58,12 @@ committed JSON schemas of the build files and of the model's JSON
 | `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
 | `ApiSummaryRule` | `docs.api-summary` | [The document rules](#the-document-rules) |
 | `ApiSignaturesRule` | `docs.api-signatures` | [The document rules](#the-document-rules) |
+| `OverviewTypesRule` | `docs.overview-types` | [The document rules](#the-document-rules) |
+| `ClassInventoryRule` | `docs.class-inventory` | [The document rules](#the-document-rules) |
+| `TestInventoryRule` | `docs.test-inventory` | [The document rules](#the-document-rules) |
+| `KindsRule` | `docs.kinds` | [The document rules](#the-document-rules) |
+| `ModuleDependenciesRule` | `docs.module-dependencies` | [The document rules](#the-document-rules) |
+| `DependenciesRule` | `docs.dependencies` | [The document rules](#the-document-rules) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -202,9 +208,10 @@ run it.
 
 ## The document rules
 
-Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), R-CFG one rule and R-API three, on for every Tom library package
+Two rule classes of the workspace tooling (DP-part-inventory-10 (a)), R-CFG one rule and R-API nine, on for every Tom library package
 (a `tom_*` package without an executable); an application runs them once its `checks: settings:` name its own documents.
-Both are project rules; their parameters may be set at every level, the project's included.
+`docs.test-inventory`, `docs.module-dependencies` and `docs.dependencies` read only the documents their settings name.
+All are project rules; their parameters may be set at every level, the project's included.
 
 | Rule | Class | What it checks |
 | --- | --- | --- |
@@ -212,6 +219,12 @@ Both are project rules; their parameters may be set at every level, the project'
 | `docs.api-names` | R-API | the API a document of the package (`documents`, default `README.md` and `doc/`) names in its code spans exists: a name with an own prefix (`ownPrefixes`, default from the package name: `tom_foo` -> `Tom`), `Type.member` of such a type, every `name()` with `calls: true` (`.absent`, `.private` when the package has it only as `_name`), a span with type arguments or arguments (`TomList<E>`, `TomStore.open(path)`) by its name and a family (`TomAnimated*`) by its prefix; with `members: true` `Type.member` against the type and its supertypes and member tables against their owners (`.member`); with `existence: true` an existence table denying a declared type (`.denied`); `history` sections are not read; and each of `vocabularies` matches the code (`.vocabulary`) |
 | `docs.api-summary` | R-API | the API reference (`doc/api/`) names the package's public API and nothing else — the check of `buildkit :apisummary`: a public symbol no summary names (`.missing`), a name a summary presents as API that the package does not declare (`.stale`); with `modules` the conventions of a reference organised by module (`.no-reference`, `.no-index`, `.no-summary`, `.orphan-summary`, `.index-link`, `.source`, `.index`, `.unnamed`, `.functions`, `.enums`, `.members`); its fix writes what the module checks miss |
 | `docs.api-signatures` | R-API | every signature a summary quotes in a ` ```dart ` fence agrees with the analyzer's element model of the package: the member exists, `const` / `factory` / `static`, the return type, each parameter's kind, type and default, a class header's modifiers, a top-level declaration's export (`.mismatch`); a package without resolved dependencies is `.not-resolved` |
+| `docs.overview-types` | R-API | a module document's `## Overview` table (a header with a `Type` or `Symbol` cell and a `Kind` cell) names every public type the package's libraries export from the module whose folder carries the document's name (`.missing`), and no type with a prefix of `prefixes` (default `Tom`) the workspace does not declare (`.phantom`) |
+| `docs.class-inventory` | R-API | a region `<!-- class-inventory: <package>/<dir> extends <Base> -->` … `<!-- /class-inventory -->` of the `documents` (default the package) names every public class of the folder whose `extends` chain reaches the base (`.missing`), no name of the family's vocabulary (`Tom` and the leading words of its classes) the workspace does not declare (`.phantom`), and is closed (`.unclosed`) |
+| `docs.test-inventory` | R-API | each registered document (`inventories: [{document, tests, filesColumn}]`) names, between `<!-- test-inventory:begin -->` and `<!-- test-inventory:end -->`, exactly the `*_test.dart` files of its folder (`.unlisted`, `.phantom`, `.duplicate`); a counting summary (`counts: [{document, kindColumn, countColumn, against}]`) mirrors its kinds, sizes and the folder's `**n** gating suites` total (`.wrong`, `.unknown`, `.omitted`, `.total`, `.partition`, `.miscounted`) |
+| `docs.kinds` | R-API | a table whose first header cell is `Type`, `Symbol`, `Member`, `Widget` or `Declaration` and whose second is `Kind` names each symbol's kind as Dart declares it: the modifiers and keyword verbatim, `const <Type>` / `final <Type>`, `function`, `getter`, a plural for several (`.wrong`); a first cell naming no symbol is `.unnamed` |
+| `docs.module-dependencies` | R-API | with `modules: {root, document}`, each module document's `## Dependencies` table `\| Dependency \| Kind \| Imported by \| For \|` against the module's imports: a row per `dart:` library, package and sibling module (`.missing`, `.extra`), its kind (`.kind`), its importing files (`.importers`, `every file`, `N of M files` above six: `.count`), a reason (`.for`), in order (`.order`) |
+| `docs.dependencies` | R-API | a package document of `documents` (its opening line `` `tom_pkg/` — … `` names a folder with a pubspec) has a `Dependencies` section (`.no-section`) naming every entry of `dependencies` and `dev_dependencies` as a whole code span (`.missing`) |
 
 **What `docs.config-reference` counts as read.** An environment variable looked up in any language (`Platform.environment`,
 `String.fromEnvironment`, `process.env`, `os.environ`, `os.Getenv`, `env::var`, `System.getenv`, `getenv`), a quoted
@@ -310,6 +323,34 @@ with a body or statements is a usage sample and only counted; a fence that
 parses as neither is a fault. The port of tom_core's
 `check_api_signatures.py`; a package takes about as long as the analyzer needs
 to resolve it.
+
+**The document inventory rules.** Six rules hold a region that undertakes to list
+something completely to what it lists, because a reader takes the silence of a
+list for an answer. They are the ports of tom_core's
+`check_doc_overview_types.py`, `check_doc_class_inventories.py`,
+`check_test_inventories.py`, `check_doc_kinds.py`,
+`check_module_dependencies.py` and `check_doc_dependencies.py`, and read as
+those did:
+
+- `docs.overview-types` follows the package's libraries' relative `export`s
+  transitively (a module may ship a sub-barrel); a module folder is a folder
+  under `lib/src/<root>/`, or the root itself when it has none.
+- `docs.class-inventory` and `docs.dependencies` find the package a document
+  names (`tom_core_server/lib/...`) as the package itself, a package it
+  resolves, or a folder of that name in the repositories beside its own; a
+  forwarding library (one `export 'package:<p>/src/...';`) is read as the file
+  it forwards to. A marker inside a fenced block is shown, not made.
+- `docs.kinds` reads the declarations of the `lib/` folders of the packages in
+  `repositories` (folders relative to the package's repository root, default
+  `.`), the first sighting of a name winning; `exclude` leaves documents or
+  folders of `documents` out. A row naming only symbols those folders do not
+  declare (an SDK or Flutter type, a member) is not judged.
+- A name looked up in the workspace (`.phantom`) is any type the `lib/` code
+  below the Tom root declares: these rules are never cached.
+
+tom_core's documents are their first configuration (the agent container's
+`buildkit_master.yaml`, its `scopes:` entries for `tom_ai/core`, its packages
+and the two demo apps).
 
 **Inputs beyond the scope.** A rule lists parameters in `RuleInputs.pathParameters`: every string in their values (a
 list's items, a map's values) that names a file or folder relative to the scope joins the cache key, a folder with every

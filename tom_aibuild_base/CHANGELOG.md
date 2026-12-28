@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.40.0
+
+### Added
+
+- The document inventory rules (R-API, run class `project`):
+  `docs.overview-types` (a module document's Overview table names every type
+  its module exports), `docs.class-inventory` (a marked class inventory lists
+  the classes of its folder), `docs.test-inventory` (a registered document
+  lists its folder's test files; a counting summary mirrors it),
+  `docs.kinds` (a Kind column names what Dart declares),
+  `docs.module-dependencies` (a module document's Dependencies table is the
+  module's imports) and `docs.dependencies` (a package document names every
+  declared dependency). The ports of tom_core's
+  `check_doc_overview_types.py`, `check_doc_class_inventories.py`,
+  `check_test_inventories.py`, `check_doc_kinds.py`,
+  `check_module_dependencies.py` and `check_doc_dependencies.py`;
+  `DeclarationKinds`, `declarationOf`, `moduleSource` and `packageNamed`
+  read declarations, forwarding libraries and packages by name.
+  AIBBAS-DIN-1..12.
+
 ## 0.39.0
 
 ### Added

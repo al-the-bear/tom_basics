@@ -18,6 +18,7 @@ import 'rules/ai/todo_schema_guard.dart';
 import 'rules/ai/todo_shape.dart';
 import 'rules/api_names_rule.dart';
 import 'rules/api_signatures_rule.dart';
+import 'rules/doc_inventory_rules.dart';
 import 'rules/api_summary_rule.dart';
 import 'rules/artifact_rules.dart';
 import 'rules/build_file_rules.dart';
@@ -74,6 +75,12 @@ const List<CheckRule> builtinRules = [
   ApiNamesRule(),
   ApiSummaryRule(),
   ApiSignaturesRule(),
+  OverviewTypesRule(),
+  ClassInventoryRule(),
+  TestInventoryRule(),
+  KindsRule(),
+  ModuleDependenciesRule(),
+  DependenciesRule(),
   DocsFiguresRule(),
   DocsIndexRule(),
   DocsPrerequisitesRule(),
