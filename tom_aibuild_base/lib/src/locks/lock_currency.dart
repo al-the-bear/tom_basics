@@ -90,7 +90,7 @@ Future<List<LockResolution>> assessLock({
   final out = <LockResolution>[];
   for (final e in entries.values) {
     if (!e.isHosted || !owned(e.name)) continue;
-    final pkg = await index.package(e.name);
+    final pkg = await publishedListing(index, e.name, e.version);
     if (pkg == null) continue;
     final constraint = direct[e.name];
     final newer = [
@@ -185,7 +185,7 @@ class _Assessment {
     final moving = {for (final h in here) h.substring(0, h.indexOf('@'))};
     for (final d in resolved.entries) {
       if (!owned(d.key) || moving.contains(d.key)) continue;
-      final dependent = await index.package(d.key);
+      final dependent = await publishedListing(index, d.key, d.value);
       final constraint = dependent?.version(d.value)?.dependencies[name];
       if (constraint == null || allows(constraint, version)) continue;
       final candidates = [

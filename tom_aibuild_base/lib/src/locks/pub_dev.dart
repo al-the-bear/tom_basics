@@ -1,6 +1,6 @@
 /// What pub.dev publishes of a package: its versions and each version's
 /// dependency constraints (DP-part-rules-4: a lock is stale against pub.dev,
-/// read once per run and cached for the day, the same on every host).
+/// read once per run and cached for an hour, the same on every host).
 library;
 
 import 'dart:convert';
@@ -131,10 +131,12 @@ class MapPubDevIndex implements PubDevIndex {
   Future<PubPackage?> package(String name) async => _packages[name];
 }
 
-/// pub.dev's API, each package read once per process and kept for the day
-/// in [cacheFolder] (`<name>.json` with the date it was read): a second run
-/// on the same day reads nothing. Offline, a package not read today throws
-/// [PubDevUnavailable].
+/// pub.dev's API, each package read once per process and kept for
+/// [pubDevCacheLifetime] in [cacheFolder] (`<name>.json` with the time it
+/// was read): a second run within the hour reads nothing, and a release made
+/// since is seen at the latest an hour later. Offline, a package not read
+/// today throws [PubDevUnavailable]; an answer read earlier today still
+/// serves then.
 class HttpPubDevIndex implements PubDevIndex {
   HttpPubDevIndex({
     String? cacheFolder,
@@ -144,7 +146,7 @@ class HttpPubDevIndex implements PubDevIndex {
   }) : cacheFolder = cacheFolder ?? defaultPubDevCacheFolder(),
        _clock = clock ?? DateTime.now;
 
-  /// The day cache; null keeps nothing between runs.
+  /// The cache; null keeps nothing between runs.
   final String? cacheFolder;
   final String host;
   final Duration timeout;
@@ -161,6 +163,19 @@ class HttpPubDevIndex implements PubDevIndex {
   Future<PubPackage?> package(String name) =>
       _read.putIfAbsent('$host|$name', () => _load(name));
 
+  /// [name] read again from pub.dev, replacing this process's answer and the
+  /// cache's: the answer read earlier misses a version released
+  /// since (see [publishedListing]). Once per package and process: a second
+  /// call answers the first refresh. Throws [PubDevUnavailable].
+  Future<PubPackage?> refresh(String name) {
+    final key = '$host|$name';
+    if (!_refreshed.add(key)) return package(name);
+    return _read[key] = _load(name, fresh: true);
+  }
+
+  /// The packages [refresh] read again in this process.
+  static final Set<String> _refreshed = {};
+
   String get _today {
     final d = _clock();
     return '${d.year.toString().padLeft(4, '0')}-'
@@ -171,31 +186,56 @@ class HttpPubDevIndex implements PubDevIndex {
   File? _cacheFile(String name) =>
       cacheFolder == null ? null : File(p.join(cacheFolder!, '$name.json'));
 
-  Future<PubPackage?> _load(String name) async {
+  Future<PubPackage?> _load(String name, {bool fresh = false}) async {
     final file = _cacheFile(name);
-    if (file != null && file.existsSync()) {
+    if (!fresh && file != null && file.existsSync()) {
       try {
         final json =
             jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
         if (json['day'] == _today) {
           final pkg = json['package'];
-          return pkg is Map ? PubPackage.fromJson(pkg) : null;
+          final cached = pkg is Map ? PubPackage.fromJson(pkg) : null;
+          if (_isRecent(json['at'])) return cached;
+          // Older than the lifetime: read again, and fall back to it only
+          // when pub.dev cannot be reached.
+          try {
+            return await _fetchAndKeep(name, file);
+          } on PubDevUnavailable {
+            return cached;
+          }
         }
       } on Object {
         // An unreadable entry is read again from pub.dev.
       }
     }
+    return _fetchAndKeep(name, file);
+  }
+
+  /// Whether a cache entry read at [at] (an ISO time) is younger than
+  /// [pubDevCacheLifetime].
+  bool _isRecent(Object? at) {
+    final read = at is String ? DateTime.tryParse(at) : null;
+    if (read == null) return false;
+    final age = _clock().difference(read);
+    return !age.isNegative && age < pubDevCacheLifetime;
+  }
+
+  Future<PubPackage?> _fetchAndKeep(String name, File? file) async {
     final pkg = await _fetch(name);
     if (file != null) {
       try {
         file.parent.createSync(recursive: true);
         final tmp = File('${file.path}.$pid.tmp')
           ..writeAsStringSync(
-            jsonEncode({'day': _today, 'package': pkg?.toJson()}),
+            jsonEncode({
+              'day': _today,
+              'at': _clock().toIso8601String(),
+              'package': pkg?.toJson(),
+            }),
           );
         tmp.renameSync(file.path);
       } on FileSystemException {
-        // The day cache is an optimisation: a read-only home still runs.
+        // The cache is an optimisation: a read-only home still runs.
       }
     }
     return pkg;
@@ -229,7 +269,31 @@ class HttpPubDevIndex implements PubDevIndex {
   }
 }
 
-/// The day cache of pub.dev's answers: `~/.tom/cache/pub_dev/` (host-wide:
+/// [name]'s published versions from [index], holding [resolved] when pub.dev
+/// has it: a lock resolving a version the listing lacks means the listing
+/// was read before that release (the cache of [HttpPubDevIndex]), so it
+/// is read again once (offline, the listing read earlier serves). Any other
+/// index answers as it is.
+Future<PubPackage?> publishedListing(
+  PubDevIndex index,
+  String name,
+  String resolved,
+) async {
+  final pkg = await index.package(name);
+  if (pkg == null || pkg.version(resolved) != null) return pkg;
+  if (index is! HttpPubDevIndex) return pkg;
+  try {
+    return await index.refresh(name);
+  } on PubDevUnavailable {
+    return pkg;
+  }
+}
+
+/// How long a package's answer in the cache of [HttpPubDevIndex] serves
+/// before it is read again.
+const pubDevCacheLifetime = Duration(hours: 1);
+
+/// The cache of pub.dev's answers: `~/.tom/cache/pub_dev/` (host-wide:
 /// pub.dev answers the same in every workspace).
 String? defaultPubDevCacheFolder() {
   final home =

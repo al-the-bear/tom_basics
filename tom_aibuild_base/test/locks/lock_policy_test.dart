@@ -454,6 +454,83 @@ dependency_overrides:
       },
     );
 
+    test('AIBBAS-LCK-18: an answer serves for an hour; an older one, or one '
+        'missing the version a lock resolves, is read again once '
+        '[2026-12-29]', () async {
+      final now = DateTime(2026, 12, 29, 12);
+      final requests = <String>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) {
+        final name = request.uri.pathSegments.last;
+        requests.add(name);
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({
+              'versions': [
+                for (final v in ['1.0.0', '1.1.0', '1.2.0'])
+                  {'version': v, 'pubspec': <String, Object?>{}},
+              ],
+            }),
+          );
+        request.response.close();
+      });
+      final host = 'http://127.0.0.1:${server.port}';
+      void cached(String name, DateTime at) =>
+          File(p.join(tmp.path, '$name.json')).writeAsStringSync(
+            jsonEncode({
+              'day': '2026-12-29',
+              'at': at.toIso8601String(),
+              'package': pkg(name, {'1.0.0': {}, '1.1.0': {}}).toJson(),
+            }),
+          );
+      cached('tom_recent', now.subtract(const Duration(minutes: 30)));
+      cached('tom_old', now.subtract(const Duration(hours: 2)));
+      cached('tom_released', now.subtract(const Duration(minutes: 10)));
+      final index = HttpPubDevIndex(
+        cacheFolder: tmp.path,
+        host: host,
+        clock: () => now,
+        timeout: const Duration(seconds: 2),
+      );
+      List<String> versionsOf(PubPackage? pkg) => [
+        for (final v in pkg!.versions) v.version,
+      ];
+
+      // Read half an hour ago: served from the cache.
+      expect(versionsOf(await index.package('tom_recent')), ['1.0.0', '1.1.0']);
+      // Read two hours ago: read again and kept with its new time.
+      expect(versionsOf(await index.package('tom_old')), [
+        '1.0.0',
+        '1.1.0',
+        '1.2.0',
+      ]);
+      final kept =
+          jsonDecode(File(p.join(tmp.path, 'tom_old.json')).readAsStringSync())
+              as Map<String, Object?>;
+      expect(kept['at'], now.toIso8601String());
+      // A lock resolving 1.2.0, which the recent answer lacks: read again
+      // once; a known version reads nothing.
+      expect(
+        versionsOf(await publishedListing(index, 'tom_released', '1.1.0')),
+        ['1.0.0', '1.1.0'],
+      );
+      expect(
+        versionsOf(await publishedListing(index, 'tom_released', '1.2.0')),
+        ['1.0.0', '1.1.0', '1.2.0'],
+      );
+      await publishedListing(index, 'tom_released', '9.9.9');
+      expect(requests, ['tom_old', 'tom_released']);
+      // Any other index answers as it is.
+      final fixed = MapPubDevIndex([
+        pkg('tom_m', {'1.0.0': {}}),
+      ]);
+      expect(versionsOf(await publishedListing(fixed, 'tom_m', '2.0.0')), [
+        '1.0.0',
+      ]);
+    });
+
     test('AIBBAS-LCK-11: pub.dev\'s API answer is read as versions with '
         'their hosted constraints [2026-12-23]', () {
       final pkg = PubPackage.fromApi('tom_x', {
@@ -576,7 +653,7 @@ dependency_overrides:
       expect(i.findings.single.message, contains('^1.0.0'));
     });
 
-    test('AIBBAS-LCK-15: locks.sdk names an SDK minimum below the tracked '
+    test('AIBBAS-LCK-17: locks.sdk names an SDK minimum below the tracked '
         'lock\'s and passes once the pubspec is raised; an untracked lock '
         'is not judged [2026-12-25]', () async {
       f.write(

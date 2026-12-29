@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.47.0
+
+### Changed
+
+- The cache of pub.dev's answers (`HttpPubDevIndex`, `~/.tom/cache/pub_dev/`)
+  keeps a package's answer for an hour (`pubDevCacheLifetime`) instead of the
+  whole day, so a release made since is seen at the latest an hour later; an
+  older answer of the same day still serves when pub.dev cannot be reached.
+- `publishedListing`: a lock resolving a version the cached answer lacks has
+  the package read again once (`HttpPubDevIndex.refresh`); the lock currency
+  (`locks.current`, `buildkit :locks`) reads its listings through it.
+  AIBBAS-LCK-18. The `locks.sdk` test is AIBBAS-LCK-17 (its id was used
+  twice).
+
 ## 0.46.0
 
 ### Added
