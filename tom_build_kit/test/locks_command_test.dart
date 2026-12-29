@@ -5,9 +5,11 @@
 /// runner; pub.dev is a recorded index.
 ///
 /// The skill's own cases (the `…_wsnew` guard, the missing fleet setup) stay
-/// with the skill: buildkit needs neither.
+/// with the skill: buildkit needs neither. The consumers' LOCK lines and the
+/// pub cache entry dropped after a release are test_consumer_locks.py's and
+/// move_consumers.sh's cases (the publishing scripts), ported.
 ///
-/// Test IDs: BK-LCK-1..13.
+/// Test IDs: BK-LCK-1..18.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -141,6 +143,9 @@ repos:
   /// The commands the stub saw, as `<package> <command>`.
   late List<String> calls;
 
+  /// The pub cache the runs see: inside the fixture, never the machine's.
+  String pubCache() => p.join(tmp.path, 'pub_cache');
+
   Future<(int, String)> locks(
     List<String> args, {
     LocksProcessRunner? runner,
@@ -156,6 +161,7 @@ repos:
         locksCommandName: LocksExecutor(
           out: out,
           index: index ?? MapPubDevIndex(const []),
+          environment: {'PUB_CACHE': pubCache()},
           runner: (command, cwd) async {
             calls.add('${p.relative(cwd, from: root)} ${command.join(' ')}');
             return runner == null ? (0, 'ok') : runner(command, cwd);
@@ -519,6 +525,211 @@ repos:
         'tom_x',
       ], index: _Offline());
       expect(code, 2);
+    });
+  });
+
+  group('the consumers\' LOCK lines and the pub cache (the publishing '
+      'scripts, ported)', () {
+    /// A consumer of tom_x at 1.0.1 at [rel]; its lock tracked when
+    /// [tracked] (a re-include in its `.gitignore`).
+    void consumer(String rel, {bool tracked = false}) {
+      write('$rel/pubspec.yaml', 'name: ${p.basename(rel)}\n');
+      write('$rel/pubspec.lock', lock({'tom_x': ('hosted', '1.0.1')}));
+      if (tracked) write('$rel/.gitignore', '!/pubspec.lock\n');
+    }
+
+    /// test_consumer_locks.py's tree: the root tracks an application's
+    /// lock; `code/sub` (a repository of the manifest) tracks one and
+    /// ignores a library's; `consumers/nested`, a clone the manifest does
+    /// not list, ignores its libraries' locks and tracks its tool's.
+    void consumers() {
+      consumer('consumers/rootapp', tracked: true);
+      git('', ['add', 'consumers/rootapp']);
+      git('', ['commit', '-q', '-m', 'rootapp']);
+      consumer('code/sub/cons', tracked: true);
+      consumer('code/sub/conslib');
+      git('code/sub', ['add', 'cons', 'conslib']);
+      git('code/sub', ['commit', '-q', '-m', 'consumers']);
+      consumer('consumers/nested/pkg');
+      consumer('consumers/nested/tool', tracked: true);
+      consumer('consumers/nested/held', tracked: true);
+      consumer('consumers/nested/broken', tracked: true);
+      write('consumers/nested/.gitignore', 'pubspec.lock\n');
+      Process.runSync('git', ['init', '-q', abs('consumers/nested')]);
+      git('consumers/nested', ['add', '-A']);
+      git('consumers/nested', ['commit', '-q', '-m', 'nested']);
+    }
+
+    /// Moves each consumer onto 1.2.0, `held` stays at 1.1.0, `broken`
+    /// fails.
+    Future<(int, String)> upgrade(List<String> command, String cwd) async {
+      final name = p.basename(cwd);
+      if (name == 'broken') return (1, 'failed: no network');
+      File(p.join(cwd, 'pubspec.lock')).writeAsStringSync(
+        lock({'tom_x': ('hosted', name == 'held' ? '1.1.0' : '1.2.0')}),
+      );
+      return (0, 'ok');
+    }
+
+    List<String> lockLines(String text) => [
+      for (final l in text.split('\n'))
+        if (l.startsWith('LOCK ')) l,
+    ];
+
+    File versions(String name) => File(
+      p.join(pubCache(), 'hosted', 'pub.dev', '.cache', '$name-versions.json'),
+    )..parent.createSync(recursive: true);
+
+    test('BK-LCK-14: LOCK lines name exactly the upgraded consumers whose lock '
+        'git tracks, by repository: the root as `.`, a manifest repository '
+        'and a clone it does not list by their path below the Tom root, the '
+        'lock below its repository [2026-12-29]', () async {
+      consumers();
+      final (code, text) = await locks([
+        '--consumers-of',
+        'tom_x',
+        '--target-version',
+        '1.2.0',
+      ], runner: upgrade);
+      expect(text, contains('upgraded consumers/nested/pkg: 1.0.1 -> 1.2.0'));
+      expect(text, contains('upgraded code/sub/conslib: 1.0.1 -> 1.2.0'));
+      expect(lockLines(text)..sort(), [
+        'LOCK .\tconsumers/rootapp/pubspec.lock',
+        'LOCK code/sub\tcons/pubspec.lock',
+        'LOCK consumers/nested\ttool/pubspec.lock',
+      ]);
+      // The LOCK lines come before the summary, as the scripts read them.
+      expect(
+        text.indexOf('LOCK '),
+        lessThan(text.indexOf('summary: ')),
+        reason: text,
+      );
+      expect(code, 1, reason: text);
+    });
+
+    test('BK-LCK-15: a held or failed consumer gets no LOCK line though git '
+        'tracks its lock, and fails the run; an ignored lock gets none '
+        'though upgraded [2026-12-29]', () async {
+      consumers();
+      final (code, text) = await locks([
+        '--consumers-of',
+        'tom_x',
+        '--target-version',
+        '1.2.0',
+      ], runner: upgrade);
+      expect(code, 1);
+      expect(text, contains('held     consumers/nested/held: 1.0.1 -> 1.1.0'));
+      expect(text, contains('failed   consumers/nested/broken'));
+      for (final l in lockLines(text)) {
+        expect(l, isNot(contains('held')));
+        expect(l, isNot(contains('broken')));
+        expect(l, isNot(contains('pkg/')));
+        expect(l, isNot(contains('conslib')));
+      }
+    });
+
+    test('BK-LCK-16: nothing upgraded prints no LOCK line; every consumer '
+        'upgraded exits 0 [2026-12-29]', () async {
+      var (code, text) = await locks([
+        '--consumers-of',
+        'tom_x',
+        '--target-version',
+        '1.2.0',
+      ], runner: upgrade);
+      expect(code, 0, reason: text);
+      expect(text, contains('summary: nothing to do'));
+      expect(lockLines(text), isEmpty);
+      consumer('consumers/one', tracked: true);
+      git('', ['add', 'consumers/one']);
+      git('', ['commit', '-q', '-m', 'one']);
+      (code, text) = await locks([
+        '--consumers-of',
+        'tom_x',
+        '--target-version',
+        '1.2.0',
+      ], runner: upgrade);
+      expect(code, 0, reason: text);
+      expect(lockLines(text), ['LOCK .\tconsumers/one/pubspec.lock']);
+    });
+
+    test(
+      'BK-LCK-17: the pub cache\'s version listing of the released package '
+      'is dropped before the upgrade, that one entry only; --dry-run '
+      'keeps it; the cache is PUB_CACHE, else ~/.pub-cache [2026-12-29]',
+      () async {
+        consumer('consumers/one');
+        final mine = versions('tom_x')..writeAsStringSync('{}');
+        final other = versions('tom_y')..writeAsStringSync('{}');
+        var (code, text) = await locks([
+          '--consumers-of',
+          'tom_x',
+          '--target-version',
+          '1.2.0',
+          '--dry-run',
+        ], runner: upgrade);
+        expect(code, 0, reason: text);
+        expect(mine.existsSync(), isTrue);
+        var listingThere = true;
+        (code, text) = await locks(
+          ['--consumers-of', 'tom_x', '--target-version', '1.2.0'],
+          runner: (command, cwd) async {
+            listingThere = mine.existsSync();
+            return upgrade(command, cwd);
+          },
+        );
+        expect(code, 0, reason: text);
+        expect(listingThere, isFalse, reason: 'dropped before the upgrade');
+        expect(mine.existsSync(), isFalse);
+        expect(other.existsSync(), isTrue);
+        expect(
+          text,
+          contains("dropped the pub cache's version listing of tom_x"),
+        );
+        expect(
+          pubCacheVersionsFile('tom_x', environment: {'PUB_CACHE': '/c'}),
+          p.join('/c', 'hosted', 'pub.dev', '.cache', 'tom_x-versions.json'),
+        );
+        if (!Platform.isWindows) {
+          expect(
+            pubCacheVersionsFile('tom_x', environment: {'HOME': '/h'}),
+            '/h/.pub-cache/hosted/pub.dev/.cache/tom_x-versions.json',
+          );
+        }
+      },
+    );
+
+    test('BK-LCK-18: moveConsumers runs the move in process from the Tom '
+        'root (as :publish does): the listing dropped, the LOCK lines, the '
+        'exit; findTomRoot finds the folder holding .tom/tom_root.yaml '
+        '[2026-12-29]', () async {
+      consumers();
+      final mine = versions('tom_x')..writeAsStringSync('{}');
+      final out = StringBuffer();
+      final ran = <String>[];
+      final code = await moveConsumers(
+        tomRoot: findTomRoot(abs('code/sub/cons'))!,
+        name: 'tom_x',
+        version: '1.2.0',
+        sink: out,
+        environment: {'PUB_CACHE': pubCache()},
+        runner: (command, cwd) {
+          ran.add('${p.relative(cwd, from: root)} ${command.join(' ')}');
+          return upgrade(command, cwd);
+        },
+      );
+      expect(code, 1, reason: '$out');
+      expect(mine.existsSync(), isFalse);
+      expect('$out', contains('tom_x: target 1.2.0 (--target-version)'));
+      expect(
+        ran,
+        contains('code/sub/cons dart pub upgrade --unlock-transitive tom_x'),
+      );
+      expect(lockLines('$out')..sort(), [
+        'LOCK .\tconsumers/rootapp/pubspec.lock',
+        'LOCK code/sub\tcons/pubspec.lock',
+        'LOCK consumers/nested\ttool/pubspec.lock',
+      ]);
+      expect(findTomRoot(tmp.path), isNull);
     });
   });
 

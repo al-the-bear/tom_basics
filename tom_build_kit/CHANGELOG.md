@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.113.0
+
+### Added
+
+- `:publish` step 7: after an upload, once pub.dev's API lists the version,
+  the consumers' locks below the Tom root move onto the release
+  (`:locks --consumers-of <name> --target-version <version>`, in process),
+  their lines indented with the step's output; a held or failed consumer
+  fails the package (exit 1) while the run goes on with the next package.
+  Not with `--dry-run`, not for a version already on pub.dev. What
+  `_bin/publishing/move_consumers.sh` did. BK-PUB-37..40.
+- `:locks --consumers-of` drops the pub cache's version listing of the
+  package (`<cache>/hosted/pub.dev/.cache/<name>-versions.json`, never the
+  whole cache) before the upgrade (not with `--dry-run`), and prints
+  `LOCK <repository> TAB <lock>` for each upgraded consumer whose lock git
+  tracks. BK-LCK-14..18.
+
+### Changed
+
+- The `LOCK` lines of `--upgrade-for`, `--upgrade` and `--consumers-of` come
+  from one helper: the repository is the clone git finds for the package (a
+  nested clone the manifest does not list included), named below the Tom
+  root.
+
 ## 1.112.0
 
 ### Added

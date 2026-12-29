@@ -78,8 +78,12 @@ class LockConsumer {
 
 /// Runs `:locks`; one mode per run (`--check` the default).
 class LocksExecutor extends CommandExecutor {
-  LocksExecutor({this.out, LocksProcessRunner? runner, this.index})
-    : runner = runner ?? runLocksProcess;
+  LocksExecutor({
+    this.out,
+    LocksProcessRunner? runner,
+    this.index,
+    this.environment,
+  }) : runner = runner ?? runLocksProcess;
 
   /// Where the report goes (tests); default stdout.
   final StringSink? out;
@@ -88,6 +92,10 @@ class LocksExecutor extends CommandExecutor {
   /// Where the published versions come from; default pub.dev with the day
   /// cache.
   final PubDevIndex? index;
+
+  /// The environment the pub cache is found in (`PUB_CACHE`, ...); default
+  /// the process's.
+  final Map<String, String>? environment;
 
   @override
   Future<ItemResult> execute(CommandContext context, CliArgs args) async =>
@@ -102,12 +110,7 @@ class LocksExecutor extends CommandExecutor {
     final sink = out ?? stdout;
     final o = args.optionsFor(locksCommandName);
     final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
-    final root = findWorkspaceRootOrNull(start) ?? start;
-    final model = await WorkspaceModel.discover(
-      root,
-      projectRoot: root,
-      log: (_) {},
-    );
+    final model = await _discover(start);
     final run = _LocksRun(
       model: model,
       sink: sink,
@@ -115,6 +118,7 @@ class LocksExecutor extends CommandExecutor {
       index: index ?? HttpPubDevIndex(),
       dryRun: args.dryRun,
       within: _resolvePath(o['path'], model.root.path),
+      environment: environment,
     );
     final modes = [
       for (final m in [
@@ -157,6 +161,12 @@ class LocksExecutor extends CommandExecutor {
         : ToolResult.failure(':locks: exit $code', exitCode: code);
   }
 
+  /// The workspace model of the tree [start] (absolute) belongs to.
+  static Future<WorkspaceModel> _discover(String start) {
+    final root = findWorkspaceRootOrNull(start) ?? start;
+    return WorkspaceModel.discover(root, projectRoot: root, log: (_) {});
+  }
+
   static String? _value(Object? v) => switch (v) {
     final List<dynamic> l when l.isNotEmpty => '${l.last}',
     final String s when s.isNotEmpty => s,
@@ -177,6 +187,56 @@ class LocksExecutor extends CommandExecutor {
   }
 }
 
+/// The folder holding `.tom/tom_root.yaml` at or above [start], or null.
+String? findTomRoot(String start) {
+  var dir = p.normalize(p.absolute(start));
+  while (true) {
+    if (File(p.join(dir, '.tom', 'tom_root.yaml')).existsSync()) return dir;
+    final parent = p.dirname(dir);
+    if (parent == dir) return null;
+    dir = parent;
+  }
+}
+
+/// The pub cache's version listing of [name]
+/// (`<cache>/hosted/pub.dev/.cache/<name>-versions.json`), the cache from
+/// [environment] (`PUB_CACHE`, `%LOCALAPPDATA%/Pub/Cache`, `~/.pub-cache`).
+String pubCacheVersionsFile(String name, {Map<String, String>? environment}) =>
+    p.join(
+      PubCacheIntegrity.defaultPubCachePath(environment: environment),
+      'hosted',
+      'pub.dev',
+      '.cache',
+      '$name-versions.json',
+    );
+
+/// After [name] [version] is on pub.dev:
+/// `:locks --consumers-of <name> --target-version <version>` over the Tom
+/// root [tomRoot], in process, its report to [sink]: the pub cache's version
+/// listing of [name] dropped, every lock below that resolves an older hosted
+/// version moved onto the release, and `LOCK <repository> TAB <lock>` for
+/// each tracked lock it changed.
+/// Exit 0, 1 when a consumer is held or failed.
+Future<int> moveConsumers({
+  required String tomRoot,
+  required String name,
+  required String version,
+  required StringSink sink,
+  LocksProcessRunner runner = runLocksProcess,
+  PubDevIndex? index,
+  Map<String, String>? environment,
+}) async {
+  final model = await LocksExecutor._discover(p.normalize(p.absolute(tomRoot)));
+  return _LocksRun(
+    model: model,
+    sink: sink,
+    runner: runner,
+    index: index ?? HttpPubDevIndex(),
+    dryRun: false,
+    environment: environment,
+  ).consumersOf(name, targetVersion: version, withTests: false);
+}
+
 class _LocksRun {
   _LocksRun({
     required this.model,
@@ -185,6 +245,7 @@ class _LocksRun {
     required this.index,
     required this.dryRun,
     this.within,
+    this.environment,
   });
 
   final WorkspaceModel model;
@@ -195,6 +256,9 @@ class _LocksRun {
 
   /// `--path`: only packages at or below it.
   final String? within;
+
+  /// Where the pub cache is found; default the process's environment.
+  final Map<String, String>? environment;
 
   String get tomRoot => model.root.path;
 
@@ -465,6 +529,65 @@ class _LocksRun {
     return false;
   }
 
+  /// The lock of the package at [dir] as a `LOCK` line names it, when git
+  /// tracks it (an application's lock): its repository below the Tom root
+  /// (`.` for the root itself) and the lock below the repository. The
+  /// repository is the clone git finds for [dir] (a nested clone the
+  /// manifest does not list included), else the deepest repository of the
+  /// model holding it. Null for an ignored or untracked lock.
+  (String, String)? trackedLock(String dir) {
+    final real = _realPath(dir);
+    final realRoot = _realPath(tomRoot);
+    String? top;
+    final r = Process.runSync('git', [
+      '-C',
+      dir,
+      'rev-parse',
+      '--show-toplevel',
+    ]);
+    if (r.exitCode == 0) {
+      final t = _realPath(r.stdout.toString().trim());
+      if (t == realRoot || p.isWithin(realRoot, t)) top = t;
+    }
+    final String repoAbs;
+    final String repoName;
+    if (top != null) {
+      repoAbs = top;
+      repoName = p.split(p.relative(top, from: realRoot)).join('/');
+    } else {
+      final repo = _repositoryOf(dir);
+      if (repo == null) return null;
+      repoAbs = _realPath(repo.absolutePath);
+      repoName = repo.path.isEmpty ? '.' : repo.path;
+    }
+    final lockRel = p
+        .split(p.relative(p.join(real, 'pubspec.lock'), from: repoAbs))
+        .join('/');
+    final tracked = Process.runSync('git', [
+      '-C',
+      repoAbs,
+      'ls-files',
+      '--',
+      lockRel,
+    ]).stdout.toString().trim();
+    return tracked.isEmpty ? null : (repoName, lockRel);
+  }
+
+  /// `LOCK <repository> TAB <lock>` per entry of [locks], each once.
+  void writeLockLines(Iterable<(String, String)> locks) {
+    for (final (repo, lockRel) in {...locks}) {
+      sink.writeln('LOCK $repo\t$lockRel');
+    }
+  }
+
+  static String _realPath(String path) {
+    try {
+      return Directory(path).resolveSymbolicLinksSync();
+    } on FileSystemException {
+      return p.normalize(p.absolute(path));
+    }
+  }
+
   /// The deepest walked repository holding [path].
   Repository? _repositoryOf(String path) {
     Repository? best;
@@ -522,25 +645,11 @@ class _LocksRun {
         continue;
       }
       sink.writeln('upgraded  ${rel(dir)}');
-      final repo = _repositoryOf(dir);
-      if (repo == null || _read(lock) == before) continue;
-      final lockRel = p
-          .split(p.relative(lock, from: repo.absolutePath))
-          .join('/');
-      final tracked = Process.runSync('git', [
-        '-C',
-        repo.absolutePath,
-        'ls-files',
-        '--',
-        lockRel,
-      ]).stdout.toString().trim();
-      if (tracked.isNotEmpty) {
-        listed.add((repo.path.isEmpty ? '.' : repo.path, lockRel));
-      }
+      if (_read(lock) == before) continue;
+      final tracked = trackedLock(dir);
+      if (tracked != null) listed.add(tracked);
     }
-    for (final (repo, lockRel) in listed) {
-      sink.writeln('LOCK $repo\t$lockRel');
-    }
+    writeLockLines(listed);
     for (final pr in problems) {
       sink.writeln('FAIL  $pr');
     }
@@ -570,8 +679,11 @@ class _LocksRun {
   /// walk that resolves an older hosted version of it onto the new one
   /// (`pub upgrade --unlock-transitive`, which moves it and what it needs to
   /// move, nothing else); a lock still below is tried once more after the
-  /// walk (pub's listing can lag a release), then reported held. With
-  /// `--test`, testkit in each upgraded package.
+  /// walk (pub's listing can lag a release), then reported held. Before the
+  /// upgrade the pub cache's version listing of the package is dropped;
+  /// after it, `LOCK <repository> TAB <lock>` for each upgraded consumer
+  /// whose lock git tracks (an application's), for the publishing agent's
+  /// commit. With `--test`, testkit in each upgraded package.
   Future<int> consumersOf(
     String name, {
     String? targetVersion,
@@ -616,7 +728,12 @@ class _LocksRun {
       }
       return 0;
     }
+    dropVersionsCache(name);
     await upgradeConsumers(consumers, name, target, withTests: withTests);
+    writeLockLines([
+      for (final c in consumers)
+        if (c.outcome == 'upgraded') ?trackedLock(c.path),
+    ]);
     final counts = <String, int>{};
     for (final c in consumers) {
       counts[c.outcome] = (counts[c.outcome] ?? 0) + 1;
@@ -638,6 +755,24 @@ class _LocksRun {
           c.tests == 'unknown',
     );
     return bad.isEmpty ? 0 : 1;
+  }
+
+  /// pub keeps a package's version listing in the pub cache for a while, so
+  /// a consumer's upgrade right after a release would not see the new
+  /// version: that one entry is dropped (never the whole cache).
+  void dropVersionsCache(String name) {
+    final file = File(pubCacheVersionsFile(name, environment: environment));
+    try {
+      if (file.existsSync()) {
+        file.deleteSync();
+        sink.writeln('dropped the pub cache\'s version listing of $name');
+      }
+    } on FileSystemException catch (e) {
+      sink.writeln(
+        'could not drop ${file.path} (${e.osError?.message ?? e.message}); '
+        'an upgrade may not see $name yet',
+      );
+    }
   }
 
   /// The upgrade of `--consumers-of`, one line per consumer as it finishes.
@@ -748,20 +883,10 @@ class _LocksRun {
           problems.add('$label: `${r.command.join(' ')}` failed: ${r.detail}');
       }
     }
-    for (final r in report.results) {
-      if (!r.lockChanged || !r.tracked) continue;
-      final repo = _repositoryOf(r.directory);
-      if (repo == null) continue;
-      final lockRel = p
-          .split(
-            p.relative(
-              p.join(r.directory, 'pubspec.lock'),
-              from: repo.absolutePath,
-            ),
-          )
-          .join('/');
-      sink.writeln('LOCK ${repo.path.isEmpty ? '.' : repo.path}\t$lockRel');
-    }
+    writeLockLines([
+      for (final r in report.results)
+        if (r.lockChanged && r.tracked) ?trackedLock(r.directory),
+    ]);
     for (final pr in problems) {
       sink.writeln('FAIL  $pr');
     }

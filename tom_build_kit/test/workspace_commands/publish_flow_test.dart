@@ -4,7 +4,7 @@
 /// `--verify`, and the publishing order of the executor (what
 /// `publish_staged.sh` did).
 ///
-/// Test IDs: BK-STG-1..6, BK-PUB-23..36.
+/// Test IDs: BK-STG-1..6, BK-PUB-23..40.
 library;
 
 import 'dart:io';
@@ -424,6 +424,26 @@ dependency_overrides:
     late List<Duration> slept;
     late StringBuffer out;
     late PublishExecutor executor;
+
+    /// The consumers moves step 7 asked for, as `<package dir> <name>
+    /// <version>`, and what the move answers.
+    late List<String> moves;
+    var moveCode = 0;
+    Future<int> move(
+      String dir,
+      String name,
+      String version,
+      StringSink sink,
+    ) async {
+      moves.add('${p.basename(dir)} $name $version');
+      sink
+        ..writeln('$name: target $version (--target-version)')
+        ..writeln('    upgraded app: 1.0.0 -> $version')
+        ..writeln('LOCK .\tapp/pubspec.lock')
+        ..write('summary: 1 upgraded');
+      return moveCode;
+    }
+
     var publishAnswer = 'Successfully uploaded';
     var dryRunAnswer = dryRunClean;
 
@@ -451,6 +471,8 @@ dependency_overrides:
     setUp(() async {
       ran = [];
       slept = [];
+      moves = [];
+      moveCode = 0;
       out = StringBuffer();
       publishAnswer = 'Successfully uploaded';
       dryRunAnswer = dryRunClean;
@@ -467,6 +489,7 @@ dependency_overrides:
         segmentCheck: (_) async => null,
         dependentsCheck: (stage, name) async =>
             const DependentsReport(0, ['OK: 3']),
+        consumersMove: move,
       );
     });
 
@@ -571,6 +594,122 @@ Package has 1 warning.
       expect(ran.where((c) => c.contains('--force')).length, 2);
     });
 
+    test('BK-PUB-37: after the upload and the API listing it, step 7 moves '
+        'the consumers of the package at its version; its lines indented, '
+        'the LOCK lines with them [2026-12-29]', () async {
+      final r = await publish('lib_a');
+      expect(r.success, isTrue, reason: '$out');
+      expect(moves, ['lib_a lib_a 2.3.4']);
+      final text = '$out';
+      expect(
+        text,
+        contains(
+          "   moving the consumers' locks: :locks --consumers-of lib_a "
+          '--target-version 2.3.4',
+        ),
+      );
+      expect(text, contains('\n   LOCK .\tapp/pubspec.lock\n'));
+      expect(text, contains('\n       upgraded app: 1.0.0 -> 2.3.4\n'));
+      expect(text, contains('\n   summary: 1 upgraded\n'));
+      expect(
+        text.indexOf('PUBLISHED'),
+        lessThan(text.indexOf('moving the consumers')),
+      );
+    });
+
+    test('BK-PUB-38: no consumers move on --dry-run, for a version already on '
+        'pub.dev, or for a package refused before its upload; an upload '
+        'answered "already exists" moves them [2026-12-29]', () async {
+      await publish('lib_a', dryRun: true);
+      expect(moves, isEmpty);
+      dryRunAnswer = 'Package has 1 warning.\n* a warning\n';
+      await publish('lib_a');
+      expect(moves, isEmpty);
+      executor = PublishExecutor(
+        out: out,
+        api: api,
+        runner: runner,
+        sleep: (d) async {},
+        segmentCheck: (_) async => null,
+        dependentsCheck: (stage, name) async =>
+            const DependentsReport(0, ['OK: 3']),
+        consumersMove: move,
+      );
+      dryRunAnswer = dryRunClean;
+      publishAnswer = 'Version 2.3.4 of package lib_a already exists.';
+      api.packages['lib_a'] = const PublishedPackage('lib_a', [
+        PublishedVersion(version: '2.3.4'),
+      ]);
+      // The API already lists it: passed at step 1, nothing moves.
+      expect((await publish('lib_a')).message, 'already published');
+      expect(moves, isEmpty);
+      api.packages.clear();
+      var asked = 0;
+      executor = PublishExecutor(
+        out: out,
+        api: _ListsAfter(api, () => ++asked > 1),
+        runner: runner,
+        sleep: (d) async {},
+        segmentCheck: (_) async => null,
+        dependentsCheck: (stage, name) async =>
+            const DependentsReport(0, ['OK: 3']),
+        consumersMove: move,
+      );
+      final r = await publish('lib_a');
+      expect(r.success, isTrue, reason: '$out');
+      expect('$out', contains('ALREADY ON PUB.DEV (the upload answered so)'));
+      expect(moves, ['lib_a lib_a 2.3.4']);
+    });
+
+    test('BK-PUB-39: a held or failed consumer fails the package (the run '
+        'exits 1) after the release is out, and the next package is still '
+        'published [2026-12-29]', () async {
+      write('lib_b/pubspec.yaml', 'name: lib_b\nversion: 1.0.0\n');
+      write('lib_b/lib/b.dart', 'library;\n');
+      await git(['add', '.'], ws);
+      await git(['commit', '-qm', 'lib_b'], ws);
+      moveCode = 1;
+      final first = await publish('lib_a');
+      expect(first.success, isFalse);
+      expect(first.error, contains('published; consumers held or failed'));
+      expect(
+        '$out',
+        contains(
+          '== lib_a 2.3.4: consumers held or failed (above) - file them in '
+          'their quests',
+        ),
+      );
+      expect('$out', contains('lib_a 2.3.4 PUBLISHED'));
+      moveCode = 0;
+      final second = await publish('lib_b');
+      expect(second.success, isTrue, reason: '$out');
+      expect(ran, contains('dart pub publish --force @ lib_b'));
+      expect(moves, ['lib_a lib_a 2.3.4', 'lib_b lib_b 1.0.0']);
+    });
+
+    test('BK-PUB-40: the default move needs a Tom root above the package: '
+        'without one nothing moves, exit 2, and the package says so '
+        '[2026-12-29]', () async {
+      final sink = StringBuffer();
+      expect(
+        await moveConsumersOfRelease(
+          p.join(ws, 'lib_a'),
+          'lib_a',
+          '2.3.4',
+          sink,
+        ),
+        2,
+      );
+      expect('$sink', contains('no Tom root (.tom/tom_root.yaml) above'));
+      moveCode = 2;
+      final r = await publish('lib_a');
+      expect(r.success, isFalse);
+      expect(
+        '$out',
+        contains("lib_a 2.3.4: the consumers' locks were not moved"),
+      );
+    });
+
     test('BK-PUB-36: an internal package is left out; an uncommitted version '
         'bump is refused [2026-12-27]', () async {
       expect((await publish('pkg')).message, 'internal');
@@ -580,6 +719,27 @@ Package has 1 warning.
       expect('$out', contains('the working tree says 2.4.0, HEAD 2.3.4'));
     });
   });
+}
+
+/// [inner], answering no package until [listed] says so (an API that
+/// lists a version only after the upload).
+class _ListsAfter implements PubDevApi {
+  _ListsAfter(this.inner, this.listed);
+
+  final FakePubDev inner;
+  final bool Function() listed;
+
+  @override
+  Future<PublishedPackage?> package(String name) async => listed()
+      ? const PublishedPackage('lib_a', [PublishedVersion(version: '2.3.4')])
+      : null;
+
+  @override
+  Future<List<String>> dependents(String name) => inner.dependents(name);
+
+  @override
+  Future<List<int>?> archive(String name, String version) =>
+      inner.archive(name, version);
 }
 
 /// The retry after a refused upload when the version limit is not reached.

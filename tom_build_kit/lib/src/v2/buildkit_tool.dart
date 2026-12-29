@@ -2103,14 +2103,16 @@ const publishCommand = CommandDefinition(
   name: 'publish',
   description:
       'Publish the selected packages to pub.dev from a staged copy, in build '
-      'order: segment, stage, dry run, dependents, upload; --scan, --verify',
+      'order: segment, stage, dry run, dependents, upload, consumers; --scan, '
+      '--verify',
   details: '''
 `buildkit [selection] :publish [--dry-run] [--jobs <n>] [--newest-only]`
 `buildkit [selection] :publish --scan`
 `buildkit [selection] :publish --verify [--preflight] [--allow-drift] [--strict]`
 
 Each selected Dart package goes to pub.dev in build order (a dependency before
-its consumers); the first that fails stops the run. Per package:
+its consumers); the first that fails before its upload stops the run. Per
+package:
 
 1. A package already on pub.dev at its version is passed. pub.dev takes at
    most 12 versions of a package per rolling 24 hours: when it has 12 in the
@@ -2136,8 +2138,17 @@ its consumers); the first that fails stops the run. Per package:
    ADMITTED (no constraint accepts it), NOT USED and BROKEN BEFORE do not.
 6. The upload (`pub publish --force`), waited out on the rate limit; then
    until pub.dev's API lists the version, so the next package resolves it.
+7. The consumers' locks: `:locks --consumers-of <name> --target-version
+   <version>` over the Tom root (the folder holding `.tom/tom_root.yaml`):
+   the pub cache's version listing of the package is dropped, every lock
+   that resolves an older hosted version moves onto the release, and
+   `LOCK <repository> TAB <lock>` names each tracked lock it changed, to
+   commit by path once `dart analyze` passes. A held or failed consumer
+   fails the package (exit 1; file it in its quest), but the release is out
+   and the run goes on with the next package.
 
-A package with `publish_to: none` is left out. `--dry-run` stops after step 5.
+A package with `publish_to: none` is left out. `--dry-run` stops after step 5;
+a package already on pub.dev (step 1) moves no consumers.
 
 `--scan` reads only: NOT-ON-PUB, AHEAD (the local version is not on pub.dev),
 DRIFT (on pub.dev, but `lib/`, `bin/` or the dependency names differ from its
@@ -2153,7 +2164,9 @@ tests on the local tree instead, before a publish; `--strict` fails a skip.
 ''',
   exitCodes: {
     0: 'every package published (passed, left out), or read',
-    1: 'a package failed or was refused; nothing after it was published',
+    1:
+        'a package failed or was refused (nothing after it was published), '
+        'or a consumer of a published package was held or failed',
   },
   options: publishOptions,
   worksWithNatures: {DartProjectFolder},
@@ -2330,9 +2343,11 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
   every application that depends on it, then `LOCK <repository> TAB <lock>`
   for each tracked lock it changed, to commit with the todo.
 - `--consumers-of <package>`: after a release, `pub upgrade --unlock-transitive
-  <package>` in every package whose lock resolves an older hosted version;
-  `upgraded`, `held` (tried twice) or `failed` per package; `--test` runs
-  testkit in each upgraded one.
+  <package>` in every package whose lock resolves an older hosted version,
+  after dropping the pub cache's version listing of the package (not with
+  `--dry-run`); `upgraded`, `held` (tried twice) or `failed` per package,
+  then LOCK lines as above for the upgraded tracked locks; `--test` runs
+  testkit in each upgraded one. `:publish` runs it after each upload.
 - `--upgrade`: the repair of a stale lock: `pub upgrade --unlock-transitive
   <the stale tom_* packages>` in every lock with one (never a plain
   `pub upgrade`, so no third-party package moves), then the packages that

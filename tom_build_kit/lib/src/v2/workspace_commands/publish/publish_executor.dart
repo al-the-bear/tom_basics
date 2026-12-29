@@ -18,11 +18,17 @@
 ///    stage (`dependents.dart`);
 /// 6. the upload (not with `--dry-run`), waited out on pub.dev's rate
 ///    limit; then until pub.dev's API lists the version, so the next
-///    package's dry run resolves it.
+///    package's dry run resolves it;
+/// 7. after an upload, the consumers' locks below the Tom root move onto the
+///    release (`:locks --consumers-of <name> --target-version <version>`,
+///    in process): the pub cache's version listing of the package dropped,
+///    `LOCK <repository> TAB <lock>` for each tracked lock it changed. A
+///    held or failed consumer fails the package's item (the run exits 1),
+///    but the release is out and the run goes on.
 ///
-/// A package that fails stops the rest of the run: its consumers would
-/// resolve the version that did not go out. `--scan` and `--verify` only
-/// read (`scan.dart`, `verify.dart`).
+/// A package that fails before its upload stops the rest of the run: its
+/// consumers would resolve the version that did not go out. `--scan` and
+/// `--verify` only read (`scan.dart`, `verify.dart`).
 library;
 
 import 'dart:io';
@@ -31,6 +37,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
+import '../../executors/locks_executor.dart';
 import 'dependents.dart';
 import 'dry_run_check.dart';
 import 'pub_dev_api.dart';
@@ -46,6 +53,36 @@ const String publishCommandName = 'publish';
 /// Waits [d] (tests hand one that returns at once).
 typedef PublishSleeper = Future<void> Function(Duration d);
 
+/// Moves the consumers of [name] [version] onto the release after its
+/// upload; [dir] is the package. Writes its report to [sink]; exit 0, 1
+/// when a consumer is held or failed, 2 when nothing could be moved.
+typedef ConsumersMove = Future<int> Function(
+  String dir,
+  String name,
+  String version,
+  StringSink sink,
+);
+
+/// [moveConsumers] over the Tom root above [dir].
+Future<int> moveConsumersOfRelease(
+  String dir,
+  String name,
+  String version,
+  StringSink sink,
+) async {
+  final tomRoot = findTomRoot(dir);
+  if (tomRoot == null) {
+    sink.writeln('no Tom root (.tom/tom_root.yaml) above $dir');
+    return 2;
+  }
+  return moveConsumers(
+    tomRoot: tomRoot,
+    name: name,
+    version: version,
+    sink: sink,
+  );
+}
+
 /// Runs `:publish` per package of the selection.
 class PublishExecutor extends CommandExecutor {
   PublishExecutor({
@@ -56,7 +93,9 @@ class PublishExecutor extends CommandExecutor {
     DateTime Function()? clock,
     this.segmentCheck,
     this.dependentsCheck,
-  }) : api = api ?? HttpPubDevApi(),
+    ConsumersMove? consumersMove,
+  }) : consumersMove = consumersMove ?? moveConsumersOfRelease,
+       api = api ?? HttpPubDevApi(),
        runner = runner ?? runProbeCommand,
        sleep = sleep ?? Future<void>.delayed,
        clock = clock ?? DateTime.now;
@@ -76,6 +115,9 @@ class PublishExecutor extends CommandExecutor {
   /// The dependents check of a stage; default [DependentsCheck].
   final Future<DependentsReport> Function(String stage, String name)?
   dependentsCheck;
+
+  /// Step 7, the consumers' locks; default [moveConsumersOfRelease].
+  final ConsumersMove consumersMove;
 
   /// The package that failed; the run publishes nothing after it.
   String? _failed;
@@ -384,10 +426,68 @@ class PublishExecutor extends CommandExecutor {
       }
       await sleep(const Duration(seconds: 10));
     }
+
+    // A publish does not reach the consumers by itself.
+    _sink.writeln(
+      "   moving the consumers' locks: :locks --consumers-of $name "
+      '--target-version $version',
+    );
+    final indented = _IndentedSink(_sink, '   ');
+    final moved = await consumersMove(dir, name, version, indented);
+    indented.flush();
+    if (moved != 0) {
+      final why = moved == 1
+          ? 'consumers held or failed (above) - file them in their quests'
+          : "the consumers' locks were not moved (above)";
+      _sink.writeln('== $name $version: $why');
+      return ItemResult.failure(
+        path: dir,
+        name: context.name,
+        error: 'published; $why',
+      );
+    }
     return ItemResult.success(
       path: dir,
       name: context.name,
       message: 'published',
     );
+  }
+}
+
+/// Writes each line to [inner] behind [prefix].
+class _IndentedSink implements StringSink {
+  _IndentedSink(this.inner, this.prefix);
+
+  final StringSink inner;
+  final String prefix;
+  final _line = StringBuffer();
+
+  @override
+  void write(Object? object) {
+    final parts = '$object'.split('\n');
+    for (var i = 0; i < parts.length; i++) {
+      if (i > 0) {
+        inner.writeln('$prefix$_line');
+        _line.clear();
+      }
+      _line.write(parts[i]);
+    }
+  }
+
+  @override
+  void writeln([Object? object = '']) => write('$object\n');
+
+  @override
+  void writeAll(Iterable<dynamic> objects, [String separator = '']) =>
+      write(objects.join(separator));
+
+  @override
+  void writeCharCode(int charCode) => write(String.fromCharCode(charCode));
+
+  /// Writes a last line without its newline.
+  void flush() {
+    if (_line.isEmpty) return;
+    inner.writeln('$prefix$_line');
+    _line.clear();
   }
 }
