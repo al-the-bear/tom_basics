@@ -424,8 +424,8 @@ class DocsAsIsRule extends CheckRule {
 
   @override
   String get rationale =>
-      'workspace_tooling DP-part-rules-6 (a); documentation_guidelines.md '
-      '§ 3: documents state the current state, history only in the '
+      'workspace_tooling DP-part-rules-6 (a); '
+      'documentation_guidelines.md § 3: documents state the current state, history only in the '
       'documents meant for it (CHANGELOG.md)';
 
   @override

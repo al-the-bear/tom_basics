@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.48.0
+
+### Changed
+
+- `docs.source-paths`: a `**Source:**` pointer also resolves against its
+  document's own folder (a sibling document, `x.md`), before the repository,
+  the Tom root and `roots`.
+- `docs.source-paths`: changelogs are left out by default
+  (`defaultSourcePathExcludes`: the link rules' excludes plus `CHANGELOG.md`):
+  a changelog records paths of its time. AIBBAS-SRC-9, AIBBAS-SRC-10; the
+  second document of AIBBAS-SRC-6 is a `doc/` note instead of a changelog.
+
 ## 0.47.0
 
 ### Changed

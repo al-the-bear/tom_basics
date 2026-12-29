@@ -1,4 +1,4 @@
-/// The targeted lock repair (lock_currency_proposal § 4.1): a lock with a
+/// The targeted lock repair: a lock with a
 /// stale `tom_*` resolution gets `pub upgrade --unlock-transitive <the stale
 /// packages>`, nothing else; held resolutions are reported, not tried; a
 /// tracked lock only on request; offline nothing runs. pub is a stub that

@@ -7,6 +7,7 @@
 /// span on the line is a path, accepted when it names a file or folder
 /// relative to
 ///
+/// - the document's own folder (a sibling document, `x.md`),
 /// - the repository (a package-prefixed path, `tom_x/lib/src/forms/`),
 /// - the Tom root,
 /// - each folder of the `roots` parameter (a sibling repository, the
@@ -158,6 +159,15 @@ Map<String, String> _packageIndex(List<String> bases) =>
       return index;
     });
 
+/// The documents `docs.source-paths` does not judge by default: test
+/// fixtures, and the changelogs, which record older states (a release that
+/// removed a folder names it there).
+const defaultSourcePathExcludes = [
+  ...defaultLinkExcludes,
+  'CHANGELOG.md',
+  '**/CHANGELOG.md',
+];
+
 /// `docs.source-paths`.
 class SourcePathsRule extends CheckRule {
   const SourcePathsRule();
@@ -226,10 +236,11 @@ class SourcePathsRule extends CheckRule {
     ),
     RuleParameter(
       'exclude',
-      defaultValue: defaultLinkExcludes,
+      defaultValue: defaultSourcePathExcludes,
       description:
           'Globs (relative to the repository) of documents not judged: test '
-          'fixtures.',
+          'fixtures, and the changelogs, which record older states '
+          '(documentation_guidelines.md § 3).',
     ),
   ];
 
@@ -244,7 +255,8 @@ class SourcePathsRule extends CheckRule {
     final roots = [for (final r in list('roots')) p.normalize(p.join(repo, r))];
     final excludes = [
       for (final g
-          in (context.parameters['exclude'] as List?) ?? defaultLinkExcludes)
+          in (context.parameters['exclude'] as List?) ??
+              defaultSourcePathExcludes)
         Glob('$g', context: p.posix),
     ];
     final judgeDirs = context.parameters['directoryClaims'] != false;
@@ -285,6 +297,7 @@ class SourcePathsRule extends CheckRule {
       for (final (line, paths, packages) in sourcePointers(text)) {
         for (final path in paths) {
           final candidates = [
+            p.join(p.dirname(s.absolute(doc)), path),
             for (final b in pathBases) p.join(b, path),
             for (final pkg in packages)
               if (packageDir(pkg) case final dir?) p.join(dir, path),

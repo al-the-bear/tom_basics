@@ -268,8 +268,8 @@ class TrackedGeneratedRule extends CheckRule {
 
   @override
   String get rationale =>
-      'the rules for pull and reconcile, rules 1 and 2 (repo_skills.md '
-      '§ 2.4): a tracked test log or generated platform file changes on '
+      'the rules for pull and reconcile, rules 1 and 2 '
+      '(repo_skills.md § 2.4): a tracked test log or generated platform file changes on '
       'every run and every host, and keeps a pull from moving; the '
       'registrants are the fork-only kinds of .tom/build_artefacts.yaml';
 

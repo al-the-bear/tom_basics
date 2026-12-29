@@ -8,7 +8,7 @@
 /// and missing), a covered absence, a `.dart` path, and the record read
 /// only from where it is configured.
 ///
-/// Test IDs: AIBBAS-SRC-1..8.
+/// Test IDs: AIBBAS-SRC-1..10.
 library;
 
 import 'dart:io';
@@ -251,7 +251,7 @@ The id helpers in `lib/src/tomclient/iding/` were never used.
       'Jobs live in `advanced_ops_server/lib/src/jobs/`.\n',
     );
     write(
-      'repo/tom_ui/CHANGELOG.md',
+      'repo/tom_ui/doc/notes.md',
       '- Cites `advanced_ops_server/lib/src/jobs/`.\n',
     );
     expect(await run(), isEmpty);
@@ -262,7 +262,7 @@ The id helpers in `lib/src/tomclient/iding/` were never used.
       'docs.source-paths.unrecorded '
           'repo/tom_samples/advanced_ops_server/README.md:1 '
           'advanced_ops_server/lib/src/jobs/',
-      'docs.source-paths.unrecorded repo/tom_ui/CHANGELOG.md:1 '
+      'docs.source-paths.unrecorded repo/tom_ui/doc/notes.md:1 '
           'advanced_ops_server/lib/src/jobs/',
     ]);
   });
@@ -320,5 +320,34 @@ The id helpers in `lib/src/tomclient/iding/` were never used.
       ),
       [(1, 'lib/src/a'), (1, 'pkg/lib/src/b/c')],
     );
+  });
+
+  test('AIBBAS-SRC-9: a pointer to a sibling of its document resolves; one '
+      'to a sibling of another folder does not [2026-12-29]', () async {
+    write('repo/quests/webwork/research_a.md', '# A\n');
+    write(
+      'repo/quests/webwork/plan.md',
+      '# Plan\n\n**Source:** `research_a.md` §1\n',
+    );
+    write(
+      'repo/quests/other/plan.md',
+      '# Plan\n\n**Source:** `research_a.md`\n',
+    );
+    expect(await run(), [
+      'docs.source-paths.unresolved repo/quests/other/plan.md:3 research_a.md',
+    ]);
+  });
+
+  test('AIBBAS-SRC-10: a changelog records older states: the folder a '
+      'release removed is no claim there [2026-12-29]', () async {
+    repository();
+    write(
+      'repo/tom_ui/CHANGELOG.md',
+      '# 2.0.0\n\n- `lib/src/tomclient/` removed\n',
+    );
+    write('repo/tom_ui/doc/x.md', '# X\n\nSee `lib/src/tomclient/`.\n');
+    expect(await run(), [
+      'docs.source-paths.unrecorded repo/tom_ui/doc/x.md:3 lib/src/tomclient/',
+    ]);
   });
 }
