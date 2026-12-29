@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.113.1
+
+### Fixed
+
+- `:licenses --write`: package names are written as code in the overview's
+  tables, so a template package named `__PROJECT_NAME__` is no bold text
+  (markdownlint MD050). BK-LIC-25.
+
 ## 1.113.0
 
 ### Added

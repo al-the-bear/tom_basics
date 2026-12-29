@@ -423,7 +423,7 @@ String renderLicenses(
           ? '.'
           : _join(pkg.repo, pkg.dir);
       lines.add(
-        '| ${pkg.name} | `$path` | $lf | ${vis[pkg.repo] ?? 'unknown'} |',
+        '| `${pkg.name}` | `$path` | $lf | ${vis[pkg.repo] ?? 'unknown'} |',
       );
     }
     lines.add('');

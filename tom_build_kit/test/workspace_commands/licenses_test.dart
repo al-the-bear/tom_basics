@@ -322,9 +322,23 @@ void main() {
       licenseFindings(repos, packages, const []),
       '2026-12-27',
     );
-    expect(md, contains('| p |'));
+    expect(md, contains('| `p` |'));
     expect(md, contains('MISSING'));
     expect(md, contains('## Packages by licence'));
     expect(md, contains('Generated on 2026-12-27 by `buildkit :licenses'));
+  });
+
+  test('BK-LIC-25: a package name is written as code, so a template name '
+      'such as __PROJECT_NAME__ is not read as emphasis [2026-12-29]', () {
+    final repos = [repo('a', 'private')];
+    final md = renderLicenses(
+      repos,
+      [pkg('a', '__PROJECT_NAME__', null)],
+      const [],
+      const [],
+      '2026-12-29',
+    );
+    expect(md, contains('| `__PROJECT_NAME__` |'));
+    expect(md, isNot(contains('| __PROJECT_NAME__ |')));
   });
 }
