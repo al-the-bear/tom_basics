@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.115.5
+
+### Fixed
+
+- `:check --staged` with a `--scope` that has no item is a pass again: the
+  commit stages nothing the staged rules judge. 1.115.0 refused it (exit 2),
+  so the `_ai` hook (`buildkit :check --scope _ai --staged`) refused such a
+  commit, a snapshot of the AI state among them. A run without `--staged`
+  still refuses a `--scope` that matches nothing. BK-CHK-17.
+
 ## 1.115.4
 
 ### Fixed
