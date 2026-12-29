@@ -398,7 +398,13 @@ void main() {
     }, skip: codeSkip);
   });
 
-  group('convergence on single hosts (test_symmetric_code_convergence.sh)', () {
+  // Three hosts through two rounds of pull and local push: on Windows each
+  // git process is slow enough that the file's five minutes do not suffice
+  // (legiondary01, 2026-12-29: over five minutes for BK-CSK-53).
+  group(
+    'convergence on single hosts (test_symmetric_code_convergence.sh)',
+    timeout: Timeout.factor(Platform.isWindows ? 4 : 1),
+    () {
     late CodeFleet g;
     setUp(() {
       if (codeSkip != null) return;
@@ -522,7 +528,8 @@ void main() {
       expect(ok.exit, 0, reason: all(ok));
       expect(g.subjects('lib'), contains('lib: host1'));
     }, skip: codeSkip);
-  });
+    },
+  );
 
   group('push_code usage', () {
     test('BK-CSK-55: an unknown argument is exit 2 [2026-12-24]', () async {

@@ -28,7 +28,9 @@
 /// comment block; in Markdown a named document carries through a run of
 /// citations (`§5.2/§5.12`, `§4.1 + §4.4.3`), a link's target or a document
 /// named after the number (`§9.6 of x.md`) counts, a standard's own
-/// numbering (`RFC 2045 §5.1`) is attributed to nothing, and a bare number
+/// numbering (`RFC 2045 §5.1`) and a configured specification name
+/// (`namedDocuments`: `SOM §11.9`) are attributed to nothing, and so is the
+/// run of citations after them (`SOM §11.4, §11.11`), and a bare number
 /// is the citing document's own when it has numbered headings. The document
 /// is looked up from the citing file's folder up to the repository, then by
 /// its file name in the document index (only an unambiguous name answers).
@@ -133,6 +135,9 @@ class SectionRefsSyntax {
     namedSource = RegExp('(\\.md`?$more)\\s*\$', caseSensitive: false);
     _named = names.isEmpty ? null : RegExp('(?:$names)', caseSensitive: false);
     externalStandard = std == null ? null : RegExp('$std\\s*\$');
+    externalName = namedDocuments.isEmpty
+        ? null
+        : RegExp('(?:${namedDocuments.join('|')})\\s*\$', caseSensitive: false);
     workItem = workItems.isEmpty
         ? null
         : RegExp('\\b(?:${workItems.join('|')})\\s*\$', caseSensitive: false);
@@ -162,6 +167,10 @@ class SectionRefsSyntax {
 
   /// A standard's own numbering immediately left of a sign.
   late final RegExp? externalStandard;
+
+  /// A configured specification name immediately left of a sign
+  /// (`SOM §11.9`): a document of its own, never located.
+  late final RegExp? externalName;
 
   /// A work-item word immediately left of a sign.
   late final RegExp? workItem;
@@ -380,8 +389,11 @@ List<SectionCitation> markdownSectionCitations(
         position = m.end;
         continue;
       }
-      if (syntax.externalStandard?.hasMatch(between) ?? false) {
-        run = null;
+      // A standard's own numbering or a configured specification name is
+      // attributed to nothing, and so is the run of citations after it.
+      if ((syntax.externalStandard?.hasMatch(between) ?? false) ||
+          (syntax.externalName?.hasMatch(between) ?? false)) {
+        run = _external;
         position = m.end;
         continue;
       }
@@ -389,6 +401,9 @@ List<SectionCitation> markdownSectionCitations(
         run = named;
       } else if (run == null || !joins) {
         run = own;
+      } else if (identical(run, _external)) {
+        position = m.end;
+        continue;
       }
       out.add((line: i + 1, document: run, number: m.group(1)!));
       position = m.end;
@@ -404,6 +419,10 @@ List<SectionCitation> markdownSectionCitations(
   }
   return out;
 }
+
+/// The run of a standard or a configured specification name: its citations
+/// are attributed to nothing.
+const _external = '\u0000external';
 
 final Map<String, Map<String, List<String>>> _indexes = {};
 

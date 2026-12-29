@@ -142,8 +142,16 @@ const binCoreBinaries = {
 };
 
 /// The commands of a build of the committed state (`--as-committed`): no
-/// `:versioner`, no regeneration, the tracked locks enforced.
-const binAsCommittedCommands = [':pubget', '--enforce-lockfile', ':compiler'];
+/// `:versioner`, no regeneration, the tracked locks enforced, and an
+/// untracked (library) lock resolved anew: what a host resolved months ago is
+/// no part of the committed state, and the freshness check after the build
+/// judges a library's generated files against it (build_tom genfresh1).
+const binAsCommittedCommands = [
+  ':pubget',
+  '--enforce-lockfile',
+  '--upgrade-untracked',
+  ':compiler',
+];
 
 /// The check an as-committed build runs instead of regenerating: whether the
 /// committed bridges and reflection files are current. It writes no project

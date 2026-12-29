@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.49.4
+
+### Fixed
+
+- `docs.section-refs`: in Markdown a configured specification name
+  (`namedDocuments`, `SOM §11.9`) is attributed to nothing, as a standard's own
+  numbering is, and so is the run of citations after either (`SOM §11.4,
+  §11.11`, `RFC 2045 §5.1 and §5.2`). Before, such a citation was taken for the
+  citing document's own section and reported as `missing-section`
+  (AIBBAS-SRF-14; tom_specs secrefs1).
+
+## 0.49.3
+
+### Fixed
+
+- The D4rt bridges of dcli (`lib/src/d4rt/bridges/dcli_bridges.b.dart`)
+  follow `dcli_core` 10.4.1 (`RestoreFileException` with `actionError`,
+  `actionStackTrace`, `restoreFailures`, `backupDirectory`), and the package
+  requires it (`dcli_core: ^10.4.1`): a library's lock is not tracked, so the
+  bridges were current on a host whose lock still held 10.4.0 and NOT CURRENT
+  on one that had resolved 10.4.1 (`:regenerate --check` differed per host).
+
 ## 0.49.2
 
 ### Fixed

@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.115.2
+
+### Added
+
+- `:pubget --upgrade-untracked`: a project whose `pubspec.lock` is not tracked
+  (a library) gets `pub upgrade`, the newest resolution its constraints allow,
+  the same on every host; a tracked lock is left to `pub get` (or
+  `--enforce-lockfile`). BK-PUBGIT-4.
+
+### Fixed
+
+- The binaries build of the committed state (`--as-committed`) runs
+  `:pubget --enforce-lockfile --upgrade-untracked`: a library's untracked lock
+  kept what each host had resolved months ago (bigbeast: tom_d4rt 1.229.0
+  against 1.298.9 elsewhere, held by an old `build` and `test`), so the
+  freshness check after the build judged the same committed bridges
+  differently per host.
+
+## 1.115.1
+
+### Fixed
+
+- `:regenerate --check`: a project the D4rt or reflection generator reads
+  without a `pubspec.lock` fails with `no pubspec.lock: the dependencies are
+  not resolved` instead of the generator's `No exports found in barrel
+  files`.
+- On tom_build_base 2.83.0: a Windows path a generator prints keeps its
+  separators in buildkit's output (d4rtgen's `would change` lines and
+  warnings came out as `libsrcbridgesx.b.dart`, `C:Codeal_the_bear`).
+  BK-RGN-15.
+
+### Documentation
+
+- `:regenerate --check` (help and user guide) names what makes a file NOT
+  CURRENT, and the two causes that depend on the host: an untracked library
+  lock that resolves another version, and a project without a lock.
+
 ## 1.115.0
 
 ### Changed

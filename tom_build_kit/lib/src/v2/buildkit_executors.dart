@@ -136,6 +136,10 @@ class PubGetExecutor extends CommandExecutor {
         'pubget',
         'pubgetall',
       ].any((c) => args.optionsFor(c)['enforce-lockfile'] == true),
+      upgradeUntracked: [
+        'pubget',
+        'pubgetall',
+      ].any((c) => args.optionsFor(c)['upgrade-untracked'] == true),
     );
   }
 
@@ -514,11 +518,13 @@ Future<ItemResult> _pubGetItem(
   CommandContext context,
   String executable, {
   bool enforceLockfile = false,
+  bool upgradeUntracked = false,
 }) async {
   final outcome = await runPubGet(
     context.path,
     executable,
     enforceLockfile: enforceLockfile,
+    upgradeUntracked: upgradeUntracked,
   );
   if (outcome.exitCode != 0) {
     final command = outcome.upgraded.isEmpty ? 'pub get' : 'pub upgrade';
@@ -533,6 +539,8 @@ Future<ItemResult> _pubGetItem(
     name: context.name,
     message: outcome.upgraded.isEmpty
         ? 'pub get OK'
+        : outcome.upgraded.first == '*'
+        ? 'pub upgrade OK (the lock is not tracked)'
         : 'pub get OK after pub upgrade ${outcome.upgraded.join(' ')}',
   );
 }

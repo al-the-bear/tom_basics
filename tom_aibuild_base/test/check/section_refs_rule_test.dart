@@ -579,6 +579,34 @@ void main() {}
     });
   });
 
+  test('AIBBAS-SRF-14: in Markdown a configured specification name, like a '
+      'standard, is attributed to nothing, and so is the run of citations '
+      'after it; a standard\'s run is external too [2026-12-29]', () {
+    final syntax = SectionRefsSyntax(namedDocuments: [r'\bSOM\b']);
+    const cases = [
+      ('The notation is SOM §11.9.', <String>[]),
+      ('only to a section it holds (SOM §11.4, §11.11): every', <String>[]),
+      ('SOM §11.9 says so; §4 here.', ['own.md']),
+      ('RFC 2045 §5.1 and §5.2 make it so.', <String>[]),
+      ('Per §2.0, then SOM §7.', ['own.md']),
+    ];
+    for (final (line, expected) in cases) {
+      expect(
+        [
+          for (final c in markdownSectionCitations(
+            line,
+            fileName: 'own.md',
+            hasSections: true,
+            syntax: syntax,
+          ))
+            c.document,
+        ],
+        expected,
+        reason: line,
+      );
+    }
+  });
+
   test('AIBBAS-SRF-13: a generated line megabytes long with thousands of '
       'signs is read in linear time: a name is looked for in a window left '
       'of each sign (tom_ai/ai_build\'s 6.9 MB model line timed the rule out '

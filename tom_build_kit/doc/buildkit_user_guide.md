@@ -215,6 +215,10 @@ once with `pub upgrade <every git package of the lock>` and prints `Retrying wit
 for a Flutter package); the project's result says `pub get OK after pub upgrade ...`. A tracked lock (an
 application's) is never upgraded this way: its failure is reported as it is.
 
+**`--upgrade-untracked`** gives a project whose `pubspec.lock` is not tracked `pub upgrade` instead of `pub get`: the
+newest resolution its constraints allow, the same on every host, where `pub get` keeps what the host resolved first.
+A tracked lock is left to `pub get` (or `--enforce-lockfile`). The binaries build of the committed state uses it.
+
 **A stale `tom_*` resolution is repaired first.** Before `pub get`, `:pubget` and `:pubgetall` judge the project's
 untracked (library) lock against pub.dev, as `:locks --check` does, and give a lock with a stale `tom_*` resolution
 `pub upgrade --unlock-transitive <the stale packages>`: they move, nothing else does. Each project with a stale or
@@ -1710,6 +1714,16 @@ arguments), and an entry without one is regenerated in place, compared and put b
 `outputs` is a finding (`writes-undeclared`): declare it. A current step's hashes are kept, so the next check is a
 lookup. Exit code 1 when a step is not current or fails.
 
+**What makes a file NOT CURRENT.** The generator, run on this host's checkout, would write it differently: its sources
+changed (the project's own code, a reflected declaration, the barrel files of a bridged package), the generator
+changed (a newer `d4rtgen` or `reflectiongenerator` writes other code), or a dependency the generator reads resolves
+to another version. The last one depends on the host when the project's `pubspec.lock` is not tracked (a library):
+each host's own lock decides which version of a bridged package the bridges are compared with, so two hosts at the
+same commits can disagree. A library whose bridges follow a dependency's API therefore states that version as its
+lower bound (`dcli_core: ^10.4.1` in tom_aibuild_base), and the check needs the project's dependencies resolved: a
+project without a `pubspec.lock` fails (`No exports found in barrel files`) instead of being judged. A generated file
+regenerated and not yet committed is current on the host that wrote it and NOT CURRENT on every other.
+
 **Syntax:**
 
 ```bash
@@ -2788,8 +2802,10 @@ way on every builder; a build by hand without it behaves as described above.
 
 - No `:versioner`: the committed version stamps are compiled as they are (the bootstrap skips its
   versioner too).
-- `:pubget --enforce-lockfile`: a project with a tracked `pubspec.lock` gets exactly its lock; one whose
-  lock is untracked resolves as always (an ignored file).
+- `:pubget --enforce-lockfile --upgrade-untracked`: a project with a tracked `pubspec.lock` gets exactly its lock;
+  one whose lock is untracked (an ignored file, a library's) gets `pub upgrade`: the newest resolution its constraints
+  allow, the same on every host. What a host resolved months ago is no part of the committed state, and the freshness
+  check after the build judges a library's generated files against that resolution.
 - No `:d4rtgen` and no `:reflectiongenerator`: `:regenerate --check --only bridges --only reflection`
   runs instead, and a generated file that is not current is reported (`NOT CURRENT`), never rewritten.
   No generator lock is moved.

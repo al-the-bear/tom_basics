@@ -179,4 +179,66 @@ sdks:
       expect(gitPackagesInLock(p.join(root.path, 'missing.lock')), isEmpty);
     },
   );
+
+  test('BK-PUBGIT-4: --upgrade-untracked resolves an untracked lock anew '
+      '(the newest its constraints allow, as on every other host); a tracked '
+      'lock keeps --enforce-lockfile (build_tom genfresh1) [2026-12-29]',
+      () async {
+    // gitdep@main at commit one, then main moves to commit two with no
+    // conflict: a plain pub get keeps commit one.
+    String gitdepPubspec(String v) =>
+        'name: gitdep\nversion: $v\nenvironment: {sdk: ^3.0.0}\n';
+    package('gitdep', gitdepPubspec('1.0.0'));
+    git(dir('gitdep'), ['init', '-q', '-b', 'main']);
+    git(dir('gitdep'), ['add', '-A']);
+    git(dir('gitdep'), ['commit', '-qm', 'one']);
+    package(
+      'app',
+      'name: app\nenvironment: {sdk: ^3.0.0}\ndependencies:\n'
+          '  gitdep: {git: {url: ${dir('gitdep')}, ref: main}}\n',
+    );
+    final first = Process.runSync(
+      'dart',
+      ['pub', 'get'],
+      workingDirectory: dir('app'),
+      environment: env,
+    );
+    expect(first.exitCode, 0, reason: '${first.stdout}${first.stderr}');
+    package('gitdep', gitdepPubspec('2.0.0'));
+    git(dir('gitdep'), ['commit', '-qam', 'two']);
+
+    Future<ProcessResult> run(List<String> options) => Process.run(
+      'dart',
+      [
+        'run',
+        _buildkit,
+        '-R',
+        root.path,
+        '-s',
+        dir('app'),
+        ':pubget',
+        ...options,
+      ],
+      workingDirectory: dir('app'),
+      environment: env,
+    );
+
+    final plain = await run(['--enforce-lockfile']);
+    expect(plain.exitCode, 0, reason: '${plain.stdout}${plain.stderr}');
+    expect(lock(), contains('version: "1.0.0"'));
+    final fresh = await run(['--enforce-lockfile', '--upgrade-untracked']);
+    final out = '${fresh.stdout}${fresh.stderr}';
+    expect(fresh.exitCode, 0, reason: out);
+    expect(lock(), contains('version: "2.0.0"'));
+    expect(out, contains('pub upgrade OK (the lock is not tracked)'));
+
+    // A tracked lock is the committed state: enforced, never upgraded.
+    git(dir('app'), ['init', '-q', '-b', 'main']);
+    git(dir('app'), ['add', 'pubspec.lock']);
+    git(dir('app'), ['commit', '-qm', 'lock']);
+    final before = lock();
+    final kept = await run(['--enforce-lockfile', '--upgrade-untracked']);
+    expect(kept.exitCode, 0, reason: '${kept.stdout}${kept.stderr}');
+    expect(lock(), before);
+  });
 }

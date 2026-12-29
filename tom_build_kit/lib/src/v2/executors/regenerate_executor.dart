@@ -367,6 +367,19 @@ class _Run {
     final dir = project.absolutePath;
     final entry = step.entry;
     if (entry == null) {
+      // The driven generators read the resolved dependencies: without a lock
+      // they cannot judge the files (d4rtgen: `No exports found in barrel
+      // files`), and that is said as it is.
+      if (!File(p.join(dir, 'pubspec.lock')).existsSync()) {
+        return (
+          current: false,
+          failed: true,
+          lines: const [
+            'no pubspec.lock: the dependencies are not resolved, so the '
+                'generated files cannot be judged (dart pub get first)',
+          ],
+        );
+      }
       return step.name == d4rtStep ? _d4rtCheck(dir) : _reflectionCheck(dir);
     }
     if (entry.check.isNotEmpty) return _commandCheck(dir, entry.check);

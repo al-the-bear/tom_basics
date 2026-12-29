@@ -16,6 +16,7 @@ import 'package:tom_build_kit/src/v2/skill/dirty/dirty_fleet.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_scan.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_work_executor.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_dirty_scan.dart';
+import 'fixture_paths.dart';
 
 /// `.claude/skills` above this package, or null.
 final String? dwSkills = () {
@@ -76,26 +77,34 @@ class DwFixture {
 \tdefaultBranch = main
 [protocol "file"]
 \tallow = always
-[url "$remotes/"]
-\tinsteadOf = git@fixture:
 ''');
     final env = {
       'GIT_CONFIG_GLOBAL': config.path,
       'GIT_CONFIG_NOSYSTEM': '1',
       'TOM_FIXTURE_HERMETIC_GITCONFIG': config.path,
+      // The origins as `git@fx<id>:<name>.git`, mapped onto the remotes by
+      // the script with their native path (also on Windows, where Git Bash
+      // names the temporary folder `/tmp`, which git.exe cannot read).
+      'TOM_FIXTURE_GIT_URLS': '1',
     };
-    final built = Process.runSync('bash', [
-      p.join(dwSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh'),
-      dest,
+    final built = Process.runSync(fixtureBash, [
+      fixturePath(p.join(dwSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh')),
+      fixturePath(dest),
       '--hosts',
       '1',
     ], environment: env);
     if (built.exitCode != 0) throw StateError('fixture: ${built.stderr}');
+    // The tests' own name for the remotes, added after the script: its
+    // `git config url.<remotes>/.insteadOf` would replace a value set before.
+    config.writeAsStringSync(
+      '[url "${fixturePath(remotes)}/"]\n\tinsteadOf = git@fixture:\n',
+      mode: FileMode.append,
+    );
     final host = p.join(dest, 'hosts', 'host1');
     final yaml = File(p.join(host, 'repos.yaml'));
     yaml.writeAsStringSync(
       yaml.readAsStringSync().replaceAllMapped(
-        RegExp('"${RegExp.escape(remotes)}/([a-z0-9]+)\\.git"'),
+        RegExp(r'"?git@fx[0-9]+:([a-z0-9]+)\.git"?'),
         (m) => 'git@fixture:${m[1]}.git',
       ),
     );
@@ -113,7 +122,7 @@ class DwFixture {
         ..writeln('  - id: $id')
         ..writeln('    hostnames: ["fixture-$id"]')
         ..writeln('    ssh: $ssh')
-        ..writeln('    root: "$root"')
+        ..writeln('    root: "${fixturePath(root)}"')
         ..writeln('    shell: bash')
         ..writeln('    ai: true');
     }

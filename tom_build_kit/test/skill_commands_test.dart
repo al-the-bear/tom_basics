@@ -39,6 +39,7 @@ import 'package:tom_build_kit/src/v2/skill/skill_dirty_scan.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_messages.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_reconcile_code.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_status.dart';
+import 'helpers/fixture_paths.dart';
 
 /// `.claude/skills` above this package, or null.
 final String? skills = () {
@@ -117,8 +118,6 @@ void buildFleet() {
 \tdefaultBranch = main
 [protocol "file"]
 \tallow = always
-[url "$remotes/"]
-\tinsteadOf = git@fixture:
 [merge "generated-newer-wins"]
 \tdriver = true
 [merge "pubspec-lock-last-changed"]
@@ -128,20 +127,30 @@ void buildFleet() {
     'GIT_CONFIG_GLOBAL': config.path,
     'GIT_CONFIG_NOSYSTEM': '1',
     'TOM_FIXTURE_HERMETIC_GITCONFIG': config.path,
+    // The origins as `git@fx<id>:<name>.git`, mapped onto the remotes by the
+    // script with their native path (also on Windows, where Git Bash names
+    // the temporary folder `/tmp`, which git.exe cannot read).
+    'TOM_FIXTURE_GIT_URLS': '1',
   };
-  final built = Process.runSync('bash', [
-    p.join(skills!, '_lib', 'fixtures', 'make_fixture_repos.sh'),
-    dest,
+  final built = Process.runSync(fixtureBash, [
+    fixturePath(p.join(skills!, '_lib', 'fixtures', 'make_fixture_repos.sh')),
+    fixturePath(dest),
     '--hosts',
     '2',
   ], environment: env);
   if (built.exitCode != 0) throw StateError('fixture: ${built.stderr}');
+  // The tests' own name for the remotes, added after the script: its
+  // `git config url.<remotes>/.insteadOf` would replace a value set before.
+  config.writeAsStringSync(
+    '[url "${fixturePath(remotes)}/"]\n\tinsteadOf = git@fixture:\n',
+    mode: FileMode.append,
+  );
   h1 = p.join(dest, 'hosts', 'host1');
   h2 = p.join(dest, 'hosts', 'host2');
   final yaml = File(p.join(h1, 'repos.yaml'));
   yaml.writeAsStringSync(
     yaml.readAsStringSync().replaceAllMapped(
-      RegExp('"${RegExp.escape(remotes)}/([a-z0-9]+)\\.git"'),
+      RegExp(r'"?git@fx[0-9]+:([a-z0-9]+)\.git"?'),
       (m) => 'git@fixture:${m[1]}.git',
     ),
   );
@@ -230,8 +239,8 @@ bool get hasShellScan {
 /// (`TOM_SKILL_SHELL=1`: not the buildkit the skill would find).
 String skillRun(String host, List<String> command, {String? stdin}) {
   final r = Process.runSync(
-    'bash',
-    command,
+    fixtureBash,
+    [for (final c in command) fixturePath(c)],
     workingDirectory: host,
     environment: {...env, 'TOM_WS_ROOT': host, 'TOM_SKILL_SHELL': '1'},
   );
@@ -257,11 +266,11 @@ Future<String> skillProbe(String host) async {
   ];
   String q(String s) => "'${s.replaceAll("'", r"'\''")}'";
   final proc = await Process.start(
-    'bash',
+    fixtureBash,
     ['-s'],
     environment: {...env, 'TOM_SKILL_SHELL': '1'},
   );
-  proc.stdin.write('TFS_ROOT=${q(host)}\nTFS_ENTRIES=${q(lines.join('\n'))}\n');
+  proc.stdin.write('TFS_ROOT=${q(fixturePath(host))}\nTFS_ENTRIES=${q(lines.join('\n'))}\n');
   proc.stdin.write(
     File(p.join(skills!, '_lib', 'status_probe.sh')).readAsStringSync(),
   );
@@ -436,7 +445,9 @@ void main() {
             behind: '1',
             lagAt: '${now - 600}',
           ),
-          'RUNBRANCH\tcode/app\trun1\t1\t${p.join(h1, '.worktrees/run1/code/app')}',
+          // git worktree list names the worktree with forward slashes.
+          'RUNBRANCH\tcode/app\trun1\t1\t'
+              '${fixturePath(p.join(h1, '.worktrees/run1/code/app'))}',
           statusRow(
             h1,
             'forks/fork',
@@ -751,7 +762,7 @@ void main() {
           ('up/up', 'README.md'),
           ('', 'note.md'),
         ])
-          '${repo.isEmpty ? h1 : p.join(h1, repo)}\t$file',
+          '${repo.isEmpty ? h1 : p.normalize(p.join(h1, repo))}\t$file',
       });
       if (hasShellScan) {
         skillRun(h1, [
@@ -1491,10 +1502,10 @@ void main() {
         '${config.readAsStringSync().replaceAll('[merge "generated-newer-wins"]\n\tdriver = true\n', '')}'
         '[merge "generated-newer-wins"]\n'
         '\tname = Generated build-artifact newer-build-wins merge\n'
-        '\tdriver = "$buildkit" :merge-driver generated-newer-wins '
+        '\tdriver = "${fixturePath(buildkit)}" :merge-driver generated-newer-wins '
         '%O %A %B %L %P\n'
         '[core]\n'
-        '\tattributesFile = $attributes\n',
+        '\tattributesFile = ${fixturePath(attributes)}\n',
       );
       const file = 'lib/app.versioner.dart';
       commitFile(
