@@ -22,7 +22,7 @@ model, a browser build — can take it.
 ## Overview
 
 | Type | Kind | Purpose |
-| ---- | ---- | ------- |
+| --- | --- | --- |
 | `TomUndoStack<E>` | class | A bounded undo/redo stack of entries of type `E` |
 | `tomApplyAll` | function | Applies a list of steps; on a failure puts back the ones already applied, then rethrows |
 | `tomApplyAllAsync` | function | `tomApplyAll` for steps that complete asynchronously |
@@ -67,7 +67,7 @@ void main() {
 must be at least 1.
 
 | Member | What it does |
-| ------ | ------------ |
+| --- | --- |
 | `push(entry)` | Adds `entry` as the newest undoable act, clears the redo stack and drops the oldest entries beyond `maxEntries`. |
 | `undo([apply])` | Applies `apply` to the newest undoable entry, then moves it to the redo stack. Returns the entry, or null when there is nothing to undo. |
 | `redo([apply])` | Applies `apply` to the newest undone entry, then moves it back to the undo stack. Returns the entry, or null. |
@@ -209,7 +209,7 @@ first.
 ## Error Handling
 
 | Situation | What happens |
-| --------- | ------------ |
+| --- | --- |
 | The application passed to `undo` / `redo` throws | The exception propagates; both stacks stay as they were. |
 | The `Future` of `undoAsync` / `redoAsync` completes with an error | The returned `Future` completes with that error; the entry stays where it was, and the next asynchronous call proceeds. |
 | `undo` / `redo` while an asynchronous one is applying | `StateError` ("an asynchronous undo or redo is still applying its entry"). |
@@ -220,7 +220,8 @@ first.
 ## Best Practices
 
 - **Keep one stack per history** and build on `TomUndoStack` rather than on a
-  hand-written list; `_bin/check_undo_stacks.py` at the workspace root finds
+  hand-written list; the pattern `undo-stack` of the rule
+  `code.forbidden-patterns` (`buildkit :check` at the workspace root) finds
   hand-rolled ones.
 - **Let the error reach the user.** A failing undo leaves the entry undoable; the
   caller is the one place that can say what happened.

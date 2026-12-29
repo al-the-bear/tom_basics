@@ -243,7 +243,7 @@ folder, submodules not checked out).
 ```bash
 testkit :baseline                           # a project without testlog/: record its first run
 git submodule update --init --recursive     # a check that read too few files
-python3 _bin/check_doc_links_workspace.py   # run checks from the workspace root
+buildkit :check --rule links                # run checks from the workspace root
 ```
 
 ## testkit records `--` for a test that passes

@@ -19,13 +19,13 @@ The two files the build tools read have JSON schemas in the Tom root's `.tom/jso
   ```
 
   The path is relative to the file. A new `buildkit.yaml` gets the line with the right number of `../`.
-- **The check** validates every tracked `buildkit_master.yaml` / `buildkit.yaml` against its schema and checks the first line; run it by hand from the container root after changing a declaration, a reader or build files:
+- **The check** is two rules of `buildkit :check`: `buildfile.schema` validates each project's `buildkit.yaml` and `buildfile.master-schema` every `buildkit_master.yaml` of the workspace, each against its schema and its first line; run them by hand from the container root after changing a declaration, a reader or build files:
 
   ```bash
-  python3 _bin/check_buildkit_schemas.py
+  buildkit :check --rule buildfile.schema,buildfile.master-schema
   ```
 
-  A file that tests invalid input on purpose goes into the script's `EXCEPTIONS` with its reason (there is none today).
+  A file that tests invalid input on purpose is an exception with its reason: an `exclude` glob of `buildfile.master-schema`, or a `checks: exceptions:` entry of `buildkit_master.yaml` (there is none today).
 
 ## How the readers treat the keys
 

@@ -182,15 +182,15 @@ repository has checked out, `release()` resets it.
 
 - A test that needs only a few packages builds them under the package's own `.dart_tool/` and runs the tool rooted
   there (`buildkit -R <fixture> -s <fixture> ...`), so the workspace is not read at all.
-- `python3 _bin/check_build_tool_test_roots.py` reports a build-tool test that takes the live root.
+- `buildkit :check --rule tests.clone-root` reports a build-tool test that takes the live root.
 
 ## Before calling a change done
 
 ```bash
 dart analyze                                         # no issue in the changed packages
 testkit :test                                        # the suites of the changed packages
-python3 _bin/check_doc_links_workspace.py --quiet    # the links of the changed documents resolve
-python3 _bin/check_build_cleanup_references.py       # no retired build tool named
+buildkit :check --rule links                         # the links of the changed documents resolve
+buildkit :check --rule retired.build-references      # no retired build tool named
 ```
 
 Then commit the change, [publish](#publish-from-a-staged-copy) when it is to reach other packages, [move the

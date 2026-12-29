@@ -64,7 +64,7 @@ import 'package:tom_undo/tom_undo.dart';
 ## Features
 
 | Feature | What it does |
-| ------- | ------------ |
+| --- | --- |
 | **Applied first, moved second** | `undo` and `redo` apply an entry and only then move it between the stacks, so an application that throws leaves the entry where it was and the error reaches the caller. |
 | **Asynchronous application, one at a time** | `undoAsync` and `redoAsync` do the same for an application that completes later. A second one started while the first applies waits for it, so two quick undos take back two entries rather than one twice. While one applies (`isApplying`), a synchronous `undo` or `redo` is refused with a `StateError`. |
 | **Bounded** | A `push` clears the redo stack and drops the oldest entries beyond `maxEntries`, which can be changed on an open stack. |
@@ -96,14 +96,14 @@ dart run example/tom_undo_example.dart
 
 ## One stack, kept one
 
-`_bin/check_undo_stacks.py` at the workspace root finds an undo or redo history
+The pattern `undo-stack` of the rule `code.forbidden-patterns`, run by
+`buildkit :check` at the workspace root, finds an undo or redo history
 written by hand anywhere else — a field or local named like `_undo` or
 `_redoStack` that starts as an empty list or queue — and its fix is this
 package, not a rename:
 
 ```bash
-./_bin/check_undo_stacks.py --strict   # exit 1 on a hand-rolled stack
-python3 _bin/test_check_undo_stacks.py # the check's own tests
+buildkit :check --rule code.forbidden-patterns   # exit 1 on a hand-rolled stack
 ```
 
 It is started by hand, like every check in the workspace.
@@ -113,7 +113,7 @@ It is started by hand, like every check in the workspace.
 ## Documentation
 
 | Document | What it covers |
-| -------- | -------------- |
+| --- | --- |
 | [`doc/undo.md`](doc/undo.md) | The user guide — the stack's rules, every operation with examples, asynchronous undo, composite steps, errors and limits. |
 | [`example/`](example/) | The runnable quick start. |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version. |

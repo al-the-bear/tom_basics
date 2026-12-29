@@ -1007,7 +1007,7 @@ Run it by hand from the repository, or from a project's own check script; it is 
 
 The `apidoc` command runs `dart doc` in every Dart package the traversal selects and writes the API documentation into
 a generated folder of the package, `build/api_doc` by default: the workspace's place for generated API reference
-(`_bin/check_doc_runner_output.py`). `doc/` holds hand-authored documents only, so dartdoc's own default `doc/api` is
+(the rule `docs.runner-output` of `buildkit :check`). `doc/` holds hand-authored documents only, so dartdoc's own default `doc/api` is
 never used; `build/` is gitignored in the workspace's repositories, and when git would track the output folder the
 command says so.
 
