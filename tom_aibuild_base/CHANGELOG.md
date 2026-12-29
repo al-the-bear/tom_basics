@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.4
+
+### Fixed
+
+- `docs.section-refs`: in Markdown a configured specification name
+  (`namedDocuments`, `SOM §11.9`) is attributed to nothing, as a standard's own
+  numbering is, and so is the run of citations after either (`SOM §11.4,
+  §11.11`, `RFC 2045 §5.1 and §5.2`). Before, such a citation was taken for the
+  citing document's own section and reported as `missing-section`
+  (AIBBAS-SRF-14; tom_specs secrefs1).
+
 ## 0.49.3
 
 ### Fixed
