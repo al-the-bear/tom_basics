@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.49.2
+
+### Fixed
+
+- `publishedListing` reads a package's pub.dev answer again once when the pub
+  cache holds a version the kept answer lacks (a release fetched since by
+  another package's `pub get`), so `locks.current`, `:locks --upgrade` and
+  the lock repair right after a release see it within the cache's hour too.
+  `HttpPubDevIndex` takes `pubCacheFolder` (default `defaultPubCacheFolder()`:
+  `PUB_CACHE`, else `~/.pub-cache`, `%LOCALAPPDATA%\Pub\Cache` on Windows)
+  and answers `pubCacheVersions`. AIBBAS-LCK-21.
+
 ## 0.49.1
 
 ### Fixed

@@ -5,7 +5,7 @@
 /// cache of pub.dev's answers, and the rules `locks.tracked` and
 /// `locks.current` on the fixture tree.
 ///
-/// Test IDs: AIBBAS-LCK-1..20.
+/// Test IDs: AIBBAS-LCK-1..21.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -613,6 +613,80 @@ dependency_overrides:
       expect(versionsOf(await publishedListing(fixed, 'tom_m', '2.0.0')), [
         '1.0.0',
       ]);
+    });
+
+    test('AIBBAS-LCK-21: a version in the pub cache that a recent answer '
+        'lacks (a release fetched since) has the package read again once; '
+        'the lock then counts as stale [2026-12-29]', () async {
+      final now = DateTime(2026, 12, 29, 12);
+      final requests = <String>[];
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) {
+        requests.add(request.uri.pathSegments.last);
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(
+            jsonEncode({
+              'versions': [
+                for (final v in ['1.0.0', '1.1.0', '1.2.0'])
+                  {'version': v, 'pubspec': <String, Object?>{}},
+              ],
+            }),
+          );
+        request.response.close();
+      });
+      final answers = Directory(p.join(tmp.path, 'answers'))..createSync();
+      final pubCache = p.join(tmp.path, 'pub_cache');
+      for (final dir in [
+        'tom_pc_new-1.2.0',
+        'tom_pc_new_other-9.0.0',
+        'tom_pc_known-1.1.0',
+      ]) {
+        Directory(
+          p.join(pubCache, 'hosted', 'pub.dev', dir),
+        ).createSync(recursive: true);
+      }
+      // Read ten minutes ago, before 1.2.0 was released: still recent.
+      for (final name in ['tom_pc_new', 'tom_pc_known']) {
+        File(p.join(answers.path, '$name.json')).writeAsStringSync(
+          jsonEncode({
+            'day': '2026-12-29',
+            'at': now.subtract(const Duration(minutes: 10)).toIso8601String(),
+            'package': pkg(name, {'1.0.0': {}, '1.1.0': {}}).toJson(),
+          }),
+        );
+      }
+      final index = HttpPubDevIndex(
+        cacheFolder: answers.path,
+        pubCacheFolder: pubCache,
+        host: 'http://127.0.0.1:${server.port}',
+        clock: () => now,
+        timeout: const Duration(seconds: 2),
+      );
+      expect(index.pubCacheVersions('tom_pc_new'), {'1.2.0'});
+      // The lock resolves 1.1.0, which the answer knows; the pub cache's
+      // 1.2.0 it does not: read again, and the resolution is stale.
+      final r = await assessLock(
+        lockText: lock({'tom_pc_new': ('hosted', '1.1.0')}),
+        index: index,
+      );
+      expect(stale(r), [('tom_pc_new', '1.1.0', '1.2.0')]);
+      // A pub cache holding only known versions reads nothing.
+      final known = await assessLock(
+        lockText: lock({'tom_pc_known': ('hosted', '1.1.0')}),
+        index: index,
+      );
+      expect(known, isEmpty);
+      expect(requests, ['tom_pc_new']);
+      // Without a pub cache nothing is read from it.
+      expect(
+        HttpPubDevIndex(
+          cacheFolder: answers.path,
+          pubCacheFolder: p.join(tmp.path, 'none'),
+        ).pubCacheVersions('tom_pc_new'),
+        isEmpty,
+      );
     });
 
     test('AIBBAS-LCK-11: pub.dev\'s API answer is read as versions with '

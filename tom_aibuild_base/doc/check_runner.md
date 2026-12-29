@@ -215,7 +215,11 @@ keeps its lock ignored: its consumers resolve its dependencies.
 
 `locks.current` reads pub.dev once per run, every package's answer kept for an
 hour in `~/.tom/cache/pub_dev/`, so the verdict is the same on every host
-whatever its pub cache holds. A newer version that needs something the lock does
+whatever its pub cache holds. An answer that cannot be current is read again
+once, within the hour too: when a lock resolves a version it lacks, or when the
+pub cache (`PUB_CACHE`, else `~/.pub-cache`) holds one it lacks — a release
+fetched since by another package's `pub get` — so a repair right after a
+release sees the new version. A newer version that needs something the lock does
 not resolve holds the resolution: `pub upgrade` cannot move it, so it is no
 finding (`buildkit :locks --check` lists it as HELD with the constraint). It
 holds when a third-party dependency's constraint excludes the locked version and

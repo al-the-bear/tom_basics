@@ -134,20 +134,44 @@ class MapPubDevIndex implements PubDevIndex {
 /// pub.dev's API, each package read once per process and kept for
 /// [pubDevCacheLifetime] in [cacheFolder] (`<name>.json` with the time it
 /// was read): a second run within the hour reads nothing, and a release made
-/// since is seen at the latest an hour later. Offline, a package not read
+/// since is seen at the latest an hour later — sooner when a lock or the pub
+/// cache already holds it ([publishedListing]). Offline, a package not read
 /// today throws [PubDevUnavailable]; an answer read earlier today still
 /// serves then.
 class HttpPubDevIndex implements PubDevIndex {
   HttpPubDevIndex({
     String? cacheFolder,
+    String? pubCacheFolder,
     this.host = 'https://pub.dev',
     this.timeout = const Duration(seconds: 15),
     DateTime Function()? clock,
   }) : cacheFolder = cacheFolder ?? defaultPubDevCacheFolder(),
+       pubCacheFolder = pubCacheFolder ?? defaultPubCacheFolder(),
        _clock = clock ?? DateTime.now;
 
   /// The cache; null keeps nothing between runs.
   final String? cacheFolder;
+
+  /// The pub cache (`PUB_CACHE`, else the platform's default); null reads
+  /// none. A version of a package it holds that the kept answer lacks was
+  /// released after that answer was read ([publishedListing]).
+  final String? pubCacheFolder;
+
+  /// The versions of [name] the pub cache holds
+  /// (`hosted/pub.dev/<name>-<version>`); empty without one.
+  Set<String> pubCacheVersions(String name) {
+    final folder = pubCacheFolder;
+    if (folder == null) return const {};
+    final hosted = Directory(p.join(folder, 'hosted', 'pub.dev'));
+    if (!hosted.existsSync()) return const {};
+    final prefix = '$name-';
+    return {
+      for (final e in hosted.listSync(followLinks: false))
+        if (e is Directory && p.basename(e.path).startsWith(prefix))
+          p.basename(e.path).substring(prefix.length),
+    };
+  }
+
   final String host;
   final Duration timeout;
   final DateTime Function() _clock;
@@ -270,18 +294,22 @@ class HttpPubDevIndex implements PubDevIndex {
 }
 
 /// [name]'s published versions from [index], holding [resolved] when pub.dev
-/// has it: a lock resolving a version the listing lacks means the listing
-/// was read before that release (the cache of [HttpPubDevIndex]), so it
-/// is read again once (offline, the listing read earlier serves). Any other
-/// index answers as it is.
+/// has it: a lock resolving a version the listing lacks, or a version in the
+/// pub cache the listing lacks (a release fetched since, by the `pub get` of
+/// another package), means the listing was read before that release (the
+/// cache of [HttpPubDevIndex]), so it is read again once (offline, the
+/// listing read earlier serves). Any other index answers as it is.
 Future<PubPackage?> publishedListing(
   PubDevIndex index,
   String name,
   String resolved,
 ) async {
   final pkg = await index.package(name);
-  if (pkg == null || pkg.version(resolved) != null) return pkg;
-  if (index is! HttpPubDevIndex) return pkg;
+  if (pkg == null || index is! HttpPubDevIndex) return pkg;
+  final current =
+      pkg.version(resolved) != null &&
+      index.pubCacheVersions(name).every((v) => pkg.version(v) != null);
+  if (current) return pkg;
   try {
     return await index.refresh(name);
   } on PubDevUnavailable {
@@ -292,6 +320,20 @@ Future<PubPackage?> publishedListing(
 /// How long a package's answer in the cache of [HttpPubDevIndex] serves
 /// before it is read again.
 const pubDevCacheLifetime = Duration(hours: 1);
+
+/// The pub cache: `PUB_CACHE`, else `~/.pub-cache` (`%LOCALAPPDATA%\Pub\Cache`
+/// on Windows); null when neither names one.
+String? defaultPubCacheFolder() {
+  final env = Platform.environment;
+  final explicit = env['PUB_CACHE'];
+  if (explicit != null && explicit.isNotEmpty) return explicit;
+  if (Platform.isWindows) {
+    final local = env['LOCALAPPDATA'];
+    return local == null ? null : p.join(local, 'Pub', 'Cache');
+  }
+  final home = env['HOME'];
+  return home == null ? null : p.join(home, '.pub-cache');
+}
 
 /// The cache of pub.dev's answers: `~/.tom/cache/pub_dev/` (host-wide:
 /// pub.dev answers the same in every workspace).
