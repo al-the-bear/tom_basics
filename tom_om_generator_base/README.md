@@ -1,8 +1,8 @@
 # Tom OM Generator Base
 
-What a generator of a Dart-authored object model needs regardless of the model it generates: an analyzer driver for the model package, and a generic reader of its annotated classes with an extension point for the model's own rules.
+What a generator of a Dart-authored object model needs regardless of the model it generates: an analyzer driver for the model package, a generic reader of its annotated classes with an extension point for the model's own rules, and the writing side — a deterministic package-tree writer, Dart formatting without an SDK, manifests for every language and `.gitignore` handling.
 
-A model is written in Dart as annotated classes and enums. A generator reads it once with this package and emits whatever it emits from the read model; it never touches the analyzer itself.
+A model is written in Dart as annotated classes and enums. A generator reads it once with this package, emits its files from the read model, and writes them with the package's writer; it never touches the analyzer itself.
 
 ## Usage
 
@@ -77,6 +77,28 @@ The extension point for what differs between models. Subclass it and override wh
 
 A rule that does not fit a hook stays with its generator, as a reader subclass, rather than bending the base.
 
+### `PackageTreeWriter(outputRoot)`
+
+Writes a generated package tree: `write(files)` takes relative paths (`/` separators) to content and returns a `TreeWriteResult` with each file's `TreeFileStatus` (`created`, `changed`, `unchanged`, `deleted`).
+
+- **Stable order:** files are written, reported and recorded in sorted path order.
+- **No write when unchanged:** a file already holding the content is not touched, so a regeneration that changes nothing changes nothing on disk (`isUnchanged`).
+- **Never wiping hand-written files:** the writer keeps a ledger of the files it wrote (`.generated_files`, or `ledgerFileName`). A later run deletes only files that ledger lists and the new run no longer writes, and the folders that leaves empty; every other file under the output root is never deleted or rewritten.
+- A path outside the output root, or the ledger's own, is refused with an `ArgumentError` before anything is written.
+
+### `formatDart(source, path: …)`
+
+Formats Dart with the `dart_style` linked into the package (`kDartStyleVersion`, pinned to the workspace SDK's formatter), so a generator compiled into a binary formats without a Dart SDK. The language version is the one `dart format` would use for a file at `path`: the package config above it, else the nearest pubspec's SDK lower bound, else the latest. A source that does not parse throws `DartFormatFailure`. A generator formatting many files keeps one `DartFormat`, which caches the lookups (`format`, `formatFile`, `isFormatted`, `languageVersionOf`).
+
+### Manifests
+
+- `writeManifest(spec, format)` writes a package manifest from a `ManifestSpec` (name, version, description, license, repository, dependencies, dev dependencies, language constraint, Maven group, a banner comment) in each `ManifestFormat`: `pubspec.yaml`, `pyproject.toml`, `package.json`, `Cargo.toml`, `pom.xml`, the Go version source and a Makefile's `NAME` / `VERSION`. The same spec always gives the same text, dependencies sorted. `manifestFileName(format)` names the file.
+- `readManifestVersion(content, format)` reads the version a manifest declares; `rewriteManifestVersion` rewrites it (the package's own version only, never a dependency's); `alignManifestVersionContent` raises it but never moves a later version back.
+
+### `.gitignore`
+
+`ensureGitignoreContent(existing, globs, header: …)` appends the globs the file does not ignore yet under a managed header (written once), leaving everything else as it is; idempotent.
+
 ## Regenerating the SDK summary
 
 The embedded summary is a build artefact: when the Dart SDK or the analyzer major moves, build an analyzer `sdk_summary.sum` for the new SDK and split it into the chunk set:
@@ -89,4 +111,4 @@ The chunks are never edited or merged by hand.
 
 ## Tests
 
-`testkit :test` from this folder. The reader tests read the annotated fixture model in `test/fixtures/sample_model` (no dependencies, so it needs no package config).
+`testkit :test` from this folder. The reader tests read the annotated fixture model in `test/fixtures/sample_model` (no dependencies, so it needs no package config). `test/dart_style_pin_test.dart` fails when the SDK's formatter moves past the pin: move `dart_style` in `pubspec.yaml` and `kDartStyleVersion` together.
