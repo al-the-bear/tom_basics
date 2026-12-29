@@ -1892,6 +1892,14 @@ compared and put back; a file it writes outside its outputs is a finding
 (`writes-undeclared`). A current step's hashes are kept, so the next check
 is a lookup. `--only` takes step names and kinds (`bridges`, `reflection`
 for the driven generators); `--dry-run` names the steps that would run.
+
+A file is NOT CURRENT when the generator, run on this host's checkout,
+would write it differently: its sources changed, the generator changed, or a
+dependency it reads resolves to another version. That last one depends on
+the host for a project whose pubspec.lock is not tracked (a library): each
+host's lock decides the version the bridges are compared with; such a
+library states that version as its lower bound. A project without a lock
+fails the check instead of being judged.
 ''',
   exitCodes: {
     0: 'every step ran or was up to date (with --check: every step is current)',

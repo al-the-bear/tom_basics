@@ -1710,6 +1710,16 @@ arguments), and an entry without one is regenerated in place, compared and put b
 `outputs` is a finding (`writes-undeclared`): declare it. A current step's hashes are kept, so the next check is a
 lookup. Exit code 1 when a step is not current or fails.
 
+**What makes a file NOT CURRENT.** The generator, run on this host's checkout, would write it differently: its sources
+changed (the project's own code, a reflected declaration, the barrel files of a bridged package), the generator
+changed (a newer `d4rtgen` or `reflectiongenerator` writes other code), or a dependency the generator reads resolves
+to another version. The last one depends on the host when the project's `pubspec.lock` is not tracked (a library):
+each host's own lock decides which version of a bridged package the bridges are compared with, so two hosts at the
+same commits can disagree. A library whose bridges follow a dependency's API therefore states that version as its
+lower bound (`dcli_core: ^10.4.1` in tom_aibuild_base), and the check needs the project's dependencies resolved: a
+project without a `pubspec.lock` fails (`No exports found in barrel files`) instead of being judged. A generated file
+regenerated and not yet committed is current on the host that wrote it and NOT CURRENT on every other.
+
 **Syntax:**
 
 ```bash

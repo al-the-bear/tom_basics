@@ -6,7 +6,7 @@
 /// failing generator put back, a `tools:` program as the generator, and the
 /// D4rt and reflection generators buildkit drives (fake generators here).
 ///
-/// Test IDs: BK-RGN-1..14.
+/// Test IDs: BK-RGN-1..15.
 @Timeout(Duration(minutes: 4))
 library;
 
@@ -368,6 +368,8 @@ esac
     setUp(() {
       fakes = p.join(root.parent.path, 'fakes');
       write(p.join(project, 'lib/a.dart'), 'class A {}');
+      // The driven generators read the resolved dependencies.
+      write(p.join(project, 'pubspec.lock'), 'packages: {}\n');
     });
 
     test('BK-RGN-12: a d4rt project\'s bridges: regenerated with d4rtgen, '
@@ -460,6 +462,75 @@ esac
       ], executor: executor);
       expect(ok, 0, reason: out.toString());
       expect(out.toString(), contains('current (inputs unchanged)'));
+    }, testOn: '!windows');
+
+    test('BK-RGN-15: --check shows a Windows path the generators print with '
+        'its separators, also through the console rendering (build_tom '
+        'genfresh1) [2026-12-29]', () async {
+      write(
+        p.join(project, 'buildkit.yaml'),
+        'project_id: GEN\nd4rtgen:\n  libraries: []\n'
+        'tom_reflection_generator:\n  entry_points: []\n',
+      );
+      // Generators on Windows: d4rtgen's dry run and its warning, the
+      // reflection generator's STALE line, in Windows form.
+      final d4rt = p.join(fakes, 'd4rtgen_win');
+      write(d4rt, r'''#!/bin/sh
+printf '%s\n' "[DRY RUN]"
+printf '%s\n' '  would change lib\src\bridges\cli_api_bridges.b.dart'
+printf '%s\n' "  warning: path = 'C:\Code\al_the_bear\gen\pubspec.lock'"
+exit 0
+''');
+      final refl = p.join(fakes, 'reflection_win');
+      write(refl, r'''#!/bin/sh
+printf '%s\n' '  STALE (differs): lib\src\gen.reflection_segment.dart' >&2
+exit 1
+''');
+      Process.runSync('chmod', ['+x', d4rt, refl]);
+      final executor = RegenerateExecutor(
+        out: StringBuffer(),
+        d4rtgen: d4rt,
+        reflectiongenerator: refl,
+      );
+      final out = executor.out! as StringBuffer;
+      final (code, _) = await buildkit([
+        ':regenerate',
+        '--check',
+        '--only',
+        'bridges',
+        '--only',
+        'reflection',
+      ], executor: executor);
+      expect(code, 1);
+      final text = '$out';
+      const stale = r'stale  lib\src\bridges\cli_api_bridges.b.dart';
+      const segment = r'STALE (differs): lib\src\gen.reflection_segment.dart';
+      expect(text, contains(stale));
+      expect(text, contains(segment));
+      // The binaries build prints this output inside its report, and a tool
+      // in runWithConsoleMarkdown renders what it prints.
+      final rendered = renderConsoleMarkdown(text, styled: false);
+      expect(rendered, contains(stale));
+      expect(rendered, contains(segment));
+      expect(
+        renderConsoleMarkdown(
+          r"  warning: path = 'C:\Code\al_the_bear\gen\pubspec.lock'",
+          styled: false,
+        ),
+        r"  warning: path = 'C:\Code\al_the_bear\gen\pubspec.lock'",
+      );
+      // Without a lock the check says so instead of the generator's error.
+      File(p.join(project, 'pubspec.lock')).deleteSync();
+      out.clear();
+      final (noLock, _) = await buildkit([
+        ':regenerate',
+        '--check',
+        '--only',
+        'bridges',
+      ], executor: executor);
+      expect(noLock, 1);
+      expect('$out', contains('bridges d4rtgen: FAILED'));
+      expect('$out', contains('no pubspec.lock: the dependencies are not resolved'));
     }, testOn: '!windows');
   });
 
