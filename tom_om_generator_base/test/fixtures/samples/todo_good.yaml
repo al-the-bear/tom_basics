@@ -1,0 +1,13 @@
+# A todo record the fixture's TodoRecord schema accepts: required id, every
+# optional field omitted or null, an unknown field kept (the record is open).
+id: agkit4_sample
+status: completed
+blocked_by:
+  - ai_runtime/agkit3_sample
+  - agkit2_sample
+blocking: []
+created: 2026-12-29
+priority: null
+decisions:
+  - summary: Which writer?
+unknown_but_kept: anything

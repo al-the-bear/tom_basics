@@ -1,0 +1,260 @@
+// JsonSchemaWriter (lib/src/json_schema_writer.dart) on the fixture model,
+// checked with the workspace's JSON Schema validator
+// (package:tom_aibuild_base/json_schema.dart, draft 2020-12):
+//
+// - JS-1 the root: $schema, $id and version from @SchemaIdentity, title,
+//   description, properties in declaration order, required, openness, $defs;
+// - JS-2 the field keywords: descriptions, patterns, enums, defaults, refined
+//   types, optional means omitted or null;
+// - JS-3 deterministic output;
+// - JS-4 the hooks add and change keywords;
+// - JS-5 the written schema is a valid draft 2020-12 schema;
+// - JS-6 the good sample file validates, the bad one fails exactly where it
+//   is wrong;
+// - JS-7 a model read with other rules (no vocabulary): every field optional,
+//   closed, opaque types any;
+// - JS-8 an unknown root class is refused.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+import 'package:tom_aibuild_base/json_schema.dart';
+import 'package:tom_om_generator_base/tom_om_generator_base.dart';
+import 'package:yaml/yaml.dart';
+
+import 'support/fixture_package.dart';
+
+class _ConceptRules extends ObjectModelRules {
+  const _ConceptRules();
+
+  @override
+  bool includeFile(String sourceDir, String filePath) =>
+      p.basename(filePath) == 'concepts.dart';
+}
+
+Future<ModelReader> _read(ModelRules rules) async {
+  final package = fixturePackage();
+  final reader = ModelReader(createAnalysisDriver(package), rules);
+  await reader.analyzePackage(p.join(package, 'lib'));
+  return reader;
+}
+
+/// A YAML sample of the fixtures as plain JSON values.
+Object? _sample(String name) => jsonDecode(
+  jsonEncode(
+    loadYaml(
+      File(p.join('test', 'fixtures', 'samples', name)).readAsStringSync(),
+    ),
+  ),
+);
+
+void main() {
+  late ModelReader reader;
+  late Map<String, Object?> schema;
+  setUpAll(() async {
+    reader = await _read(const _ConceptRules());
+    schema = JsonSchemaWriter(
+      reader.classes,
+      reader.enums,
+    ).schemaFor('TodoRecord');
+  });
+
+  Map<String, Object?> prop(String key) =>
+      (schema['properties'] as Map)[key] as Map<String, Object?>;
+
+  test('JS-1 the root', () {
+    expect(schema[r'$schema'], 'https://json-schema.org/draft/2020-12/schema');
+    expect(schema[r'$id'], endsWith('/schemas/todo/1.3/todo.schema.json'));
+    expect(schema[r'$comment'], 'schema version 1.3');
+    expect(schema['title'], 'TodoRecord');
+    expect(schema['description'], 'A todo record, as the todo files store it.');
+    expect(schema['type'], 'object');
+    expect((schema['properties'] as Map).keys.toList(), [
+      'id',
+      'status',
+      'blocked_by',
+      'blocking',
+      'created',
+      'priority',
+      'decisions',
+    ]);
+    expect(schema['required'], ['id']);
+    expect(schema['additionalProperties'], isTrue, reason: '@Open');
+    final defs = schema[r'$defs'] as Map;
+    expect(defs.keys.toList(), ['TodoDecision', 'TodoStatus']);
+    expect((defs['TodoDecision'] as Map)['additionalProperties'], isFalse);
+    expect(defs['TodoStatus'], {
+      'type': 'string',
+      'enum': ['notStarted', 'completed'],
+      'x-enum-descriptions': {
+        'notStarted': 'Not started.',
+        'completed': 'Completed.',
+      },
+    });
+  });
+
+  test('JS-2 the field keywords', () {
+    expect(prop('id'), {
+      'description': "The todo's id.",
+      'type': 'string',
+      'pattern': r'^[a-z][A-Za-z0-9_-]*$',
+    });
+    expect(prop('status'), {
+      'description': 'The status.',
+      'anyOf': [
+        {r'$ref': r'#/$defs/TodoStatus'},
+        {'type': 'null'},
+      ],
+      'default': 'notStarted',
+    });
+    expect(prop('blocked_by'), {
+      'description':
+          'The todos this one waits for, `<quest>/<id>` across quests.',
+      'type': ['array', 'null'],
+      'items': {'type': 'string'},
+    });
+    expect(prop('created'), {
+      'description': 'The creation date, YYYY-MM-DD.',
+      'type': ['string', 'null'],
+      'format': 'date',
+    });
+    expect(prop('priority')['enum'], ['low', 'medium', 'high', null]);
+    expect(prop('priority')['default'], 'medium');
+    expect(
+      (prop('decisions')['items'] as Map)[r'$ref'],
+      r'#/$defs/TodoDecision',
+    );
+  });
+
+  test('JS-3 deterministic output', () async {
+    final again = await _read(const _ConceptRules());
+    final text = JsonSchemaWriter.encode(schema);
+    expect(
+      JsonSchemaWriter.encode(
+        JsonSchemaWriter(again.classes, again.enums).schemaFor('TodoRecord'),
+      ),
+      text,
+    );
+    expect(text, endsWith('}\n'));
+    expect(text, contains('\n  "type": "object",\n'));
+  });
+
+  test('JS-4 the hooks add and change keywords', () {
+    final hooked = JsonSchemaWriter(
+      reader.classes,
+      reader.enums,
+      hooks: const _RelationHooks(),
+    ).schemaFor('TodoRecord', id: 'urn:test', title: 'Todo');
+    expect([hooked[r'$id'], hooked['title']], ['urn:test', 'Todo']);
+    expect(hooked['x-model'], 'sample_pom');
+    final props = hooked['properties'] as Map;
+    expect((props['blocked_by'] as Map)['x-refers-to'], {
+      'concept': 'TodoRecord',
+      'crossQuest': true,
+    });
+    expect((props['blocking'] as Map)['readOnly'], isTrue);
+    expect(props.containsKey('decisions'), isFalse);
+    expect(hooked['additionalProperties'], isFalse);
+  });
+
+  test('JS-5 the written schema is a valid draft 2020-12 schema', () {
+    final meta = JsonSchemaValidator({r'$ref': jsonSchemaDialect});
+    expect(meta.errors(jsonDecode(JsonSchemaWriter.encode(schema))), isEmpty);
+  });
+
+  test('JS-6 good and bad sample files against the written schema', () {
+    final validator = JsonSchemaValidator(schema);
+    expect(validator.errors(_sample('todo_good.yaml')), isEmpty);
+
+    final errors = sortedByPath(validator.errors(_sample('todo_bad.yaml')));
+    expect(
+      [for (final e in errors) '${e.location} ${e.keyword}'],
+      [
+        'blocked_by type',
+        'decisions/0 additionalProperties',
+        'decisions/0/summary type',
+        'id pattern',
+        'priority enum',
+        'status anyOf',
+      ],
+      reason: errors.map((e) => e.formatted).join('\n'),
+    );
+  });
+
+  test('JS-7 a model read without the vocabulary', () async {
+    final plain = await _read(const _PlainRules());
+    final s = JsonSchemaWriter(plain.classes, plain.enums).schemaFor('Todo');
+    expect(s.containsKey(r'$id'), isFalse);
+    expect(s.containsKey('required'), isFalse);
+    expect(s['additionalProperties'], isFalse);
+    final props = s['properties'] as Map;
+    expect(props['priority'], {
+      'description': 'The priority, if set.',
+      'type': ['integer', 'null'],
+    });
+    expect(props['notes'], {
+      'description': 'Free text the model does not expand.',
+    });
+    expect((s[r'$defs'] as Map).keys.toList(), [
+      'Decision',
+      'Person',
+      'TodoState',
+    ]);
+    final meta = JsonSchemaValidator({r'$ref': jsonSchemaDialect});
+    expect(meta.errors(s), isEmpty);
+  });
+
+  test('JS-8 an unknown root class is refused', () {
+    expect(
+      () => JsonSchemaWriter(reader.classes, reader.enums).schemaFor('Nope'),
+      throwsArgumentError,
+    );
+  });
+}
+
+/// Hooks a model might add: the reference target and derived fields marked,
+/// one field left out, the record closed, a root keyword.
+class _RelationHooks extends SchemaHooks {
+  const _RelationHooks();
+
+  @override
+  bool includeField(ModelClass owner, ModelField field) =>
+      field.name != 'decisions';
+
+  @override
+  bool isOpen(ModelClass owner) => false;
+
+  @override
+  Map<String, Object?> fieldKeywords(
+    ModelClass owner,
+    ModelField field,
+    Map<String, Object?> schema,
+  ) => {
+    ...schema,
+    if (field.spec.reference case final r?)
+      'x-refers-to': {'concept': r.target, 'crossQuest': r.crossQuest},
+    if (field.spec.isDerived) 'readOnly': true,
+  };
+
+  @override
+  Map<String, Object?> rootKeywords(
+    ModelClass root,
+    Map<String, Object?> schema,
+  ) => {...schema, 'x-model': 'sample_pom'};
+}
+
+/// The generic fixture rules of model.dart: Prose opaque, Pattern serialized.
+class _PlainRules extends ModelRules {
+  const _PlainRules();
+
+  @override
+  bool includeFile(String sourceDir, String filePath) =>
+      p.basename(filePath) != 'concepts.dart';
+
+  @override
+  bool isOpaqueType(String typeName) => typeName == 'Prose';
+
+  @override
+  bool serializesObject(type) => type.element.name == 'Pattern';
+}

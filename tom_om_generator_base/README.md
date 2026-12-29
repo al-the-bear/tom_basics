@@ -1,6 +1,6 @@
 # Tom OM Generator Base
 
-What a generator of a Dart-authored object model needs regardless of the model it generates: an analyzer driver for the model package, a generic reader of its annotated classes with an extension point for the model's own rules, the writing side — a deterministic package-tree writer, Dart formatting without an SDK, manifests for every language and `.gitignore` handling — and the annotation vocabulary of the object models, which describes files and records.
+What a generator of a Dart-authored object model needs regardless of the model it generates: an analyzer driver for the model package, a generic reader of its annotated classes with an extension point for the model's own rules, the writing side — a deterministic package-tree writer, Dart formatting without an SDK, manifests for every language and `.gitignore` handling — the annotation vocabulary of the object models, which describes files and records, and a JSON Schema writer.
 
 A model is written in Dart as annotated classes and enums. A generator reads it once with this package, emits its files from the read model, and writes them with the package's writer; it never touches the analyzer itself.
 
@@ -118,6 +118,20 @@ The annotations a definition of an object model writes on its classes and fields
 Read with `ObjectModelRules`, every class carries a `ConceptSpec` (`cls.concept`: model, format major, `StorageSpec`, write mode, targets, schema identity, openness) and every field a `FieldSpec` (`field.spec`: key, rules, `ReferenceSpec`, `InverseSpec`). A class read with other rules gets the defaults: not stored, closed, every target; fields keyed by their Dart name, optional.
 
 `validateObjectModel(classes, enums)` returns the definition's problems as `ObjectModelFinding`s: a reference or inverse naming nothing, a pattern that does not compile, a default outside its domain, a values list on an enum field, a concept with no target, a key used twice in a concept, two format majors, a stored concept without a write discipline.
+
+## The JSON Schema writer
+
+`JsonSchemaWriter(classes, enums, hooks: …).schemaFor(rootClass)` writes the JSON Schema (draft 2020-12) of a root class from the read model; `JsonSchemaWriter.encode(schema)` gives its text (two-space indentation, one trailing newline).
+
+- **The root:** `$schema`, `$id` (from `@SchemaIdentity`, or `id:`), `title` (the class name, or `title:`), the version as `$comment`, the class's doc comment as `description`.
+- **Objects:** `properties` in field declaration order, named by `@Field(key:)` or the Dart name; `required` from `@Field(required:)`; `additionalProperties` from openness (`@Open`, else closed).
+- **Fields:** the doc comment (or `@Field(doc:)`) as `description`; the Dart type as `string`, `integer`, `number`, `boolean`, `date-time`, or an array of its element; a class or enum as a `$ref` into `$defs`; `@Field(type:)` refines it (`date`, `date-time`, `time`, `uri`, `email` as string formats); `pattern`, `enum` (`@Field(values:)` or the enum's constants) and `default` (an enum constant by its bare name).
+- **Optional means omitted or null:** an optional field admits `null` beside its type (`["string", "null"]`, or `anyOf` with a `$ref`); a required one refuses it.
+- **Deterministic:** the same model and hooks give the same text; `$defs` sorted by name.
+
+`SchemaHooks` is where a model's schemas differ: `includeField`, `propertyKey`, `isRequired`, `isOpen`, `opaqueSchema` (default: any value), `refinedType`, and `fieldKeywords`, `classKeywords`, `rootKeywords` to add or change keywords. The defaults read the vocabulary, so a model read with other rules gets every field optional and every object closed.
+
+The tests validate the written schemas against the draft 2020-12 meta-schema and good and bad sample files (`test/fixtures/samples/`) against the schemas with the workspace's validator, `package:tom_aibuild_base/json_schema.dart`.
 
 ## Regenerating the SDK summary
 

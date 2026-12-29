@@ -1,0 +1,11 @@
+# A todo record the fixture's TodoRecord schema refuses, one fault per field:
+# id not matching its pattern, a status outside its enum, a priority outside
+# its values, blocked_by not a list, and a decision (a closed record) with an
+# unknown field and a summary of the wrong type.
+id: 4-starts-with-a-digit
+status: started
+blocked_by: agkit3_sample
+priority: urgent
+decisions:
+  - summary: 42
+    extra: refused

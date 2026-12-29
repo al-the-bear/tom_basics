@@ -1,0 +1,288 @@
+/// Writing JSON Schema (draft 2020-12) from the read model.
+library;
+
+import 'dart:convert';
+
+import 'object_model.dart';
+import 'read_model.dart';
+
+/// The draft the writer writes.
+const jsonSchemaDialect = 'https://json-schema.org/draft/2020-12/schema';
+
+/// Where a model's schemas differ from the generic writing: subclass and
+/// override what the model needs. The defaults read the object-model
+/// vocabulary ([ConceptSpec], [FieldSpec]); for a model read with other rules
+/// those fall back to their defaults (fields keyed by their Dart names,
+/// optional, every concept closed).
+class SchemaHooks {
+  /// The default hooks.
+  const SchemaHooks();
+
+  /// Whether [field] of [owner] is written. Default: every field — a derived
+  /// field (`@InverseOf`) too, since the files hold it; override to leave
+  /// fields out.
+  bool includeField(ModelClass owner, ModelField field) => true;
+
+  /// The property name of [field] in the file. Default: its `@Field(key:)`,
+  /// else its Dart name.
+  String propertyKey(ModelClass owner, ModelField field) => field.spec.key;
+
+  /// Whether [field] must be present and not null. Default: `@Field(required:)`.
+  bool isRequired(ModelClass owner, ModelField field) => field.spec.required;
+
+  /// Whether [owner] keeps unknown fields (`additionalProperties`). Default:
+  /// `@Open`.
+  bool isOpen(ModelClass owner) => owner.concept.open;
+
+  /// The schema of a value of the opaque type [typeName] (see
+  /// `ModelRules.isOpaqueType`). Default: any value.
+  Map<String, Object?> opaqueSchema(String typeName) => {};
+
+  /// The schema of a refined `@Field(type:)` [type] the writer does not know
+  /// (it knows `date`, `date-time`, `time`, `uri`, `email`, written as a
+  /// string with that `format`). Default: a string with [type] as its format.
+  Map<String, Object?> refinedType(String type) => {
+    'type': 'string',
+    'format': type,
+  };
+
+  /// [schema], the written property schema of [field], with the model's own
+  /// keywords added or changed. Default: as written.
+  Map<String, Object?> fieldKeywords(
+    ModelClass owner,
+    ModelField field,
+    Map<String, Object?> schema,
+  ) => schema;
+
+  /// [schema], the written object schema of [owner], with the model's own
+  /// keywords. Default: as written.
+  Map<String, Object?> classKeywords(
+    ModelClass owner,
+    Map<String, Object?> schema,
+  ) => schema;
+
+  /// [schema], the whole schema written for [root], with the model's own
+  /// keywords. Default: as written.
+  Map<String, Object?> rootKeywords(
+    ModelClass root,
+    Map<String, Object?> schema,
+  ) => schema;
+}
+
+/// Writes JSON Schema (draft 2020-12) for the classes of a read model.
+///
+/// The schema of a root class describes its object at the top; every other
+/// class it reaches is a `$defs` entry referenced by `$ref`, enums too.
+/// Optional means omitted or null: an optional field admits `null` beside its
+/// own type, a required one is in `required` and refuses null.
+///
+/// Deterministic: the same model and hooks give the same text — properties
+/// and `required` in field declaration order, `$defs` sorted by name, keys in
+/// a fixed order, two-space indentation, one trailing newline ([encode]).
+class JsonSchemaWriter {
+  /// A writer over [classes] and [enums], with the model's [hooks].
+  JsonSchemaWriter(
+    this.classes,
+    this.enums, {
+    this.hooks = const SchemaHooks(),
+  });
+
+  /// The model's classes by name.
+  final Map<String, ModelClass> classes;
+
+  /// The model's enums by name.
+  final Map<String, ModelEnum> enums;
+
+  /// The model's hooks.
+  final SchemaHooks hooks;
+
+  /// The schema of the root class [rootClass]: `$schema`, `$id` and title
+  /// (its `@SchemaIdentity` unless [id] / [title] are given), its doc comment
+  /// as `description`, the object's keywords, and `$defs` for everything it
+  /// reaches. Throws an [ArgumentError] for an unknown class.
+  Map<String, Object?> schemaFor(
+    String rootClass, {
+    String? id,
+    String? title,
+  }) {
+    final root = classes[rootClass];
+    if (root == null) {
+      throw ArgumentError.value(
+        rootClass,
+        'rootClass',
+        'not a class of the model',
+      );
+    }
+    final defs = <String, Map<String, Object?>>{};
+    final pending = <String>[];
+    final object = _object(root, defs, pending);
+    while (pending.isNotEmpty) {
+      final name = pending.removeAt(0);
+      if (defs.containsKey(name)) continue;
+      final cls = classes[name];
+      final enumType = enums[name];
+      if (cls != null) {
+        defs[name] = {}; // reserved before recursing: a cycle stops here
+        defs[name] = _object(cls, defs, pending);
+      } else if (enumType != null) {
+        defs[name] = _enum(enumType);
+      }
+    }
+    final concept = root.concept;
+    final schemaId = id ?? concept.schemaId;
+    final schema = <String, Object?>{
+      r'$schema': jsonSchemaDialect,
+      r'$id': ?schemaId,
+      'title': title ?? rootClass,
+      if (concept.schemaVersion != null)
+        r'$comment': 'schema version ${concept.schemaVersion}',
+      ...object,
+      if (defs.isNotEmpty)
+        r'$defs': {
+          for (final name in defs.keys.toList()..sort()) name: defs[name],
+        },
+    };
+    return hooks.rootKeywords(root, schema);
+  }
+
+  /// [schema] as JSON text: two-space indentation, one trailing newline.
+  static String encode(Map<String, Object?> schema) =>
+      '${const JsonEncoder.withIndent('  ').convert(schema)}\n';
+
+  Map<String, Object?> _object(
+    ModelClass cls,
+    Map<String, Map<String, Object?>> defs,
+    List<String> pending,
+  ) {
+    final properties = <String, Object?>{};
+    final required = <String>[];
+    for (final field in cls.fields) {
+      if (!hooks.includeField(cls, field)) continue;
+      final key = hooks.propertyKey(cls, field);
+      final isRequired = hooks.isRequired(cls, field);
+      if (isRequired) required.add(key);
+      properties[key] = hooks.fieldKeywords(
+        cls,
+        field,
+        _property(field, isRequired, pending),
+      );
+    }
+    return hooks.classKeywords(cls, {
+      if (cls.docComment.isNotEmpty) 'description': cls.docComment,
+      'type': 'object',
+      'properties': properties,
+      if (required.isNotEmpty) 'required': required,
+      'additionalProperties': hooks.isOpen(cls),
+    });
+  }
+
+  Map<String, Object?> _property(
+    ModelField field,
+    bool isRequired,
+    List<String> pending,
+  ) {
+    final spec = field.spec;
+    final doc = spec.doc ?? field.docComment;
+    final Map<String, Object?> value;
+    if (field.isList) {
+      value = {
+        'type': 'array',
+        'items': _valueOf(
+          field.listElementTypeName ?? '',
+          isEnum: field.listElementIsEnum,
+          isComplex: field.listElementIsComplex,
+          pending: pending,
+        ),
+      };
+    } else if (spec.type != null) {
+      value = _refined(spec.type!);
+    } else {
+      value = _valueOf(
+        stripNullable(field.typeName),
+        isEnum: field.isEnum,
+        isComplex: field.isComplex,
+        isOpaque: field.isOpaque,
+        pending: pending,
+      );
+    }
+    if (spec.values != null) value['enum'] = [...spec.values!];
+    if (spec.pattern != null) value['pattern'] = spec.pattern;
+    final schema = <String, Object?>{
+      if (doc.isNotEmpty) 'description': doc,
+      ...(isRequired ? value : _nullable(value)),
+    };
+    if (spec.defaultValue != null) {
+      schema['default'] = _defaultOf(spec.defaultValue, field);
+    }
+    return schema;
+  }
+
+  Map<String, Object?> _valueOf(
+    String typeName, {
+    required bool isEnum,
+    required bool isComplex,
+    bool isOpaque = false,
+    required List<String> pending,
+  }) {
+    final base = stripNullable(typeName);
+    if (isEnum || isComplex) {
+      pending.add(base);
+      return {r'$ref': '#/\$defs/$base'};
+    }
+    if (isOpaque) return {...hooks.opaqueSchema(base)};
+    return switch (base) {
+      'String' => {'type': 'string'},
+      'int' => {'type': 'integer'},
+      'double' || 'num' => {'type': 'number'},
+      'bool' => {'type': 'boolean'},
+      'DateTime' => {'type': 'string', 'format': 'date-time'},
+      _ => {...hooks.opaqueSchema(base)},
+    };
+  }
+
+  Map<String, Object?> _refined(String type) => switch (type) {
+    'date' ||
+    'date-time' ||
+    'time' ||
+    'uri' ||
+    'email' => {'type': 'string', 'format': type},
+    _ => {...hooks.refinedType(type)},
+  };
+
+  /// [value] admitting `null` too: a `type` gains `"null"`, a `$ref` or a
+  /// schema without a type becomes `anyOf` with `{"type": "null"}`.
+  static Map<String, Object?> _nullable(Map<String, Object?> value) {
+    final type = value['type'];
+    if (type is String && !value.containsKey(r'$ref')) {
+      final out = {
+        ...value,
+        'type': [type, 'null'],
+      };
+      if (out['enum'] case final List<Object?> e) out['enum'] = [...e, null];
+      return out;
+    }
+    if (value.isEmpty) return value;
+    return {
+      'anyOf': [
+        value,
+        {'type': 'null'},
+      ],
+    };
+  }
+
+  static Map<String, Object?> _enum(ModelEnum e) => {
+    'type': 'string',
+    'enum': [...e.values],
+    if (e.valueDocs.isNotEmpty)
+      'x-enum-descriptions': {
+        for (final v in e.values)
+          if (e.valueDocs[v] != null) v: e.valueDocs[v],
+      },
+  };
+
+  /// A default as the file holds it: an enum constant by its bare name.
+  static Object? _defaultOf(Object? value, ModelField field) =>
+      value is String && field.isEnum && value.contains('.')
+      ? value.split('.').last
+      : value;
+}

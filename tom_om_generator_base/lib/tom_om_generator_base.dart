@@ -5,7 +5,8 @@
 /// [formatDart] with the pinned `dart_style`, manifest writers and version
 /// readers for every language, and `.gitignore` handling; and the object
 /// models' annotation vocabulary with [ObjectModelRules], which reads it into
-/// [ConceptSpec] and [FieldSpec], and [validateObjectModel].
+/// [ConceptSpec] and [FieldSpec], and [validateObjectModel]; and the JSON
+/// Schema writer ([JsonSchemaWriter], draft 2020-12, with [SchemaHooks]).
 library;
 
 export 'src/analyzer_bootstrap.dart'
@@ -18,6 +19,7 @@ export 'src/dart_format.dart'
         kDartStyleVersion,
         pubspecLanguageVersion;
 export 'src/gitignore.dart';
+export 'src/json_schema_writer.dart';
 export 'src/manifests.dart';
 export 'src/model_reader.dart' show ModelReader, UnserializableValue;
 export 'src/object_model.dart';

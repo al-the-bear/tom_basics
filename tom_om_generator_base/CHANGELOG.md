@@ -10,3 +10,4 @@
 - `writeManifest` with `ManifestSpec` for `pubspec.yaml`, `pyproject.toml`, `package.json`, `Cargo.toml`, `pom.xml`, the Go version source and Makefiles; `readManifestVersion`, `rewriteManifestVersion`, `alignManifestVersionContent`.
 - `ensureGitignoreContent`: the managed build-artifact globs of a generated package.
 - The object-model vocabulary (`package:tom_om_generator_base/annotations.dart`): `@ObjectModel` with the format major, `@StoredIn`, `@WriteDiscipline`, `@Targets`, `@SchemaIdentity`, `@Open`, `@Field`, `@RefersTo`, `@InverseOf`; `ObjectModelRules` reads it into `ConceptSpec` and `FieldSpec`, `validateObjectModel` checks a definition.
+- `JsonSchemaWriter` and `SchemaHooks`: JSON Schema (draft 2020-12) from the read model — `$id`, descriptions, required lists, enums, patterns, defaults, `additionalProperties` from openness, optional fields admitting null — deterministic, with hooks for model-specific keywords.
