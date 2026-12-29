@@ -4,7 +4,7 @@
 /// kinds), the workspace sweep's `test_check_doc_links_workspace.py` (the
 /// written-off areas as exceptions: held exactly, per kind, fixtures
 /// excluded), the heading-anchor cases tom_core's `check_doc_tocs.py` shares
-/// (`tool/heading_anchor_cases.json`), `check_dartdoc_refs.py`'s self-test
+/// (`tom_core_kernel/test/fixtures/heading_anchor_cases.json`), `check_dartdoc_refs.py`'s self-test
 /// (private names) and `check_doc_references.py`'s rules (`package:` URIs,
 /// suppression, generated files).
 ///

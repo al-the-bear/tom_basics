@@ -1,7 +1,8 @@
 /// `docs.toc` — the table-of-contents half of tom_core's check_doc_tocs.py
 /// (MISSING, STALE, ORDER): bullet and numbered contents judged on their
 /// targets, a repeated heading reached only as `-1`, the shared
-/// repeated-heading page of `tool/heading_anchor_cases.json` and its damaged
+/// repeated-heading page of tom_core's
+/// `tom_core_kernel/test/fixtures/heading_anchor_cases.json` and its damaged
 /// twin, fences, and the contents heading. The script's anchor half
 /// (DANGLING, CROSS) is `links.anchor`: its self-test cases are run against
 /// that rule here, so the record of what it covers is a test.
@@ -16,7 +17,8 @@ import 'package:test/test.dart';
 import 'package:tom_aibuild_base/src/check/rules/toc_rule.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
 
-/// The repeated-heading page of tom_core's `tool/heading_anchor_cases.json`.
+/// The repeated-heading page of tom_core's
+/// `tom_core_kernel/test/fixtures/heading_anchor_cases.json`.
 const _sharedPage = '''
 # A page that repeats a section name
 
