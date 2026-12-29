@@ -44,38 +44,44 @@ The workspace takes its own packages by relative path; a package reaches pub.dev
 path dependency is written as a version.
 
 ```bash
-_bin/publishing/publish_staged.sh tom_ai/basics/tom_build_base tom_ai/basics/tom_build_kit
+buildkit -p tom_build_base,tom_build_kit :publish --dry-run   # every check, no upload
+buildkit -p tom_build_base,tom_build_kit :publish
 ```
 
-- **Commit first.** The copy is staged from `HEAD`; uncommitted changes are not published.
-- **Dependency order.** Name the packages so each one's dependencies come before it, and every package it takes by
-  path must be on pub.dev at the version its pubspec names.
-- **0 warnings.** The script dry-runs each copy and stops at the first warning; a version already on pub.dev is
-  skipped.
-- **Rate limit.** pub.dev takes at most twelve versions of one package per rolling 24 hours. The script waits it
-  out; `python3 _bin/publishing/rate_limit_wait.py <package>` says how long the next version has to wait. Bundle
-  changes into fewer releases on a busy day.
+- **Commit first.** The copy is staged from `HEAD` in `ztmp/publish_stage/<name>/`; a version bump that is not
+  committed is refused.
+- **Build order.** The selected packages go out in build order, a dependency before its consumers, and every package
+  one takes by path must be on pub.dev at the version its pubspec names. A package under `tom_ai/ai_build` or
+  `tom_ai/xternal`, which the navigation excludes, is published with `buildkit :publish` inside its folder.
+- **0 warnings.** The command dry-runs each copy and stops at the first warning the package does not accept in its
+  `buildkit.yaml` (`publish: accepted-warnings: [{contains, reason}]`); a version already on pub.dev is passed.
+- **No broken dependents.** Before the upload it compiles every published package that depends on the release
+  against the stage; one the release breaks refuses it.
+- **Rate limit.** pub.dev takes at most twelve versions of one package per rolling 24 hours. The command computes the
+  wait before it stages and waits it out (`--dry-run` only says it). Bundle changes into fewer releases on a busy
+  day.
 
-`_bin/publishing/README.md` describes the staged copy in full.
+`buildkit :publish --help` and the [buildkit user guide](buildkit_user_guide.md#publish-command) describe the steps in
+full; `buildkit :publish --scan` says which packages differ from pub.dev.
 
 ## Move the consumer locks after a release
 
-`dart pub get` keeps a lock, so a release reaches the packages that use it only when their locks move:
+`dart pub get` keeps a lock, so a release reaches the packages that use it only when their locks move.
+`buildkit :publish` moves them after each upload; by hand, from the Tom root:
 
 ```bash
-python3 _bin/upgrade_consumer_locks.py tom_build_base          # every lock in the workspace
-python3 _bin/upgrade_consumer_locks.py tom_build_base --test   # and testkit :test in each moved package
+buildkit :locks --consumers-of tom_build_base          # every lock of the tree
+buildkit :locks --consumers-of tom_build_base --test   # and testkit in each moved package
 ```
 
-- It runs `dart pub upgrade --unlock-transitive <package>` (or `flutter pub upgrade`) where a lock resolves an older
-  hosted version, and reports each package as `upgraded`, `held` (a constraint keeps it lower — that package's owner
-  raises it) or `failed`.
-- If pub.dev does not list the new version yet, it reports the old one as the target: wait a few minutes and run it
-  again.
+- It drops the pub cache's version listing of the package, runs `pub upgrade --unlock-transitive <package>` where a
+  lock resolves an older hosted version, and reports each package as `upgraded`, `held` (a constraint keeps it lower —
+  that package's owner raises it; tried twice) or `failed`, then a `LOCK` line per tracked lock it changed.
+- `--target-version <v>` names the version to move to; the default is pub.dev's latest.
 - Commit per repository only the locks whose change moves that package (and what it had to take with it). A lock
   that also moves an unrelated package belongs to whoever changed that package.
-- `python3 _bin/check_frozen_locks.py` lists locks still behind a version in the pub cache; tom_build_kit's own suite
-  fails on such locks among its neighbours (`test/frozen_lock_guard_test.dart`, FL-2).
+- `buildkit :locks --check` lists tracked application locks still behind a version on pub.dev (`--all` every lock);
+  tom_build_kit's own suite fails on such locks among its neighbours (`test/frozen_lock_guard_test.dart`, FL-2).
 
 ## Bump the version, write the version file, refresh the application locks
 

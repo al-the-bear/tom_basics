@@ -4,7 +4,7 @@ The failures people run into with buildkit and testkit, one entry per symptom: *
 **command** that checks or fixes it. For how the tools are meant to be used, see the
 [best practices](best_practices.md); every option is in the [buildkit user guide](buildkit_user_guide.md), the
 [tools user guide](tools_user_guide.md) and testkit's [test tracking guide](../../../devops/tom_test_kit/doc/test_tracking.md).
-Paths such as `_bin/...` are relative to the workspace root (the folder with `buildkit_master.yaml`).
+Paths such as `tom_ai/...` are relative to the workspace root (the folder with `buildkit_master.yaml`).
 
 ## Contents
 
@@ -13,7 +13,7 @@ Resolving and publishing:
 - [`Undefined name` for a symbol the dependency has](#undefined-name-for-a-symbol-the-dependency-has)
 - [pub does not see a version you just published](#pub-does-not-see-a-version-you-just-published)
 - [A lock stays behind a published version](#a-lock-stays-behind-a-published-version)
-- [`publish_staged.sh` waits for hours](#publish_stagedsh-waits-for-hours)
+- [`buildkit :publish` waits for hours](#buildkit-publish-waits-for-hours)
 
 Running buildkit:
 
@@ -47,8 +47,7 @@ older resolution gives the same message; `dart pub get` fixes that one.)
 **Check:**
 
 ```bash
-_bin/check_pub_cache.sh                # damaged package directories in the cache
-python3 _bin/check_package_configs.py  # projects whose package config names a directory that is gone
+buildkit :doctor    # damaged package directories in the cache, and projects whose package config names one that is gone
 ```
 
 `testkit :test` / `:baseline` and `buildkit :compiler` check the project's lock against the cache before they start
@@ -66,7 +65,7 @@ dart pub get
 ## pub does not see a version you just published
 
 **What you see:** right after a publish, `dart pub get` with the new constraint fails with `Consider downgrading your
-constraint on <package>`, or `python3 _bin/upgrade_consumer_locks.py <package>` moves locks to the previous version.
+constraint on <package>`, or `buildkit :locks --consumers-of <package>` moves locks to the previous version.
 
 **Why:** pub keeps the version list of each package for a while (`~/.pub-cache/hosted/pub.dev/.cache/<package>-versions.json`),
 and pub.dev's listing can lag the upload by a few minutes.
@@ -82,7 +81,7 @@ curl -s https://pub.dev/api/packages/<package> | python3 -c "import json,sys; pr
 ```bash
 rm -f ~/.pub-cache/hosted/pub.dev/.cache/<package>-versions.json
 dart pub get
-python3 _bin/upgrade_consumer_locks.py <package>
+buildkit :locks --consumers-of <package> --target-version <version>    # from the Tom root
 ```
 
 ## A lock stays behind a published version
@@ -96,29 +95,29 @@ already in the pub cache`.
 **Check:**
 
 ```bash
-python3 _bin/check_frozen_locks.py     # locks behind a version that is already in the pub cache
+buildkit :locks --check --all          # locks behind a version on pub.dev their constraint allows
 ```
 
-**Fix:** move every lock that resolves the package, and commit the moved locks:
+**Fix:** move every lock that resolves the package, and commit the moved locks (the `LOCK` lines name them):
 
 ```bash
-python3 _bin/upgrade_consumer_locks.py <package>         # add --test to run each moved package's suite
+buildkit :locks --consumers-of <package>     # from the Tom root; add --test to run each moved package's suite
 ```
 
 A package it reports as `held` has a constraint that keeps it lower: raise the constraint in that package, or leave
 it to that package's owner.
 
-## `publish_staged.sh` waits for hours
+## `buildkit :publish` waits for hours
 
-**What you see:** `_bin/publishing/publish_staged.sh <pkg-dir>` stops after the dry run and sleeps.
+**What you see:** `buildkit -p <package> :publish` sleeps before it stages the package.
 
-**Why:** pub.dev takes at most twelve versions of one package in a rolling 24 hours. The script waits until the oldest
-of the last twelve is a day old, then publishes.
+**Why:** pub.dev takes at most twelve versions of one package in a rolling 24 hours. The command computes the wait
+until the oldest of the last twelve is a day old, waits it out, then stages and publishes.
 
 **Check:**
 
 ```bash
-python3 _bin/publishing/rate_limit_wait.py <package>     # seconds until the next version can go out
+buildkit -p <package> :publish --dry-run     # says the wait instead of waiting, then stages and checks
 ```
 
 **Fix:** let it wait (it publishes on its own), or stop it and bundle the next changes into one release.
