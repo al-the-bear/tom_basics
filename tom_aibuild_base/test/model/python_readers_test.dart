@@ -1,7 +1,6 @@
-/// The model's repositories against the two Python readers it replaces, on
-/// this host's live tree: the fleet skills' `.claude/skills/_lib/repos.py`
-/// (the composed `repos.yaml` view, the unknown clones) and the agent
-/// container's `_bin/workspace_repos.py` (the cloned entries). Presence
+/// The model's repositories against the Python reader it replaces, on this
+/// host's live tree: the fleet skills' `.claude/skills/_lib/repos.py` (the
+/// composed `repos.yaml` view, the cloned entries, the unknown clones). Presence
 /// differs per host, so the test is run on every fleet host (mbp, bigbeast,
 /// legiondary01); it reads the tree and writes nothing.
 ///
@@ -25,11 +24,10 @@
 /// classed by the model all the same.)
 ///
 /// The live root is the folder holding `.tom/tom_root.yaml` above this
-/// package (or `TOM_LIVE_ROOT`); the readers are the root's and the agent
-/// container's (or the files `TOM_REPOS_PY` and `TOM_WORKSPACE_REPOS_PY`
-/// name: a host whose checkout is behind is run with the readers' current
-/// code, its own tree as the data, without a reconcile). Without the Python
-/// readers the test is skipped.
+/// package (or `TOM_LIVE_ROOT`); the reader is the root's (or the file
+/// `TOM_REPOS_PY` names: a host whose checkout is behind is run with the
+/// reader's current code, its own tree as the data, without a reconcile).
+/// Without the Python reader the test is skipped.
 ///
 /// Test IDs: AIBBAS-PYR-1..2.
 @Tags(['live-tree'])
@@ -44,14 +42,12 @@ import 'package:test/test.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
-/// The Python side: both readers loaded as modules, their answers as one
-/// JSON document. Arguments: the root, the host id, `repos.py`,
-/// `workspace_repos.py`. workspace_repos.py is handed the same `repos.py`
-/// module it would load from the root.
+/// The Python side: the reader loaded as a module, its answers as one JSON
+/// document. Arguments: the root, the host id, `repos.py`.
 const _helper = r'''
 import importlib.util, json, os, sys
 
-root, host, repos_py, wsr_py = sys.argv[1:5]
+root, host, repos_py = sys.argv[1:4]
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -60,8 +56,6 @@ def load(name, path):
     return module
 
 repos = load("repos", repos_py)
-wsr = load("workspace_repos", wsr_py)
-wsr._repos_reader = lambda _root: repos
 
 view = repos.compose(os.path.join(root, "repos.yaml"), root)
 entries = [{
@@ -88,7 +82,8 @@ unmanaged = [u["path"] for u in view.unmanaged]
 print(json.dumps({
     "findings": view.findings,
     "entries": entries,
-    "cloned": [r for r in wsr.repositories(root, kinds=repos.KINDS, root=root) if r],
+    "cloned": [e["path"] for e in present
+               if e["kind"] in repos.KINDS and cloned(e["path"])],
     "missing": [e["path"] for e in present
                 if repos.for_host(e, host) and not cloned(e["path"])],
     "unmanaged": [u for u in unmanaged if cloned(u)],
@@ -113,25 +108,11 @@ Future<String?> _liveRoot() async {
   }
 }
 
-/// The agent container under [root]: the folder holding
-/// `_bin/workspace_repos.py`, found among the workspace entries.
-String? _container(String root, WorkspaceModel model) {
-  for (final w in model.presentWorkspaceFolders) {
-    if (File(
-      p.join(w.absolutePath, '_bin', 'workspace_repos.py'),
-    ).existsSync()) {
-      return w.absolutePath;
-    }
-  }
-  return null;
-}
-
 List<String> _sorted(Iterable<Object?> xs) =>
     [for (final x in xs) '$x']..sort();
 
 void main() {
   String? root;
-  String? container;
   WorkspaceModel? model;
   Map<String, Object?> python = const {};
 
@@ -145,13 +126,6 @@ void main() {
     );
     if (!reposPy.existsSync()) return;
     model = await WorkspaceModel.discover(root!);
-    container = _container(root!, model!);
-    final wsrPy =
-        env['TOM_WORKSPACE_REPOS_PY'] ??
-        (container == null
-            ? null
-            : p.join(container!, '_bin', 'workspace_repos.py'));
-    if (wsrPy == null || !File(wsrPy).existsSync()) return;
     final tmp = Directory.systemTemp.createTempSync('aibb_pyr_');
     try {
       final script = File(p.join(tmp.path, 'readers.py'))
@@ -165,10 +139,9 @@ void main() {
         root!,
         model!.host,
         reposPy.path,
-        wsrPy,
       ]);
       if (r.exitCode != 0) {
-        throw StateError('the Python readers failed: ${r.stderr}');
+        throw StateError('the Python reader failed: ${r.stderr}');
       }
       python = jsonDecode(r.stdout as String) as Map<String, Object?>;
     } finally {

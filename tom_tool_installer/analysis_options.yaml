@@ -10,7 +10,7 @@ analyzer:
     # finding has to be one that gate can fail on.
     prefer_relative_imports: warning
     # tom_llm is taken by path in the repository; the staged copy that is
-    # published writes it as a version (_bin/publishing/publish_staged.sh),
+    # published writes it as a version (`buildkit :publish`),
     # and its `dart pub publish --dry-run` refuses a path that remains.
     invalid_dependency: ignore
   exclude:
