@@ -1771,6 +1771,12 @@ final buildkitSchema = SchemaDocument(
           ),
         ),
         'yieldVoidCallbacks': SchemaNode(type: 'boolean', defaultValue: false),
+        'stableCallbackWrappers': SchemaNode(
+          description:
+              'Every generated callback wrapper is handed out through D4.stableCallback, so one script function gets one native wrapper per native function type and a bridged remove*(callback) finds the function add*(callback) registered (GEN-136). Needs an interpreter with D4.stableCallback (tom_d4rt 1.298.0, tom_d4rt_ast 0.279.0).',
+          type: 'boolean',
+          defaultValue: false,
+        ),
         'strictNamedArgs': SchemaNode(
           description:
               'Generated adapters that take named arguments refuse the ones their declaration does not have (D4.rejectUnknownNamedArgs, tom_d4rt 1.284.0 / tom_d4rt_ast 0.265.0). A module\'s own strictNamedArgs overrides it.',

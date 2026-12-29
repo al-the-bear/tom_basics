@@ -287,4 +287,20 @@ void main() {
       isNotEmpty,
     );
   });
+
+  test('AIBBAS-VAL-9: d4rtgen: takes stableCallbackWrappers, a boolean '
+      '[2026-12-29]', () {
+    expect(
+      validateSchema(buildkitSchema, {
+        'd4rtgen': {'stableCallbackWrappers': true},
+      }),
+      isEmpty,
+    );
+    expect(
+      validateSchema(buildkitSchema, {
+        'd4rtgen': {'stableCallbackWrappers': 'yes'},
+      }),
+      isNotEmpty,
+    );
+  });
 }

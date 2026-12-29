@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.49.1
+
+### Fixed
+
+- The buildkit.yaml schema declares `d4rtgen: stableCallbackWrappers`
+  (boolean, default false), which tom_d4rt_generator 1.86.0 reads and the
+  Flutter twins set; `additionalProperties: false` refused it. AIBBAS-VAL-9.
+
 ## 0.49.0
 
 ### Fixed
