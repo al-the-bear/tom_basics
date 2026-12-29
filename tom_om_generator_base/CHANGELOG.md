@@ -9,3 +9,4 @@
 - `formatDart` and `DartFormat`: formatting with the pinned `dart_style` 3.1.14 in each file's language version.
 - `writeManifest` with `ManifestSpec` for `pubspec.yaml`, `pyproject.toml`, `package.json`, `Cargo.toml`, `pom.xml`, the Go version source and Makefiles; `readManifestVersion`, `rewriteManifestVersion`, `alignManifestVersionContent`.
 - `ensureGitignoreContent`: the managed build-artifact globs of a generated package.
+- The object-model vocabulary (`package:tom_om_generator_base/annotations.dart`): `@ObjectModel` with the format major, `@StoredIn`, `@WriteDiscipline`, `@Targets`, `@SchemaIdentity`, `@Open`, `@Field`, `@RefersTo`, `@InverseOf`; `ObjectModelRules` reads it into `ConceptSpec` and `FieldSpec`, `validateObjectModel` checks a definition.

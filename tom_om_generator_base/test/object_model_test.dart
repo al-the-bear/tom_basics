@@ -1,0 +1,260 @@
+// The object-model vocabulary (lib/src/vocabulary.dart) read by
+// ObjectModelRules (lib/src/object_model.dart), on the fixture model's
+// concepts.dart:
+//
+// - OM-1 the model's name and format major;
+// - OM-2 the file a concept lives in: path pattern and base, format, tracked;
+// - OM-3 the write discipline;
+// - OM-4 the language targets (the todo record: typescript and schema only);
+// - OM-5 the schema identity;
+// - OM-6 openness;
+// - OM-7 field rules: key, required, type, pattern, default, values, doc;
+// - OM-8 relations: references (cross-quest) and derived inverse fields;
+// - OM-9 the fixture's definition validates clean;
+// - OM-10 every validation finding on a broken definition;
+// - OM-11 a model's own annotation of a vocabulary name is not vocabulary;
+// - OM-12 a class read with other rules gets the defaults.
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:test/test.dart';
+import 'package:tom_om_generator_base/tom_om_generator_base.dart';
+
+import 'support/fixture_package.dart';
+
+/// The object-model rules, reading only the fixture's concepts.dart (the
+/// other fixture files use the fixture's own annotations).
+class _ConceptRules extends ObjectModelRules {
+  const _ConceptRules();
+
+  @override
+  bool includeFile(String sourceDir, String filePath) =>
+      p.basename(filePath) == 'concepts.dart';
+}
+
+Future<ModelReader> _read(String package, ModelRules rules) async {
+  final reader = ModelReader(createAnalysisDriver(package), rules);
+  await reader.analyzePackage(p.join(package, 'lib'));
+  return reader;
+}
+
+void main() {
+  late ModelReader reader;
+  late Map<String, ModelClass> c;
+  setUpAll(() async {
+    reader = await _read(fixturePackage(), const _ConceptRules());
+    c = reader.classes;
+  });
+
+  FieldSpec spec(String cls, String field) =>
+      c[cls]!.fields.firstWhere((f) => f.name == field).spec;
+
+  test('OM-1 the model name and format major', () {
+    expect(c['SampleModel']!.concept.model, 'sample_pom');
+    expect(c['SampleModel']!.concept.formatMajor, 16);
+    expect(c['TodoRecord']!.concept.formatMajor, isNull);
+  });
+
+  test('OM-2 the file a concept lives in', () {
+    final todo = c['TodoRecord']!.concept.storage!;
+    expect(todo.path, 'quests/{quest}/todos.{quest}.todo.yaml');
+    expect(
+      [todo.base, todo.format, todo.tracked],
+      [PathBase.ai, FileFormat.yaml, true],
+    );
+    expect(todo.placeholders, ['quest', 'quest']);
+    expect(todo.hasSchemaFile, isTrue);
+
+    final trail = c['TrailEntry']!.concept.storage!;
+    expect(trail.format, FileFormat.markdownEntries);
+    expect(trail.placeholders, ['quest', 'host']);
+    expect(trail.hasSchemaFile, isFalse);
+
+    final leases = c['LeaseTable']!.concept.storage!;
+    expect(
+      [leases.base, leases.format, leases.tracked],
+      [PathBase.tomRoot, FileFormat.gitRef, false],
+    );
+    expect(leases.hasSchemaFile, isFalse);
+
+    expect(c['TodoDecision']!.concept.storage, isNull);
+  });
+
+  test('OM-3 the write discipline', () {
+    expect(c['TodoRecord']!.concept.writeMode, WriteMode.documentEdit);
+    expect(c['TrailEntry']!.concept.writeMode, WriteMode.appendOnlyPerHost);
+    expect(c['LeaseTable']!.concept.writeMode, WriteMode.gitCompareAndSwap);
+    expect(c['TodoDecision']!.concept.writeMode, isNull);
+  });
+
+  test('OM-4 the language targets', () {
+    final todo = c['TodoRecord']!.concept;
+    expect(todo.targets, {LanguageTarget.typescript, LanguageTarget.schema});
+    expect(todo.generates(LanguageTarget.dart), isFalse);
+    expect(c['TrailEntry']!.concept.targets, LanguageTarget.values.toSet());
+  });
+
+  test('OM-5 the schema identity', () {
+    final todo = c['TodoRecord']!.concept;
+    expect(todo.schemaId, endsWith('/schemas/todo/1.3/todo.schema.json'));
+    expect(todo.schemaVersion, '1.3');
+    expect(c['TrailEntry']!.concept.schemaId, isNull);
+  });
+
+  test('OM-6 openness', () {
+    expect(c['TodoRecord']!.concept.open, isTrue);
+    expect(c['TodoDecision']!.concept.open, isFalse);
+  });
+
+  test('OM-7 field rules', () {
+    final id = spec('TodoRecord', 'id');
+    expect(
+      [id.key, id.required, id.pattern],
+      ['id', true, r'^[a-z][A-Za-z0-9_-]*$'],
+    );
+    expect(spec('TodoRecord', 'status').defaultValue, 'TodoStatus.notStarted');
+    final created = spec('TodoRecord', 'created');
+    expect(
+      [created.type, created.doc, created.required],
+      ['date', 'The creation date, YYYY-MM-DD.', false],
+    );
+    final priority = spec('TodoRecord', 'priority');
+    expect(priority.values, ['low', 'medium', 'high']);
+    expect(priority.defaultValue, 'medium');
+    expect(spec('TodoRecord', 'blockedBy').key, 'blocked_by');
+    final plain = spec('TodoRecord', 'decisions');
+    expect(
+      [plain.key, plain.required, plain.type, plain.reference],
+      ['decisions', false, null, null],
+    );
+  });
+
+  test('OM-8 relations', () {
+    final blockedBy = spec('TodoRecord', 'blockedBy').reference!;
+    expect([blockedBy.target, blockedBy.crossQuest], ['TodoRecord', true]);
+    final blocking = spec('TodoRecord', 'blocking');
+    expect(blocking.isDerived, isTrue);
+    expect(
+      [blocking.inverse!.field, blocking.inverse!.concept],
+      ['blockedBy', 'TodoRecord'],
+    );
+    expect(spec('TodoRecord', 'blockedBy').isDerived, isFalse);
+  });
+
+  test('OM-9 the fixture definition validates clean', () {
+    expect(validateObjectModel(c, reader.enums), isEmpty);
+  });
+
+  test('OM-10 every finding of a broken definition', () async {
+    final dir = Directory.systemTemp.createTempSync('om_broken_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final pkg = p.normalize(dir.absolute.path);
+    File(p.join(pkg, 'pubspec.yaml')).writeAsStringSync(
+      'name: broken\nenvironment:\n  sdk: ^3.13.0\n'
+      'dependencies:\n  tom_om_generator_base: any\n',
+    );
+    File(p.join(pkg, 'lib', 'src', 'broken.dart'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('''
+import 'package:tom_om_generator_base/annotations.dart';
+
+enum Kind { a, b }
+
+@ObjectModel('one', formatMajor: 1)
+class RootOne {}
+
+@ObjectModel('two', formatMajor: 2)
+class RootTwo {}
+
+class Other {}
+
+@StoredIn('x.yaml')
+@Targets([])
+class Broken {
+  @RefersTo(Other)
+  String good = '';
+
+  @RefersTo(Missing)
+  String? bad;
+
+  @InverseOf('nothing', concept: Other)
+  List<String> derived = [];
+
+  @Field(pattern: '[unclosed')
+  String? pat;
+
+  @Field(defaultValue: 'c', values: ['a', 'b'])
+  String? outside;
+
+  @Field(values: ['a'])
+  Kind kind = Kind.a;
+
+  @Field(key: 'good')
+  String? clash;
+}
+
+class Missing {}
+''');
+    withPackageConfig(pkg, name: 'broken');
+    final r = await _read(pkg, const ObjectModelRules());
+    // Missing is a class of the model; remove it to name nothing.
+    r.classes.remove('Missing');
+    final findings = validateObjectModel(r.classes, r.enums);
+    expect(
+      {for (final f in findings) '${f.code} ${f.location}'},
+      {
+        'formatMajorTwice (model)',
+        'targetsEmpty Broken',
+        'storageWithoutWrite Broken',
+        'referenceUnknown Broken.bad',
+        'inverseUnknown Broken.derived',
+        'patternInvalid Broken.pat',
+        'defaultOutsideDomain Broken.outside',
+        'valuesOnEnum Broken.kind',
+        'keyTwice Broken.clash',
+      },
+    );
+  });
+
+  test(
+    'OM-11 a model\'s own annotation of a vocabulary name is not read',
+    () async {
+      final all = await _read(fixturePackage(), const _AllRules());
+      // model.dart's Todo.decisions carries the fixture's own @RefersTo.
+      final decisions = all.classes['Todo']!.fields.firstWhere(
+        (f) => f.name == 'decisions',
+      );
+      expect(decisions.getAnnotation('RefersTo'), isNotNull);
+      expect(decisions.spec.reference, isNull);
+    },
+  );
+
+  test('OM-12 a class read with other rules gets the defaults', () async {
+    final plain = await _read(fixturePackage(), const _PlainRules());
+    final todo = plain.classes['TodoRecord']!;
+    expect(todo.concept.storage, isNull);
+    expect(todo.concept.targets, LanguageTarget.values.toSet());
+    expect(
+      todo.fields.firstWhere((f) => f.name == 'blockedBy').spec.key,
+      'blockedBy',
+    );
+  });
+}
+
+/// The object-model rules over the whole fixture: they also serialize the
+/// fixture's `Pattern` objects, which model.dart's annotations hold.
+class _AllRules extends ObjectModelRules {
+  const _AllRules();
+
+  @override
+  bool serializesObject(type) => type.element.name == 'Pattern';
+}
+
+/// Plain rules over concepts.dart only.
+class _PlainRules extends ModelRules {
+  const _PlainRules();
+
+  @override
+  bool includeFile(String sourceDir, String filePath) =>
+      p.basename(filePath) == 'concepts.dart';
+}

@@ -4,3 +4,9 @@ publish_to: none
 
 environment:
   sdk: ^3.13.0
+
+dependencies:
+  # The object-model vocabulary of concepts.dart. The tests write the package
+  # config (test/support/fixture_package.dart); `dart pub get` is never run here.
+  tom_om_generator_base:
+    path: ../../..

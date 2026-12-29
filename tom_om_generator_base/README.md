@@ -1,6 +1,6 @@
 # Tom OM Generator Base
 
-What a generator of a Dart-authored object model needs regardless of the model it generates: an analyzer driver for the model package, a generic reader of its annotated classes with an extension point for the model's own rules, and the writing side — a deterministic package-tree writer, Dart formatting without an SDK, manifests for every language and `.gitignore` handling.
+What a generator of a Dart-authored object model needs regardless of the model it generates: an analyzer driver for the model package, a generic reader of its annotated classes with an extension point for the model's own rules, the writing side — a deterministic package-tree writer, Dart formatting without an SDK, manifests for every language and `.gitignore` handling — and the annotation vocabulary of the object models, which describes files and records.
 
 A model is written in Dart as annotated classes and enums. A generator reads it once with this package, emits its files from the read model, and writes them with the package's writer; it never touches the analyzer itself.
 
@@ -25,7 +25,7 @@ Future<void> main() async {
 
 ## API
 
-One library, `package:tom_om_generator_base/tom_om_generator_base.dart`.
+The generator side imports one library, `package:tom_om_generator_base/tom_om_generator_base.dart`. A definition package imports only the vocabulary, `package:tom_om_generator_base/annotations.dart`, which has no dependency (the main library exports it too).
 
 ### `createAnalysisDriver(packagePath)`
 
@@ -99,6 +99,26 @@ Formats Dart with the `dart_style` linked into the package (`kDartStyleVersion`,
 
 `ensureGitignoreContent(existing, globs, header: …)` appends the globs the file does not ignore yet under a managed header (written once), leaving everything else as it is; idempotent.
 
+## The object-model vocabulary
+
+The annotations a definition of an object model writes on its classes and fields (`annotations.dart`), and `ObjectModelRules`, the `ModelRules` that read them. Only annotations declared in this package are read as vocabulary, so a model's own annotation of the same name is never mistaken for one.
+
+| Annotation | On | Says |
+| --- | --- | --- |
+| `@ObjectModel(name, formatMajor:)` | the model's root class | the model and the format's major version: within a major the format stays backwards compatible; a new major is migrated by the migrator application |
+| `@StoredIn(path, base:, format:, tracked:)` | a concept | the file it lives in: a path pattern with `{placeholders}` relative to the Tom root, `_ai`, a quest folder or home (`PathBase`); YAML, JSON, Markdown entries or a git ref (`FileFormat`); tracked or machine-local |
+| `@WriteDiscipline(mode)` | a concept | how a writer changes the file (`WriteMode`): document edit, atomic write and re-read, lock file, append-only per host, atomic create and rename, git compare-and-swap, plain rewrite |
+| `@Targets([...])` | a concept | the outputs it gets (`LanguageTarget`: `dart`, `typescript`, `schema`) when not all |
+| `@SchemaIdentity(id, version:)` | a concept | the `$id` and version its generated schema keeps |
+| `@Open()` | a concept | unknown fields are kept (`additionalProperties`); every writer preserves them |
+| `@Field(key:, required:, type:, pattern:, defaultValue:, values:, doc:)` | a field | the key in the file, required (else optional: omitted or null), a refined schema type, the pattern, the default, a string domain, documentation overriding the doc comment |
+| `@RefersTo(Concept, crossQuest:)` | a field | it holds references to records of another concept, `<quest>/<id>` across quests when allowed |
+| `@InverseOf(field, concept:)` | a field | it is derived, the inverse of another field, and kept in step by every writer (`blocking` of `blocked_by`) |
+
+Read with `ObjectModelRules`, every class carries a `ConceptSpec` (`cls.concept`: model, format major, `StorageSpec`, write mode, targets, schema identity, openness) and every field a `FieldSpec` (`field.spec`: key, rules, `ReferenceSpec`, `InverseSpec`). A class read with other rules gets the defaults: not stored, closed, every target; fields keyed by their Dart name, optional.
+
+`validateObjectModel(classes, enums)` returns the definition's problems as `ObjectModelFinding`s: a reference or inverse naming nothing, a pattern that does not compile, a default outside its domain, a values list on an enum field, a concept with no target, a key used twice in a concept, two format majors, a stored concept without a write discipline.
+
 ## Regenerating the SDK summary
 
 The embedded summary is a build artefact: when the Dart SDK or the analyzer major moves, build an analyzer `sdk_summary.sum` for the new SDK and split it into the chunk set:
@@ -111,4 +131,4 @@ The chunks are never edited or merged by hand.
 
 ## Tests
 
-`testkit :test` from this folder. The reader tests read the annotated fixture model in `test/fixtures/sample_model` (no dependencies, so it needs no package config). `test/dart_style_pin_test.dart` fails when the SDK's formatter moves past the pin: move `dart_style` in `pubspec.yaml` and `kDartStyleVersion` together.
+`testkit :test` from this folder. The reader and vocabulary tests read the annotated fixture model in `test/fixtures/sample_model`; it depends on this package for the vocabulary, and the tests write its package config (`test/support/fixture_package.dart`) instead of running `dart pub get` there. `test/dart_style_pin_test.dart` fails when the SDK's formatter moves past the pin: move `dart_style` in `pubspec.yaml` and `kDartStyleVersion` together.

@@ -20,7 +20,9 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_om_generator_base/tom_om_generator_base.dart';
 
-final _fixture = p.normalize(p.absolute('test/fixtures/sample_model'));
+import 'support/fixture_package.dart';
+
+final _fixture = fixturePackage();
 
 /// The fixture's rules: `Prose` is opaque, `Pattern` objects serialize, a
 /// class carries whether it is stored, a field the target it refers to.
@@ -77,9 +79,17 @@ void main() {
         'Decision',
         'Person',
         'Prose',
+        'SampleModel',
+        'TodoRecord',
+        'TodoDecision',
+        'TrailEntry',
+        'LeaseTable',
       ]),
     );
-    expect(reader.enums.keys, unorderedEquals(['Format', 'TodoState']));
+    expect(
+      reader.enums.keys,
+      unorderedEquals(['Format', 'TodoState', 'TodoStatus']),
+    );
     expect(reader.enums['TodoState']!.values, ['open', 'active', 'done']);
     expect(reader.enums['TodoState']!.valueDocs, {
       'open': 'Not started yet.',

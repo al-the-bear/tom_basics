@@ -3,7 +3,9 @@
 /// reader of its annotated classes, with [ModelRules] for model-specific
 /// rules; and the writing side — a deterministic [PackageTreeWriter],
 /// [formatDart] with the pinned `dart_style`, manifest writers and version
-/// readers for every language, and `.gitignore` handling.
+/// readers for every language, and `.gitignore` handling; and the object
+/// models' annotation vocabulary with [ObjectModelRules], which reads it into
+/// [ConceptSpec] and [FieldSpec], and [validateObjectModel].
 library;
 
 export 'src/analyzer_bootstrap.dart'
@@ -18,8 +20,10 @@ export 'src/dart_format.dart'
 export 'src/gitignore.dart';
 export 'src/manifests.dart';
 export 'src/model_reader.dart' show ModelReader, UnserializableValue;
+export 'src/object_model.dart';
 export 'src/model_rules.dart'
     show ModelRules, ClassContext, FieldContext, ConstantSerializer;
 export 'src/package_resolution.dart' show declaresDependencies;
 export 'src/package_tree_writer.dart';
 export 'src/read_model.dart';
+export 'src/vocabulary.dart';
