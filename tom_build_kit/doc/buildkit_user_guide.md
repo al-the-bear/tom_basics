@@ -1325,7 +1325,7 @@ project gets are:
 | `code.forbidden-patterns` | project | a configured code shape is used only by its owners (the workspace's: a hand-rolled undo/redo stack outside `tom_undo`); comments and strings are not code; never cached | `patterns:` |
 | `code.analyzer-excludes` | project | an analyzer exclusion that hides a file of the package's own `lib/` says what it hides (`# hides:`) | — |
 | `code.generator-skew` | workspace | warnings: a bridge consumer resolving an older bridge generator than the newest any of them resolves; never cached | `mixedWriters:` |
-| `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for the day); offline the item is `skip`, `cannot-run` | — |
+| `locks.current` | project | no hosted `tom_*` resolution of an application's tracked lock is behind the newest pub.dev version its constraint allows (read once per run, kept for an hour, read again when a lock resolves a version the kept answer lacks); offline the item is `skip`, `cannot-run` | — |
 | `locks.sdk` | project | an application's SDK minimum in `pubspec.yaml` is not below what its tracked lock needs (its `sdks:`); fixed by raising the constraint to the lock's range | — |
 
 markdownlint-cli2 is installed once per host at the pinned version beside the binaries,
@@ -1458,7 +1458,7 @@ mode to the packages at or below a folder (relative to the current folder, else 
 | `--apply` | write the anchored `!/pubspec.lock` re-include into each application's `.gitignore`; commits nothing |
 | `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
 | `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
-| `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; `--test` runs testkit in each upgraded package |
+| `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; it drops the pub cache's version listing `<cache>/hosted/pub.dev/.cache/<name>-versions.json` first (not with `--dry-run`) and prints LOCK lines for the upgraded tracked locks; `--test` runs testkit in each upgraded package; `:publish` runs it after each upload |
 | `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held` |
 | `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
 
@@ -1475,11 +1475,11 @@ bk :locks --consumers-of tom_build_base --dry-run      # after a release
 ### Publish Command
 
 The `publish` command takes the selected Dart packages to pub.dev from a staged copy, in build order (a dependency
-before its consumers); the first package that fails stops the run, since its consumers would resolve the version that
+before its consumers); the first package that fails before its upload stops the run, since its consumers would resolve the version that
 did not go out. A package with `publish_to: none` is left out. Per package:
 
-1. A package already on pub.dev at its version is passed. pub.dev takes at most 12 versions of a package per rolling
-   24 hours: when it has 12 in the last day, the wait until the oldest is a day old is computed before anything is
+1. A package already on pub.dev at its version is passed (`--dry-run` stages and checks it all the same). pub.dev
+   takes at most 12 versions of a package per rolling 24 hours: when it has 12 in the last day, the wait until the oldest is a day old is computed before anything is
    staged, and waited out (`--dry-run` only says it).
 2. Its reflection segment must be current and committed (`reflectiongenerator --check --segment-only`; a published
    segment is used from the pub cache, where nothing regenerates it).
@@ -1496,13 +1496,21 @@ did not go out. A package with `publish_to: none` is left out. Per package:
    do not. `--jobs` probes that many at once (default 4), `--newest-only` only the newest line of each dependent.
 6. The upload, waited out on pub.dev's rate limit; then until pub.dev's API lists the version, so the next package's
    dry run resolves it.
+7. The consumers' locks: `:locks --consumers-of <name> --target-version <version>` over the Tom root (the folder
+   holding `.tom/tom_root.yaml`): the pub cache's version listing of the package is dropped, every lock that resolves
+   an older hosted version moves onto the release, and `LOCK <repository> TAB <lock>` names each tracked lock it
+   changed, to commit by path once `dart analyze` passes. A held or failed consumer fails the package (exit 1; file it
+   in its quest), but the release is out and the run goes on with the next package.
 
-`--dry-run` stops after step 5. Exit codes: 0 every package published, passed or left out; 1 a package failed or was
-refused.
+`--dry-run` stops after step 5; a package already on pub.dev moves no consumers. Exit codes: 0 every package
+published, passed or left out; 1 a package failed or was refused (nothing after it was published), or a consumer of a
+published package was held or failed.
 
 `--scan` only reads: NOT-ON-PUB, AHEAD (the local version is not on pub.dev), DRIFT (it is, but `lib/`, `bin/` or the
 dependency names differ from its archive; generated `*.reflection.dart` and `*.g.dart` left out), SAME, INTERNAL. It
-reads the working tree, so uncommitted edits count as drift.
+reads the working tree, so uncommitted edits count as drift. It walks the selection's navigation: a folder the
+workspace's navigation excludes (in the agent container `tom_ai/ai_build` and `tom_ai/xternal`) is scanned by running
+it inside that folder.
 
 `--verify` runs each package's own tests from its archive on pub.dev, against dependencies resolved from pub.dev, in
 `ztmp/published_tests/`: a test that builds its paths from the workspace, or reads fixtures git does not track, fails

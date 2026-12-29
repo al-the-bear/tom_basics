@@ -2114,7 +2114,8 @@ Each selected Dart package goes to pub.dev in build order (a dependency before
 its consumers); the first that fails before its upload stops the run. Per
 package:
 
-1. A package already on pub.dev at its version is passed. pub.dev takes at
+1. A package already on pub.dev at its version is passed (`--dry-run` stages
+   and checks it all the same). pub.dev takes at
    most 12 versions of a package per rolling 24 hours: when it has 12 in the
    last day, the wait until the oldest is a day old is computed before
    anything is staged, and waited out (`--dry-run` only says it).
@@ -2153,7 +2154,10 @@ a package already on pub.dev (step 1) moves no consumers.
 `--scan` reads only: NOT-ON-PUB, AHEAD (the local version is not on pub.dev),
 DRIFT (on pub.dev, but `lib/`, `bin/` or the dependency names differ from its
 archive; generated `*.reflection.dart` and `*.g.dart` left out), SAME,
-INTERNAL. It reads the working tree.
+INTERNAL. It reads the working tree. Like every command it walks the
+selection's navigation: a folder the workspace's navigation excludes (in the
+agent container `tom_ai/ai_build` and `tom_ai/xternal`) is scanned by running
+it inside that folder.
 
 `--verify` runs each package's own tests from its archive on pub.dev, against
 dependencies resolved from pub.dev, in `ztmp/published_tests/`; a package that
@@ -2327,8 +2331,9 @@ test or example folder are left out, and so is a library with a convenience
 executable (named with its reason).
 
 A lock is stale when a hosted `tom_*` resolution is behind the newest version
-on pub.dev that its constraint allows (read once per run, kept for the day in
-`~/.tom/cache/pub_dev/`); a newer version that needs something the lock does
+on pub.dev that its constraint allows (read once per run, kept for an hour in
+`~/.tom/cache/pub_dev/`, read again when a lock resolves a version the kept
+answer lacks); a newer version that needs something the lock does
 not resolve holds it (HELD, with the constraint), and is no finding. The rules
 `locks.tracked` and `locks.current` of `:check` judge the same way.
 

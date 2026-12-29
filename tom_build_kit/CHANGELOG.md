@@ -19,6 +19,12 @@
 
 ### Changed
 
+- tom_aibuild_base ^0.47.0: the lock currency of `:locks` and `locks.current`
+  keeps pub.dev's answers for an hour instead of the day and reads a package
+  again when a lock resolves a version the kept answer lacks.
+- `:publish --scan`'s help and the guide say that a folder the navigation
+  excludes is scanned from inside it; step 1 says `--dry-run` stages and
+  checks a package already on pub.dev all the same.
 - The `LOCK` lines of `--upgrade-for`, `--upgrade` and `--consumers-of` come
   from one helper: the repository is the clone git finds for the package (a
   nested clone the manifest does not list included), named below the Tom
