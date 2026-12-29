@@ -6,7 +6,8 @@
 /// - path and git dev dependencies left out, and `test/` with them unless
 ///   every dev dependency is hosted (then `test/` ships and resolves from
 ///   pub.dev as the package's own tests); `test/` also stays behind when a
-///   test imports a package the pubspec does not list;
+///   test's directives import a package the pubspec does not list (an import
+///   line inside a string, a script a test runs, does not count);
 /// - `publish_to` and `dependency_overrides` removed, a tracked
 ///   `pubspec_overrides.yaml`, `pubspec.lock` and `testlog/` left out;
 /// - a `CHANGELOG.md` over pub.dev's 256 KB limit cut to its newest whole
@@ -117,15 +118,11 @@ Future<String> stagePackage(String packageDir, String out) async {
       ...?(head['dependencies'] as YamlMap?)?.keys.map((k) => '$k'),
       ...?(head['dev_dependencies'] as YamlMap?)?.keys.map((k) => '$k'),
     };
-    final importRe = RegExp(
-      r'''^\s*(?:import|export)\s+['"]package:([a-z0-9_]+)/''',
-      multiLine: true,
-    );
     final imported = <String>{};
     for (final f in testDir.listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       final text = utf8.decode(f.readAsBytesSync(), allowMalformed: true);
-      imported.addAll(importRe.allMatches(text).map((m) => m.group(1)!));
+      imported.addAll(directiveImports(text));
     }
     if (!listed.containsAll(imported)) testDir.deleteSync(recursive: true);
   }
@@ -171,6 +168,49 @@ Future<String> stagePackage(String packageDir, String out) async {
 /// [pubspec] as the copy carries it (see the library comment), keeping its
 /// layout and comments: a path dependency becomes `^` the version
 /// [versionOfPath] answers for its path.
+/// The packages the directives of the Dart source [text] import or export
+/// (`package:<name>/...`).
+///
+/// Only the directive prologue is read — comments, annotations and the
+/// `library`, `import`, `export` and `part` directives before the first
+/// declaration — so an import line inside a string further down (a script a
+/// test hands to an interpreter) is not taken for one of the file's own.
+Set<String> directiveImports(String text) {
+  final directive = RegExp(
+    r'''^(?:import|export)\s+['"]package:([a-z0-9_]+)/''',
+  );
+  final out = <String>{};
+  var inBlockComment = false;
+  var inDirective = false;
+  for (final raw in const LineSplitter().convert(text)) {
+    final line = raw.trim();
+    if (inBlockComment) {
+      if (line.contains('*/')) inBlockComment = false;
+      continue;
+    }
+    if (inDirective) {
+      // A directive continued over lines (`show` / `hide` / `as` clauses).
+      if (line.endsWith(';')) inDirective = false;
+      continue;
+    }
+    if (line.isEmpty || line.startsWith('//')) continue;
+    if (line.startsWith('/*')) {
+      inBlockComment = !line.contains('*/');
+      continue;
+    }
+    if (line.startsWith('@')) continue;
+    final m = directive.firstMatch(line);
+    if (m != null) out.add(m.group(1)!);
+    if (m != null ||
+        RegExp(r'^(?:library|import|export|part)\b').hasMatch(line)) {
+      if (!line.endsWith(';')) inDirective = true;
+      continue;
+    }
+    break;
+  }
+  return out;
+}
+
 String stagedPubspec(
   String pubspec, {
   required String Function(String path) versionOfPath,

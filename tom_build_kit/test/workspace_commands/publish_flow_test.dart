@@ -174,6 +174,32 @@ dependency_overrides:
       expect(Directory(p.join(stage(), 'test')).existsSync(), isFalse);
     });
 
+    test(
+      'BK-STG-7: only a test\'s directives count; an import line inside a '
+      'string further down (a script the test runs) keeps test/ in',
+      () async {
+        write('pkg/test/pkg_test.dart', '''
+// A test running a script in an interpreter.
+library;
+
+import 'package:test/test.dart';
+
+const script = \'\'\'
+import 'package:virtual/checks_api.dart';
+void main() {}
+\'\'\';
+
+void main() => test('runs', () => expect(script, isNotEmpty));
+''');
+        await git(['commit', '-qam', 'a script string'], ws);
+        await stagePackage(p.join(ws, 'pkg'), stage());
+        expect(
+          File(p.join(stage(), 'test', 'pkg_test.dart')).existsSync(),
+          isTrue,
+        );
+      },
+    );
+
     test('BK-STG-5: a CHANGELOG over the limit keeps its newest sections and '
         'says where the rest is [2026-12-27]', () {
       final big = StringBuffer('# Changelog\n\n');

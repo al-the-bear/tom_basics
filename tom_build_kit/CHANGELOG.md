@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.114.1
+
+### Fixed
+
+- `:publish`: the stage keeps `test/` when only a string inside a test holds
+  an import of an unlisted package (a script the test runs in an
+  interpreter); only the directives at the top of a test file count
+  (`directiveImports`). BK-STG-7.
+
+### Changed
+
+- On tom_aibuild_base ^0.49.0 (the lock assessment's fix of a third-party
+  dependency a newer `tom_*` version needs).
+
 ## 1.114.0
 
 ### Changed
