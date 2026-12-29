@@ -1,9 +1,10 @@
 /// The quest-record and todo rules: check_quest_records.py's,
 /// check_todo_model.py's and check_todo_blocks.py's tests ported.
 ///
-/// Test IDs: AIBBAS-QTD-1..12.
+/// Test IDs: AIBBAS-QTD-1..14.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -438,6 +439,99 @@ void main() {
         ],
         ['id true'],
       );
+    });
+
+    test('AIBBAS-QTD-13: the dependency change id pattern is the model\'s; '
+        'one in the schema and none in the model is a finding '
+        '[2026-12-29]', () {
+      const dep = r'^DEP-[1-9][0-9]*$';
+      const release =
+          'const String tomDependencyChangeIdPattern =\n'
+          "    r'$dep';";
+      List<String> found(Map<String, Object?> schema, String release) => [
+        for (final (k, m) in todoModelFindings(
+          model: _dart,
+          schema: schema,
+          ids: _ids,
+          release: release,
+        ))
+          '$k ${m.contains('tomDependencyChangeIdPattern')}',
+      ];
+      final schema = _schema();
+      (schema[r'$defs'] as Map)['dependencyChangeId'] = {'pattern': dep};
+      expect(found(schema, release), isEmpty);
+      expect(found(schema, ''), ['id true']);
+      (schema[r'$defs'] as Map)['dependencyChangeId'] = {'pattern': r'^DEP$'};
+      expect(found(schema, release), ['id true']);
+    });
+
+    group('the published copies', () {
+      late Directory tmp;
+      late String root;
+      setUp(() {
+        tmp = Directory.systemTemp.createTempSync('aibb_qtdc_');
+        root = tmp.resolveSymbolicLinksSync();
+      });
+      tearDown(() => tmp.deleteSync(recursive: true));
+      void write(String rel, String text) => File(p.join(root, rel))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(text);
+      Future<List<String>> run(List<String> copies) async => [
+        for (final f in await const TodoModelSchemaRule().check(
+          RuleContext(
+            scope: const RuleScope(RuleRunClass.project, 'mods/tom_todo_model'),
+            parameters: {
+              'package': 'tom_todo_model',
+              'schema': '_ai/schemas/yaml/todo.schema.json',
+              'publishedCopies': copies,
+            },
+            snapshot: ScopeSnapshot(
+              tomRoot: root,
+              scopePath: 'mods/tom_todo_model',
+              files: listScopeFiles(root, p.join(root, 'mods/tom_todo_model')),
+            ),
+          ),
+        ))
+          '${f.code} ${f.evidence} '
+              '${f.message.contains('differs')
+                  ? 'differs'
+                  : f.message.contains('missing')
+                  ? 'missing'
+                  : f.message}',
+      ];
+
+      test('AIBBAS-QTD-14: a published copy missing or lagging the schema is '
+          'a finding; a byte-for-byte copy is clean [2026-12-29]', () async {
+        // The model needs nine fields to parse: `scope` on both sides.
+        final schema = _schema();
+        (((schema[r'$defs'] as Map)['todo'] as Map)['properties']
+                as Map)['scope'] =
+            <String, Object>{};
+        final text = jsonEncode(schema);
+        write('mods/tom_todo_model/pubspec.yaml', 'name: tom_todo_model\n');
+        write(
+          'mods/tom_todo_model/lib/src/todo.dart',
+          _dart.replaceFirst("'tags',", "'tags', 'scope',"),
+        );
+        write('mods/tom_todo_model/lib/src/item.dart', '');
+        write('mods/tom_todo_model/lib/src/todo_ids.dart', _ids);
+        write('_ai/schemas/yaml/todo.schema.json', text);
+        write('forge/.tom/json-schema/todo/todo.schema.json', text);
+        const copies = ['../../forge/.tom/json-schema/todo/todo.schema.json'];
+        expect(await run(copies), isEmpty);
+        write('forge/.tom/json-schema/todo/todo.schema.json', '$text\n');
+        expect(await run(copies), [
+          'todos.model-schema.copy '
+              'forge/.tom/json-schema/todo/todo.schema.json differs',
+        ]);
+        File(
+          p.join(root, 'forge/.tom/json-schema/todo/todo.schema.json'),
+        ).deleteSync();
+        expect(await run(copies), [
+          'todos.model-schema.copy '
+              'forge/.tom/json-schema/todo/todo.schema.json missing',
+        ]);
+      });
     });
   });
 

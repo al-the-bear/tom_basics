@@ -7,9 +7,10 @@
 /// (check_analyzer_excludes.py) and `code.generator-skew`
 /// (check_generator_skew.py), their tests ported.
 ///
-/// Test IDs: AIBBAS-CAR-1..25 (21..23: `files.tracked-generated`, the
+/// Test IDs: AIBBAS-CAR-1..26 (21..23: `files.tracked-generated`, the
 /// pull and reconcile rules 1 and 2; 24..25: tom_core's clock pattern,
-/// the port of tom_core's check_clock_reads.py).
+/// the port of tom_core's check_clock_reads.py; 26: the configured
+/// undo-stack pattern against tom_undo's own declarations).
 library;
 
 import 'dart:io';
@@ -523,6 +524,50 @@ document:
       expect(blanked.contains('x'), isFalse);
       expect(blanked.contains('e'), isFalse);
       expect(blanked.contains('d'), isTrue);
+    });
+  });
+
+  group('code.forbidden-patterns (undo stacks, the positive control)', () {
+    /// The `regex` of `&undo-stack-pattern` as the agent container's
+    /// `buildkit_master.yaml` writes it (single-quoted YAML: verbatim).
+    const configured = [
+      r'\b(?:List|ListQueue|Queue|DoubleLinkedQueue)\s*<[^;=(){}]*?>\??\s+(_?(?:undo|redo)(?:[A-Z_]\w*)?)\s*(?:[;,)]|=\s*(?:(?:const\s+)?(?:<[^>]*>\s*)?\[\s*\]|(?:List|ListQueue|Queue|DoubleLinkedQueue)(?:\s*<[^>]*>)?\s*\.\s*(?:empty|of\s*\(\s*\[\s*\]\s*\))|(?:List|ListQueue|Queue|DoubleLinkedQueue)(?:\s*<[^>]*>)?\s*\(\s*\)))',
+      r'\b(?:final|var|late\s+final|late\s+var)\s+(_?(?:undo|redo)(?:[A-Z_]\w*)?)\s*=\s*(?:(?:const\s+)?(?:<[^>]*>\s*)?\[\s*\]|(?:List|ListQueue|Queue|DoubleLinkedQueue)(?:\s*<[^>]*>)?\s*\.\s*(?:empty|of\s*\(\s*\[\s*\]\s*\))|(?:List|ListQueue|Queue|DoubleLinkedQueue)(?:\s*<[^>]*>)?\s*\(\s*\))',
+    ];
+
+    test('AIBBAS-CAR-26: the configured pattern finds the real stack '
+        '(tom_undo\'s declarations, copied); a multi-line computed list is '
+        'none; forks (the xternal tree) are no target [2026-12-29]', () async {
+      expect(undoStack['regex'], configured);
+      // tom_ai/basics/tom_undo/lib/src/undo_stack.dart, TomUndoStack's fields.
+      write(
+        'pkg/lib/src/undo_stack.dart',
+        'class TomUndoStack<E> {\n'
+            '  final List<E> _undo = [];\n'
+            '  final List<E> _redo = [];\n'
+            '}\n',
+      );
+      final settings = {
+        'patterns': [
+          {...undoStack, 'regex': configured},
+        ],
+      };
+      expect(
+        await run(const ForbiddenPatternsRule(), 'pkg', settings: settings),
+        [
+          'code.forbidden-patterns.undo-stack pkg/lib/src/undo_stack.dart:2',
+          'code.forbidden-patterns.undo-stack pkg/lib/src/undo_stack.dart:3',
+        ],
+      );
+      expect(
+        names('final undo = [\n  for (final v in versions) if (v > to) v,\n];'),
+        isEmpty,
+      );
+      // The vendored trees are fork repositories: the rule never runs there.
+      expect(const ForbiddenPatternsRule().target.repositoryKinds, {
+        'code',
+        'workspace',
+      });
     });
   });
 

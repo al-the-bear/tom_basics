@@ -2,7 +2,7 @@
 /// workspace's `repos.yaml`: check_fork_pins.py's and check_fork_names.py's
 /// tests ported to the registry as data.
 ///
-/// Test IDs: AIBBAS-FRK-1..10.
+/// Test IDs: AIBBAS-FRK-1..11.
 library;
 
 import 'dart:io';
@@ -144,6 +144,40 @@ void main() {
     expect(
       [for (final f in forkPinFindings(forksOf(repos), pubspecs)) f.$1],
       ['branch-mismatch'],
+    );
+  });
+
+  test('AIBBAS-FRK-11: only our own forks are pins — another owner\'s git '
+      'dependency is skipped, in a consumer and in an unlisted pubspec; a '
+      'pin with no ref [2026-12-29]', () {
+    const upstream = '''
+  upstream_thing:
+    git:
+      url: https://github.com/someone-else/thing.git
+      ref: main
+  xterm_upstream:
+    git:
+      url: https://github.com/TerminalStudio/xterm.dart.git
+      ref: master
+''';
+    pubspecs['pkg/view/pubspec.yaml'] =
+        '${pubspecs['pkg/view/pubspec.yaml']}'
+        '$upstream';
+    pubspecs['pkg/elsewhere/pubspec.yaml'] =
+        'name: e\ndependencies:\n$upstream';
+    expect(findings(), isEmpty);
+    pubspecs['pkg/view/pubspec.yaml'] = pubspecs['pkg/view/pubspec.yaml']!
+        .replaceFirst('      ref: tom/4.0.0-no-equatable\n', '');
+    expect(
+      [
+        for (final (code, message, file, subject) in forkPinFindings(
+          forksOf(_repos),
+          pubspecs,
+        ))
+          '$code $file $subject ${message.contains('records '
+          '`tom/4.0.0-no-equatable`')}',
+      ],
+      ['ref-mismatch pkg/view/pubspec.yaml null true'],
     );
   });
 

@@ -8,7 +8,7 @@
 /// (private names) and `check_doc_references.py`'s rules (`package:` URIs,
 /// suppression, generated files).
 ///
-/// Test IDs: AIBBAS-LNK-1..10.
+/// Test IDs: AIBBAS-LNK-1..11.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -310,6 +310,49 @@ void a() {}
       expect(findings(run, 'dartdoc.references', 'pkg/two'), [
         'wa/pkg/two/lib/two.dart:1 package:two_pkg/nope.dart',
       ]);
+    });
+
+    test('AIBBAS-LNK-11: the vendored trees are not judged: a binaries '
+        'repository (tom_binaries) is no target of the link rules, and an '
+        'extracted upstream tree (wpewebkit-*) is git-ignored, so none of its '
+        'Markdown is tracked [2026-12-29]', () async {
+      f.write(
+        'wa/repos.yaml',
+        waReposFile.replaceFirst(
+          'unmanaged:',
+          '  - {path: bins, url: "git@example.org:o/bins.git", kind: '
+              'binaries, branch: main}\nunmanaged:',
+        ),
+      );
+      f.gitInit('wa/bins');
+      f.write('wa/bins/README.md', '# Bins\n\n[gone](gone.md)\n');
+      git('wa/bins', ['add', '-A']);
+      f.write(
+        'wa/.gitignore',
+        '/pkg/one/\n/scratch/\n/_ai\n/bins/\n'
+            '/xternal/wpe_webkit_build/\n',
+      );
+      f.write('wa/xternal/wpe_webkit_build/tom_skip.yaml', '');
+      f.write(
+        'wa/xternal/wpe_webkit_build/wpewebkit-2.50.4/README.md',
+        '# WPE\n\n[gone](gone.md)\n',
+      );
+      f.write('wa/docs/guide.md', '# Guide\n\n[gone](gone.md)\n');
+      final run = await check(const [DeadLinkRule()]);
+      expect(const DeadLinkRule().target.repositoryKinds, {
+        'code',
+        'ai',
+        'workspace',
+      });
+      expect(
+        [
+          for (final i in run.record.items)
+            if (i.id == 'links.dead') i.scope.path,
+        ],
+        unorderedEquals(['.', 'pkg/one']),
+        reason: 'no item for the binaries repository',
+      );
+      expect(findings(run, 'links.dead', '.'), ['wa/docs/guide.md:3 gone.md']);
     });
   });
 

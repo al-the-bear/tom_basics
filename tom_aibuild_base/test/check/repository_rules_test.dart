@@ -3,7 +3,7 @@
 /// check_build_tool_test_roots.py's and check_build_cleanup_references.py's
 /// tests ported.
 ///
-/// Test IDs: AIBBAS-REP-1..12.
+/// Test IDs: AIBBAS-REP-1..13.
 library;
 
 import 'dart:io';
@@ -334,6 +334,18 @@ void main() {
         ),
         ['retired.build-references.build-state repo/.claude/b.md:1'],
       );
+    });
+
+    test('AIBBAS-REP-13: a .tom_metadata file and a bare ws_prepper are '
+        'findings; a line naming the layout\'s .tom/tom_workspace.yaml and '
+        'a retired tom_project.yaml is still one [2026-12-29]', () {
+      expect(families('.tom_metadata/tom_master_test.yaml'), [
+        'metadata-files',
+      ]);
+      expect(families('ws_prepper'), ['analyzer']);
+      expect(families('`.tom/tom_workspace.yaml` and `tom_project.yaml`'), [
+        'metadata-files',
+      ]);
     });
   });
 }
