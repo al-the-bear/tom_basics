@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
+# buildkit configuration of tom_om_generator_base
+
+project_id: OMGENB
+natures: [tom-framework]
+description: >-
+  The base of the generators of Dart-authored object models: analyzer driver
+  and generic model reader.
+license: BSD-3-Clause

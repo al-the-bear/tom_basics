@@ -1,0 +1,15 @@
+# Analysis options of tom_om_generator_base.
+
+include: package:lints/recommended.yaml
+
+analyzer:
+  exclude:
+    - test/fixtures/**
+  errors:
+    # The analyzer bootstrap builds an AnalysisDriver from a summary; the
+    # driver, the summary readers and the package map have no public API.
+    implementation_imports: ignore
+
+linter:
+  rules:
+    dangling_library_doc_comments: false

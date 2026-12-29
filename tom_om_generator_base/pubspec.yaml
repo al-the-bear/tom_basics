@@ -1,0 +1,26 @@
+name: tom_om_generator_base
+description: >-
+  The base of the generators of Dart-authored object models: an analyzer
+  driver with an embedded SDK summary and a generic reader of annotated model
+  classes, with an extension point for model-specific rules.
+version: 0.1.0
+repository: https://github.com/al-the-bear/tom_basics
+homepage: https://github.com/al-the-bear/tom_basics/tree/main/tom_om_generator_base
+topics:
+  - code-generation
+  - analyzer
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  # The element model the reader reads; the 14 line of tom_aibuild_base and
+  # tom_specs_clitool.
+  analyzer: ^14.7.0
+  path: ^1.9.0
+  # Language versions of the packages in a package config.
+  pub_semver: ^2.1.4
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
