@@ -5,7 +5,7 @@
 set -e
 mkdir -p /work
 cd /src
-# Only the packages tom_file_system reaches (closure.py, run on the host).
+# Only the packages tom_file_system reaches (the profile's `closure: true`).
 tar -cf - --exclude=build --exclude=.dart_tool --exclude=testlog \
   --exclude=node_modules --exclude=.git \
   $(cat /check/closure.txt) | tar -xf - -C /work

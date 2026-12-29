@@ -9,8 +9,9 @@
 ///  (T) The home trash of the freedesktop.org Trash specification, the Linux
 ///      fallback when neither `gio` nor `trash-put` is installed.
 ///
-/// The same behaviours on Linux and Windows themselves are checked by
-/// `tool/platform_check/run.sh`, in containers.
+/// The same behaviours on Linux and Windows themselves are checked by the
+/// `linux` and `windows` test profiles (`testkit :test --profile linux`), in
+/// containers.
 // Waits for filesystem events: the longest bound this file states is ten
 // seconds per event.
 @Timeout(Duration(seconds: 60))
@@ -52,7 +53,7 @@ final String? _platformWatchSkip = !FileSystemEntity.isWatchSupported
     ? 'this platform does not watch'
     : !Platform.isLinux
     ? 'the per-directory watch is the Linux watch; its run against the '
-          'platform is measured on Linux (tool/platform_check/run.sh)'
+          'platform is measured on Linux (testkit :test --profile linux)'
     : null;
 
 /// Waits, in real time, until [done] holds; false after [within].

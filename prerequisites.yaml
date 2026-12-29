@@ -74,8 +74,8 @@ sections:
   - id: tom_file_system
     title: tom_file_system's platform check
     description: >-
-      tool/platform_check/run.sh runs the local file system's platform parts on Linux (a container) and Windows
-      (Wine in a container) from this machine.
+      The test profiles linux and windows (testkit :test --profile linux) run the local file system's platform
+      parts on Linux (a container) and Windows (Wine in a container) from this machine.
     secrets: []
     tools:
       - id: docker
@@ -85,9 +85,3 @@ sections:
         description: Both halves run in containers; without Docker the platform check cannot run (the unit tests can).
         obtain: Docker Desktop (macOS, Windows) or the distribution's docker engine.
         check: docker info --format '{{.ID}}'
-      - id: python3
-        title: Python 3
-        command: python3
-        required: false
-        description: closure.py lists the files the containers need.
-        obtain: macOS ships it with the Xcode command line tools; elsewhere the distribution's python3 package.

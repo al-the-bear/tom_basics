@@ -25,7 +25,7 @@ the contract links into a browser build.
 Two implementations ship with it:
 
 | Implementation | Library | Where it fits |
-| -------------- | ------- | ------------- |
+| --- | --- | --- |
 | `TomMemoryFileSystem` | `tom_file_system.dart` | Tests, previews and anything that must not touch a disk; also in a browser. |
 | `TomLocalFileSystem` | `io.dart` | A folder on the local disk, on macOS, Linux and Windows. |
 
@@ -82,7 +82,7 @@ dependencies:
 What the contract guarantees, on every implementation:
 
 | Guarantee | What it means |
-| --------- | ------------- |
+| --- | --- |
 | **Revision-checked writes** | `read` answers the bytes with the revision they were read at (size and SHA-256); `write` with an `expected` revision is refused with a `TomFileConflict` when the file is no longer that revision, so a change made by someone else is never written over. |
 | **Atomic writes** | The local file system writes a temporary file beside the target and renames it over it; a crash leaves the old file or the new one, never half of either. |
 | **Containment** | A symbolic link that leaves the root, or loops back into its own ancestors, is listed, marked (`linkLeavesRoot`) and never followed. |
@@ -127,8 +127,10 @@ For a folder on disk, import `io.dart` and construct
 
 ## Checking it on Linux and Windows
 
-`tool/platform_check/run.sh` runs the parts that differ per platform from this
-machine alone, in Docker:
+Two test profiles of `buildkit.yaml` run the parts that differ per platform
+from this machine alone, in Docker (`testkit :test --profile linux`,
+`--profile windows`; the containers' output in
+`testlog/families/platform_<profile>/`):
 
 - **linux** — `tool/platform_check/check.dart` on the Linux Dart VM (atomic
   writes, a stale revision refused, the watch one folder down and in a folder
@@ -145,7 +147,7 @@ It is started by hand and writes its logs to `testlog/platform_check/`.
 ## Documentation
 
 | Document | What it covers |
-| -------- | -------------- |
+| --- | --- |
 | [`doc/file_system.md`](doc/file_system.md) | The user guide — addressing, reading and writing with revisions, listing and links, trash and delete, watching, save events, the folder helpers, errors and limits. |
 | [`example/`](example/) | The runnable quick start. |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version. |
