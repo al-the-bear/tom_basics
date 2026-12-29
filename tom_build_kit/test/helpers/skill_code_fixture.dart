@@ -13,7 +13,6 @@ import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
 import 'package:tom_build_kit/src/v2/executors/locks_executor.dart';
 import 'package:tom_build_kit/src/v2/skill/code/code_commands.dart';
 import 'package:tom_build_kit/src/v2/skill/code/skill_code_push.dart';
-import 'fixture_paths.dart';
 
 /// `.claude/skills` above this package, or null.
 final String? codeSkills = () {
@@ -107,8 +106,8 @@ class CodeFleet {
     }
     final dest = p.join(base, 'fleet');
     final built = Process.runSync('bash', [
-      fixturePath(p.join(codeSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh')),
-      fixturePath(dest),
+      p.join(codeSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh'),
+      dest,
       '--hosts',
       '$hosts',
     ], environment: env);
