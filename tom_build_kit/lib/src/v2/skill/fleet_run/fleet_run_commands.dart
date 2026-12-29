@@ -82,6 +82,12 @@ const fleetRunOptionDefinitions = <OptionDefinition>[
     name: 'no-driver-check',
     description: 'Skip the merge-driver preflight (not advised)',
   ),
+  OptionDefinition.flag(
+    name: 'no-busy-check',
+    description:
+        'Skip the stop for a peer that is writing (a binaries build, a queue '
+        "run's lease; rule 11)",
+  ),
   OptionDefinition.option(
     name: 'dirty',
     description:

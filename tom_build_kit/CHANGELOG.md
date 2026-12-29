@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.114.2
+
+### Fixed
+
+- The fleet runs (`:skill-full-reconcile-code`, `:skill-full-reconcile`,
+  `:skill-create-all-binaries`) follow the fleet skills' scripts again on the
+  rules for pull and reconcile (the root's `repo_skills.md` § 2.4):
+  - every host runs its sub-skill with `TOM_FR_ROLE=driver` or `peer`
+    (rule 4);
+  - the busy preflight before the code layer: a peer where a binaries build
+    runs or a queue run holds an active lease stops the run (rule 11;
+    `--no-busy-check`, `TOM_FR_NO_BUSY_CHECK=1`);
+  - a code reconcile records the target in each round and passes it to the
+    peers as `--targets` (rules 3 and 9);
+  - the conflicts of real changes the hosts print (`TOM_CONFLICT`) go into
+    one decision document after the report, exit 3 (rule 5).
+
+  The parity tests BK-FRN-24a and BK-FRN-33a pass against the scripts again;
+  BK-FRN-34a..d cover the rest.
+
 ## 1.114.1
 
 ### Fixed

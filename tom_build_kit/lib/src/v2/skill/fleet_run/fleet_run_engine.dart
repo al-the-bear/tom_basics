@@ -38,6 +38,7 @@
 /// terminal); a test injects them, and no real host is dialled.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import '../ai/ai_drift.dart' as ai;
@@ -274,10 +275,10 @@ class FleetRun {
 
   /// How the sub-skill [sub] runs on [h] with [flags] (`_fr_run_on_host`):
   /// the driver's row
-  /// `TOM_FR_FLEET_RUN=1 bash <root>/.claude/skills/<sub>/<sub>.sh <flags>`
-  /// (with the test root's environment); a peer the same
-  /// after `cd '<root>'` over ssh, inside the Git Bash launcher on a
-  /// `gitbash` host.
+  /// `TOM_FR_FLEET_RUN=1 TOM_FR_ROLE=driver bash <root>/.claude/skills/<sub>/<sub>.sh <flags>`
+  /// (with the test root's environment); a peer the same with
+  /// `TOM_FR_ROLE=peer` (repo_skills.md § 2.4, rule 4) after `cd '<root>'`
+  /// over ssh, inside the Git Bash launcher on a `gitbash` host.
   FleetRunCall subSkillCall(FleetHost h, String sub, List<String> flags) {
     final f = flags.join(' ');
     if (isLocal(h)) {
@@ -287,18 +288,23 @@ class FleetRun {
       return (
         executable: 'bash',
         arguments: [lscript, ...flags],
-        environment: {..._env, ..._testVars(lroot), 'TOM_FR_FLEET_RUN': '1'},
+        environment: {
+          ..._env,
+          ..._testVars(lroot),
+          'TOM_FR_FLEET_RUN': '1',
+          'TOM_FR_ROLE': 'driver',
+        },
         workingDirectory: null,
         dryLine:
             'DRY-RUN [${h.id} local]: ${_testEnv(lroot)}TOM_FR_FLEET_RUN=1 '
-            'bash $lscript $f',
+            'TOM_FR_ROLE=driver bash $lscript $f',
         error: ok ? null : '${h.id}: local sub-skill not executable: $lscript',
       );
     }
     final script = '${h.root}/.claude/skills/$sub/$sub.sh';
     final inner =
-        "cd '${h.root}' && ${_testEnv(h.root)}TOM_FR_FLEET_RUN=1 bash "
-        "'$script' $f";
+        "cd '${h.root}' && ${_testEnv(h.root)}TOM_FR_FLEET_RUN=1 "
+        "TOM_FR_ROLE=peer bash '$script' $f";
     return _sshCall(h, inner);
   }
 
@@ -341,6 +347,7 @@ class FleetRun {
     int watchdogSeconds = 0,
     String label = '',
     SkillLog? via,
+    StringBuffer? capture,
   }) async {
     final l = via ?? log;
     if (options.dryRun) {
@@ -351,7 +358,12 @@ class FleetRun {
       l.error(call.error!);
       return 1;
     }
-    final stream = via == null ? streamer : streamerOn(via.out, via.err);
+    final out = via?.out ?? log.out;
+    final stream = capture != null
+        ? streamerOn(_TeeSink(out, capture), via?.err ?? log.err)
+        : via == null
+        ? streamer
+        : streamerOn(via.out, via.err);
     return fleetRunWithWatchdog(
       watchdogSeconds,
       label,
@@ -398,7 +410,8 @@ class FleetRun {
     String sub, [
     List<String> flags = const [],
     SkillLog? via,
-  ]) => runCall(subSkillCall(h, sub, flags), via: via);
+    StringBuffer? capture,
+  ]) => runCall(subSkillCall(h, sub, flags), via: via, capture: capture);
 
   /// `$(_fr_run_on_host ...)`: the sub-skill's captured output.
   Future<FleetProcessResult> captureOnHost(
@@ -922,6 +935,109 @@ class FleetRun {
     }
   }
 
+  /// `_fr_busy_preflight` — rule 11: no run on a peer that is writing. A
+  /// peer of the plan where a binaries build runs (`busy_probe.sh` there) or
+  /// where a queue run holds an active lease (renewed within 30 minutes, in
+  /// the lease table of a repository on origin: `lease_probe.py` here) stops
+  /// the run before anything moves; `--hosts` leaves it out,
+  /// `--no-busy-check` skips the check. The driver keeps working (rule 3)
+  /// and is not checked. True (quiet, or not checked) or false (a peer is
+  /// writing; its id in [preflightRefused]).
+  Future<bool> busyPreflight() async {
+    preflightRefused = [];
+    if (options.dryRun) {
+      log.info('  busy preflight: skipped (--dry-run)');
+      return true;
+    }
+    if (options.noBusyCheck) {
+      log.warn('  busy preflight: skipped (--no-busy-check)');
+      notes.add(
+        'busy preflight skipped (--no-busy-check): a peer may have been '
+        'writing during the run',
+      );
+      return true;
+    }
+    log.step(
+      "  busy preflight — a binaries build or a queue run's lease on a peer "
+      '(rule 11)',
+    );
+    final ws = driverRoot;
+    if (ws == null) return true;
+    final repos = [
+      ws,
+      for (final row in _repos('entries', kinds: const ['code', 'fork']))
+        if (row.split('\t').first case final abs
+            when FileSystemEntityType.notFound !=
+                FileSystemEntity.typeSync('$abs/.git'))
+          abs,
+    ];
+    final probe = await walk.runner('python3', [
+      '$ws/.claude/skills/_lib/lease_probe.py',
+      '--root',
+      ws,
+      ...repos,
+    ], environment: _env);
+    final leases = [
+      for (final l in probe.stdout.replaceAll('\r', '').split('\n'))
+        l.split('\t'),
+    ];
+    final unread = [
+      for (final f in leases)
+        if (f.first == 'UNREAD' && f.length > 1) f[1],
+    ];
+    if (unread.isNotEmpty) {
+      notes.add(
+        'busy preflight: the lease table of ${unread.join(' ')} could not be '
+        'read',
+      );
+    }
+    final reasons = <String>[];
+    for (final h in plan.online) {
+      if (h.id == plan.me) continue;
+      final why = <String>[
+        for (final f in leases)
+          if (f.first == 'LEASE' && f.length > 6 && f[1] == h.id)
+            'lease of ${f[4]} on ${f[3]} (todo ${f[5]}, renewed ${f[6]})',
+      ];
+      final out = (await captureCmdOnHost(
+        h,
+        'bash .claude/skills/_lib/busy_probe.sh',
+      )).stdout.replaceAll('\r', '');
+      final lines = out.split('\n');
+      if (!lines.contains('PROBED')) {
+        notes.add(
+          'busy preflight: no process probe on ${h.id} (its checkout has no '
+          'busy_probe.sh yet) - a running build there was not looked for',
+        );
+      }
+      for (final l in lines) {
+        final f = l.split('\t');
+        if (f.first != 'BUSY' || f.length < 3) continue;
+        final cmd = f.sublist(2).join('\t');
+        why.add(
+          'a binaries build runs (pid ${f[1]}: '
+          '${cmd.length > 80 ? cmd.substring(0, 80) : cmd})',
+        );
+      }
+      if (why.isNotEmpty) {
+        reasons.add('${h.id}: ${why.join('; ')}');
+        preflightRefused.add(h.id);
+      }
+    }
+    if (reasons.isEmpty) {
+      log.info('  busy preflight: no peer is writing');
+      return true;
+    }
+    for (final line in reasons) {
+      log.error('  busy preflight: $line');
+    }
+    log.error(
+      '  a peer that is writing is not pulled or reconciled (rule 11): wait '
+      'for it, or leave it out with --hosts <the others>',
+    );
+    return false;
+  }
+
   static final _scanRow = RegExp(r'^(DIRTY|GROUP|UNKNOWN|SCANNED)\t');
 
   /// `_fr_dirty_preflight <skill>`: uncommitted work on every host of the
@@ -1052,21 +1168,32 @@ class FleetRun {
   // --- the passes -------------------------------------------------------------
 
   /// `_fr_run_pass <label> <sub> <driver_only> [flags...]`: [sub] on every
-  /// host of the plan (or the driver alone), best-effort; false when a host
-  /// failed (its id in [passFailed], its ledger row `failed`).
+  /// host of the plan, best-effort; false when a host failed (its id in
+  /// [passFailed], its ledger row `failed`). [phase] 1 walks only the
+  /// driver, 2 every host but the driver (a fleet pull, a target's peers),
+  /// 0 all. A peer also gets [peerFlags] (the run's `--targets` file, rule 3
+  /// of repo_skills.md § 2.4); the `TOM_CONFLICT` lines a host prints (a
+  /// conflict of real changes, aborted) are collected for the run's one
+  /// decision document (rule 5).
   Future<bool> runPass(
     String label,
     String sub, {
-    bool driverOnly = false,
+    int phase = 0,
     List<String> flags = const [],
   }) async {
     var ok = true;
     passFailed = [];
     for (final h in plan.online) {
-      if (driverOnly && h.id != plan.me) continue;
-      final where = h.id == plan.me ? 'local' : 'ssh ${h.ssh}';
-      log.info('  [$label] ${h.id} ($where) → $sub ${flags.join(' ')}');
-      if (await runOnHost(h, sub, flags) == 0) {
+      final driver = h.id == plan.me;
+      if (phase == 1 && !driver) continue;
+      if (phase == 2 && driver) continue;
+      final where = driver ? 'local' : 'ssh ${h.ssh}';
+      final hflags = [...flags, if (!driver) ...peerFlags];
+      log.info('  [$label] ${h.id} ($where) → $sub ${hflags.join(' ')}');
+      final out = StringBuffer();
+      final rc = await runOnHost(h, sub, hflags, null, out);
+      _collectConflicts(h.id, '$out');
+      if (rc == 0) {
         log.info('  [$label] ${h.id}: ok');
         ledger.result(h.id, 'ok');
       } else {
@@ -1079,17 +1206,301 @@ class FleetRun {
     return ok;
   }
 
+  /// `_fr_takes_targets <sub>`: the sub-skills that follow the target of a
+  /// run (rule 9 of repo_skills.md § 2.4).
+  static bool takesTargets(String sub) =>
+      sub == 'tom_reconcile_code' || sub == 'tom_pull_code';
+
+  /// The flags every peer gets in a pass (`FR_PEER_FLAGS`: `--targets=...`).
+  List<String> peerFlags = [];
+
+  /// The target file of the run (`FR_TARGETS_FILE`), null before one.
+  String? targetsFile;
+
+  /// Whether the passes follow a target (`_FR_USE_TARGETS`).
+  bool useTargets = false;
+
   /// `_fr_symmetric_passes <sub> [flags...]`: [FleetRunOptions.rounds]
   /// rounds over the online hosts. Round 1: each host merges what was
   /// pushed so far and pushes, the last holds the union; round 2 brings
   /// every earlier host to it.
+  ///
+  /// A sub-skill that follows the target ([useTargets]): in each round the
+  /// driver runs first, then the target is recorded — in round 1 the
+  /// driver's committed revisions after its own pass, in a later round what
+  /// origin holds when the round starts (the peers' pushes), never a commit
+  /// the driver made since — and the peers take it.
   Future<bool> symmetricPasses(String sub, List<String> flags) async {
     var ok = true;
+    peerFlags = [];
+    targetsFile = null;
     for (var round = 1; round <= options.rounds; round++) {
       log.step('$who: ===== round $round / ${options.rounds} =====');
-      if (!await runPass('r$round', sub, flags: flags)) ok = false;
+      if (useTargets) {
+        // A later round's target is read before the driver's pass: after
+        // it, the driver holds the peers' commits and they could not be
+        // told from its own.
+        if (round > 1 && targetsFile != null) {
+          if (!await recordTargets('origin', targetsFile)) peerFlags = [];
+        }
+        if (!await runPass('r$round', sub, phase: 1, flags: flags)) ok = false;
+        if (round == 1 || targetsFile == null) {
+          if (!await recordTargets('head')) {
+            notes.add(
+              'round $round: the target could not be recorded - the peers '
+              'merge origin',
+            );
+            peerFlags = [];
+          }
+        }
+        if (!await runPass('r$round', sub, phase: 2, flags: flags)) ok = false;
+      } else {
+        if (!await runPass('r$round', sub, flags: flags)) ok = false;
+      }
     }
+    peerFlags = [];
     return ok;
+  }
+
+  /// `_fr_record_targets [head|origin <previous file>]` — rule 3: the target
+  /// of a run.
+  ///
+  /// * `head` (the default): the committed revision of every repository on
+  ///   the driver (the root `.` and each code and fork entry cloned here);
+  ///   its uncommitted work is not part of it, nor are commits made here
+  ///   later.
+  /// * `origin`: a later round's target — per repository of [previous],
+  ///   what origin holds now, unless that holds a commit made here since the
+  ///   previous target: then the previous target stays for that repository
+  ///   and the report says so.
+  ///
+  /// Written to `ztmp/tom_fleet_targets_<ts>_<mode>.tsv`, one
+  /// `<repository path> TAB <commit>` line each, and copied to every peer of the plan under the
+  /// same name; sets [peerFlags] and [targetsFile]. A peer the copy does
+  /// not reach runs without it (it merges origin), and the report says so.
+  /// False only when nothing could be recorded.
+  Future<bool> recordTargets(String mode, [String? previous]) async {
+    peerFlags = [];
+    if (options.dryRun) {
+      log.info('  target ($mode): recorded here and copied to the peers (--dry-run)');
+      peerFlags = ['--targets=ztmp/tom_fleet_targets_DRYRUN.tsv'];
+      return true;
+    }
+    final ws = driverRoot;
+    if (ws == null) return false;
+    Directory('$ws/ztmp').createSync(recursive: true);
+    final name = 'tom_fleet_targets_${_stamp(now ?? DateTime.now())}_$mode.tsv';
+    final file = '$ws/ztmp/$name';
+    final rows = StringBuffer();
+    var n = 0;
+    Future<String> git(String dir, List<String> args) async {
+      final r = await walk.runner(
+        'git',
+        ['-C', dir, ...args],
+        environment: _env,
+      );
+      return r.exitCode == 0 ? r.stdout.trim() : '';
+    }
+
+    Future<bool> unpushed(String dir) async =>
+        (int.tryParse(await git(dir, ['rev-list', '--count', '@{u}..HEAD'])) ??
+            0) >
+        0;
+    if (mode == 'origin') {
+      final kept = <String>[];
+      for (final line in File(previous!).readAsLinesSync()) {
+        final f = line.split('\t');
+        if (f.length < 2 || f[0].isEmpty || f[1].isEmpty) continue;
+        final rel = f[0], old = f[1];
+        final abs = rel == '.' ? ws : '$ws/$rel';
+        var tip = '';
+        final fetch = await walk.runner(
+          'git',
+          ['-C', abs, 'fetch', '-q', 'origin'],
+          environment: _env,
+        );
+        if (fetch.exitCode == 0) {
+          tip = await git(abs, ['rev-parse', '--verify', '-q', '@{u}']);
+        }
+        if (tip.isEmpty) {
+          rows.writeln('$rel\t$old');
+          continue;
+        }
+        final all = await git(abs, ['rev-list', '--count', tip, '^$old']);
+        final extra = await git(abs, [
+          'rev-list',
+          '--count',
+          tip,
+          '^$old',
+          '^HEAD',
+        ]);
+        if ((all.isEmpty ? '0' : all) != (extra.isEmpty ? '0' : extra)) {
+          kept.add(rel);
+          rows.writeln('$rel\t$old');
+        } else {
+          rows.writeln('$rel\t$tip');
+        }
+        n++;
+      }
+      File(file).writeAsStringSync('$rows');
+      log.info('  target (round): what origin holds now, for $n repositories ($file)');
+      if (kept.isNotEmpty) {
+        notes.add(
+          "target: ${kept.join(' ')} keep the previous round's target - "
+          'origin holds a commit made on this host since (C-4); the peers '
+          'take it in a later run',
+        );
+      }
+    } else {
+      final head = await git(ws, ['rev-parse', '--verify', '-q', 'HEAD']);
+      if (head.isEmpty) {
+        log.error('  target: the root has no commit');
+        return false;
+      }
+      rows.writeln('.\t$head');
+      final notPushed = <String>[if (await unpushed(ws)) '.'];
+      for (final row in _repos('entries', kinds: const ['code', 'fork'])) {
+        final f = row.split('\t');
+        if (f.length < 2) continue;
+        final abs = f[0], rel = f[1];
+        if (FileSystemEntity.typeSync('$abs/.git') ==
+            FileSystemEntityType.notFound) {
+          continue;
+        }
+        final sha = await git(abs, ['rev-parse', '--verify', '-q', 'HEAD']);
+        if (sha.isEmpty) continue;
+        rows.writeln('$rel\t$sha');
+        n++;
+        if (await unpushed(abs)) notPushed.add(rel);
+      }
+      File(file).writeAsStringSync('$rows');
+      log.info(
+        '  target: the committed revision of the root and $n repositories '
+        'recorded here ($file)',
+      );
+      if (notPushed.isNotEmpty) {
+        notes.add(
+          'target: unpushed commits here in ${notPushed.join(' ')} - a peer '
+          'takes origin there until they are pushed',
+        );
+      }
+    }
+    targetsFile = file;
+    final b64 = base64.encode(File(file).readAsBytesSync());
+    for (final h in plan.online) {
+      if (h.id == plan.me) continue;
+      final r = await captureCmdOnHost(
+        h,
+        "mkdir -p ztmp && printf %s '$b64' | base64 -d > ztmp/$name",
+      );
+      if (r.exitCode != 0) {
+        notes.add(
+          'target: could not copy the target to ${h.id} - it merges origin '
+          'instead (repo_skills.md § 2.4, rule 3)',
+        );
+      }
+    }
+    peerFlags = ['--targets=ztmp/$name'];
+    return true;
+  }
+
+  static String _stamp(DateTime d) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year.toString().padLeft(4, '0')}${two(d.month)}${two(d.day)}'
+        '_${two(d.hour)}${two(d.minute)}${two(d.second)}';
+  }
+
+  // --- the conflicts of real changes (rule 5) -------------------------------
+
+  /// `FR_CONFLICTS_TSV`: the conflicts the hosts reported in this run.
+  String? conflictsTsv;
+
+  /// `FR_DECISION_DOC`: the run's decision document on them, null when none.
+  String? decisionDoc;
+
+  /// `_fr_conflicts_reset`: a fresh conflicts file for the run, in the
+  /// driver's `ztmp/` (the name `tom_dirty_work --apply` expects).
+  void conflictsReset() {
+    decisionDoc = null;
+    final ws = driverRoot;
+    if (ws == null || options.dryRun) {
+      conflictsTsv = null;
+      return;
+    }
+    Directory('$ws/ztmp').createSync(recursive: true);
+    conflictsTsv =
+        '$ws/ztmp/tom_dirty_work_${_stamp(now ?? DateTime.now())}_conflicts.tsv';
+    File(conflictsTsv!).writeAsStringSync('');
+  }
+
+  void _collectConflicts(String hostId, String out) {
+    final tsv = conflictsTsv;
+    if (tsv == null) return;
+    final rows = StringBuffer();
+    for (final line in out.replaceAll('\r', '').split('\n')) {
+      final f = line.split('\t');
+      if (f.first != 'TOM_CONFLICT') continue;
+      rows.writeln([hostId, 'CONFLICT', ...f.skip(1)].join('\t'));
+    }
+    if (rows.isNotEmpty) {
+      File(tsv).writeAsStringSync('$rows', mode: FileMode.append);
+    }
+  }
+
+  /// `_fr_conflicts_render <skill>` — rule 5: every conflict of real
+  /// changes the hosts reported in this run, in ONE decision document
+  /// ([decisionDoc]). False when it could not be rendered.
+  bool conflictsRender(String skill) {
+    final tsv = conflictsTsv;
+    if (tsv == null) return true;
+    final file = File(tsv);
+    if (!file.existsSync() || file.lengthSync() == 0) {
+      if (file.existsSync()) file.deleteSync();
+      return true;
+    }
+    // A conflict reported in round 1 and again in round 2 is one question.
+    final seen = <String>{};
+    final lines = [
+      for (final l in file.readAsLinesSync())
+        if (l.isNotEmpty && seen.add(l)) l,
+    ];
+    file.writeAsStringSync(lines.map((l) => '$l\n').join());
+    final repos = {
+      for (final l in lines)
+        '${l.split('\t').first}\t${l.split('\t').length > 2 ? l.split('\t')[2] : ''}',
+    };
+    final hosts = ({for (final l in lines) l.split('\t').first}.toList()..sort())
+        .join(' ');
+    try {
+      decisionDoc = skillDirtyRenderDecisionDoc(tsv: tsv, skill: skill, now: now);
+    } on Object {
+      decisionDoc = null;
+      return false;
+    }
+    notes.add(
+      'conflicts of real changes: ${repos.length} repository(ies) on $hosts - '
+      'aborted, nothing changed; decide in $decisionDoc',
+    );
+    return true;
+  }
+
+  /// `_fr_conflicts_announce <skill>` — the stop message after the report;
+  /// true when there is a decision document.
+  bool conflictsAnnounce(String skill) {
+    final doc = decisionDoc;
+    if (doc == null) return false;
+    log
+      ..warn(
+        '$skill: DECISION NEEDED — conflicts of real changes, aborted, '
+        'nothing changed. Decide each in:',
+      )
+      ..warn('    $doc')
+      ..warn(
+        "  then: tom_dirty_work --apply '$doc'   (the incoming side, the "
+        "host's own side, or both kept for a merge by hand)",
+      )
+      ..echo('TOM_DIRTY_DECISION_DOC=$doc');
+    return true;
   }
 
   // --- the convergence check ------------------------------------------------
@@ -1463,6 +1874,13 @@ class FleetRun {
       return 1;
     }
     if (!aiOnly) {
+      if (!await busyPreflight()) {
+        notes.add('$layer pass not run: a peer is writing (rule 11)');
+        markRefused();
+        return 1;
+      }
+      // The AI skills commit every change in `_ai` (machine-written state);
+      // only the code layer holds work somebody may still be writing.
       switch (await dirtyPreflight(skill)) {
         case 0:
           break;
@@ -1473,7 +1891,11 @@ class FleetRun {
       }
     }
     var rc = 0;
+    conflictsReset();
+    useTargets = !aiOnly && takesTargets(sub);
     if (!await symmetricPasses(sub, flags)) rc = 1;
+    useTargets = false;
+    if (!conflictsRender(skill)) rc = 1;
     if (!await convergenceReport(aiOnly)) rc = 1;
     if (aiOnly) await advisoryTodoCorpus();
     return rc;
@@ -1496,6 +1918,7 @@ class FleetRun {
     if (rc == 3) return 3;
     if (ledger.isEmpty) return 1;
     if (!runReport('$who ($sub)')) rc = 1;
+    if (conflictsAnnounce(options.skillName)) return 3;
     return rc;
   }
 
@@ -1515,6 +1938,7 @@ class FleetRun {
     if (codeRc == 3) return 3;
     if (ledger.isEmpty) return 1;
     var rc = codeRc != 0 ? 1 : 0;
+    final codeDoc = decisionDoc;
     final aiRc = await layerPasses(aiSub, true, options.skillName, flags);
     if (aiRc != 0) {
       rc = 1;
@@ -1525,7 +1949,40 @@ class FleetRun {
       }
     }
     if (!runReport(who)) rc = 1;
+    decisionDoc = codeDoc;
+    if (conflictsAnnounce(options.skillName)) return 3;
     return rc;
+  }
+}
+
+/// A sink writing to [a] and keeping a copy in [b] (the shell's `tee`).
+class _TeeSink implements StringSink {
+  _TeeSink(this.a, this.b);
+  final StringSink a;
+  final StringBuffer b;
+
+  @override
+  void write(Object? obj) {
+    a.write(obj);
+    b.write(obj);
+  }
+
+  @override
+  void writeAll(Iterable<dynamic> objects, [String separator = '']) {
+    a.writeAll(objects, separator);
+    b.writeAll(objects, separator);
+  }
+
+  @override
+  void writeCharCode(int charCode) {
+    a.writeCharCode(charCode);
+    b.writeCharCode(charCode);
+  }
+
+  @override
+  void writeln([Object? obj = '']) {
+    a.writeln(obj);
+    b.writeln(obj);
   }
 }
 

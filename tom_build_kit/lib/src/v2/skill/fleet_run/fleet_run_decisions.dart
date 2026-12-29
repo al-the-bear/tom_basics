@@ -61,6 +61,7 @@ class FleetRunOptions {
     this.noVpnCheck = false,
     this.noStaleness = false,
     this.noDriverCheck = false,
+    this.noBusyCheck = false,
     this.dirty = 'ask',
     this.guardHosts = false,
     this.skillName = fleetRunDefaultSkill,
@@ -91,6 +92,10 @@ class FleetRunOptions {
 
   /// `--no-driver-check` (`TOM_FR_NO_DRIVER_CHECK=1`).
   final bool noDriverCheck;
+
+  /// `--no-busy-check` (`TOM_FR_NO_BUSY_CHECK=1`): no stop for a peer that
+  /// is writing (repo_skills.md § 2.4, rule 11).
+  final bool noBusyCheck;
 
   /// `--dirty=ask|hold` (`TOM_FR_DIRTY`).
   final String dirty;
@@ -132,6 +137,7 @@ class FleetRunOptions {
     bool? noVpnCheck,
     bool? noStaleness,
     bool? noDriverCheck,
+    bool? noBusyCheck,
     String? dirty,
     bool? guardHosts,
     String? skillName,
@@ -148,6 +154,7 @@ class FleetRunOptions {
     noVpnCheck: noVpnCheck ?? this.noVpnCheck,
     noStaleness: noStaleness ?? this.noStaleness,
     noDriverCheck: noDriverCheck ?? this.noDriverCheck,
+    noBusyCheck: noBusyCheck ?? this.noBusyCheck,
     dirty: dirty ?? this.dirty,
     guardHosts: guardHosts ?? this.guardHosts,
     skillName: skillName ?? this.skillName,
@@ -160,7 +167,8 @@ class FleetRunOptions {
 
   /// [base] with what the environment says (`TOM_FLEET_WS_SUFFIX`,
   /// `TOM_FLEET_TEST_GITCONFIG`, `TOM_FR_NO_VPN_CHECK`,
-  /// `TOM_FR_NO_STALENESS`, `TOM_FR_NO_DRIVER_CHECK`, `TOM_FR_DIRTY`,
+  /// `TOM_FR_NO_STALENESS`, `TOM_FR_NO_DRIVER_CHECK`,
+  /// `TOM_FR_NO_BUSY_CHECK`, `TOM_FR_DIRTY`,
   /// `TOM_FR_ENTRIES_COMPARED`), as the library's tunables read it.
   static FleetRunOptions fromEnvironment(
     Map<String, String> env, [
@@ -174,6 +182,7 @@ class FleetRunOptions {
       noVpnCheck: one('TOM_FR_NO_VPN_CHECK', base.noVpnCheck),
       noStaleness: one('TOM_FR_NO_STALENESS', base.noStaleness),
       noDriverCheck: one('TOM_FR_NO_DRIVER_CHECK', base.noDriverCheck),
+      noBusyCheck: one('TOM_FR_NO_BUSY_CHECK', base.noBusyCheck),
       dirty: (env['TOM_FR_DIRTY'] ?? '').isEmpty
           ? base.dirty
           : env['TOM_FR_DIRTY'],
@@ -231,6 +240,8 @@ FleetRunArgs fleetRunParseArgs(
         o = o.copyWith(noStaleness: true);
       case '--no-driver-check':
         o = o.copyWith(noDriverCheck: true);
+      case '--no-busy-check':
+        o = o.copyWith(noBusyCheck: true);
       default:
         if (a.startsWith('--hosts=')) {
           o = o.copyWith(hosts: a.substring(8));

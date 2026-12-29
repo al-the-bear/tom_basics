@@ -114,6 +114,18 @@ class StubbedFleetRun extends FleetRun {
   /// What the dirty-work preflight answers (`DIRTY_RC`).
   int dirtyRc = 0;
 
+  /// Whether the busy preflight finds a peer writing (its ids refused).
+  Set<String> busy = {};
+
+  /// A `TOM_CONFLICT` line `sub@id` prints in a pass.
+  Map<String, String> conflictOn = {};
+
+  /// The targets recorded (`head`, `origin`).
+  final targets = <String>[];
+
+  /// The sub-skill calls with their flags (`sub@id flags`).
+  final withFlags = <String>[];
+
   /// The sub-skill calls (`CALLS`), and `sweep`.
   final calls = <String>[];
 
@@ -139,8 +151,11 @@ class StubbedFleetRun extends FleetRun {
     String sub, [
     List<String> flags = const [],
     SkillLog? via,
+    StringBuffer? capture,
   ]) async {
     calls.add('$sub@${h.id}');
+    withFlags.add('$sub@${h.id} ${flags.join(' ')}'.trimRight());
+    if (conflictOn['$sub@${h.id}'] case final line?) capture?.writeln(line);
     return failOn.contains('$sub@${h.id}#${calls.length}') ? 1 : 0;
   }
 
@@ -156,6 +171,24 @@ class StubbedFleetRun extends FleetRun {
 
   @override
   Future<void> skillDriftPreflight() async {}
+
+  @override
+  Future<bool> busyPreflight() async {
+    preflightRefused = [
+      for (final i in plan.order)
+        if (busy.contains(plan.hosts[i].id)) plan.hosts[i].id,
+    ];
+    return preflightRefused.isEmpty;
+  }
+
+  @override
+  Future<bool> recordTargets(String mode, [String? previous]) async {
+    targets.add(mode);
+    targetsFile = 'ztmp/targets_$mode.tsv';
+    peerFlags = ['--targets=$targetsFile'];
+    calls.add('target:$mode');
+    return true;
+  }
 
   @override
   Future<int> dirtyPreflight(String skill) async {

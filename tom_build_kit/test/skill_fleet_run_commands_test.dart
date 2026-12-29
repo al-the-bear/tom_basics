@@ -337,6 +337,51 @@ void main() {
     }, skip: _skip);
   });
 
+  group('BK-FRN-34 the busy preflight on a fixture fleet (rule 11)', () {
+    test('BK-FRN-34d a running binaries build on a peer stops the run before '
+        'anything moves; --no-busy-check goes on [2026-12-29]', () async {
+      final f = FleetRunFixture.build();
+      addTearDown(f.dispose);
+      // A stand-in build: every fixture host is this machine, so
+      // busy_probe.sh sees it on each peer.
+      final script = File(p.join(f.fx.base.path, 'build_binaries.sh'))
+        ..writeAsStringSync('#!/usr/bin/env bash\nsleep 120\n');
+      Process.runSync('chmod', ['+x', script.path]);
+      final build = await Process.start('bash', [script.path]);
+      addTearDown(() => build.kill(ProcessSignal.sigkill));
+      final before = f.snapshot();
+      final r = await fleetRunBk(
+        f.host(1),
+        [':skill-full-reconcile-code', '--no-vpn-check'],
+        env: f.envFor(f.host(1)),
+        runner: f.runner,
+      );
+      final all = '${r.out}${r.err}';
+      expect(r.exit, 1, reason: all);
+      expect(all, contains('busy preflight: host2: a binaries build runs'));
+      expect(all, contains('busy preflight: host3: a binaries build runs'));
+      expect(all, isNot(contains('busy preflight: host1')));
+      expect(all, contains('code pass not run: a peer is writing (rule 11)'));
+      expect(all, isNot(contains('round 1 / 2')));
+      expect(f.snapshot(), before);
+      final skipped = await fleetRunBk(
+        f.host(1),
+        [
+          ':skill-full-reconcile-code',
+          '--no-vpn-check',
+          '--no-busy-check',
+          '--rounds',
+          '1',
+        ],
+        env: f.envFor(f.host(1)),
+        runner: f.runner,
+      );
+      final out = '${skipped.out}${skipped.err}';
+      expect(out, contains('busy preflight: skipped (--no-busy-check)'));
+      expect(out, contains('round 1 / 1'));
+    }, skip: _skip);
+  });
+
   group('BK-FRN-24 the dry run against tom_full_reconcile_code.sh', () {
     test('BK-FRN-24a the same lines', () async {
       final f = FleetRunFixture.build();

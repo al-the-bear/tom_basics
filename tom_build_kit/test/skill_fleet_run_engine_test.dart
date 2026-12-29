@@ -59,7 +59,7 @@ void main() {
           "cd '/srv/fleet_wsnew/myroot' && "
           "TOM_WS_ROOT='/srv/fleet_wsnew/myroot' "
           "GIT_CONFIG_GLOBAL='/srv/fleet_wsnew/gitconfig' TOM_FR_FLEET_RUN=1 "
-          "bash '/srv/fleet_wsnew/myroot/.claude/skills/tom_x_stub/"
+          "TOM_FR_ROLE=peer bash '/srv/fleet_wsnew/myroot/.claude/skills/tom_x_stub/"
           "tom_x_stub.sh' --flag",
         ),
       );
@@ -68,7 +68,8 @@ void main() {
         contains(
           'bash.exe" -lc "cd \'/c/work_wsnew/myroot\' && '
           "TOM_WS_ROOT='/c/work_wsnew/myroot' "
-          "GIT_CONFIG_GLOBAL='/c/work_wsnew/gitconfig' TOM_FR_FLEET_RUN=1",
+          "GIT_CONFIG_GLOBAL='/c/work_wsnew/gitconfig' TOM_FR_FLEET_RUN=1 "
+          'TOM_FR_ROLE=peer',
         ),
       );
       expect(
@@ -76,7 +77,8 @@ void main() {
         contains(
           "TOM_WS_ROOT='/Users/me/Code_wsnew/myroot' "
           "GIT_CONFIG_GLOBAL='/Users/me/Code_wsnew/gitconfig' "
-          'TOM_FR_FLEET_RUN=1 bash /Users/me/Code_wsnew/myroot/.claude/skills/'
+          'TOM_FR_FLEET_RUN=1 TOM_FR_ROLE=driver bash '
+          '/Users/me/Code_wsnew/myroot/.claude/skills/'
           'tom_x_stub/tom_x_stub.sh',
         ),
       );
@@ -155,6 +157,103 @@ void main() {
     );
   });
 
+  group('BK-FRN-34 the rules of repo_skills.md § 2.4 in the passes', () {
+    test('BK-FRN-34a a peer that is writing stops the code layer before any '
+        'pass (rule 11); the AI layer is not checked [2026-12-29]', () async {
+      final bed = FleetRunTestBed();
+      final run = bed.stubbed()
+        ..offline = {}
+        ..busy = {'linux1'};
+      expect(await run.run('tom_sub_stub', false), 1);
+      expect(run.calls, isEmpty);
+      expect(run.dirtyCalls, 0);
+      final out = '${bed.out}';
+      expect(out, contains('code pass not run: a peer is writing (rule 11)'));
+      expect(out, contains('linux1         online    failed'));
+      final ai = FleetRunTestBed().stubbed()
+        ..offline = {}
+        ..busy = {'linux1'};
+      expect(await ai.run('tom_sub_stub', true), 0);
+      expect(ai.calls, isNotEmpty);
+    });
+
+    test(
+      'BK-FRN-34b a sub-skill that follows the target: the driver first, '
+      'then the target, then the peers with --targets; a later round reads '
+      "origin's target before the driver's pass (rules 3, 9) [2026-12-29]",
+      () async {
+        final bed = FleetRunTestBed();
+        final run = bed.stubbed()..offline = {};
+        expect(await run.run('tom_reconcile_code', false), 0);
+        expect(run.calls, [
+          for (final t in ['head', 'origin']) ...[
+            if (t == 'origin') 'target:origin',
+            'tom_reconcile_code@mac1',
+            if (t == 'head') 'target:head',
+            'tom_reconcile_code@linux2',
+            'tom_reconcile_code@linux1',
+            'tom_reconcile_code@win1',
+          ],
+        ]);
+        expect(run.withFlags, [
+          for (final t in ['head', 'origin']) ...[
+            'tom_reconcile_code@mac1',
+            for (final peer in ['linux2', 'linux1', 'win1'])
+              'tom_reconcile_code@$peer --targets=ztmp/targets_$t.tsv',
+          ],
+        ]);
+        // A sub-skill that does not follow a target walks every host as before.
+        final other = FleetRunTestBed().stubbed()..offline = {};
+        await other.run('tom_sub_stub', false);
+        expect(other.targets, isEmpty);
+      },
+    );
+
+    test('BK-FRN-34c the conflicts every host prints (TOM_CONFLICT) go into '
+        'ONE decision document after the report: exit 3 (rule 5) '
+        '[2026-12-29]', () async {
+      final ws = Directory(p.join(scratch.path, 'ws'))..createSync();
+      final bed = FleetRunTestBed(driverRoot: ws.path);
+      final run = bed.stubbed()
+        ..offline = {}
+        ..conflictOn = {
+          'tom_sub_stub@linux1':
+              'TOM_CONFLICT\trepo_a\tlib/a.dart\t'
+              'aaa1111\tbbb2222\tccc3333',
+        };
+      expect(await run.run('tom_sub_stub', false), 3);
+      final out = '${bed.out}';
+      final m = RegExp(
+        r'^TOM_DIRTY_DECISION_DOC=(.+)$',
+        multiLine: true,
+      ).firstMatch(out);
+      expect(m, isNotNull, reason: out);
+      final doc = m!.group(1)!;
+      expect(doc, endsWith('_conflicts.md'));
+      expect(File(doc).existsSync(), isTrue);
+      // Reported in both rounds, it is one question.
+      final tsv = File('${doc.substring(0, doc.length - 3)}.tsv');
+      expect(tsv.readAsLinesSync(), [
+        'linux1\tCONFLICT\trepo_a\tlib/a.dart\taaa1111\tbbb2222\tccc3333',
+      ]);
+      expect(
+        out,
+        contains(
+          'conflicts of real changes: 1 repository(ies) on '
+          'linux1 - aborted, nothing changed',
+        ),
+      );
+      expect(out.indexOf('FLEET RUN REPORT'), lessThan(m.start));
+      expect(
+        bed.all,
+        contains(
+          'DECISION NEEDED — conflicts of real '
+          'changes',
+        ),
+      );
+    });
+  });
+
   group('BK-FRN-12 the symmetric passes and the report (case rounds)', () {
     test(
       'BK-FRN-12a two passes, driver first; the offline host not covered',
@@ -218,9 +317,8 @@ void main() {
         ).stubbed()..offline = {};
         await one.run('tom_sub_stub', false);
         expect(one.calls, hasLength(4));
-        final strict = FleetRunTestBed(
-          options: _base.copyWith(strict: true),
-        ).stubbed();
+        final strict = FleetRunTestBed(options: _base.copyWith(strict: true))
+            .stubbed();
         expect(await strict.run('tom_sub_stub', false), 1);
         expect(strict.calls, isEmpty);
       },
@@ -418,9 +516,9 @@ exit 1
           contains('win1 (code) was 465 commit(s) behind'),
         );
         expect(
-          Directory(p.join(stand, 'ztmp')).listSync().where(
-            (e) => p.basename(e.path).startsWith('fleet_staleness_'),
-          ),
+          Directory(p.join(stand, 'ztmp'))
+              .listSync()
+              .where((e) => p.basename(e.path).startsWith('fleet_staleness_')),
           isEmpty,
         );
         script.parent.deleteSync(recursive: true);
