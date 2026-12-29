@@ -5,7 +5,7 @@
 /// rule of `checks: tools:` (a project's program run as a check), and
 /// `--repo` / `--path` given relative to the folder buildkit runs in.
 ///
-/// Test IDs: BK-CHK-1..14.
+/// Test IDs: BK-CHK-1..17.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -613,6 +613,156 @@ checks:
     expect(passed, 0, reason: again);
   });
 
+  group('a selection that selects nothing is no pass', () {
+    const rules = [_DescriptionRule(), _StagedRule()];
+
+    test('BK-CHK-15: a --rule name that is no rule and no group of the run is '
+        'refused before anything runs, exit 2, with the nearest known rules; '
+        'a name whose rules run only with (or only without) --staged says so '
+        '[2026-12-29]', () async {
+      final (unknown, t1) = await buildkit([
+        ':check',
+        '--rule',
+        'no.such.rule',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(unknown, 2, reason: t1);
+      expect(
+        t1,
+        contains(
+          '--rule no.such.rule: no rule of this run has that name or '
+          'group',
+        ),
+      );
+      expect(t1, isNot(contains('every item passed')));
+      final (typo, t2) = await buildkit([
+        ':check',
+        '--rule',
+        'test.descriptoin,test.description',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(typo, 2, reason: t2);
+      expect(t2, contains('--rule test.descriptoin: no rule'));
+      expect(t2, contains('nearest: test.description'));
+      expect(t2, isNot(contains('--rule test.description:')));
+      // A group (`test` selects `test.*`) is known.
+      final (group, t3) = await buildkit([
+        ':check',
+        '--rule',
+        'test',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(t3, isNot(contains('no rule of this run')), reason: t3);
+      expect(group, 1, reason: t3);
+      final (commitOnly, t4) = await buildkit([
+        ':check',
+        '--rule',
+        'test.staged',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(commitOnly, 2, reason: t4);
+      expect(t4, contains('judge a commit only; run it with --staged'));
+      final (noCommit, t5) = await buildkit([
+        ':check',
+        '--staged',
+        '--rule',
+        'test.description',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(noCommit, 2, reason: t5);
+      expect(t5, contains('judge no commit; run it without --staged'));
+    });
+
+    test('BK-CHK-16: a --rule whose items are all switched off says so with '
+        'the reasons and, when nothing ran, exits 2; switched off for some '
+        'scopes only, the others run as before [2026-12-29]', () async {
+      File(p.join(ws, 'buildkit_master.yaml')).writeAsStringSync(
+        'checks:\n  off:\n    test.description: the backlog of todo x1\n',
+      );
+      final (off, t1) = await buildkit([
+        ':check',
+        '--rule',
+        'test.description',
+        '--jobs',
+        '1',
+        '--no-cache',
+      ], rules: rules);
+      expect(off, 2, reason: t1);
+      expect(
+        t1,
+        contains(
+          'Note: :check: --rule test.description is switched off for '
+          'every item selected (2): test.description: the backlog of todo '
+          'x1',
+        ),
+      );
+      expect(
+        t1,
+        contains(
+          'is switched off (the note above names why); '
+          'nothing was checked',
+        ),
+      );
+      File(p.join(ws, 'buildkit_master.yaml')).writeAsStringSync(
+        'scopes:\n  - scope: b\n    checks:\n      off:\n'
+        '        test.description: b only\n',
+      );
+      final (some, t2) = await buildkit([
+        ':check',
+        '--rule',
+        'test.description',
+        '--jobs',
+        '1',
+        '--no-cache',
+      ], rules: rules);
+      expect(some, 0, reason: t2);
+      expect(t2, isNot(contains('switched off')));
+    });
+
+    test('BK-CHK-17: a relative --scope is read in the folder buildkit runs '
+        'in when it names a path there; a --scope that matches no item is '
+        'refused, exit 2 [2026-12-29]', () async {
+      Directory.current = p.join(ws, 'b');
+      final (here, t1) = await buildkit([
+        ':check',
+        '--scope',
+        '.',
+        '--json',
+        '--jobs',
+        '1',
+        '--no-cache',
+      ], rules: rules);
+      expect(here, 1, reason: t1);
+      expect(
+        RunRecord.fromJson(jsonDecode(t1) as Map<String, Object?>).items
+            .map((i) => i.scope.path)
+            .toSet(),
+        {'b'},
+      );
+      Directory.current = ws;
+      final (none, t2) = await buildkit([
+        ':check',
+        '--scope',
+        'no/such/scope',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(none, 2, reason: t2);
+      expect(
+        t2,
+        contains(
+          '--scope no/such/scope matched no item of the selected '
+          'rules; nothing was checked',
+        ),
+      );
+    });
+  });
+
   group('--repo and --path relative to where buildkit runs', () {
     const rules = [_RepositoryRule(), _DescriptionRule()];
     setUp(() {
@@ -672,17 +822,19 @@ checks:
       final (noPath, t2) = await check(['--path', 'missing']);
       expect(noPath, 2, reason: t2);
       expect(t2, contains('no such file or folder'));
+      // A folder with no project: the selected rule has no item there.
+      Directory(p.join(ws, 'empty')).createSync();
       final (noItem, t3) = await buildkit(
         [
           ':check',
           '--rule',
           'test.description',
           '--path',
-          'r/c/pubspec.yaml',
+          'empty',
           '--jobs',
           '1',
         ],
-        rules: const [_RepositoryRule()],
+        rules: const [_DescriptionRule()],
       );
       expect(noItem, 2, reason: t3);
       expect(t3, contains('matched no item'));

@@ -1368,8 +1368,15 @@ bk :check --timings                        # the parts, each batch and the slowe
   item); `--path` keeps the projects at, below or above the path and the repositories holding them. A `--repo` that is
   no repository of the workspace, a `--path` that does not exist, and a selection that matches no item of the selected
   rules are refused (exit 2): a narrowed run that checked nothing never reports a pass.
-- `--scope <path>` keeps the items whose scope is at or below the path (relative to the Tom root): `--scope _ai` runs
-  the rules of the AI state's repository and nothing else, the workspace rules included.
+- `--scope <path>` keeps the items whose scope is at or below the path: relative to the folder buildkit runs in when it
+  names a path there (its links resolved), else relative to the Tom root. `--scope _ai` from the root runs the rules of
+  the AI state's repository and nothing else, the workspace rules included. A `--scope` that matches no item is refused
+  (exit 2).
+- A `--rule` name that is no rule and no group of the run (built-in, D4rt, `checks: tools:`) is refused before anything
+  runs (exit 2), naming the nearest known rules; so is a name whose rules run only with `--staged`, or only without it.
+  A name whose items are all switched off (`checks: off:`, an opt-in rule not switched on, a false condition) gets a
+  note with the reasons; when no selected item ran at all, the run exits 2: a check that selected nothing, or ran
+  nothing, never reports a pass.
 - `--staged` judges the commit being made, as a pre-commit hook does: only the rules that judge a commit run (they
   declare it: `StagedUse.judge` or `.only`; the `_ai` commit guard and commit scope), they read the git index against
   HEAD, and nothing is served from or written to the cache. The `_ai` hook runs `buildkit :check --scope _ai --staged`.

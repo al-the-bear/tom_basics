@@ -460,8 +460,9 @@ const checkOptions = <OptionDefinition>[
   OptionDefinition.multi(
     name: 'rule',
     description:
-        'Only this rule, or a group (`links` selects `links.*`); '
-        'repeatable or comma-separated',
+        'Only this rule, or a group (`links` selects `links.*`); a name '
+        'that is no rule of the run is refused; repeatable or '
+        'comma-separated',
     valueName: 'id',
   ),
   OptionDefinition.multi(
@@ -484,8 +485,10 @@ const checkOptions = <OptionDefinition>[
   OptionDefinition.multi(
     name: 'scope',
     description:
-        'Only the items whose scope is at or below this path (`_ai`: the '
-        'AI state\'s rules); repeatable or comma-separated',
+        'Only the items whose scope is at or below this path (relative to '
+        'the folder buildkit runs in when it is there, else to the Tom '
+        'root; `_ai`: the AI state\'s rules); repeatable or '
+        'comma-separated',
     valueName: 'path',
   ),
   OptionDefinition.flag(
@@ -2081,8 +2084,10 @@ cached. The `_ai` hook runs `buildkit :check --scope _ai --staged`.
     1: 'an item failed',
     2:
         'a refused command line: --fix with --staged, a --repo that is no '
-        'repository, a --path that does not exist, a --repo / --path '
-        'selection that matched no item',
+        'repository, a --path that does not exist, a --repo / --path / '
+        '--scope selection that matched no item, a --rule that is no rule or '
+        'group of the run (or runs only with / without --staged), a --rule '
+        'whose every item is switched off',
   },
   options: checkOptions,
   supportsProjectTraversal: false,

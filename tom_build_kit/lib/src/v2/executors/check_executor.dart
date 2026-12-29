@@ -72,6 +72,18 @@ class CheckExecutor extends CommandExecutor {
     ];
     final refusal = _selectionRefusal(model, repositories, paths);
     if (refusal != null) return _refuse(sink, refusal);
+    final allRules = [...rules, ...scriptRulesOf(model), ...toolRulesOf(model)];
+    final ruleNames = _list(options['rule']);
+    final staged = options['staged'] == true;
+    final ruleRefusal = ruleSelectionRefusal(allRules, ruleNames, staged);
+    if (ruleRefusal != null) return _refuse(sink, ruleRefusal);
+    // A relative `--scope` as typed in the folder buildkit runs in, when it
+    // names a path there (its links resolved: a workspace folder's `_ai` is
+    // the root's); else as the model reads it (relative to the Tom root:
+    // `--scope _ai` from the root).
+    final scopes = [
+      for (final s in _list(options['scope'])) _scopeAsTyped(args, s),
+    ];
     final jobsRaw = options['jobs'] ?? args.extraOptions['jobs'];
     final jobs =
         int.tryParse('${jobsRaw ?? ''}') ??
@@ -79,7 +91,7 @@ class CheckExecutor extends CommandExecutor {
     final d4rtJobsRaw = options['d4rt-jobs'] ?? args.extraOptions['d4rt-jobs'];
     final run = await CheckRunner(
       model,
-      rules: [...rules, ...scriptRulesOf(model), ...toolRulesOf(model)],
+      rules: allRules,
       options: CheckOptions(
         // Every worker unless `--d4rt-jobs` says: compiled, an interpreter
         // warms in 2-5 ms, and more D4rt workers ran the pilot's batches
@@ -90,10 +102,10 @@ class CheckExecutor extends CommandExecutor {
           projects: args.projectPatterns,
           repositories: repositories,
           paths: paths,
-          rules: _list(options['rule']),
+          rules: ruleNames,
           changed: options['changed'] == true,
-          scopes: _list(options['scope']),
-          staged: options['staged'] == true,
+          scopes: scopes,
+          staged: staged,
         ),
         useCache: options['no-cache'] != true,
         fix: fix,
@@ -125,6 +137,28 @@ class CheckExecutor extends CommandExecutor {
         'checked',
       );
     }
+    if (scopes.isNotEmpty && record.items.isEmpty) {
+      return _refuse(
+        sink,
+        '--scope ${scopes.join(',')} matched no item of the selected rules; '
+        'nothing was checked',
+      );
+    }
+    final off = switchedOffRules(allRules, ruleNames, record.items);
+    if (off.isNotEmpty && options['json'] != true) {
+      for (final line in off) {
+        sink.writeln('Note: :check: $line');
+      }
+    }
+    if (ruleNames.isNotEmpty &&
+        record.items.isNotEmpty &&
+        record.items.every(_isOff)) {
+      return _refuse(
+        sink,
+        'every item of --rule ${ruleNames.join(',')} is switched off (the '
+        'note above names why); nothing was checked',
+      );
+    }
     final failed = record.items
         .where(
           (i) =>
@@ -137,6 +171,116 @@ class CheckExecutor extends CommandExecutor {
             ':check: $failed item(s) failed',
             exitCode: record.exitCode,
           );
+  }
+
+  /// Why the `--rule` names [names] are refused before the run, or null:
+  /// a name that is no rule of [rules] and no group of them (`links`
+  /// selects `links.*`) is named with the nearest known rules; a name whose
+  /// rules all run only with `--staged` (or only without it, [staged])
+  /// says so. A run that selected nothing would otherwise answer "every
+  /// item passed".
+  static String? ruleSelectionRefusal(
+    List<CheckRule> rules,
+    List<String> names,
+    bool staged,
+  ) {
+    bool matches(CheckRule r, String w) => r.id == w || r.id.startsWith('$w.');
+    final unknown = [
+      for (final w in names)
+        if (!rules.any((r) => matches(r, w))) w,
+    ];
+    if (unknown.isNotEmpty) {
+      final ids = {for (final r in rules) r.id}.toList()..sort();
+      return [
+        for (final w in unknown)
+          '--rule $w: no rule of this run has that name or group'
+              '${_nearest(w, ids).isEmpty ? '' : '; nearest: ${_nearest(w, ids).join(', ')}'}',
+      ].join('; ');
+    }
+    for (final w in names) {
+      final matched = rules.where((r) => matches(r, w));
+      final runnable = matched.where(
+        (r) => staged ? r.staged != StagedUse.skip : r.staged != StagedUse.only,
+      );
+      if (runnable.isEmpty) {
+        return staged
+            ? '--rule $w: its rules judge no commit; run it without --staged'
+            : '--rule $w: its rules judge a commit only; run it with --staged';
+      }
+    }
+    return null;
+  }
+
+  /// One line per `--rule` name of [names] whose items in [items] are all
+  /// switched off (`checks: off:`, an opt-in rule not switched on, a
+  /// condition that is false), with the reasons.
+  static List<String> switchedOffRules(
+    List<CheckRule> rules,
+    List<String> names,
+    List<ResultItem> items,
+  ) {
+    final out = <String>[];
+    for (final w in names) {
+      final mine = [
+        for (final i in items)
+          if (i.id == w || i.id.startsWith('$w.')) i,
+      ];
+      if (mine.isEmpty || !mine.every(_isOff)) continue;
+      final reasons = {
+        for (final i in mine) '${i.id}: ${i.reason!.substring(5)}',
+      }.toList()..sort();
+      out.add(
+        '--rule $w is switched off for every item selected '
+        '(${mine.length}): ${reasons.join('; ')}',
+      );
+    }
+    return out;
+  }
+
+  static bool _isOff(ResultItem i) =>
+      i.status == ResultStatus.skip && (i.reason?.startsWith('off: ') ?? false);
+
+  /// The three known ids nearest to [name] (edit distance, at most half its
+  /// length), the ones of its group first.
+  static List<String> _nearest(String name, List<String> ids) {
+    final group = name.contains('.')
+        ? name.substring(0, name.indexOf('.'))
+        : name;
+    final scored = [
+      for (final id in ids)
+        (id: id, d: _distance(name, id) - (id.startsWith('$group.') ? 1 : 0)),
+    ]..sort((a, b) => a.d != b.d ? a.d.compareTo(b.d) : a.id.compareTo(b.id));
+    final limit = (name.length / 2).ceil();
+    return [
+      for (final s in scored.take(3))
+        if (s.d <= limit) s.id,
+    ];
+  }
+
+  static int _distance(String a, String b) {
+    var prev = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 1; i <= a.length; i++) {
+      final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+      for (var j = 1; j <= b.length; j++) {
+        final cost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1) ? 0 : 1;
+        cur[j] = [
+          prev[j] + 1,
+          cur[j - 1] + 1,
+          prev[j - 1] + cost,
+        ].reduce((x, y) => x < y ? x : y);
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+
+  static String _scopeAsTyped(CliArgs args, String scope) {
+    if (p.isAbsolute(scope)) return scope;
+    final here = args.resolveInvocationPath(scope);
+    if (FileSystemEntity.typeSync(here) == FileSystemEntityType.notFound) {
+      return scope;
+    }
+    return p.normalize(File(here).resolveSymbolicLinksSync());
   }
 
   /// A refusal of the command line, exit 2, written where the report goes:

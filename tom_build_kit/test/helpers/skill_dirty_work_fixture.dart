@@ -16,6 +16,7 @@ import 'package:tom_build_kit/src/v2/skill/dirty/dirty_fleet.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_scan.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_work_executor.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_dirty_scan.dart';
+import 'fixture_paths.dart';
 
 /// `.claude/skills` above this package, or null.
 final String? dwSkills = () {
@@ -76,7 +77,7 @@ class DwFixture {
 \tdefaultBranch = main
 [protocol "file"]
 \tallow = always
-[url "$remotes/"]
+[url "${fixturePath(remotes)}/"]
 \tinsteadOf = git@fixture:
 ''');
     final env = {
@@ -85,8 +86,8 @@ class DwFixture {
       'TOM_FIXTURE_HERMETIC_GITCONFIG': config.path,
     };
     final built = Process.runSync('bash', [
-      p.join(dwSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh'),
-      dest,
+      fixturePath(p.join(dwSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh')),
+      fixturePath(dest),
       '--hosts',
       '1',
     ], environment: env);
@@ -95,7 +96,7 @@ class DwFixture {
     final yaml = File(p.join(host, 'repos.yaml'));
     yaml.writeAsStringSync(
       yaml.readAsStringSync().replaceAllMapped(
-        RegExp('"${RegExp.escape(remotes)}/([a-z0-9]+)\\.git"'),
+        RegExp('"${fixturePathPattern(remotes)}/([a-z0-9]+)\\.git"'),
         (m) => 'git@fixture:${m[1]}.git',
       ),
     );

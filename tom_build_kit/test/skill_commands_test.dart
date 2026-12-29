@@ -39,6 +39,7 @@ import 'package:tom_build_kit/src/v2/skill/skill_dirty_scan.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_messages.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_reconcile_code.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_status.dart';
+import 'helpers/fixture_paths.dart';
 
 /// `.claude/skills` above this package, or null.
 final String? skills = () {
@@ -117,7 +118,7 @@ void buildFleet() {
 \tdefaultBranch = main
 [protocol "file"]
 \tallow = always
-[url "$remotes/"]
+[url "${fixturePath(remotes)}/"]
 \tinsteadOf = git@fixture:
 [merge "generated-newer-wins"]
 \tdriver = true
@@ -130,8 +131,8 @@ void buildFleet() {
     'TOM_FIXTURE_HERMETIC_GITCONFIG': config.path,
   };
   final built = Process.runSync('bash', [
-    p.join(skills!, '_lib', 'fixtures', 'make_fixture_repos.sh'),
-    dest,
+    fixturePath(p.join(skills!, '_lib', 'fixtures', 'make_fixture_repos.sh')),
+    fixturePath(dest),
     '--hosts',
     '2',
   ], environment: env);
@@ -141,7 +142,7 @@ void buildFleet() {
   final yaml = File(p.join(h1, 'repos.yaml'));
   yaml.writeAsStringSync(
     yaml.readAsStringSync().replaceAllMapped(
-      RegExp('"${RegExp.escape(remotes)}/([a-z0-9]+)\\.git"'),
+      RegExp('"${fixturePathPattern(remotes)}/([a-z0-9]+)\\.git"'),
       (m) => 'git@fixture:${m[1]}.git',
     ),
   );
@@ -1491,10 +1492,10 @@ void main() {
         '${config.readAsStringSync().replaceAll('[merge "generated-newer-wins"]\n\tdriver = true\n', '')}'
         '[merge "generated-newer-wins"]\n'
         '\tname = Generated build-artifact newer-build-wins merge\n'
-        '\tdriver = "$buildkit" :merge-driver generated-newer-wins '
+        '\tdriver = "${fixturePath(buildkit)}" :merge-driver generated-newer-wins '
         '%O %A %B %L %P\n'
         '[core]\n'
-        '\tattributesFile = $attributes\n',
+        '\tattributesFile = ${fixturePath(attributes)}\n',
       );
       const file = 'lib/app.versioner.dart';
       commitFile(

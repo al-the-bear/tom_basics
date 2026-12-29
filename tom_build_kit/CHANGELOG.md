@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.115.0
+
+### Changed
+
+- `:check` refuses a selection that selects nothing instead of reporting a
+  pass (exit 2):
+  - a `--rule` name that is no rule and no group of the run (built-in, D4rt,
+    `checks: tools:`), naming the nearest known rules — also a real rule the
+    running binary does not have yet;
+  - a `--rule` whose rules run only with `--staged`, or only without it;
+  - a `--scope` that matches no item.
+- `:check`: a `--rule` whose items are all switched off (`checks: off:`, an
+  opt-in rule not switched on, a false condition) gets a note with the
+  reasons, and when no selected item ran at all the run exits 2.
+- `:check --scope <path>` is read relative to the folder buildkit runs in when
+  it names a path there (links resolved), else relative to the Tom root as
+  before (`--scope _ai` from the root).
+
+BK-CHK-15, BK-CHK-16, BK-CHK-17.
+
 ## 1.114.2
 
 ### Fixed

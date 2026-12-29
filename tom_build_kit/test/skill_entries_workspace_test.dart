@@ -14,6 +14,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_common.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_reconcile_code.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_status.dart';
+import 'helpers/fixture_paths.dart';
 
 void main() {
   late Directory tmp;
@@ -230,7 +231,7 @@ class _WsFleet {
 \tdefaultBranch = main
 [protocol "file"]
 \tallow = always
-[url "$remotes/"]
+[url "${fixturePath(remotes)}/"]
 \tinsteadOf = git@fixture:
 [merge "generated-newer-wins"]
 \tdriver = true
