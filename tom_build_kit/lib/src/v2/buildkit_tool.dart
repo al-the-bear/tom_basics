@@ -1906,7 +1906,9 @@ dependency it reads resolves to another version. That last one depends on
 the host for a project whose pubspec.lock is not tracked (a library): each
 host's lock decides the version the bridges are compared with; such a
 library states that version as its lower bound. A project without a lock
-fails the check instead of being judged.
+fails the check instead of being judged. An output git ignores (a D4rt
+project's bin/d4rtrun.b.dart) is named, never judged: it is no part of the
+committed state.
 ''',
   exitCodes: {
     0: 'every step ran or was up to date (with --check: every step is current)',

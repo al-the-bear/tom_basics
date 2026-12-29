@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.115.3
+
+### Fixed
+
+- `:regenerate --check`: a stale output git ignores (a D4rt project's
+  `bin/d4rtrun.b.dart`, generated on each host and never committed) is named
+  (`not judged ... ignored by git`) and does not make the step NOT CURRENT:
+  it is no part of the committed state, and each host's copy is whatever it
+  last wrote (bigbeast's runners were from December 5, mbp's from December
+  22, so the fleet binaries build disagreed about them). BK-RGN-16.
+
 ## 1.115.2
 
 ### Added
