@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.83.0
+
+### Fixed
+
+- `renderConsoleMarkdown` (every tool's output in `runWithConsoleMarkdown`, a
+  `ConsoleMarkdownSink`): a backslash is an escape only before a character
+  console markdown gives a meaning (`*`, `_`, `` ` ``, `<`, `>`, `~`, `[`, `]`,
+  `#`, `|`, a backslash), as in CommonMark; `\\` is one backslash. Every
+  other backslash is written as it is: console_markdown dropped them all, so
+  a Windows path came out as `libsrcbridgesx.b.dart` or `C:Codeal_the_bear`
+  (d4rtgen's `would change` lines and warnings on Windows). BLDBAS-LIT-11;
+  BLDBAS-ORIGIN-5 no longer expects an unmarked Windows path to lose them.
+
 ## 2.82.0
 
 ### Fixed

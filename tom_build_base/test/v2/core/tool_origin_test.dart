@@ -245,11 +245,9 @@ void main() {
     test('BLDBAS-ORIGIN-5: a Windows path marked literal comes through the '
         'console-markdown rendering with its backslashes [2026-12-13]', () {
       const line = r'binary: C:\Code\al_the_bear\win32-x64\d4rtgen.exe';
-      expect(
-        renderConsoleMarkdown(line, styled: false),
-        isNot(line),
-        reason: 'unmarked, console markdown takes each backslash as an escape',
-      );
+      // Unmarked too: a backslash before a letter is no escape (build_tom
+      // genfresh1, BLDBAS-LIT-11).
+      expect(renderConsoleMarkdown(line, styled: false), line);
       expect(
         renderConsoleMarkdown(markConsoleLiteral(line), styled: false),
         line,

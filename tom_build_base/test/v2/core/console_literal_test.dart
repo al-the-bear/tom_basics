@@ -9,7 +9,7 @@
 /// A code span is literal too (build_tom codespanlit1): its content as
 /// written, without the backticks, dim when styled.
 ///
-/// Test IDs: BLDBAS-LIT-1..10.
+/// Test IDs: BLDBAS-LIT-1..11.
 @TestOn('!browser')
 @Timeout(Duration(seconds: 30))
 library;
@@ -195,6 +195,40 @@ void main() {
     );
     expect(printed.map((l) => l.replaceAll(RegExp('\x1B\\[[0-9;]*m'), '')), [
       r'path C:\a\b glob lib/**/*.dart',
+    ]);
+  });
+
+  test('BLDBAS-LIT-11: a backslash is an escape only before a character '
+      'console markdown gives a meaning; a Windows path keeps its separators, '
+      'also printed inside runWithConsoleMarkdown (build_tom genfresh1) '
+      '[2026-12-29]', () async {
+    String plain(String s) => renderConsoleMarkdown(s, styled: false);
+    expect(
+      plain(r'    stale  lib\src\bridges\cli_api_bridges.b.dart'),
+      r'    stale  lib\src\bridges\cli_api_bridges.b.dart',
+    );
+    expect(
+      plain(r"path = 'C:\Code\al_the_bear\tom_som_dart_scripting\pubspec.lock'"),
+      r"path = 'C:\Code\al_the_bear\tom_som_dart_scripting\pubspec.lock'",
+    );
+    expect(plain(r'C:\'), r'C:\');
+    expect(plain(r'**bold** at C:\x'), r'bold at C:\x');
+    // The escapes still escape; an escaped backslash is one backslash.
+    expect(plain(r'\*not italic\*'), '*not italic*');
+    expect(plain(r'a\_b'), 'a_b');
+    expect(plain(r'a\\b'), r'a\b');
+    expect(plain(r'a\`b`'), 'a`b`');
+    final printed = <String>[];
+    await runZoned(
+      () => runWithConsoleMarkdown(() async {
+        print(r'  would change  lib\src\d4rt_bridges\x.b.dart');
+      }),
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, line) => printed.add(line),
+      ),
+    );
+    expect(printed.map((l) => l.replaceAll(RegExp('\x1B\\[[0-9;]*m'), '')), [
+      r'  would change  lib\src\d4rt_bridges\x.b.dart',
     ]);
   });
 }

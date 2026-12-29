@@ -94,6 +94,16 @@ final RegExp _literalToken = RegExp('$_tokenOpen(\\d+)$_tokenClose');
 final RegExp _codeSpan = RegExp(r'(?<!\\)`([^`\n]+)`');
 final RegExp _codeToken = RegExp('$_codeTokenOpen(\\d+)$_codeTokenClose');
 
+/// A backslash that is no escape: one not followed by a character console
+/// markdown gives a meaning (`*`, `_`, `` ` ``, `<`, `>`, `~`, `[`, `]`, `#`,
+/// `|`, another backslash), as CommonMark reads it. console_markdown drops
+/// every backslash, so `lib\src\a.dart` came out as `libsrca.dart` and
+/// `C:\Code` as `C:Code` (build_tom genfresh1).
+final RegExp _plainBackslash = RegExp(r'\\(?![*_`<>~\[\]#|\\])');
+
+/// `\\`: an escaped backslash, written as one.
+final RegExp _escapedBackslash = RegExp(r'\\\\');
+
 /// console_markdown's style for a code span: dim.
 const _codeStyleOn = '\x1B[2m';
 const _codeStyleOff = '\x1B[22m';
@@ -122,6 +132,11 @@ String consoleLiteral(Object? text) =>
 /// content of a code span (`` `C:\a\b` ``, `` `lib/**/*.dart` ``): without its
 /// backticks, dim when [styled] as console_markdown draws a code span, but
 /// with no escape or emphasis read inside it (build_tom codespanlit1).
+///
+/// A backslash is an escape only before a character console markdown gives a
+/// meaning (`\*`, `\_`, `` \` ``, `\<`, `\\`, ...), as in CommonMark; any
+/// other backslash is written as it is, so a Windows path keeps its
+/// separators (`lib\src\a.dart`, `C:\Code`).
 String renderConsoleMarkdown(String text, {required bool styled}) {
   final literals = <String>[];
   var protected = text.contains(_literalOpen)
@@ -130,6 +145,16 @@ String renderConsoleMarkdown(String text, {required bool styled}) {
           return '$_tokenOpen${literals.length - 1}$_tokenClose';
         })
       : text;
+  if (protected.contains('\\')) {
+    String literal(String s) {
+      literals.add(s);
+      return '$_tokenOpen${literals.length - 1}$_tokenClose';
+    }
+
+    protected = protected
+        .replaceAllMapped(_escapedBackslash, (_) => literal('\\'))
+        .replaceAllMapped(_plainBackslash, (_) => literal('\\'));
+  }
   final codes = <String>[];
   if (protected.contains('`')) {
     protected = protected.replaceAllMapped(_codeSpan, (m) {
