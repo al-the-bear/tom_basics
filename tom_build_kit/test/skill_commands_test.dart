@@ -22,7 +22,7 @@
 /// skipped; without their shell implementations only the comparison with
 /// them is.
 ///
-/// Test IDs: BK-SKS-1..4, BK-SKD-1..4, BK-SKR-1..19.
+/// Test IDs: BK-SKS-1..4, BK-SKD-1..5, BK-SKR-1..24.
 @TestOn('vm')
 @Timeout(Duration(minutes: 5))
 library;
@@ -1448,4 +1448,196 @@ void main() {
       });
     },
   );
+
+  // The cases of the shell fixtures (.claude/skills/_lib/fixtures) whose
+  // verdict the :skill-* command itself decides and no test above checked
+  // (al_the_bear 05a_wst1): test_reconcile_code.sh `generated`,
+  // test_local_push_patch_branch.sh `reconcile`,
+  // test_symmetric_code_convergence.sh (the per-host reconcile),
+  // test_reconcile_git_config.sh `hostile`, test_dirty_work.sh `unknown`.
+  group('the fleet fixtures\' buildkit cases', skip: _skip, () {
+    Future<({int exit, String text, Map<String, dynamic>? json})> recon(
+      String host, [
+      List<String> args = const [],
+    ]) => bk(host, 'skill-reconcile-code', args);
+
+    String log(String remote, String branch) => out(base.path, [
+      '--git-dir',
+      p.join(remotes, '$remote.git'),
+      'log',
+      '--format=%s',
+      branch,
+    ]);
+
+    test('BK-SKR-21: generated newer wins: both hosts changed '
+        'app.versioner.dart, the higher build number wins with the real '
+        'generated-newer-wins driver and the merge is pushed [2026-12-29]', () async {
+      final buildkit = buildkitBinary();
+      if (buildkit == null) {
+        markTestSkipped(
+          'needs a buildkit binary for the generated-newer-wins driver '
+          '(TOM_BUILDKIT or buildkit on PATH)',
+        );
+        return;
+      }
+      final attributes = p.join(
+        skills!,
+        '_lib',
+        'merge_drivers',
+        'tom_generated.gitattributes',
+      );
+      final config = File(env['GIT_CONFIG_GLOBAL']!);
+      config.writeAsStringSync(
+        '${config.readAsStringSync().replaceAll('[merge "generated-newer-wins"]\n\tdriver = true\n', '')}'
+        '[merge "generated-newer-wins"]\n'
+        '\tname = Generated build-artifact newer-build-wins merge\n'
+        '\tdriver = "$buildkit" :merge-driver generated-newer-wins '
+        '%O %A %B %L %P\n'
+        '[core]\n'
+        '\tattributesFile = $attributes\n',
+      );
+      const file = 'lib/app.versioner.dart';
+      commitFile(
+        p.join(h2, 'code/app'),
+        file,
+        'const buildNumber = 5;',
+        'host2 build 5',
+      );
+      pushFrom(p.join(h2, 'code/app'), 'main');
+      commitFile(
+        p.join(h1, 'code/app'),
+        file,
+        'const buildNumber = 3;',
+        'host1 build 3',
+      );
+      final r = await recon(h1);
+      expect(r.exit, 0, reason: r.text);
+      expect(hasMessage(r.json, 'skill-failed'), isFalse, reason: r.text);
+      expect(
+        File(p.join(h1, 'code/app', file)).readAsStringSync(),
+        contains('buildNumber = 5'),
+      );
+      expect(head(p.join(h1, 'code/app')), originHead('app', 'main'));
+    });
+
+    test('BK-SKR-22: a fork is reconciled on its patch branch: a level fork '
+        'pushes nothing, an ahead one is pushed to origin/tom/1.0-patches; '
+        'neither creates a main branch [2026-12-29]', () async {
+      final fork1 = p.join(h1, 'forks/fork');
+      bool hasMain() =>
+          Process.runSync('git', [
+            '--git-dir',
+            p.join(remotes, 'fork.git'),
+            'rev-parse',
+            '--verify',
+            '-q',
+            'refs/heads/main',
+          ], environment: env).exitCode ==
+          0;
+      final level = originHead('fork', forkBranch);
+      var r = await recon(h1, ['--dirty=hold']);
+      expect(r.exit, 0, reason: r.text);
+      expect(originHead('fork', forkBranch), level);
+      expect(hasMessage(r.json, 'skill-failed'), isFalse, reason: r.text);
+      expect(hasMain(), isFalse);
+      commitFile(fork1, 'patch.txt', 'p', 'host1 patch');
+      r = await recon(h1, ['--dirty=hold']);
+      expect(r.exit, 0, reason: r.text);
+      expect(originHead('fork', forkBranch), head(fork1));
+      expect(doneOf(r.json)['forks/fork'], contains('pushed 1 commit(s)'));
+      expect(hasMain(), isFalse);
+    });
+
+    test('BK-SKR-23: the root and a clone inside another clone\'s folder '
+        '(code/app/inner) take in and push like any entry; both hosts end '
+        'level with origin [2026-12-29]', () async {
+      commitFile(h2, 'notes_host2.txt', 'from host2', 'host2 root change');
+      pushFrom(h2, 'main');
+      final inner1 = p.join(h1, 'code/app/inner');
+      commitFile(inner1, 'inner1.txt', 'from host1', 'host1 inner change');
+      var r = await recon(h1);
+      expect(r.exit, 0, reason: r.text);
+      expect(head(h1), originHead('root', 'main'));
+      expect(head(inner1), originHead('inner', 'main'));
+      expect(log('root', 'main'), contains('host2 root change'));
+      expect(log('inner', 'main'), contains('host1 inner change'));
+      r = await recon(h2);
+      expect(r.exit, 0, reason: r.text);
+      expect(head(h2), originHead('root', 'main'));
+      expect(head(p.join(h2, 'code/app/inner')), originHead('inner', 'main'));
+    });
+
+    test('BK-SKR-24: the user\'s merge.ff=only, pull.ff=only and '
+        'pull.rebase=true change nothing: a diverged entry is merged (not '
+        'rebased) and pushed [2026-12-29]', () async {
+      final config = File(env['GIT_CONFIG_GLOBAL']!);
+      config.writeAsStringSync(
+        '${config.readAsStringSync()}'
+        '[merge]\n\tff = only\n[pull]\n\tff = only\n\trebase = true\n',
+      );
+      commitFile(p.join(h2, 'libs/lib'), 'remote.txt', 'r', 'host2 change');
+      pushFrom(p.join(h2, 'libs/lib'), 'main');
+      final lib1 = p.join(h1, 'libs/lib');
+      commitFile(lib1, 'local.txt', 'l', 'host1 change');
+      final local = head(lib1);
+      final r = await recon(h1);
+      expect(r.exit, 0, reason: r.text);
+      expect(
+        log('lib', 'main'),
+        allOf(contains('host1 change'), contains('host2 change')),
+      );
+      expect(head(lib1), originHead('lib', 'main'));
+      expect(
+        out(lib1, ['rev-list', '--merges', '-n', '1', 'HEAD']),
+        isNotEmpty,
+        reason: 'merged, not rebased',
+      );
+      expect(
+        out(lib1, ['merge-base', '--is-ancestor', local, 'HEAD']),
+        isEmpty,
+        reason: 'the local commit is kept as it was',
+      );
+    });
+
+    test(
+      'BK-SKD-5: a clone under unmanaged: is no unknown repository and its '
+      'files are in no group; a stray clone is UNKNOWN [2026-12-29]',
+      () async {
+        for (final rel in ['tools/scratch', 'stray/repo']) {
+          final dir = p.join(h1, rel);
+          Directory(dir).createSync(recursive: true);
+          git(dir, ['init', '-q']);
+          write(p.join(dir, 'file.txt'), 'x');
+        }
+        final r = await bk(h1, 'skill-dirty-scan', ['--rows'], json: false);
+        expect(r.exit, 0, reason: r.text);
+        final lines = r.text.trim().split('\n');
+        expect(lines, contains('UNKNOWN\thost1\tstray/repo'));
+        expect(
+          lines.where((l) => l.contains('tools/scratch')),
+          isEmpty,
+          reason: 'listed under unmanaged:',
+        );
+        expect(
+          lines.where((l) => l.startsWith('DIRTY\t') && l.contains('file.txt')),
+          isEmpty,
+        );
+      },
+    );
+  });
+}
+
+/// The buildkit binary the real merge drivers call: `TOM_BUILDKIT`, else
+/// `buildkit` on PATH; null when there is none.
+String? buildkitBinary() {
+  final given = Platform.environment['TOM_BUILDKIT'];
+  if (given != null && given.isNotEmpty && File(given).existsSync()) {
+    return given;
+  }
+  final r = Process.runSync(Platform.isWindows ? 'where' : 'which', [
+    'buildkit',
+  ]);
+  if (r.exitCode != 0) return null;
+  final first = '${r.stdout}'.trim().split(RegExp(r'\r?\n')).first.trim();
+  return first.isEmpty ? null : first;
 }

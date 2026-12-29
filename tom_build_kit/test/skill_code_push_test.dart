@@ -318,6 +318,27 @@ void main() {
       skip: codeSkip,
     );
 
+    test('BK-CSK-68: push: a lock whose pubspec.yaml has uncommitted changes '
+        'is not committed and is named as going with it '
+        '(test_lock_safety_net.sh pubspec) [2026-12-29]', () async {
+      apps();
+      dirtyBoth();
+      File(
+        '$l/appok/pubspec.yaml',
+      ).writeAsStringSync('dependencies: {}\n', mode: FileMode.append);
+      final head = f.head(l);
+      final r = await runCode(f, h, [
+        ':skill-push-code',
+      ], locksRunner: stubDart);
+      expect(f.head(l), head, reason: all(r));
+      expect(f.status(l, 'appok/pubspec.lock'), startsWith(' M'));
+      expect(f.status(l, 'appok/pubspec.yaml'), startsWith(' M'));
+      expect(
+        all(r),
+        contains('appok/pubspec.lock goes with its uncommitted pubspec.yaml'),
+      );
+    }, skip: codeSkip);
+
     test('BK-CSK-51: local push commits the resolving lock before the check '
         'for uncommitted work [2026-12-24]', () async {
       apps();

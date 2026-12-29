@@ -617,4 +617,59 @@ void main() {
       expect(f.out(h('libs/lib'), ['status', '--porcelain']), 'M lib/b.b.dart');
     });
   });
+
+  // test_lock_safety_net.sh `scan` (al_the_bear 05a_wst1): the scan commits
+  // the resolving application lock itself; only what is left is a row.
+  group('the lock safety net in the scan', skip: dwSkip, () {
+    test('BK-DWK-36: --scan commits a resolving application lock as Locks: '
+        'refresh (host1) and lists only the failing lock and the source '
+        'file; stdout holds only rows [2026-12-29]', () async {
+      final l = h('libs/lib');
+      for (final a in ['appok', 'appbad']) {
+        f.write('libs/lib/$a/pubspec.yaml', 'name: $a\n');
+        f.write('libs/lib/$a/bin/main.dart', 'void main() {}\n');
+        f.write('libs/lib/$a/lib/x.dart', '// x\n');
+        f.write('libs/lib/$a/pubspec.lock', 'packages: {}\n');
+        f.write('libs/lib/$a/.gitignore', '!/pubspec.lock\n');
+      }
+      f.git(l, ['add', '-A']);
+      f.git(l, ['add', '-f', 'appok/pubspec.lock', 'appbad/pubspec.lock']);
+      f.git(l, ['commit', '-qm', 'two applications']);
+      f.git(l, ['push', '-q', 'origin', 'HEAD']);
+      f.write('libs/lib/appok/pubspec.lock', 'packages: {} # refreshed\n');
+      f.write('libs/lib/appbad/pubspec.lock', 'packages: {} # stale\n');
+      f.append('libs/lib/appok/lib/x.dart', '// edited\n');
+
+      final r = await f.bk(
+        ['--scan'],
+        classifier: _noCheck,
+        locksRunner: (cmd, cwd) async {
+          if (cmd.skip(1).join(' ') != 'pub get --enforce-lockfile') {
+            return (9, '');
+          }
+          return cwd.endsWith('appbad')
+              ? (1, 'lock does not match pubspec.yaml')
+              : (0, '');
+        },
+      );
+      expect(r.exit, 0, reason: r.err);
+      expect(f.out(l, ['log', '-1', '--format=%s']), 'Locks: refresh (host1)');
+      expect(
+        f.out(l, ['show', '--name-only', '--format=', 'HEAD']),
+        'appok/pubspec.lock',
+      );
+      final lines = r.out.trim().split('\n');
+      expect(lines.where((x) => x.contains('appok/pubspec.lock')), isEmpty);
+      expect(lines.where((x) => x.contains('appbad/pubspec.lock')), isNotEmpty);
+      expect(lines.where((x) => x.contains('appok/lib/x.dart')), isNotEmpty);
+      expect(
+        lines.where(
+          (x) => !RegExp(r'^(DIRTY|GROUP|UNKNOWN|SCANNED)\t').hasMatch(x),
+        ),
+        isEmpty,
+        reason: 'the log goes to stderr',
+      );
+      expect(r.err, contains('Locks: refresh (host1) committed'));
+    });
+  });
 }

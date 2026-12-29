@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
+import 'package:tom_build_kit/src/v2/executors/locks_executor.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_apply.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_fleet.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_scan.dart';
@@ -154,6 +155,7 @@ class DwFixture {
     DwRemoteRun? remote,
     DwReachable? reachable,
     Map<String, String> extraEnv = const {},
+    LocksProcessRunner? locksRunner,
   }) async {
     final o = StringBuffer();
     final e = StringBuffer();
@@ -174,7 +176,7 @@ class DwFixture {
             gitEnvironment: env,
             remote: remote ?? _noRemote,
             reachable: reachable ?? (_) async => true,
-            locksRunner: (_, _) async => (0, ''),
+            locksRunner: locksRunner ?? (_, _) async => (0, ''),
           ),
         },
         output: StringBuffer(),
