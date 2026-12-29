@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.115.2
+
+### Added
+
+- `:pubget --upgrade-untracked`: a project whose `pubspec.lock` is not tracked
+  (a library) gets `pub upgrade`, the newest resolution its constraints allow,
+  the same on every host; a tracked lock is left to `pub get` (or
+  `--enforce-lockfile`). BK-PUBGIT-4.
+
+### Fixed
+
+- The binaries build of the committed state (`--as-committed`) runs
+  `:pubget --enforce-lockfile --upgrade-untracked`: a library's untracked lock
+  kept what each host had resolved months ago (bigbeast: tom_d4rt 1.229.0
+  against 1.298.9 elsewhere, held by an old `build` and `test`), so the
+  freshness check after the build judged the same committed bridges
+  differently per host.
+
 ## 1.115.1
 
 ### Fixed

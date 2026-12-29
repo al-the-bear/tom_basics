@@ -259,6 +259,13 @@ const pubgetOptions = <OptionDefinition>[
         'resolves as always)',
   ),
   OptionDefinition.flag(
+    name: 'upgrade-untracked',
+    description:
+        'pub upgrade where pubspec.lock is not tracked (a library): the '
+        'newest resolution its constraints allow, the same on every host; a '
+        'tracked lock is left to pub get (or --enforce-lockfile)',
+  ),
+  OptionDefinition.flag(
     name: 'no-lock-repair',
     description:
         'Do not repair the library lock first (by default a stale tom_* '
@@ -3523,7 +3530,8 @@ const skillbuildbinariesOptions = <OptionDefinition>[
     name: 'as-committed',
     description:
         'Build the committed state and leave every repository as it was: no '
-        ':versioner, pub get --enforce-lockfile, no :d4rtgen or '
+        ':versioner, pub get --enforce-lockfile (pub upgrade where the lock '
+        'is untracked), no :d4rtgen or '
         ':reflectiongenerator (a stale generated file is reported), no '
         'commit; what the build touched is put back (the fleet skill '
         'tom_create_all_binaries builds this way)',
@@ -3583,8 +3591,11 @@ them as they were (the fleet skill tom_create_all_binaries builds this way;
 a build by hand without it behaves as described above):
 
 - no :versioner: the committed version stamps are compiled as they are;
-- :pubget --enforce-lockfile (a project with a tracked pubspec.lock gets
-  exactly its lock; one whose lock is untracked resolves as always);
+- :pubget --enforce-lockfile --upgrade-untracked (a project with a tracked
+  pubspec.lock gets exactly its lock; one whose lock is untracked gets pub
+  upgrade, the newest resolution its constraints allow, the same on every
+  host: what a host resolved months ago is no part of the committed state,
+  and the freshness check judges a library's generated files against it);
 - no :d4rtgen and no :reflectiongenerator: :regenerate --check --only
   bridges --only reflection runs instead, and a generated file that is not
   current is reported (not-current), never rewritten;

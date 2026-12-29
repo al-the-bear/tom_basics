@@ -18,7 +18,7 @@ import 'package:yaml/yaml.dart';
 
 /// The outcome of [runPubGet]: the exit code of the last command run, and the
 /// git packages it upgraded (empty when `pub get` was enough or no retry was
-/// made).
+/// made; `['*']` when every package was, `upgradeUntracked`).
 typedef PubGetOutcome = ({int exitCode, List<String> upgraded});
 
 /// Runs `<executable> pub get` in [projectPath], printing its output, and
@@ -27,12 +27,21 @@ typedef PubGetOutcome = ({int exitCode, List<String> upgraded});
 /// it pins git packages.
 /// With [enforceLockfile] a project whose `pubspec.lock` is tracked gets
 /// `pub get --enforce-lockfile` (exactly its committed lock, never a retry);
-/// one whose lock is untracked resolves as always.
+/// one whose lock is untracked resolves as always. With [upgradeUntracked] a
+/// project whose `pubspec.lock` is not tracked gets `pub upgrade`: its
+/// resolution is the newest its constraints allow, the same on every host,
+/// instead of whatever this host resolved first (the fleet binaries build,
+/// whose freshness check reads it).
 Future<PubGetOutcome> runPubGet(
   String projectPath,
   String executable, {
   bool enforceLockfile = false,
+  bool upgradeUntracked = false,
 }) async {
+  if (upgradeUntracked && !isTrackedFile(projectPath, 'pubspec.lock')) {
+    final upgraded = await _pub(executable, ['pub', 'upgrade'], projectPath);
+    return (exitCode: upgraded.exitCode, upgraded: const <String>['*']);
+  }
   if (enforceLockfile && isTrackedFile(projectPath, 'pubspec.lock')) {
     final enforced = await _pub(executable, [
       'pub',
