@@ -1,0 +1,1890 @@
+{
+ "packages": [
+  {
+   "name": "_fe_analyzer_shared",
+   "versions": [
+    {
+     "version": "112.0.0",
+     "dependencies": {
+      "meta": "^1.9.0",
+      "yaml": "^3.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "analyzer",
+   "versions": [
+    {
+     "version": "14.8.0",
+     "dependencies": {
+      "glob": "^2.0.0",
+      "meta": "^1.18.3",
+      "path": "^1.9.0",
+      "yaml": "^3.0.0",
+      "crypto": "^3.0.0",
+      "convert": "^3.0.0",
+      "watcher": "^1.1.0",
+      "collection": "^1.19.0",
+      "pub_semver": "^2.1.4",
+      "source_span": "^1.8.0",
+      "package_config": ">=2.0.0 <4.0.0",
+      "_fe_analyzer_shared": "^112.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "archive",
+   "versions": [
+    {
+     "version": "4.8.3",
+     "dependencies": {
+      "path": "^1.8.0",
+      "posix": "^6.0.2"
+     }
+    }
+   ]
+  },
+  {
+   "name": "args",
+   "versions": [
+    {
+     "version": "2.7.0"
+    }
+   ]
+  },
+  {
+   "name": "asn1lib",
+   "versions": [
+    {
+     "version": "1.6.9"
+    }
+   ]
+  },
+  {
+   "name": "async",
+   "versions": [
+    {
+     "version": "2.13.1",
+     "dependencies": {
+      "meta": "^1.3.0",
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "barcode",
+   "versions": [
+    {
+     "version": "2.2.9",
+     "dependencies": {
+      "qr": "^3.0.0",
+      "meta": "^1.7.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "bidi",
+   "versions": [
+    {
+     "version": "2.0.13"
+    }
+   ]
+  },
+  {
+   "name": "boolean_selector",
+   "versions": [
+    {
+     "version": "2.1.2",
+     "dependencies": {
+      "source_span": "^1.8.0",
+      "string_scanner": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "buffer",
+   "versions": [
+    {
+     "version": "1.2.3"
+    }
+   ]
+  },
+  {
+   "name": "chalkdart",
+   "versions": [
+    {
+     "version": "2.4.0",
+     "dependencies": {
+      "args": "^2.3.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "characters",
+   "versions": [
+    {
+     "version": "1.4.1"
+    }
+   ]
+  },
+  {
+   "name": "charcode",
+   "versions": [
+    {
+     "version": "1.4.0"
+    }
+   ]
+  },
+  {
+   "name": "chunked_stream",
+   "versions": [
+    {
+     "version": "1.4.2",
+     "dependencies": {
+      "meta": "^1.3.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "circular_buffer",
+   "versions": [
+    {
+     "version": "0.13.0"
+    }
+   ]
+  },
+  {
+   "name": "cli_config",
+   "versions": [
+    {
+     "version": "0.2.0",
+     "dependencies": {
+      "args": "^2.4.0",
+      "yaml": "^3.1.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "cli_util",
+   "versions": [
+    {
+     "version": "0.6.2",
+     "dependencies": {
+      "ffi": "^2.2.0",
+      "meta": "^1.16.0",
+      "path": "^1.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "clock",
+   "versions": [
+    {
+     "version": "1.1.3"
+    }
+   ]
+  },
+  {
+   "name": "collection",
+   "versions": [
+    {
+     "version": "1.19.1"
+    }
+   ]
+  },
+  {
+   "name": "console_markdown",
+   "versions": [
+    {
+     "version": "0.0.3",
+     "dependencies": {
+      "marked": "^0.2.5",
+      "chalkdart": "^2.0.8"
+     }
+    }
+   ]
+  },
+  {
+   "name": "convert",
+   "versions": [
+    {
+     "version": "3.1.2",
+     "dependencies": {
+      "typed_data": "^1.3.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "coverage",
+   "versions": [
+    {
+     "version": "1.16.2",
+     "dependencies": {
+      "args": "^2.5.0",
+      "glob": "^2.1.2",
+      "meta": "^1.0.2",
+      "path": "^1.8.0",
+      "yaml": "^3.1.3",
+      "logging": "^1.0.0",
+      "cli_util": "^0.6.0",
+      "cli_config": "^0.2.0",
+      "vm_service": ">=14.2.2 <16.0.0",
+      "source_maps": "^0.10.10",
+      "stack_trace": "^1.10.0",
+      "package_config": ">=2.0.0 <4.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "crypto",
+   "versions": [
+    {
+     "version": "3.0.8"
+    }
+   ]
+  },
+  {
+   "name": "cryptography",
+   "versions": [
+    {
+     "version": "2.9.0",
+     "dependencies": {
+      "ffi": "^2.1.0",
+      "meta": "^1.8.0",
+      "crypto": "^3.0.3",
+      "collection": "^1.17.0",
+      "typed_data": "^1.3.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "csv",
+   "versions": [
+    {
+     "version": "8.2.0"
+    }
+   ]
+  },
+  {
+   "name": "dart_console",
+   "versions": [
+    {
+     "version": "5.1.2",
+     "dependencies": {
+      "ffi": ">=2.0.0 <3.0.0",
+      "intl": ">=0.18.0 <0.21.0",
+      "win32": ">=6.0.1 <7.0.0",
+      "characters": "^1.2.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dart_jsonwebtoken",
+   "versions": [
+    {
+     "version": "3.4.2",
+     "dependencies": {
+      "clock": "^1.1.2",
+      "convert": "^3.1.2",
+      "pointycastle": "^4.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dart_mcp",
+   "versions": [
+    {
+     "version": "0.5.2",
+     "dependencies": {
+      "meta": "^1.16.0",
+      "async": "^2.13.0",
+      "collection": "^1.19.1",
+      "json_rpc_2": ">=3.0.3 <5.0.0",
+      "stream_channel": "^2.1.4",
+      "stream_transform": "^2.1.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dcli",
+   "versions": [
+    {
+     "version": "10.4.8",
+     "dependencies": {
+      "csv": "^8.0.0",
+      "ffi": "^2.2.0",
+      "ini": "^2.1.0",
+      "args": "^2.7.0",
+      "file": "^7.0.1",
+      "glob": "^2.2.0",
+      "meta": "^1.19.0",
+      "mime": "^2.1.0",
+      "path": "^1.9.1",
+      "uuid": "^4.6.0",
+      "yaml": "^3.1.4",
+      "async": "^2.13.1",
+      "posix": "^6.5.2",
+      "scope": "^5.1.0",
+      "win32": "^6.4.0",
+      "crypto": "^3.0.7",
+      "archive": "^4.5.2",
+      "convert": "^3.1.2",
+      "logging": "^1.3.0",
+      "dcli_core": "^10.4.0",
+      "equatable": "^3.0.0",
+      "collection": "^1.19.1",
+      "pub_semver": "^2.2.1",
+      "dcli_common": "^10.4.0",
+      "stack_trace": "^1.12.2",
+      "validators2": "^5.1.0",
+      "dart_console": "^5.1.0",
+      "pubspec_lock": "^3.0.2",
+      "system_info2": "^4.1.0",
+      "dcli_terminal": "^10.4.0",
+      "settings_yaml": "^8.3.1",
+      "chunked_stream": "^1.4.2",
+      "pubspec_manager": "^4.1.0",
+      "native_synchronization_temp": "^0.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dcli_common",
+   "versions": [
+    {
+     "version": "10.4.0",
+     "dependencies": {
+      "meta": "^1.19.0",
+      "path": "^1.9.1",
+      "scope": "^5.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dcli_core",
+   "versions": [
+    {
+     "version": "10.4.0",
+     "dependencies": {
+      "ffi": "^2.2.0",
+      "meta": "^1.19.0",
+      "path": "^1.9.1",
+      "uuid": "^4.6.0",
+      "async": "^2.13.1",
+      "scope": "^5.1.0",
+      "crypto": "^3.0.7",
+      "logging": "^1.3.0",
+      "collection": "^1.19.1",
+      "dcli_common": "^10.4.0",
+      "stack_trace": "^1.12.2",
+      "circular_buffer": "^0.13.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dcli_terminal",
+   "versions": [
+    {
+     "version": "10.4.0",
+     "dependencies": {
+      "dart_console": "^5.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "equatable",
+   "versions": [
+    {
+     "version": "3.0.0",
+     "dependencies": {
+      "meta": "^1.0.0",
+      "collection": "^1.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ffi",
+   "versions": [
+    {
+     "version": "2.2.0"
+    }
+   ]
+  },
+  {
+   "name": "ffi_leak_tracker",
+   "versions": [
+    {
+     "version": "0.1.2",
+     "dependencies": {
+      "ffi": "^2.1.4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "file",
+   "versions": [
+    {
+     "version": "7.0.1",
+     "dependencies": {
+      "meta": "^1.9.1",
+      "path": "^1.8.3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fixnum",
+   "versions": [
+    {
+     "version": "1.1.1"
+    }
+   ]
+  },
+  {
+   "name": "frontend_server_client",
+   "versions": [
+    {
+     "version": "4.2.0",
+     "dependencies": {
+      "path": "^1.8.0",
+      "async": "^2.5.0",
+      "package_config": ">=2.1.0 <4.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "functional_data",
+   "versions": [
+    {
+     "version": "1.2.0",
+     "dependencies": {
+      "meta": "^1.3.0",
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "glob",
+   "versions": [
+    {
+     "version": "2.2.0",
+     "dependencies": {
+      "file": ">=6.1.3 <8.0.0",
+      "path": "^1.8.0",
+      "async": "^2.5.0",
+      "collection": "^1.15.0",
+      "string_scanner": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "http",
+   "versions": [
+    {
+     "version": "1.7.0",
+     "dependencies": {
+      "web": ">=0.5.0 <2.0.0",
+      "meta": "^1.3.0",
+      "async": "^2.5.0",
+      "http_parser": "^4.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "http2",
+   "versions": [
+    {
+     "version": "2.3.1"
+    }
+   ]
+  },
+  {
+   "name": "http_methods",
+   "versions": [
+    {
+     "version": "1.1.1"
+    }
+   ]
+  },
+  {
+   "name": "http_multi_server",
+   "versions": [
+    {
+     "version": "3.2.3",
+     "dependencies": {
+      "async": "^2.5.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "http_parser",
+   "versions": [
+    {
+     "version": "4.1.3",
+     "dependencies": {
+      "collection": "^1.19.0",
+      "typed_data": "^1.3.0",
+      "source_span": "^1.8.0",
+      "string_scanner": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "image",
+   "versions": [
+    {
+     "version": "4.15.1",
+     "dependencies": {
+      "archive": "^4.8.3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ini",
+   "versions": [
+    {
+     "version": "2.1.0"
+    }
+   ]
+  },
+  {
+   "name": "intl",
+   "versions": [
+    {
+     "version": "0.20.3",
+     "dependencies": {
+      "meta": "^1.3.0",
+      "path": "^1.8.0",
+      "clock": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "io",
+   "versions": [
+    {
+     "version": "1.1.0",
+     "dependencies": {
+      "meta": "^1.3.0",
+      "path": "^1.8.0",
+      "string_scanner": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "json2yaml",
+   "versions": [
+    {
+     "version": "3.0.1",
+     "dependencies": {
+      "meta": "^1.7.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "json_rpc_2",
+   "versions": [
+    {
+     "version": "4.1.0",
+     "dependencies": {
+      "stack_trace": "^1.10.0",
+      "stream_channel": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "lints",
+   "versions": [
+    {
+     "version": "6.1.0"
+    }
+   ]
+  },
+  {
+   "name": "logging",
+   "versions": [
+    {
+     "version": "1.3.0"
+    }
+   ]
+  },
+  {
+   "name": "marked",
+   "versions": [
+    {
+     "version": "0.2.5"
+    }
+   ]
+  },
+  {
+   "name": "matcher",
+   "versions": [
+    {
+     "version": "0.12.20",
+     "dependencies": {
+      "meta": "^1.8.0",
+      "async": "^2.10.0",
+      "test_api": ">=0.5.0 <0.8.0",
+      "term_glyph": "^1.2.0",
+      "stack_trace": "^1.10.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "meta",
+   "versions": [
+    {
+     "version": "1.19.0"
+    }
+   ]
+  },
+  {
+   "name": "mime",
+   "versions": [
+    {
+     "version": "2.1.0"
+    }
+   ]
+  },
+  {
+   "name": "mocktail",
+   "versions": [
+    {
+     "version": "1.0.5",
+     "dependencies": {
+      "matcher": "^0.12.15",
+      "test_api": ">=0.2.1 <0.8.0",
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "mysql_client",
+   "versions": [
+    {
+     "version": "0.0.27",
+     "dependencies": {
+      "tuple": "^2.0.0",
+      "buffer": "^1.1.1",
+      "crypto": "^3.0.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "native_synchronization_temp",
+   "versions": [
+    {
+     "version": "0.8.1",
+     "dependencies": {
+      "ffi": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "opentelemetry",
+   "versions": [
+    {
+     "version": "0.18.11+1",
+     "dependencies": {
+      "opentelemetry_wk": ">=0.18.10 <0.19.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "opentelemetry_wk",
+   "versions": [
+    {
+     "version": "0.18.11",
+     "dependencies": {
+      "web": "^1.1.1",
+      "http": ">=0.13.0 <2.0.0",
+      "meta": ">=1.9.1 <2.0.0",
+      "async": "^2.10.0",
+      "fixnum": ">=1.1.0 <2.0.0",
+      "quiver": ">=3.0.0 <4.0.0",
+      "logging": "^1.0.0",
+      "protobuf": ">=5.0.0 <7.0.0",
+      "collection": "^1.17.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "package_config",
+   "versions": [
+    {
+     "version": "3.0.0",
+     "dependencies": {
+      "meta": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "path",
+   "versions": [
+    {
+     "version": "1.9.1"
+    }
+   ]
+  },
+  {
+   "name": "path_parsing",
+   "versions": [
+    {
+     "version": "1.1.0",
+     "dependencies": {
+      "meta": "^1.3.0",
+      "vector_math": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pdf",
+   "versions": [
+    {
+     "version": "3.14.0",
+     "dependencies": {
+      "xml": ">=7.0.1 <8.0.0",
+      "bidi": "^2.0.10",
+      "meta": ">=1.3.0 <2.0.0",
+      "image": ">=4.1.0 <=5.0.0",
+      "crypto": "^3.0.0",
+      "archive": ">=3.4.0 <5.0.0",
+      "barcode": ">=2.2.3 <3.0.0",
+      "vector_math": "^2.2.0",
+      "path_parsing": ">=0.2.0 <2.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "petitparser",
+   "versions": [
+    {
+     "version": "7.4.0",
+     "dependencies": {
+      "meta": "^1.19.0",
+      "collection": "^1.19.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pointycastle",
+   "versions": [
+    {
+     "version": "4.0.0",
+     "dependencies": {
+      "convert": "^3.0.0",
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pool",
+   "versions": [
+    {
+     "version": "1.5.3",
+     "dependencies": {
+      "async": "^2.5.0",
+      "stack_trace": "^1.10.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "posix",
+   "versions": [
+    {
+     "version": "6.5.4",
+     "dependencies": {
+      "ffi": "^2.0.1",
+      "meta": "^1.7.0",
+      "path": "^1.8.3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "postgres",
+   "versions": [
+    {
+     "version": "3.8.0",
+     "dependencies": {
+      "meta": "^1.16.0",
+      "pool": "^1.5.1",
+      "async": "^2.12.0",
+      "buffer": "^1.2.3",
+      "crypto": "^3.0.6",
+      "charcode": "^1.4.0",
+      "collection": "^1.19.1",
+      "stack_trace": "^1.12.1",
+      "stream_channel": "^2.1.4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "protobuf",
+   "versions": [
+    {
+     "version": "6.1.0",
+     "dependencies": {
+      "meta": "^1.7.0",
+      "fixnum": "^1.0.0",
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pub_semver",
+   "versions": [
+    {
+     "version": "2.2.1",
+     "dependencies": {
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pubspec_lock",
+   "versions": [
+    {
+     "version": "3.0.2",
+     "dependencies": {
+      "meta": "^1.7.0",
+      "yaml": "^3.1.0",
+      "json2yaml": "^3.0.1",
+      "sum_types": "^0.3.0",
+      "functional_data": "^1.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pubspec_manager",
+   "versions": [
+    {
+     "version": "4.1.1",
+     "dependencies": {
+      "meta": "^1.9.1",
+      "path": "^1.8.3",
+      "strings": ">=3.0.0 <5.0.0",
+      "pub_semver": "^2.1.4"
+     }
+    },
+    {
+     "version": "4.2.0",
+     "dependencies": {
+      "meta": "^1.9.1",
+      "path": "^1.8.3",
+      "yaml": "^3.1.2",
+      "strings": ">=3.0.0 <5.0.0",
+      "yaml_edit": "^2.2.1",
+      "pub_semver": "^2.1.4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "qr",
+   "versions": [
+    {
+     "version": "3.0.3",
+     "dependencies": {
+      "meta": "^1.7.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "quiver",
+   "versions": [
+    {
+     "version": "3.2.2",
+     "dependencies": {
+      "matcher": "^0.12.10"
+     }
+    }
+   ]
+  },
+  {
+   "name": "scope",
+   "versions": [
+    {
+     "version": "5.1.0",
+     "dependencies": {
+      "meta": "^1.1.7"
+     }
+    }
+   ]
+  },
+  {
+   "name": "settings_yaml",
+   "versions": [
+    {
+     "version": "8.3.2",
+     "dependencies": {
+      "ffi": "^2.1.0",
+      "meta": "^1.3.0",
+      "path": "^1.8.0",
+      "uuid": "^4.4.2",
+      "yaml": "^3.0.0",
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "shelf",
+   "versions": [
+    {
+     "version": "1.4.3",
+     "dependencies": {
+      "path": "^1.8.0",
+      "async": "^2.5.0",
+      "collection": "^1.15.0",
+      "http_parser": "^4.1.0",
+      "stack_trace": "^1.10.0",
+      "stream_channel": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "shelf_multipart",
+   "versions": [
+    {
+     "version": "2.0.2",
+     "dependencies": {
+      "mime": ">=1.0.0 <3.0.0",
+      "shelf": "^1.0.0",
+      "http_parser": "^4.0.0",
+      "string_scanner": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "shelf_packages_handler",
+   "versions": [
+    {
+     "version": "3.0.3",
+     "dependencies": {
+      "path": "^1.8.0",
+      "shelf": "^1.0.0",
+      "shelf_static": "^1.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "shelf_router",
+   "versions": [
+    {
+     "version": "1.1.5",
+     "dependencies": {
+      "meta": "^1.3.0",
+      "shelf": "^1.0.0",
+      "http_methods": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "shelf_static",
+   "versions": [
+    {
+     "version": "1.2.1",
+     "dependencies": {
+      "mime": ">=1.0.0 <3.0.0",
+      "path": "^1.8.0",
+      "shelf": "^1.1.2",
+      "convert": "^3.0.0",
+      "http_parser": "^4.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "shelf_web_socket",
+   "versions": [
+    {
+     "version": "3.0.0",
+     "dependencies": {
+      "shelf": "^1.1.0",
+      "stream_channel": "^2.1.0",
+      "web_socket_channel": ">=2.0.0 <4.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "simple_sparse_list",
+   "versions": [
+    {
+     "version": "0.1.4"
+    }
+   ]
+  },
+  {
+   "name": "source_map_stack_trace",
+   "versions": [
+    {
+     "version": "2.1.2",
+     "dependencies": {
+      "path": "^1.8.0",
+      "source_maps": "^0.10.10",
+      "stack_trace": "^1.10.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "source_maps",
+   "versions": [
+    {
+     "version": "0.10.14",
+     "dependencies": {
+      "source_span": "^1.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "source_span",
+   "versions": [
+    {
+     "version": "1.10.2",
+     "dependencies": {
+      "path": "^1.8.0",
+      "collection": "^1.15.0",
+      "term_glyph": "^1.2.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "sqlite3",
+   "versions": [
+    {
+     "version": "2.9.4",
+     "dependencies": {
+      "ffi": ">=1.2.1 <3.0.0",
+      "web": "^1.0.0",
+      "meta": "^1.3.0",
+      "path": "^1.8.0",
+      "collection": "^1.15.0",
+      "typed_data": "^1.3.2"
+     }
+    }
+   ]
+  },
+  {
+   "name": "stack_trace",
+   "versions": [
+    {
+     "version": "1.12.2",
+     "dependencies": {
+      "path": "^1.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "stream_channel",
+   "versions": [
+    {
+     "version": "2.1.4",
+     "dependencies": {
+      "async": "^2.5.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "stream_transform",
+   "versions": [
+    {
+     "version": "2.1.2"
+    }
+   ]
+  },
+  {
+   "name": "string_scanner",
+   "versions": [
+    {
+     "version": "1.4.1",
+     "dependencies": {
+      "source_span": "^1.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "strings",
+   "versions": [
+    {
+     "version": "4.2.0",
+     "dependencies": {
+      "unicode": "^1.1.8",
+      "characters": "^1.3.0"
+     }
+    },
+    {
+     "version": "4.2.1",
+     "dependencies": {
+      "unicode": "^1.1.8",
+      "characters": "^1.3.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "sum_types",
+   "versions": [
+    {
+     "version": "0.3.5",
+     "dependencies": {
+      "meta": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "system_info2",
+   "versions": [
+    {
+     "version": "4.2.2",
+     "dependencies": {
+      "glob": "^2.1.2",
+      "path": "^1.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "term_glyph",
+   "versions": [
+    {
+     "version": "1.2.2"
+    }
+   ]
+  },
+  {
+   "name": "test",
+   "versions": [
+    {
+     "version": "1.34.0",
+     "dependencies": {
+      "io": "^1.0.0",
+      "path": "^1.8.0",
+      "pool": "^1.5.0",
+      "yaml": "^3.0.0",
+      "async": "^2.5.0",
+      "shelf": "^1.0.0",
+      "matcher": ">=0.12.16 <0.13.1",
+      "analyzer": ">=13.0.0 <15.0.0",
+      "coverage": "^1.15.0",
+      "test_api": "0.7.16",
+      "test_core": "0.6.22",
+      "collection": "^1.15.0",
+      "typed_data": "^1.3.0",
+      "source_span": "^1.8.0",
+      "stack_trace": "^1.10.0",
+      "shelf_static": "^1.0.0",
+      "package_config": ">=2.0.0 <4.0.0",
+      "stream_channel": "^2.1.0",
+      "boolean_selector": "^2.1.0",
+      "shelf_web_socket": ">=1.0.0 <4.0.0",
+      "http_multi_server": "^3.0.0",
+      "web_socket_channel": ">=2.0.0 <4.0.0",
+      "shelf_packages_handler": "^3.0.0",
+      "webkit_inspection_protocol": "^1.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "test_api",
+   "versions": [
+    {
+     "version": "0.7.16",
+     "dependencies": {
+      "meta": "^1.16.0",
+      "async": "^2.5.0",
+      "collection": "^1.15.0",
+      "term_glyph": "^1.2.0",
+      "source_span": "^1.8.0",
+      "stack_trace": "^1.10.0",
+      "stream_channel": "^2.1.0",
+      "string_scanner": "^1.1.0",
+      "boolean_selector": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "test_core",
+   "versions": [
+    {
+     "version": "0.6.22",
+     "dependencies": {
+      "io": "^1.0.0",
+      "args": "^2.0.0",
+      "glob": "^2.0.0",
+      "meta": "^1.16.0",
+      "path": "^1.8.0",
+      "pool": "^1.5.0",
+      "yaml": "^3.0.0",
+      "async": "^2.5.0",
+      "analyzer": ">=13.0.0 <15.0.0",
+      "coverage": "^1.15.0",
+      "test_api": "0.7.16",
+      "collection": "^1.15.0",
+      "pub_semver": "^2.1.4",
+      "vm_service": ">=6.0.0 <16.0.0",
+      "source_maps": "^0.10.10",
+      "source_span": "^1.8.0",
+      "stack_trace": "^1.10.0",
+      "package_config": ">=2.0.0 <4.0.0",
+      "stream_channel": "^2.1.0",
+      "boolean_selector": "^2.1.0",
+      "frontend_server_client": ">=3.2.0 <5.0.0",
+      "source_map_stack_trace": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "timezone",
+   "versions": [
+    {
+     "version": "0.11.2",
+     "dependencies": {
+      "http": "^1.6.0",
+      "path": "^1.9.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_basics",
+   "versions": [
+    {
+     "version": "3.8.0",
+     "dependencies": {
+      "http": "^1.4.0",
+      "meta": "^1.15.0",
+      "uuid": "^4.5.1",
+      "yaml": "^3.1.0",
+      "crypto": "^3.0.0",
+      "yaml_edit": "^2.2.0",
+      "stack_trace": "^1.12.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_basics_console",
+   "versions": [
+    {
+     "version": "1.0.1",
+     "dependencies": {
+      "http": "^1.4.0",
+      "tom_basics": ">=3.0.0 <4.0.0",
+      "console_markdown": "^0.0.3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_build_base",
+   "versions": [
+    {
+     "version": "2.81.0",
+     "dependencies": {
+      "args": "^2.7.0",
+      "glob": "^2.1.3",
+      "path": "^1.9.0",
+      "yaml": "^3.1.3",
+      "tom_dcli": "^10.4.7+tom.1",
+      "yaml_edit": "^2.2.1",
+      "console_markdown": "^0.0.3"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_chattools",
+   "versions": [
+    {
+     "version": "2.0.0"
+    }
+   ]
+  },
+  {
+   "name": "tom_core_agentic",
+   "versions": [
+    {
+     "version": "5.0.1",
+     "dependencies": {
+      "meta": "^1.15.0",
+      "path": "^1.9.0",
+      "yaml": "^3.1.0",
+      "tom_llm": "^0.2.1",
+      "yaml_edit": "^2.2.4",
+      "tom_basics": "^3.3.0",
+      "tom_file_system": "^0.2.1",
+      "tom_tool_installer": "^0.4.1",
+      "tom_vscode_scripting_api": "^9.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_core_cloud_credentials",
+   "versions": [
+    {
+     "version": "1.6.0",
+     "dependencies": {
+      "http": "^1.6.0",
+      "crypto": "^3.0.0",
+      "pointycastle": "^4.0.0",
+      "tom_core_kernel": "^1.25.0",
+      "dart_jsonwebtoken": "^3.1.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_core_kernel",
+   "versions": [
+    {
+     "version": "1.26.1",
+     "dependencies": {
+      "http": "^1.6.0",
+      "intl": "^0.20.2",
+      "meta": "^1.9.0",
+      "yaml": "^3.1.2",
+      "crypto": "^3.0.0",
+      "timezone": "^0.11.1",
+      "tom_basics": "^3.7.0",
+      "tom_crypto": "^1.18.0",
+      "stack_trace": "^1.12.1",
+      "tom_reflection": "^1.1.0",
+      "tom_core_kernel_base": "^1.5.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_core_kernel_base",
+   "versions": [
+    {
+     "version": "1.5.1",
+     "dependencies": {
+      "intl": "^0.20.2",
+      "meta": "^1.9.0",
+      "yaml": "^3.1.2",
+      "timezone": "^0.11.1",
+      "tom_basics": "^3.7.0",
+      "stack_trace": "^1.12.1",
+      "tom_reflection": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_core_message_bus",
+   "versions": [
+    {
+     "version": "0.1.2",
+     "dependencies": {
+      "matcher": "^0.12.16",
+      "test_api": ">=0.7.0 <0.8.0",
+      "tom_core_kernel": "^1.15.2"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_core_secrets",
+   "versions": [
+    {
+     "version": "1.3.0",
+     "dependencies": {
+      "tom_core_kernel_base": "^1.5.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_core_server",
+   "versions": [
+    {
+     "version": "1.47.3",
+     "dependencies": {
+      "ffi": "^2.1.0",
+      "pdf": "^3.12.0",
+      "xml": "^7.0.1",
+      "http": "^1.6.0",
+      "meta": "^1.18.0",
+      "path": "^1.9.1",
+      "uuid": "^4.6.0",
+      "yaml": "^3.1.4",
+      "async": "^2.11.0",
+      "http2": "^2.3.1",
+      "shelf": "^1.4.2",
+      "crypto": "^3.0.0",
+      "postgres": "^3.5.20",
+      "tom_crypto": "^1.19.0",
+      "mysql_client": "^0.0.27",
+      "pointycastle": "^4.0.0",
+      "shelf_router": "^1.1.2",
+      "opentelemetry": "^0.18.11",
+      "tom_reflection": "^1.2.0",
+      "shelf_multipart": "^2.0.1",
+      "tom_core_kernel": "^1.26.1",
+      "shelf_web_socket": "^3.0.0",
+      "tom_core_secrets": "^1.3.0",
+      "dart_jsonwebtoken": "^3.1.1",
+      "tom_basics_console": "^1.0.0",
+      "web_socket_channel": "^3.0.0",
+      "tom_core_kernel_base": "^1.5.1",
+      "tom_core_message_bus": "^0.1.2",
+      "tom_core_cloud_credentials": "^1.6.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_crypto",
+   "versions": [
+    {
+     "version": "1.19.0",
+     "dependencies": {
+      "asn1lib": "^1.5.8",
+      "tom_basics": "^3.8.0",
+      "unorm_dart": "^0.3.4",
+      "cryptography": "^2.9.0",
+      "pointycastle": "^4.0.0",
+      "dart_jsonwebtoken": "^3.4.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_d4rt",
+   "versions": [
+    {
+     "version": "1.298.2",
+     "dependencies": {
+      "analyzer": "^14.5.0",
+      "pub_semver": "^2.2.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_d4rt_dcli",
+   "versions": [
+    {
+     "version": "2.12.2",
+     "dependencies": {
+      "path": "^1.9.0",
+      "yaml": "^3.1.2",
+      "scope": "^5.1.0",
+      "crypto": "^3.0.6",
+      "marked": "^0.2.5",
+      "logging": "^1.3.0",
+      "tom_d4rt": "^1.297.0",
+      "tom_dcli": "^10.4.7+tom.1",
+      "dcli_core": "^10.4.0",
+      "pub_semver": "^2.2.0",
+      "stack_trace": "^1.12.1",
+      "dart_console": "^5.0.0",
+      "dcli_terminal": "^10.4.0",
+      "settings_yaml": "^8.3.1",
+      "tom_todo_model": "^8.0.0",
+      "pubspec_manager": "^4.1.0",
+      "console_markdown": "^0.0.3",
+      "tom_vscode_scripting_api": "^9.2.0"
+     }
+    },
+    {
+     "version": "2.12.3",
+     "dependencies": {
+      "path": "^1.9.0",
+      "yaml": "^3.1.2",
+      "scope": "^5.1.0",
+      "crypto": "^3.0.6",
+      "marked": "^0.2.5",
+      "logging": "^1.3.0",
+      "tom_d4rt": "^1.297.0",
+      "tom_dcli": "^10.4.7+tom.1",
+      "dcli_core": "^10.4.0",
+      "pub_semver": "^2.2.0",
+      "stack_trace": "^1.12.1",
+      "dart_console": "^5.0.0",
+      "dcli_terminal": "^10.4.0",
+      "settings_yaml": "^8.3.1",
+      "tom_todo_model": "^8.0.0",
+      "pubspec_manager": "^4.2.0",
+      "console_markdown": "^0.0.3",
+      "tom_vscode_scripting_api": "^9.2.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_dcli",
+   "versions": [
+    {
+     "version": "10.4.7+tom.1",
+     "dependencies": {
+      "csv": "^8.0.0",
+      "ffi": "^2.2.0",
+      "args": "^2.7.0",
+      "file": "^7.0.1",
+      "glob": "^2.2.0",
+      "meta": "^1.19.0",
+      "mime": "^2.1.0",
+      "path": "^1.9.1",
+      "uuid": "^4.6.0",
+      "yaml": "^3.1.4",
+      "async": "^2.13.1",
+      "posix": "^6.5.2",
+      "scope": "^5.1.0",
+      "win32": "^6.4.0",
+      "crypto": "^3.0.7",
+      "archive": "^4.5.2",
+      "convert": "^3.1.2",
+      "logging": "^1.3.0",
+      "dcli_core": "^10.4.0",
+      "equatable": "^3.0.0",
+      "collection": "^1.19.1",
+      "pub_semver": "^2.2.1",
+      "dcli_common": "^10.4.0",
+      "stack_trace": "^1.12.2",
+      "validators2": "^5.1.0",
+      "dart_console": "^5.1.0",
+      "pubspec_lock": "^3.0.2",
+      "system_info2": "^4.1.0",
+      "dcli_terminal": "^10.4.0",
+      "settings_yaml": "^8.3.1",
+      "chunked_stream": "^1.4.2",
+      "pubspec_manager": "^4.1.0",
+      "native_synchronization_temp": "^0.8.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_file_system",
+   "versions": [
+    {
+     "version": "0.2.1",
+     "dependencies": {
+      "ffi": "^2.1.0",
+      "path": "^1.9.0",
+      "crypto": "^3.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_llm",
+   "versions": [
+    {
+     "version": "0.2.1",
+     "dependencies": {
+      "meta": "^1.15.0",
+      "path": "^1.9.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_query",
+   "versions": [
+    {
+     "version": "0.2.0"
+    }
+   ]
+  },
+  {
+   "name": "tom_reflection",
+   "versions": [
+    {
+     "version": "1.2.1"
+    }
+   ]
+  },
+  {
+   "name": "tom_todo_model",
+   "versions": [
+    {
+     "version": "8.2.0",
+     "dependencies": {
+      "meta": "^1.16.0",
+      "yaml": "^3.1.3",
+      "tom_query": "^0.2.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_tool_installer",
+   "versions": [
+    {
+     "version": "0.4.1",
+     "dependencies": {
+      "meta": "^1.15.0",
+      "path": "^1.9.0",
+      "crypto": "^3.0.0",
+      "tom_llm": "^0.2.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tom_vscode_scripting_api",
+   "versions": [
+    {
+     "version": "9.2.0",
+     "dependencies": {
+      "tom_todo_model": "^8.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "tuple",
+   "versions": [
+    {
+     "version": "2.0.2"
+    }
+   ]
+  },
+  {
+   "name": "typed_data",
+   "versions": [
+    {
+     "version": "1.4.0",
+     "dependencies": {
+      "collection": "^1.15.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "unicode",
+   "versions": [
+    {
+     "version": "1.1.9",
+     "dependencies": {
+      "archive": "^4.0.2",
+      "simple_sparse_list": "^0.1.4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "unorm_dart",
+   "versions": [
+    {
+     "version": "0.3.4"
+    }
+   ]
+  },
+  {
+   "name": "uuid",
+   "versions": [
+    {
+     "version": "4.7.0",
+     "dependencies": {
+      "crypto": "^3.0.0",
+      "fixnum": "^1.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "validators2",
+   "versions": [
+    {
+     "version": "5.1.1"
+    }
+   ]
+  },
+  {
+   "name": "vector_math",
+   "versions": [
+    {
+     "version": "2.4.4"
+    }
+   ]
+  },
+  {
+   "name": "vm_service",
+   "versions": [
+    {
+     "version": "15.4.0"
+    }
+   ]
+  },
+  {
+   "name": "watcher",
+   "versions": [
+    {
+     "version": "1.2.1",
+     "dependencies": {
+      "path": "^1.8.0",
+      "async": "^2.5.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "web",
+   "versions": [
+    {
+     "version": "1.1.2"
+    }
+   ]
+  },
+  {
+   "name": "web_socket",
+   "versions": [
+    {
+     "version": "1.0.1",
+     "dependencies": {
+      "web": ">=0.5.0 <2.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "web_socket_channel",
+   "versions": [
+    {
+     "version": "3.0.3",
+     "dependencies": {
+      "web": ">=0.5.0 <2.0.0",
+      "async": "^2.5.0",
+      "crypto": "^3.0.0",
+      "web_socket": ">=0.1.5 <2.0.0",
+      "stream_channel": "^2.1.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "webkit_inspection_protocol",
+   "versions": [
+    {
+     "version": "1.2.1",
+     "dependencies": {
+      "logging": "^1.0.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "win32",
+   "versions": [
+    {
+     "version": "6.4.0",
+     "dependencies": {
+      "ffi": "^2.1.4",
+      "meta": "^1.17.0",
+      "ffi_leak_tracker": "^0.1.1"
+     }
+    }
+   ]
+  },
+  {
+   "name": "xml",
+   "versions": [
+    {
+     "version": "7.4.0",
+     "dependencies": {
+      "meta": "^1.19.0",
+      "collection": "^1.19.0",
+      "petitparser": "^7.4.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "yaml",
+   "versions": [
+    {
+     "version": "3.1.4",
+     "dependencies": {
+      "collection": "^1.15.0",
+      "source_span": "^1.8.0",
+      "string_scanner": "^1.2.0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "yaml_edit",
+   "versions": [
+    {
+     "version": "2.2.4",
+     "dependencies": {
+      "meta": "^1.7.0",
+      "yaml": "^3.1.0",
+      "collection": "^1.15.0",
+      "source_span": "^1.8.1"
+     }
+    }
+   ]
+  }
+ ]
+}

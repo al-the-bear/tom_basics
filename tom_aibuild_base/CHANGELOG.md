@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.49.0
+
+### Fixed
+
+- `assessLock`: a third-party dependency that a newer `tom_*` version needs
+  newer than the lock resolves holds the resolution only when something keeps
+  it — the package's own constraint on it, or a locked package outside what
+  `pub upgrade --unlock-transitive <package>` frees whose constraint excludes
+  every version that would do. Otherwise the resolution is stale, so the lock
+  repair moves it instead of reporting it HELD (tom_d4rt_dcli 2.12.3 needing
+  pubspec_manager ^4.2.0 in the tom_brain locks). AIBBAS-LCK-19, AIBBAS-LCK-20
+  (a recorded index of tom_brain_access's lock).
+
 ## 0.48.0
 
 ### Changed

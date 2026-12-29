@@ -5,7 +5,7 @@
 /// cache of pub.dev's answers, and the rules `locks.tracked` and
 /// `locks.current` on the fixture tree.
 ///
-/// Test IDs: AIBBAS-LCK-1..15.
+/// Test IDs: AIBBAS-LCK-1..20.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -338,6 +338,90 @@ dependency_overrides:
               'tom_m ^1.0.0',
         ),
       ]);
+    });
+
+    test('AIBBAS-LCK-19: a third-party dependency holds only when the '
+        'package\'s own constraint or a locked package that pub upgrade '
+        '--unlock-transitive does not free keeps it [2026-12-29]', () async {
+      final index = [
+        pkg('tom_r', {
+          '1.0.0': {'dep': '^1.0.0', 'mid': '^1.0.0'},
+          '1.1.0': {'dep': '^1.2.0', 'mid': '^1.0.0'},
+        }),
+        pkg('dep', {'1.1.0': {}, '1.2.0': {}}),
+        pkg('mid', {
+          '1.0.0': {'dep': '>=1.0.0 <1.2.0'},
+          '1.1.0': {'dep': '^1.0.0'},
+        }),
+        pkg('other', {
+          '1.0.0': {'dep': '>=1.0.0 <1.2.0'},
+        }),
+      ];
+      // Its own transitive dependency, constrained by nothing else: the
+      // upgrade frees it with the package.
+      final transitive = await assess(
+        lock({'dep': ('hosted', '1.1.0'), 'tom_r': ('hosted', '1.0.0')}),
+        index,
+      );
+      expect(stale(transitive), [('tom_r', '1.0.0', '1.1.0')]);
+      expect(held(transitive), isEmpty);
+      // A locked dependency of the package that constrains it is freed too.
+      final freed = await assess(
+        lock({
+          'dep': ('hosted', '1.1.0'),
+          'mid': ('hosted', '1.0.0'),
+          'tom_r': ('hosted', '1.0.0'),
+        }),
+        index,
+      );
+      expect(stale(freed), [('tom_r', '1.0.0', '1.1.0')]);
+      // The package's own constraint keeps it.
+      final own = await assess(
+        lock({'dep': ('hosted', '1.1.0'), 'tom_r': ('hosted', '1.0.0')}),
+        index,
+        pubspec:
+            'name: c\ndependencies:\n  tom_r: ^1.0.0\n  dep: ">=1.0.0 <1.2.0"\n',
+      );
+      expect(held(own), [
+        (
+          'tom_r',
+          '1.1.0',
+          'dep ^1.2.0 (this lock: 1.1.0), held by the package\'s constraint '
+              'dep >=1.0.0 <1.2.0',
+        ),
+      ]);
+      // Another lock entry outside what the upgrade frees keeps it.
+      final unrelated = await assess(
+        lock({
+          'dep': ('hosted', '1.1.0'),
+          'other': ('hosted', '1.0.0'),
+          'tom_r': ('hosted', '1.0.0'),
+        }),
+        index,
+      );
+      expect(held(unrelated), [
+        (
+          'tom_r',
+          '1.1.0',
+          'dep ^1.2.0 (this lock: 1.1.0), held by other 1.0.0 needs dep '
+              '>=1.0.0 <1.2.0',
+        ),
+      ]);
+      expect(stale(unrelated), isEmpty);
+    });
+
+    test('AIBBAS-LCK-20: tom_brain_access before build_tom lockrep6: '
+        'tom_d4rt_dcli 2.12.3 needs pubspec_manager ^4.2.0 (this lock 4.1.1), '
+        'which only tom_d4rt_dcli constrains: stale, not held (recorded '
+        'index) [2026-12-29]', () async {
+      final dir = p.join('test', 'fixtures', 'locks', 'tom_brain_access');
+      final r = await assessLock(
+        lockText: File(p.join(dir, 'pubspec.lock.txt')).readAsStringSync(),
+        pubspecText: File(p.join(dir, 'pubspec.yaml.txt')).readAsStringSync(),
+        index: MapPubDevIndex.fromFile(p.join(dir, 'index.json')),
+      );
+      expect(stale(r), [('tom_d4rt_dcli', '2.12.2', '2.12.3')]);
+      expect(held(r), isEmpty);
     });
   });
 

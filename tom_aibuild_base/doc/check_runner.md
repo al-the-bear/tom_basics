@@ -213,15 +213,19 @@ folder, the forks under `tom_ai/xternal` and a library with a convenience
 executable (`libraryWithExecutable`, with its reason) are not judged. A library
 keeps its lock ignored: its consumers resolve its dependencies.
 
-`locks.current` reads pub.dev once per run, every package's answer kept for the
-day in `~/.tom/cache/pub_dev/`, so the verdict is the same on every host
+`locks.current` reads pub.dev once per run, every package's answer kept for an
+hour in `~/.tom/cache/pub_dev/`, so the verdict is the same on every host
 whatever its pub cache holds. A newer version that needs something the lock does
-not resolve (a dependency's constraint excluding the locked version, or a
-`tom_*` dependency whose every allowed version is held in turn, or another
-locked `tom_*` package that excludes it with no published version admitting
-it) holds the
-resolution: `pub upgrade` cannot move it, so it is no finding (`buildkit :locks
---check` lists it as HELD with the constraint). The three rules read git's index and
+not resolve holds the resolution: `pub upgrade` cannot move it, so it is no
+finding (`buildkit :locks --check` lists it as HELD with the constraint). It
+holds when a third-party dependency's constraint excludes the locked version and
+something keeps that dependency: the package's own constraint on it, or a locked
+package outside what `pub upgrade --unlock-transitive <package>` frees (the
+package and its locked dependencies, transitively) that excludes every version
+that would do; when a `tom_*` dependency's every allowed version is held in
+turn; or when another locked `tom_*` package excludes it with no published
+version admitting it. A third-party dependency nothing else keeps moves with the
+package, so the resolution is stale and `buildkit :locks --upgrade` moves it. The three rules read git's index and
 are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.

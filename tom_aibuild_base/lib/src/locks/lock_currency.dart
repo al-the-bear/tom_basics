@@ -7,7 +7,12 @@
 /// `tom_analyzer_shared` that needs `analyzer ^14.1` in a lock resolving
 /// analyzer 10): `pub upgrade` cannot move such a lock, so it is *held* by
 /// that dependency, reported apart with the constraint that holds it, and
-/// not stale. A `tom_*` dependency that a newer published version could
+/// not stale. A third-party dependency holds only when something keeps it:
+/// the package's own constraint on it, or a locked package outside what
+/// `pub upgrade --unlock-transitive <package>` frees (the package and its
+/// locked dependencies, transitively) whose constraint excludes every
+/// version that would do; otherwise the same upgrade moves it, and the
+/// resolution is stale. A `tom_*` dependency that a newer published version could
 /// satisfy holds nothing back (the same upgrade moves it), unless every
 /// such version is held in turn: the reason then names the chain down to
 /// the constraint at its bottom. Another locked `tom_*` package whose
@@ -151,7 +156,10 @@ class _Assessment {
   ///
   /// - one of its own dependencies excludes what the lock resolves
   ///   (`dep constraint (this lock: x)`); a `tom_*` one holds only when
-  ///   every version of it that would do is held in turn (`, held by ...`);
+  ///   every version of it that would do is held in turn (`, held by ...`),
+  ///   a third-party one only when the package's own constraint or a locked
+  ///   package the upgrade does not free keeps every such version out
+  ///   ([_thirdPartyHold]);
   /// - another locked `tom_*` package excludes it and no published version
   ///   of that package that admits it can come in (`dep x needs name
   ///   constraint`).
@@ -172,7 +180,11 @@ class _Assessment {
       if (locked == null || allows(dep.value, locked)) continue;
       final constraint = _unquoted(dep.value);
       final reason = '${dep.key} $constraint (this lock: $locked)';
-      if (!owned(dep.key)) return reason;
+      if (!owned(dep.key)) {
+        final hold = await _thirdPartyHold(dep.key, dep.value, locked, here);
+        if (hold != null) return reason + hold;
+        continue;
+      }
       final candidates = [
         for (final v
             in (await index.package(dep.key))?.versions ?? const <PubVersion>[])
@@ -219,6 +231,78 @@ class _Assessment {
     }
     return inner;
   }
+
+  /// Why the third-party [dep] cannot move to a version [needed] allows
+  /// (`''` when it simply has none, or pub.dev does not know it), or null
+  /// when `pub upgrade --unlock-transitive` of the walk's first package moves
+  /// it: a version exists that the package's own constraint admits and that
+  /// no locked package outside the freed set ([_freed]) excludes.
+  Future<String?> _thirdPartyHold(
+    String dep,
+    String needed,
+    String locked,
+    Set<String> here,
+  ) async {
+    final listing = await index.package(dep);
+    if (listing == null) return '';
+    final candidates = [
+      for (final v in listing.versions)
+        if (_eligible(dep, v) &&
+            allows(needed, v.version) &&
+            (!isPreRelease(v.version) || isPreRelease(locked)))
+          v.version,
+    ];
+    if (candidates.isEmpty) return _ownHold(dep);
+    final root = here.first.substring(0, here.first.indexOf('@'));
+    final freed = {
+      ...await _freed(root),
+      for (final h in here) h.substring(0, h.indexOf('@')),
+      dep,
+    };
+    final outside = <(String, String, String)>[];
+    for (final d in resolved.entries) {
+      if (freed.contains(d.key)) continue;
+      final c = (await index.package(
+        d.key,
+      ))?.version(d.value)?.dependencies[dep];
+      if (c != null) outside.add((d.key, d.value, c));
+    }
+    String? first;
+    for (final v in candidates.reversed) {
+      final excluding = [
+        for (final o in outside)
+          if (!allows(o.$3, v)) o,
+      ];
+      if (excluding.isEmpty) return null;
+      final o = excluding.first;
+      first ??= ', held by ${o.$1} ${o.$2} needs $dep ${_unquoted(o.$3)}';
+    }
+    return first;
+  }
+
+  final Map<String, Future<Set<String>>> _freedCache = {};
+
+  /// What `pub upgrade --unlock-transitive [root]` frees: [root] and the
+  /// packages it depends on in the lock, transitively (each locked version's
+  /// dependencies as pub.dev publishes them; one it does not know ends the
+  /// walk there).
+  Future<Set<String>> _freed(String root) =>
+      _freedCache.putIfAbsent(root, () async {
+        final out = <String>{root};
+        final todo = [root];
+        while (todo.isNotEmpty) {
+          final name = todo.removeLast();
+          final version = resolved[name];
+          if (version == null) continue;
+          final deps =
+              (await index.package(name))?.version(version)?.dependencies ??
+              const <String, String>{};
+          for (final d in deps.keys) {
+            if (resolved.containsKey(d) && out.add(d)) todo.add(d);
+          }
+        }
+        return out;
+      });
 
   /// `, held by the package's constraint <name> <c>` when the package's
   /// own constraint on [name] keeps every version that would do out.
