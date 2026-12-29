@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.3
+
+### Fixed
+
+- The D4rt bridges of dcli (`lib/src/d4rt/bridges/dcli_bridges.b.dart`)
+  follow `dcli_core` 10.4.1 (`RestoreFileException` with `actionError`,
+  `actionStackTrace`, `restoreFailures`, `backupDirectory`), and the package
+  requires it (`dcli_core: ^10.4.1`): a library's lock is not tracked, so the
+  bridges were current on a host whose lock still held 10.4.0 and NOT CURRENT
+  on one that had resolved 10.4.1 (`:regenerate --check` differed per host).
+
 ## 0.49.2
 
 ### Fixed
