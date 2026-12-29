@@ -3,7 +3,7 @@
 /// root, `_ai`, two code entries, a fork, `tom_binaries` and an upstream.
 /// The entries' URLs (`git@fixture:<name>.git`) are mapped onto the bare
 /// remotes by a git configuration of the test. Each message code of
-/// `:ws-update` (§ 1.10) is produced with its options and repeat line.
+/// `:ws-update` is produced with its options and repeat line.
 ///
 /// Test IDs: BK-WSU-1..21.
 @TestOn('vm')

@@ -22,6 +22,7 @@ This package extends the shared infrastructure from **tom_build_base**:
 
 ## Table of Contents
 
+- [Related Documentation](#related-documentation)
 - [Quick Start](#quick-start)
 - [Installation](#installation)
 - [Command Line Usage](#command-line-usage)
@@ -55,10 +56,6 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Docsite Command](#docsite-command)
   - [Projects Command](#projects-command)
   - [Status Command](#status-command)
-- [Command Prefix Matching](#command-prefix-matching)
-- [Help Topics](#help-topics)
-- [Nested Tool Wiring](#nested-tool-wiring)
-- [Modes](#modes)
 - [Runtime Macros](#runtime-macros)
   - [Defining Runtime Macros](#defining-runtime-macros)
   - [Invoking Runtime Macros](#invoking-runtime-macros)
@@ -67,6 +64,10 @@ This package extends the shared infrastructure from **tom_build_base**:
   - [Adding Persistent Defines](#adding-persistent-defines)
   - [Using Persistent Defines in Configuration](#using-persistent-defines-in-configuration)
   - [Managing Persistent Defines](#managing-persistent-defines)
+- [Command Prefix Matching](#command-prefix-matching)
+- [Help Topics](#help-topics)
+- [Nested Tool Wiring](#nested-tool-wiring)
+- [Modes](#modes)
 - [Setting Up a New Host: `:ws-install`](#setting-up-a-new-host-ws-install)
 - [Setting Up a Tree: `wssetup`](#setting-up-a-tree-wssetup)
 - [Workspace Commands: `:ws-*`](#workspace-commands-ws-)

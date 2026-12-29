@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.114.0
+
+### Changed
+
+- tom_aibuild_base 0.48.0: `docs.source-paths` resolves a `**Source:**`
+  pointer against its document's own folder too, and leaves changelogs out by
+  default.
+- § references in comments and tests name the document they cite (the
+  workspace's `docs.section-refs`).
+
 ## 1.113.1
 
 ### Fixed

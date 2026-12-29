@@ -89,7 +89,7 @@ compiler: just-a-scalar
 
   group('CompilerExecutor.compileSkippedMessage', () {
     test('CMP_SKIP09: matches the exact text required by the end summary', () {
-      // tool_run_analysis §b.7 / todo #15 require the summary to read
+      // The end summary must read
       // "<project>: compile skipped as configured in buildkit.yaml".
       expect(
         CompilerExecutor.compileSkippedMessage,

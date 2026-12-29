@@ -46,7 +46,7 @@ class PackageInfo {
   /// Whether the package carries a `buildkit.yaml`, its project file.
   final bool hasProjectYaml;
 
-  /// Display metrics measured from the package's `lib/` and `test/` (§4.2.2).
+  /// Display metrics measured from the package's `lib/` and `test/`.
   final PackageMetrics metrics;
 
   /// `version:` from `pubspec.yaml`, if any.

@@ -2,7 +2,7 @@
 ///
 /// [ToolResult.renderRunSummary] gives every `tom_build_base`-based tool a
 /// single, consistent errors/skips summary so outcomes are easy to read after
-/// a long run (cli_tools todo #16, tool_run_analysis §b.5/§b.7/§d). The tests
+/// a long run. The tests
 /// drive the pure renderer directly, so they run on any host without a
 /// provisioned workspace.
 ///

@@ -69,7 +69,7 @@ dart run example/run_all_examples.dart
 
 ## How a sample is structured
 
-Every sample package in this folder follows the same shape (guideline §2 + §4):
+Every sample package in this folder follows the same shape:
 
 ```text
 <sample>/

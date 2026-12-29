@@ -245,7 +245,7 @@ void main() {
     });
   });
 
-  group('metrics (§4.2.2)', () {
+  group('display metrics', () {
     test('loc counts non-blank lib/ lines and matches the >200-rule count', () {
       package('basics', 'tom_metrics', files: {
         'lib/tom_metrics.dart': dartLines(250),

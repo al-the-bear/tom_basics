@@ -100,7 +100,7 @@ const _runOptions = {
 };
 
 /// `buildkit help ws-options`: the vocabulary of the options that resolve
-/// the problems of the `:ws-*` commands (§ 1.8), read off the messages that
+/// the problems of the `:ws-*` commands, read off the messages that
 /// offer them, so the page names exactly what the reports offer.
 ///
 /// [accepted]: the options each command accepts (its option definitions); an

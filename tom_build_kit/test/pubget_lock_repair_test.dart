@@ -1,5 +1,5 @@
 // BK-PUBLR: `buildkit :pubget` repairs a project's library lock before
-// `pub get` (lock_currency_proposal § 4.3): a stale `tom_*` resolution
+// `pub get`: a stale `tom_*` resolution
 // against pub.dev gets `pub upgrade --unlock-transitive` of it, and the run
 // ends with one summary line `locks: <n> moved, <m> held`; a tracked lock is
 // left alone; `--no-lock-repair` turns the step off. pub.dev is a recorded

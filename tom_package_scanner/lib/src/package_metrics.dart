@@ -2,7 +2,7 @@
 ///
 /// All three are **static** counts — the scanner runs no `dart test` and makes
 /// no process calls (see [PackageScanner]). They are display-only and never feed
-/// status, except [loc], which also drives the >200-line "works" rule (§4.2.1).
+/// status, except [loc], which also drives the >200-line "works" rule.
 class PackageMetrics {
   const PackageMetrics({this.loc = 0, this.tests = 0, this.testLoc = 0});
 

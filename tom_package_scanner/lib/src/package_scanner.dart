@@ -317,7 +317,7 @@ class PackageScanner {
   /// style), the TypeScript analogue of [_testCall].
   static final _tsTestCall = RegExp(r'\b(test|it)\s*\(');
 
-  /// Measure the §4.2.2 display metrics: `loc` (real `lib/` Dart lines), `tests`
+  /// Measure the display metrics: `loc` (real `lib/` Dart lines), `tests`
   /// (count of `test(` / `testWidgets(` calls in `test/`) and `testLoc` (real
   /// `test/` Dart lines). All static — no `dart test`, no process calls.
   PackageMetrics _measure(String dir) => PackageMetrics(
@@ -337,7 +337,7 @@ class PackageScanner {
   }
 
   /// Count `test(` / `testWidgets(` invocations under [dirPath]. A static
-  /// approximation of the test-case count (§4.2.2); the scanner runs no
+  /// approximation of the test-case count; the scanner runs no
   /// `dart test`.
   int _testCount(String dirPath) {
     var count = 0;
@@ -365,7 +365,7 @@ class PackageScanner {
     }
   }
 
-  /// Measure the §4.2.2 metrics for a TypeScript package. `loc` counts the
+  /// Measure the display metrics for a TypeScript package. `loc` counts the
   /// production `src/` `.ts` (excluding `*.d.ts` declarations and `*.test.ts` /
   /// `*.spec.ts` test files); `tests`/`testLoc` come from those test files plus
   /// any sibling `test/` dir. The `loc` total feeds the status ladder, so the

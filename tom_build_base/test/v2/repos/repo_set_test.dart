@@ -93,7 +93,7 @@ void main() {
     ..parent.createSync(recursive: true)
     ..writeAsStringSync(text);
 
-  /// The tree of the tests: every class of § 1.2.
+  /// The tree of the tests: every class of repository.
   void tree() {
     repo('.');
     file('repos.yaml', _manifest);

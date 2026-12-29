@@ -91,7 +91,7 @@ void main() {
     test(
         'TOMGH-GQL-2: a FIELD-scoped error is returned beside its partial data, '
         'not thrown [0922]', () async {
-      // §1's measurement: the siblings of a failed field still resolve, so
+      // Measured: the siblings of a failed field still resolve, so
       // throwing would discard the half that worked.
       final api = GitHubApiClient(
         token: 't',

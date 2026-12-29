@@ -1,7 +1,7 @@
 /// `buildkit :ws-push` on a tree of real repositories with bare remotes,
 /// made by each test in a temporary folder (never the live workspace): the
 /// root, `_ai`, two code entries, a fork, `tom_binaries`, an upstream, and
-/// an unknown clone (BK-WSP-14). Each message code of `:ws-push` (§ 1.10) is produced
+/// an unknown clone (BK-WSP-14). Each message code of `:ws-push` is produced
 /// with its options and the command line to repeat.
 ///
 /// Test IDs: BK-WSP-1..22.

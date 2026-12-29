@@ -14,7 +14,7 @@ import 'helpers/test_workspace.dart';
 ///
 /// 1. The provisioned `<workspaceRoot>/_build` is gitignored, so provisioning
 ///    never produces `git status` churn (this is what eliminated the historic
-///    `D _build/...` deletions — see §d.6 of the tool-run analysis).
+///    `D _build/...` deletions).
 /// 2. [TestWorkspace.deprovisionBuildProject] removes the provisioned copy, so
 ///    nothing lingers on disk after the suite finishes.
 ///

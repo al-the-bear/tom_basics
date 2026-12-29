@@ -233,8 +233,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
     // resolves the Windows self-overwrite file lock (buildkit/tom_bs cannot
     // overwrite their own in-use .exe) — such a project is built by a bootstrap
     // step instead. A configured skip is a SUCCESS, never a failure, so the
-    // self-lock case no longer counts against the run's exit code. See
-    // tool_run_analysis §b.5 / §b.7.
+    // self-lock case no longer counts against the run's exit code.
     if (_skipsCompileWithBuildkit(projectPath)) {
       print('  ${consoleLiteral(context.name)}: $compileSkippedMessage');
       return ItemResult.skipped(
@@ -336,8 +335,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
       var compilationCount = 0;
       // Human-readable descriptions of every phase/file that failed. A
       // non-empty list at the end means the project did not build cleanly and
-      // must be reported as a failure (non-zero exit) — see tool_run_analysis
-      // §b.5. Phases continue after a failure so the operator sees every
+      // must be reported as a failure (non-zero exit). Phases continue after a failure so the operator sees every
       // problem in one run rather than only the first.
       final failures = <String>[];
 
@@ -493,7 +491,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
   ///
   /// The end-of-run summary renders it as
   /// `<project>: compile skipped as configured in buildkit.yaml`.
-  /// See [skipCompileWithBuildkit] and tool_run_analysis §b.5 / §b.7.
+  /// See [skipCompileWithBuildkit].
   static const String compileSkippedMessage =
       'compile skipped as configured in buildkit.yaml';
 
@@ -1025,7 +1023,7 @@ class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
   ///
   /// A failing AOT compile (e.g. the umbrella `tom` binary) can emit well over
   /// a thousand error lines; printing the whole dump per failure drowns the log
-  /// (tool_run_analysis §b.5, "`tom` failure is enormous and unactionable").
+  /// and leaves the failure unactionable.
   /// When [text] has more than [maxLines] content lines, this returns the first
   /// [maxLines] lines followed by a one-line truncation marker naming how many
   /// lines were elided and how to see them all. When [text] fits (or is empty),

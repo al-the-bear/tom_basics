@@ -7,7 +7,7 @@
 /// A failing AOT compile (e.g. the umbrella `tom` binary, ≈ 1250 error lines)
 /// must not drown the log: each per-failure dump is capped to the first
 /// [CompilerExecutor.maxFailureOutputLines] lines plus a truncation marker.
-/// See tool_run_analysis §b.5 ("`tom` failure is enormous and unactionable").
+/// A failure's whole dump per project drowns the log and is unactionable.
 ///
 /// Test IDs: CMP_CAP01–CMP_CAP08
 @TestOn('!browser')

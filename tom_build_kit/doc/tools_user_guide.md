@@ -20,6 +20,7 @@ This package extends the shared infrastructure from **tom_build_base**:
 
 ## Table of Contents
 
+- [Related Documentation](#related-documentation)
 - [Overview](#overview)
 - [Installation](#installation)
 - [Common CLI Options](#common-cli-options)
@@ -34,8 +35,8 @@ This package extends the shared infrastructure from **tom_build_base**:
 - [Config Merge Precedence](#config-merge-precedence)
 - [Tools](#tools)
   - [Versioner](#versioner)
-  - [BumpVersion](#bumpversion)
   - [Build, Clean](#build-clean)
+  - [BumpVersion](#bumpversion)
   - [Cleanup](#cleanup)
   - [Compiler](#compiler)
   - [Runner](#runner)

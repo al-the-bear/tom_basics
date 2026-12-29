@@ -255,7 +255,7 @@ void main() {
 
       final stdout = (result.stdout as String);
 
-      // Regression guard for tool_run_analysis §b.5: a real compile failure
+      // Regression guard: a real compile failure
       // must produce a non-zero exit code (CI relies on it).
       expect(
         result.exitCode,

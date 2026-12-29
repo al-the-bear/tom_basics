@@ -20,6 +20,8 @@ Comprehensive cryptographic utilities for secure authentication and data protect
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
+- [Module Structure](#module-structure)
+- [Dependencies](#dependencies)
 
 ---
 

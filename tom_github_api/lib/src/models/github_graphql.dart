@@ -125,8 +125,8 @@ class GitHubGraphQlCost {
 /// One GraphQL reply: what resolved, what failed, and what it cost.
 ///
 /// Returned rather than reduced to `data`, because a field-scoped failure
-/// leaves a **partial** result that is still worth having — §1's measurement
-/// is that the siblings of a failed field resolve — and a caller cannot tell
+/// leaves a **partial** result that is still worth having — measured, the
+/// siblings of a failed field resolve — and a caller cannot tell
 /// a null field from an absent one without the errors beside it.
 class GitHubGraphQlResponse {
   /// The decoded `data`, or null when nothing resolved — GitHub either omitted

@@ -29,7 +29,7 @@ import 'package:test/test.dart';
 ///
 /// Empty, and meant to stay that way: a file that runs tests is a file whose
 /// tests someone should be able to look up. An entry here needs a reason.
-/// This file is not exempt from itself — §37 documents it.
+/// This file is not exempt from itself — `test_coverage.md` §37 documents it.
 const _exempt = <String>{};
 
 void main() {

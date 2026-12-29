@@ -616,7 +616,7 @@ Future<({RepoSet? set, ToolResult? refused})> skillDiscover({
   );
 }
 
-/// The JSON of a `:skill-*` run: the report (§ 1.10) and the command's own
+/// The JSON of a `:skill-*` run: the report and the command's own
 /// section under [key].
 String skillJson(RunReport report, String key, Map<String, Object?> data) =>
     const JsonEncoder.withIndent('  ').convert({...report.toJson(), key: data});

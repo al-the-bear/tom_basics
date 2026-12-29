@@ -35,7 +35,7 @@ The four things it produces for every package:
 | ------ | ---- | --------------- |
 | **Status** | `ComponentStatus` | Released? published? working? a stub? — the [status ladder](#the-status-ladder) |
 | **License** | `String?` | A canonical SPDX-or-closed [token](#license-token), or `null` when unknown |
-| **Metrics** | `PackageMetrics` | Static `lib/`/`src/` LOC, test-call count, test LOC ([§4.2.2](#display-metrics)) |
+| **Metrics** | `PackageMetrics` | Static `lib/`/`src/` LOC, test-call count, test LOC ([display metrics](#display-metrics)) |
 | **Metadata** | name, version, description, links | Harvested from `pubspec.yaml` / `package.json` |
 
 The scanner was extracted from the website's `gen_modules` generator
@@ -311,7 +311,7 @@ package:tom_package_scanner/tom_package_scanner.dart
 | `PackageScanner` | The engine — scans a repo's direct-child packages, no process/network I/O |
 | `PackageInfo` | Immutable per-package record (status, license, metrics, metadata, links) |
 | `ComponentStatus` | The four-rung publication ladder with canonical `yamlValue` tokens |
-| `PackageMetrics` | Static `loc` / `tests` / `testLoc` counts (§4.2.2) |
+| `PackageMetrics` | Static `loc` / `tests` / `testLoc` counts |
 | `classifyLicense` | Body-driven license-text → canonical token |
 | `validLicenseTokens` / `isValidLicenseToken` | The accepted SPDX-or-closed vocabulary |
 

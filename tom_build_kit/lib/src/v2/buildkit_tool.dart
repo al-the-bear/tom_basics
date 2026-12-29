@@ -3495,7 +3495,7 @@ row for each local commit with real changes.
   ],
 );
 
-/// Options for skill-build-binaries and skill-build-all-binaries (§ 1.9).
+/// Options for skill-build-binaries and skill-build-all-binaries.
 const skillbuildbinariesOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'binaries',
