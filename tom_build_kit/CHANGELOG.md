@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.115.4
+
+### Fixed
+
+- The code of 1.115.3's fix: 1.115.3 carries its CHANGELOG and documentation
+  but not the change to `:regenerate --check` (an output git ignores is named,
+  not judged) nor BK-RGN-16, which an as-committed binaries build running on
+  the same checkout had put back before the commit.
+
 ## 1.115.3
 
 ### Fixed

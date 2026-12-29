@@ -435,29 +435,67 @@ class _Run {
   Future<_Verdict> _d4rtCheck(String dir) async {
     final r = await _exec(generators.d4rtgen, const ['--dry-run'], dir);
     final lines = <String>[];
+    final local = <String>[];
     for (final line in r.output.split('\n')) {
       final m = RegExp(r'^\s+would (change|create)\s+(\S.*)$').firstMatch(line);
-      if (m != null) lines.add('stale  ${m.group(2)!.trim()}');
+      if (m == null) continue;
+      final path = m.group(2)!.trim();
+      if (await _gitIgnored(dir, path)) {
+        local.add(_hostLocal(path));
+      } else {
+        lines.add('stale  $path');
+      }
     }
     final failed = r.exitCode != 0 || !r.output.contains('[DRY RUN]');
     return (
       current: lines.isEmpty && !failed,
       failed: failed,
-      lines: failed ? [...lines, ..._tail(r.output)] : lines,
+      lines: failed
+          ? [...lines, ...local, ..._tail(r.output)]
+          : [...lines, ...local],
     );
   }
 
+  /// Whether git ignores [path] (relative to [dir], either separator): such
+  /// an output is generated on each host and never committed (a D4rt
+  /// project's `bin/d4rtrun.b.dart`), so it is no part of the committed
+  /// state the check judges; each host's copy is whatever it last wrote.
+  static Future<bool> _gitIgnored(String dir, String path) async {
+    final r = await _exec('git', [
+      'check-ignore',
+      '-q',
+      '--',
+      path.replaceAll('\\', '/'),
+    ], dir);
+    return r.exitCode == 0;
+  }
+
+  static String _hostLocal(String path) =>
+      'not judged  $path (ignored by git: generated on each host, never '
+      'committed)';
+
   Future<_Verdict> _reflectionCheck(String dir) async {
     final r = await _exec(generators.reflection, const ['--check'], dir);
-    final lines = <String>[
-      for (final line in r.output.split('\n'))
-        if (RegExp(r'^\s+(STALE|FAILED)').hasMatch(line)) line.trim(),
-    ];
+    final lines = <String>[];
+    final local = <String>[];
+    for (final line in r.output.split('\n')) {
+      if (!RegExp(r'^\s+(STALE|FAILED)').hasMatch(line)) continue;
+      final path = RegExp(r'^\s+STALE[^:]*:\s*(\S.*)$').firstMatch(line)?[1];
+      if (path != null && await _gitIgnored(dir, path.trim())) {
+        local.add(_hostLocal(path.trim()));
+      } else {
+        lines.add(line.trim());
+      }
+    }
     final failed = lines.any((l) => l.startsWith('FAILED'));
+    // Stale only in files git ignores: the committed files are current.
+    final current = r.exitCode == 0 || (lines.isEmpty && local.isNotEmpty);
     return (
-      current: r.exitCode == 0,
+      current: current,
       failed: failed,
-      lines: r.exitCode == 0 || lines.isNotEmpty ? lines : _tail(r.output),
+      lines: current || lines.isNotEmpty
+          ? [...lines, ...local]
+          : _tail(r.output),
     );
   }
 
