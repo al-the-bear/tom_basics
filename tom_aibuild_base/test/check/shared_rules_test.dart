@@ -130,6 +130,7 @@ void main() {
       'dart.compiles',
       'dart.shipped-imports',
       'dart.shipped-paths',
+      'dartdoc.coverage',
       'dart.downstream',
       'docs.figures',
       'docs.index',

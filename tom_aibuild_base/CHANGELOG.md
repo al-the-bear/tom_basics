@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.52.0
+
+### Added
+
+- `dartdoc.coverage`: a package's public-API documentation coverage is at or
+  above the floor its settings state (`dartdoc.coverage: {floor: <percent>}`,
+  a ratchet that only rises), and it enables `public_member_api_docs`. A
+  package without a floor is not measured. It takes over tom_specs_clitool's
+  `:gate-doc-coverage` and its manifest (AIBBAS-DCV-1..9; tom_specs
+  checksplit4).
+
 ## 0.51.0
 
 ### Added

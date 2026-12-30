@@ -147,6 +147,8 @@ export 'src/check/rules/dartdoc_build_rule.dart' show DartdocBuildRule;
 export 'src/check/rules/generated_analyze_rule.dart' show GeneratedAnalyzeRule;
 export 'src/check/rules/dart_compiles_rule.dart' show DartCompilesRule;
 export 'src/check/rules/shipped_imports_rule.dart' show ShippedImportsRule;
+export 'src/check/rules/dartdoc_coverage_rule.dart'
+    show DartdocCoverageRule, DocCoverage, measureDocCoverage;
 export 'src/check/rules/shipped_paths_rule.dart'
     show
         EscapingPathLiteral,

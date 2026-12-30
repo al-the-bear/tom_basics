@@ -132,6 +132,7 @@ checks:
       'dart.compiles': 'project',
       'dart.shipped-imports': 'project',
       'dart.shipped-paths': 'project',
+      'dartdoc.coverage': 'project',
       'dart.downstream': 'workspace',
       'docs.figures': 'repository',
       'docs.index': 'repository',
