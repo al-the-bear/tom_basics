@@ -518,4 +518,53 @@ required-environment:
       'wsk/libs/lib',
     ]);
   });
+
+  test('BK-WSS-14: a binaries entry is cloned at depth 1 from a file:// '
+      'origin, origin kept as repos.yaml names it (al_the_bear diskcare3) '
+      '[2026-12-30]', () async {
+    bare('binaries', [
+      {'tom/darwin-arm64/tool': 'v1\n'},
+      {'tom/darwin-arm64/tool': 'v2\n'},
+      {'tom/darwin-arm64/tool': 'v3\n'},
+    ]);
+    bare('root3', [
+      {
+        'repos.yaml':
+            'version: 1\n'
+            'root: {url: git@fixture:root3.git, branch: main}\n'
+            'repos:\n'
+            '  - {path: tom_binaries, url: git@fixture:binaries.git, '
+            'kind: binaries, branch: main}\n',
+      },
+    ]);
+    final tree = p.join(base.path, 'tree3');
+    git(base.path, ['clone', '-q', 'git@fixture:root3.git', tree]);
+    // The binaries origin as a file:// URL (as a real remote is), so the
+    // depth applies; the other entries stay local paths.
+    gitEnv = {
+      'GIT_CONFIG_COUNT': '2',
+      'GIT_CONFIG_KEY_0': 'url.${p.join(base.path, 'remotes')}/.insteadOf',
+      'GIT_CONFIG_VALUE_0': 'git@fixture:',
+      'GIT_CONFIG_KEY_1':
+          'url.file://${p.join(base.path, 'remotes')}/binaries.insteadOf',
+      'GIT_CONFIG_VALUE_1': 'git@fixture:binaries',
+    };
+    final r = await run(tree);
+    expect(r.hasFailures, isFalse, reason: r.render());
+    expect(paths(r, 'cloned'), ['tom_binaries']);
+    final bin = p.join(tree, 'tom_binaries');
+    expect('${git(bin, ['rev-list', '--count', 'HEAD']).stdout}'.trim(), '1');
+    expect(
+      '${git(bin, ['rev-parse', '--is-shallow-repository']).stdout}'.trim(),
+      'true',
+    );
+    expect(
+      '${git(bin, ['config', '--get', 'remote.origin.url']).stdout}'.trim(),
+      'git@fixture:binaries.git',
+    );
+    expect(
+      File(p.join(bin, 'tom/darwin-arm64/tool')).readAsStringSync(),
+      'v3\n',
+    );
+  });
 }

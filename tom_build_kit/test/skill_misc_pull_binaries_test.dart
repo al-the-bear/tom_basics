@@ -5,7 +5,8 @@
 /// sandbox of two host roots sharing one bare origin; where the script runs
 /// here, its log lines are compared with the command's on the same tree.
 ///
-/// Test IDs: BK-MSK-1..8.
+/// Test IDs: BK-MSK-1..8, 85..86 (tom_binaries keeps one commit, al_the_bear
+/// diskcare3).
 @TestOn('vm')
 @Timeout(Duration(minutes: 3))
 library;
@@ -145,6 +146,82 @@ void main() {
       g(origin, ['rev-parse', 'main']),
     );
     expect(r.out, contains('[step] tom_pull_binaries: ok — at origin'));
+  }, skip: codeSkip);
+
+  test(
+    'BK-MSK-85: latest only (al_the_bear diskcare3): a pull converts a '
+    'full clone to depth 1 with one commit, at origin; local tags and '
+    "other remotes' branches go, the lease table ref stays [2026-12-30]",
+    () async {
+      miscGit(env, bin('B'), ['tag', 'old-release']);
+      miscGit(env, bin('B'), [
+        'update-ref',
+        'refs/remotes/otherhost/main',
+        'HEAD',
+      ]);
+      miscGit(env, bin('B'), [
+        'update-ref',
+        'refs/tom-leases-local/table',
+        'HEAD',
+      ]);
+      pushA('darwin-c1');
+      pushA('darwin-c2');
+      final r = await pull('B', ['--quiet']);
+      expect(r.exit, 0, reason: miscAll(r));
+      expect(
+        g(bin('B'), ['rev-parse', 'HEAD']),
+        g(origin, ['rev-parse', 'main']),
+      );
+      expect(g(bin('B'), ['rev-list', '--count', 'HEAD']), '1');
+      expect(g(bin('B'), ['rev-parse', '--is-shallow-repository']), 'true');
+      expect(
+        File(p.join(bin('B'), 'tom/darwin-arm64/tool')).readAsStringSync(),
+        'darwin-c2\n',
+      );
+      expect(g(bin('B'), ['tag']), isEmpty);
+      expect(g(bin('B'), ['for-each-ref', 'refs/remotes/otherhost']), isEmpty);
+      expect(
+        g(bin('B'), ['for-each-ref', 'refs/tom-leases-local']),
+        isNotEmpty,
+      );
+    },
+    skip: codeSkip,
+  );
+
+  test('BK-MSK-86: a depth-1 clone pulls what others pushed, keeps one '
+      'commit and no unreachable objects; the script does the same '
+      '[2026-12-30]', () async {
+    for (final h in ['B']) {
+      Directory(bin(h)).deleteSync(recursive: true);
+      miscGit(env, sandbox.path, [
+        'clone',
+        '-q',
+        '--depth',
+        '1',
+        'file://$origin',
+        bin(h),
+      ]);
+      miscGit(env, bin(h), ['remote', 'set-url', 'origin', origin]);
+    }
+    pushA('darwin-d1');
+    pushA('darwin-d2');
+    final r = await pull('B', ['--quiet']);
+    expect(r.exit, 0, reason: miscAll(r));
+    expect(g(bin('B'), ['rev-list', '--count', 'HEAD']), '1');
+    final fsck = miscGit(env, bin('B'), [
+      'fsck',
+      '--unreachable',
+      '--no-reflogs',
+    ], check: false);
+    expect('${fsck.stdout}', isNot(contains('unreachable')));
+    pushA('darwin-d3');
+    final s = script('B', ['--quiet']);
+    expect(s.exit, 0, reason: miscAll(s));
+    expect(g(bin('B'), ['rev-list', '--count', 'HEAD']), '1');
+    expect(
+      File(p.join(bin('B'), 'tom/darwin-arm64/tool')).readAsStringSync(),
+      'darwin-d3\n',
+    );
   }, skip: codeSkip);
 
   test('BK-MSK-3: pull, unpushed build: not reset, the commit kept and '

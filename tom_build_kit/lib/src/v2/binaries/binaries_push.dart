@@ -10,6 +10,9 @@
 ///    (the same platform built elsewhere too) is taken from this build.
 /// 5. Push, never forced; when origin moved meanwhile, fetch, rebase and push
 ///    again, three rounds at most.
+/// 6. Keep only the pushed commit on disk ([binariesTrim], al_the_bear
+///    diskcare3); the fetches of step 3 stay unlimited, so the rebase finds
+///    the common ancestor even in a depth-1 clone.
 ///
 /// Without `--json` the command is the skill itself ([SkillPushBinaries]:
 /// the script's log lines and exit codes); with `--json` it writes the run
@@ -160,10 +163,14 @@ class SkillPushBinariesRun {
       final push = await g.run(['push', '-q', 'origin', branch]);
       if (push.exitCode == 0) {
         outcome = 'pushed';
+        final kept = await binariesTrim(g, branch);
         report.changed(
           ReportDone('', [
             'pushed to origin/$branch'
                 '${behind > 0 ? ' (rebased onto $behind commit(s) of other platforms)' : ''}',
+            kept == null
+                ? 'only the pushed commit kept on disk'
+                : 'history kept: $kept',
           ]),
         );
         return report;
@@ -249,7 +256,8 @@ Future<void> _sleep(double seconds) => seconds <= 0
 ///   seconds apart (default 10); a path both sides changed is taken from
 ///   this build; the rebase counts only when HEAD contains origin.
 /// * `push_one`: push, never forced; origin moved meanwhile: fetch, rebase
-///   and push again, three rounds.
+///   and push again, three rounds; once pushed, only that commit stays on
+///   disk (`tom_binaries_trim`, [binariesTrim]).
 class SkillPushBinaries {
   SkillPushBinaries({
     required this.binaries,
@@ -322,6 +330,16 @@ class SkillPushBinaries {
       if (await git.tomRun(binaries, ['push', 'origin', _branch])) {
         log.info('$skillPushBinariesName: $_name: pushed');
         pushed++;
+        // tom_binaries_trim: only the pushed commit stays on disk.
+        if (git.dryRun) {
+          log.info(
+            "DRY-RUN: $skillPushBinariesName: would keep only origin/$_branch's "
+            'newest commit in $binaries',
+          );
+        } else {
+          final kept = await binariesTrim(git.at(binaries), _branch);
+          if (kept != null) log.warn('$skillPushBinariesName: $_name: $kept');
+        }
         return true;
       }
       if (attempt >= 3) {
@@ -588,10 +606,8 @@ String skillPushBinariesPlatforms(String stagedNames) {
   final found = <String>{
     for (final f in stagedNames.split('\n'))
       if (f.isNotEmpty)
-        if (f.split('/') case [
-          final first,
-          ...final rest,
-        ] when first == 'tom' || first == 'sqlite_vec')
+        if (f.split('/') case [final first, ...final rest]
+            when first == 'tom' || first == 'sqlite_vec')
           rest.isEmpty ? '' : rest.first,
   };
   final list = found.toList()..sort();

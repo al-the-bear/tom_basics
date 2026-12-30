@@ -8,7 +8,8 @@
 /// runs here, both streams are compared byte for byte with the command's on
 /// a twin sandbox (SHAs, dates and the sandbox path normalised).
 ///
-/// Test IDs: BK-PBS-1..15.
+/// Test IDs: BK-PBS-1..18 (16-18: tom_binaries keeps one commit, al_the_bear
+/// diskcare3).
 @TestOn('vm')
 @Timeout(Duration(minutes: 4))
 library;
@@ -106,6 +107,24 @@ class PbsSandbox {
     }
   }
 
+  /// Host [h]'s clone made again at depth 1, as `tom_clone` makes it
+  /// (`file://`: a local path ignores `--depth`); origin stays the path.
+  void shallowClone(String h) {
+    Directory(bin(h)).deleteSync(recursive: true);
+    git(dir.path, ['clone', '-q', '--depth', '1', 'file://$origin', bin(h)]);
+    git(bin(h), ['remote', 'set-url', 'origin', origin]);
+    git(bin(h), ['config', 'user.email', '$h@fixture']);
+    git(bin(h), ['config', 'user.name', 'host $h']);
+  }
+
+  /// The commits host [h]'s clone holds.
+  int commits(String h) =>
+      int.parse(out(bin(h), ['rev-list', '--count', 'HEAD']));
+
+  /// Whether host [h]'s clone is shallow.
+  bool isShallow(String h) =>
+      out(bin(h), ['rev-parse', '--is-shallow-repository']) == 'true';
+
   /// A host's build of [path] (`echo <text> > "$(bin h)/<path>"`).
   void build(String h, String path, String text) =>
       write(p.join(bin(h), path), '$text\n');
@@ -151,9 +170,8 @@ class PbsSandbox {
   ]) async {
     final o = StringBuffer();
     final e = StringBuffer();
-    final cli = CliArgParser(
-      toolDefinition: buildkitTool,
-    ).parse(['-R', ws(h), ':skill-push-binaries', ...args]);
+    final cli = CliArgParser(toolDefinition: buildkitTool)
+        .parse(['-R', ws(h), ':skill-push-binaries', ...args]);
     expect(cli.argumentErrors, isEmpty);
     final r = await SkillPushBinariesExecutor(
       out: o,
@@ -225,6 +243,57 @@ void main() {
     expect(sb.onOrigin('tom/win32-x64/tool.exe'), 'win-v2');
     expect(sb.originContains(aHead), isTrue);
     expect(r.out, contains('[step] tom_push_binaries: ok — pushed'));
+  }, skip: codeSkip);
+
+  test(
+    'BK-PBS-16: latest only (al_the_bear diskcare3): a full clone keeps '
+    'one commit after its push; a depth-1 clone pushes after another '
+    "host's push - rebased, no force - and keeps one commit [2026-12-30]",
+    () async {
+      for (final v in ['1', '2']) {
+        sb.build('A', 'tom/darwin-arm64/tool', 'darwin-p$v');
+        expect((await sb.push('A')).exit, 0);
+      }
+      expect(sb.commits('A'), 1);
+      expect(sb.isShallow('A'), isTrue);
+      sb.shallowClone('B');
+      sb.build('A', 'tom/darwin-arm64/tool', 'darwin-s');
+      expect((await sb.push('A')).exit, 0);
+      final aHead = sb.originHead();
+      sb.build('B', 'tom/win32-x64/tool.exe', 'win-s');
+      final r = await sb.push('B');
+      expect(r.exit, 0, reason: miscAll(r));
+      expect(sb.onOrigin('tom/darwin-arm64/tool'), 'darwin-s');
+      expect(sb.onOrigin('tom/win32-x64/tool.exe'), 'win-s');
+      expect(sb.originContains(aHead), isTrue);
+      expect(sb.commits('B'), 1);
+      expect(sb.isShallow('B'), isTrue);
+    },
+    skip: codeSkip,
+  );
+
+  test('BK-PBS-17: --json reports the trim; a push that fails keeps the '
+      'build committed in the clone [2026-12-30]', () async {
+    sb.build('A', 'tom/darwin-arm64/tool', 'darwin-j');
+    final r = await sb.push('A', const ['--json']);
+    expect(r.exit, 0, reason: miscAll(r));
+    expect(r.out, contains('only the pushed commit kept on disk'));
+    expect(sb.commits('A'), 1);
+    sb.shallowClone('B');
+    sb.blockRebase('B', 'always');
+    sb.build('A', 'tom/darwin-arm64/tool', 'darwin-k');
+    expect((await sb.push('A')).exit, 0);
+    sb.build('B', 'tom/win32-x64/tool.exe', 'win-k');
+    final f = await sb.push(
+      'B',
+      const ['--quiet'],
+      const {'TOM_BIN_REBASE_TRIES': '1', 'TOM_BIN_REBASE_WAIT': '0'},
+    );
+    expect(f.exit, 1, reason: miscAll(f));
+    expect(
+      sb.out(sb.bin('B'), ['show', 'HEAD:tom/win32-x64/tool.exe']),
+      'win-k',
+    );
   }, skip: codeSkip);
 
   test('BK-PBS-2: the same platform on both hosts: the later build wins for '
@@ -383,9 +452,8 @@ void main() {
     final waits = <double>[];
     final o = StringBuffer();
     final e = StringBuffer();
-    final cli = CliArgParser(
-      toolDefinition: buildkitTool,
-    ).parse(['-R', sb.ws('B'), ':skill-push-binaries', '--quiet']);
+    final cli = CliArgParser(toolDefinition: buildkitTool)
+        .parse(['-R', sb.ws('B'), ':skill-push-binaries', '--quiet']);
     final r = await SkillPushBinariesExecutor(
       out: o,
       err: e,
@@ -530,6 +598,25 @@ void main() {
         const [],
       );
     }, skip: skip);
+
+    test(
+      'BK-PBS-18: a depth-1 clone that pushes after another host: the '
+      'script and the command print the same and both trim [2026-12-30]',
+      () async {
+        await expectParity(
+          (s) {
+            s.shallowClone('B');
+            s.build('A', 'tom/darwin-arm64/tool', 'darwin-d');
+            s.git(s.bin('A'), ['commit', '-qam', 'A']);
+            s.git(s.bin('A'), ['push', '-q', 'origin', 'main']);
+            s.build('B', 'tom/win32-x64/tool.exe', 'win-d');
+          },
+          'B',
+          const [],
+        );
+      },
+      skip: skip,
+    );
 
     test('BK-PBS-14: the refusals: replaced history, no binaries entry, no '
         'fleet setup (case 5) [2026-12-24]', () async {

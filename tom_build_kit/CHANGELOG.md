@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.117.1
+
+### Changed
+
+- tom_binaries keeps only origin's newest commit on disk (al_the_bear
+  diskcare3: a full clone held 10.7 GB of old builds, the newest commit
+  0.6 GB). `:skill-pull-binaries` after its reset and `:skill-push-binaries`
+  after a push (both ports) trim the clone: `fetch --depth 1`, local tags and
+  other remotes' branches dropped, `tagOpt --no-tags`, the reflog expired,
+  `gc --prune=now`, leftover commit-graph files removed; a full clone is
+  converted by its next pull. The fetch before a rebase stays unlimited, so a
+  depth-1 clone finds the common ancestor. A failed push keeps the history.
+  `wssetup` and the `tom_clone` port clone the `binaries` entry with
+  `--depth 1` (from a `file://` URL when origin is a local path).
+  BK-PBS-16..18, BK-MSK-85..86, BK-WSS-14.
+
 ## 1.117.0
 
 ### Added

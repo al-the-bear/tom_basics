@@ -18,6 +18,8 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../code/skill_git.dart';
 import '../code/skill_log.dart';
 import '../skill_repos.dart';
+import '../../binaries/binaries_depth.dart';
+import '../../ws/ws_common.dart';
 import 'ai_support.dart';
 
 /// One L3 mount (`_each_ai_row`): its absolute path and, for a symlink
@@ -374,5 +376,93 @@ class AiPaths {
       "    rm -rf '$clone' && git -C '${p.dirname(clone)}' clone $origin",
     );
     return true;
+  }
+
+  /// `tom_binaries_trim <skill> <clone> <branch>`: keeps only origin's
+  /// newest commit of tom_binaries on disk ([binariesTrim]); a reason it kept
+  /// the history is a warning, never a failure.
+  Future<void> binariesTrimLogged(
+    String skill,
+    String clone,
+    String branch,
+  ) async {
+    if (log.dryRun) {
+      log.info(
+        "DRY-RUN: $skill: would keep only origin/$branch's newest commit in "
+        '$clone',
+      );
+      return;
+    }
+    final kept = await binariesTrim(git.at(clone), branch);
+    if (kept != null) log.warn('$skill: ${p.basename(clone)}: $kept');
+  }
+}
+
+/// `tom_binaries_trim`: tom_binaries keeps only origin's newest commit on
+/// disk (al_the_bear diskcare3: a full clone was 10.7 GB of old binaries, the
+/// newest commit 0.6 GB). Run when the clone is at `origin/<branch>` - after
+/// a pull's reset, after a push: shortens the history to depth 1 (a full
+/// clone becomes shallow, which is how a pull converts one), drops the refs
+/// that would keep old commits - local tags (origin has them; the releases
+/// hang off origin's) and other remotes' branches - sets `tagOpt
+/// --no-tags` so fetches bring no tags back, expires the reflog and prunes,
+/// so the old objects really go. Local branches and other namespaces (the
+/// lease table `refs/tom-leases-local`) are kept. The fetches before a
+/// rebase stay unlimited: a shallow clone fetches only what origin gained
+/// since its newest commit, which keeps the common ancestor the rebase and
+/// the unrelated-history refusal need. Null when trimmed; else why the
+/// history was kept (the clone is not at origin, the fetch or gc failed) -
+/// nothing is ever lost.
+Future<String?> binariesTrim(WsGit g, String branch) async {
+  final head = await g.out(['rev-parse', 'HEAD']);
+  final origin = await g.out(['rev-parse', 'origin/$branch']);
+  if (head.isEmpty || head != origin) {
+    return 'not at origin/$branch - its history is kept';
+  }
+  final url = binariesDepthUrl(await g.originUrl());
+  final f = await g.run([
+    'fetch',
+    '-q',
+    '--depth',
+    '$binariesCloneDepth',
+    url,
+    '+refs/heads/$branch:refs/remotes/origin/$branch',
+  ]);
+  if (f.exitCode != 0) {
+    return 'the depth-1 fetch failed - history kept until the next run';
+  }
+  await g.run(['config', 'remote.origin.tagOpt', '--no-tags']);
+  final refs = await g.out([
+    'for-each-ref',
+    '--format=%(refname)',
+    'refs/tags',
+    'refs/remotes',
+  ]);
+  for (final ref in refs.split('\n').map((r) => r.trim())) {
+    if (ref.isEmpty ||
+        ref == 'refs/remotes/origin/HEAD' ||
+        ref == 'refs/remotes/origin/$branch') {
+      continue;
+    }
+    // --no-deref: a symbolic ref is deleted itself, not what it points to.
+    await g.run(['update-ref', '--no-deref', '-d', ref]);
+  }
+  await g.run(['reflog', 'expire', '--expire=now', '--all']);
+  final gc = await g.run(['gc', '--quiet', '--prune=now']);
+  // A commit-graph left from before would name the pruned commits; the
+  // fleet keeps it off and removes leftovers (repo_setup.md § 3).
+  _removeCommitGraphs(g.dir);
+  if (gc.exitCode != 0) {
+    return 'git gc failed - the old objects stay until the next run';
+  }
+  return null;
+}
+
+void _removeCommitGraphs(String clone) {
+  final info = Directory(p.join(clone, '.git', 'objects', 'info'));
+  if (!info.existsSync()) return;
+  for (final e in info.listSync()) {
+    if (!p.basename(e.path).startsWith('commit-graph')) continue;
+    e.deleteSync(recursive: true);
   }
 }

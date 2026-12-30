@@ -36,6 +36,8 @@ import 'package:tom_build_base/tom_build_base_v2.dart'
         findReposRoot,
         reposHostId;
 
+import '../v2/binaries/binaries_depth.dart';
+
 /// The first and last line of a parent's generated ignore block.
 const wssetupBlockBegin = '# >>> repos.yaml (generated, tom_repos) >>>';
 const wssetupBlockEnd = '# <<< repos.yaml <<<';
@@ -333,9 +335,8 @@ bool _isRepo(String dir) =>
 String _scope(String? folder, String cwd, String root, ReposManifest manifest) {
   if (folder != null) {
     final abs = p.isAbsolute(folder) ? folder : p.join(root, folder);
-    return _norm(
-      p.relative(p.normalize(abs), from: root),
-    ).replaceAll(RegExp(r'^\.$'), '');
+    return _norm(p.relative(p.normalize(abs), from: root))
+        .replaceAll(RegExp(r'^\.$'), '');
   }
   if (!p.isWithin(root, cwd)) return '';
   final rel = _norm(p.relative(cwd, from: root));
@@ -394,10 +395,14 @@ String _describe(RepoEntry e) => e.kind == RepoKind.upstream
 
 Future<WssetupItem> _clone(RepoEntry entry, String target) async {
   Directory(p.dirname(target)).createSync(recursive: true);
+  // tom_binaries: only the newest commit (diskcare3), from a file:// URL
+  // when origin is a local path (git ignores --depth there).
+  final binaries = entry.kind == RepoKind.binaries;
   final args = [
     'clone',
+    if (binaries) ...['--depth', '$binariesCloneDepth'],
     if (entry.kind != RepoKind.upstream) ...['--branch', entry.branch!],
-    entry.url,
+    binaries ? binariesDepthUrl(entry.url) : entry.url,
     target,
   ];
   final clone = await _git(p.dirname(target), args);
@@ -407,6 +412,9 @@ Future<WssetupItem> _clone(RepoEntry entry, String target) async {
       entry.path,
       'git clone: ${'${clone.stderr}'.trim().split('\n').last}',
     );
+  }
+  if (binaries && binariesDepthUrl(entry.url) != entry.url) {
+    await _git(target, ['remote', 'set-url', 'origin', entry.url]);
   }
   if (entry.kind == RepoKind.upstream) {
     final checkout = await _git(target, [
