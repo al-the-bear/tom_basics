@@ -26,7 +26,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart' show ReposManifest;
 import 'package:yaml/yaml.dart';
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 

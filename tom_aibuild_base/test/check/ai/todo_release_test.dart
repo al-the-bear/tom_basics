@@ -17,7 +17,7 @@ import 'package:tom_aibuild_base/src/check/rule.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/corpus.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_release.dart';
 import 'package:tom_aibuild_base/src/check/snapshot.dart';
-import 'package:tom_aibuild_base/src/config/checks_config.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
 typedef Json = Map<String, Object?>;
 typedef Quests = Map<String, Json>;

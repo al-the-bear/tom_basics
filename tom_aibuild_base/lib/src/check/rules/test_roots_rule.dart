@@ -30,7 +30,7 @@ library;
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 

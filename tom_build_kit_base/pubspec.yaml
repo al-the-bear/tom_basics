@@ -1,0 +1,34 @@
+name: tom_build_kit_base
+description: >-
+  The BKOM of the Tom build tools — the workspace as buildkit sees it: the
+  Tom root, repositories and projects with their natures, the typed build-file
+  configuration with its schemas and editor, the application locks and the
+  tool cache.
+version: 0.1.0
+repository: https://github.com/al-the-bear/tom_basics
+homepage: https://github.com/al-the-bear/tom_basics/tree/main/tom_build_kit_base
+topics:
+  - build-tools
+  - workspace
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  # Comparing YAML read back in ConfigEditor.
+  collection: ^1.18.0
+  # The tool cache's content hashes.
+  crypto: ^3.0.6
+  path: ^1.9.0
+  # The versions of the application locks.
+  pub_semver: ^2.2.1
+  # The command-line framework, the traversal and the repos.yaml readers the
+  # workspace is discovered with; project ids and natures.
+  tom_build_base: ^2.83.0
+  yaml: ^3.1.3
+  # Writes to the build files keep their comments and layout.
+  yaml_edit: ^2.2.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

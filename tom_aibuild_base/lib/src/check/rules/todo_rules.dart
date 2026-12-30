@@ -28,10 +28,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../../config/checks_config.dart' show CheckSeverity;
-import '../../config/typed_config.dart' show ConfigOrigin;
-import '../../locks/pub_dev.dart';
-import '../../locks/pub_lock.dart' show comparePubVersions;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 

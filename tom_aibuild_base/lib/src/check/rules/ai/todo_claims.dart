@@ -34,7 +34,7 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 
-import '../../../config/checks_config.dart' show CheckSeverity;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
 import 'corpus.dart';
 

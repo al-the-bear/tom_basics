@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
+# buildkit configuration of tom_build_kit_base
+
+project_id: BKBASE
+natures: [tom-framework]
+description: >-
+  The BKOM of the Tom build tools: the workspace as buildkit sees it, the
+  build-file configuration, the application locks and the tool cache.
+license: BSD-3-Clause

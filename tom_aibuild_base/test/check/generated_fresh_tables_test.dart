@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/src/check/rules/generated_fresh_rule.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../model/fixture.dart';

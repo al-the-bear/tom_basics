@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
 /// The role of the host a `:skill-*` command runs on in a fleet run.
 enum SkillRole {

@@ -5,7 +5,7 @@ library;
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
 
-import '../../config/schema_files.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 
 /// The schema files below the Tom root the rule compares.

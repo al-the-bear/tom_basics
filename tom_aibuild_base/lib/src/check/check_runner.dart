@@ -15,9 +15,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ai/quest.dart';
-import '../config/checks_config.dart';
-import '../config/typed_config.dart';
-import '../model/layout.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../model/workspace_model.dart';
 import 'builtin_rules.dart';
 import 'rule.dart';

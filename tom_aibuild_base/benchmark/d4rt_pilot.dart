@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_aibuild_base/d4rt.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
 const _pilotScope = 'tom_ai/core';
 const _pilotScript = 'tool/checks/tooling_table.dart';

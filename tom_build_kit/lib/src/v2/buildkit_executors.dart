@@ -10,15 +10,7 @@ library;
 
 import 'dart:io';
 
-import 'package:tom_aibuild_base/tom_aibuild_base.dart'
-    show
-        ConfigEditOp,
-        HttpPubDevIndex,
-        LockRepairOutcome,
-        LockRepairReport,
-        LockRepairRunner,
-        PubDevIndex,
-        repairLocks;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'package:tom_build_base/tom_build_base.dart';
 
 import '../builtin_commands.dart';

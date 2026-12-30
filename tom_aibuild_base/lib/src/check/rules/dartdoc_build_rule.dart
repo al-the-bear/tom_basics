@@ -44,7 +44,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import '../snapshot.dart' show ScopeSnapshot;
 import 'package_docs.dart' show stringList;

@@ -1404,7 +1404,7 @@ bk :check --timings                        # the parts, each batch and the slowe
   another exit is the finding `<rule>.failed` with the program's last line and the command that repeats it. In
   `buildkit.yaml` it is a project rule, in a `scopes:` entry of `buildkit_master.yaml` a repository rule and at its top
   a workspace rule, where `project:` names the project declaring the program; `inputs:` (globs of the scope) key its
-  verdict in the cache (tom_aibuild_base `doc/project_tools.md`, *Programs as checks*).
+  verdict in the cache (tom_build_kit_base `doc/project_tools.md`, *Programs as checks*).
 
 ### D4rt Rules, Conditions and Steps
 

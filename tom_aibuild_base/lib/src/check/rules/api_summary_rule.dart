@@ -28,7 +28,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../apidocs/api_reference_modules.dart';
 import '../apidocs/api_reference_writer.dart';
 import '../apidocs/api_summary_check.dart';

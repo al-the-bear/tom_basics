@@ -9,9 +9,7 @@ library;
 
 import 'dart:io';
 
-import '../../locks/applications.dart';
-import '../../locks/lock_currency.dart';
-import '../../locks/pub_dev.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'rule_process.dart';
 

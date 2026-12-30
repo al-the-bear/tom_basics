@@ -6,10 +6,7 @@ library;
 import 'package:tom_build_base/tom_build_base_v2.dart' show RepoKind;
 
 import '../check/rule.dart';
-import '../config/schema_validator.dart';
-import '../config/typed_config.dart';
-import 'config_file.dart';
-import 'layout.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'workspace_model.dart';
 
 /// The version of the JSON's form; raised only for a change a reader of

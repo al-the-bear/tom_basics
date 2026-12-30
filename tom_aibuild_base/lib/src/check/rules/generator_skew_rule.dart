@@ -26,8 +26,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../config/checks_config.dart' show CheckSeverity;
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 
 const _generator = 'tom_d4rt_generator';

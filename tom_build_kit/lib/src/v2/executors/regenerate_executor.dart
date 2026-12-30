@@ -30,6 +30,7 @@ import 'package:crypto/crypto.dart';
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 /// The name of the command.

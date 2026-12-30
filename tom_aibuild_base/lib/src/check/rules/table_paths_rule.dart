@@ -18,7 +18,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'api_names_rule.dart' show tableColumn;
 

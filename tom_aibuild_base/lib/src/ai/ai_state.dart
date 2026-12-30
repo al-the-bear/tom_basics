@@ -8,8 +8,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../model/discovery_problem.dart';
-import '../model/paths.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'fleet.dart';
 import 'quest.dart';
 

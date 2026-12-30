@@ -11,13 +11,7 @@ import 'package:yaml/yaml.dart';
 
 import '../ai/ai_state.dart';
 import '../ai/quest.dart';
-import '../config/checks_config.dart';
-import '../config/typed_config.dart';
-import 'config_file.dart';
-import 'discovery.dart';
-import 'discovery_problem.dart';
-import 'layout.dart';
-import 'paths.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
 /// A YAML file of the workspace that does not read.
 class WorkspaceModelException implements Exception {

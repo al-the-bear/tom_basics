@@ -33,7 +33,7 @@ import 'package:collection/collection.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../../../config/checks_config.dart' show CheckSeverity;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../../json_schema/json_schema_validator.dart';
 import '../../../json_schema/python_semantics.dart';
 import '../../rule.dart';

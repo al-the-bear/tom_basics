@@ -28,7 +28,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_som_dart_runtime/tom_som_dart_runtime.dart'
     show DocSpecsSchema, DocSpecsValidator;
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 import 'tracked_files.dart';

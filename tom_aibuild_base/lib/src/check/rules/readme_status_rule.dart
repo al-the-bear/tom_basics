@@ -20,7 +20,7 @@
 /// The port of tom_core's `check_readme_status.py`.
 library;
 
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import 'rule_process.dart' show dartNatures;
 

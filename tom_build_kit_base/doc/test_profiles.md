@@ -51,7 +51,7 @@ default all). Each has a `ready:` (`ServiceReadiness`):
 - `http:` a URL polled until it answers with a 2xx status;
 - `eval:` a D4rt eval callback polled until it answers true — `project`,
   `env`, `tool(name)`, `exists(path)` and `succeeds(command, args)` in scope
-  ([d4rt.md](d4rt.md));
+  ([d4rt.md](../../tom_aibuild_base/doc/d4rt.md));
 - `timeout:` how long they may take (`500ms`, `60s`, `2m`, `1h` or seconds;
   default 60 s, `parseDuration`).
 

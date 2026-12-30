@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.50.0
+
+### Changed (breaking)
+
+- The BKOM moved to the new package `tom_build_kit_base`, which this package
+  now depends on and no longer re-exports: the typed build-file configuration
+  (`config/`: `ProjectConfig`, `WorkspaceConfig`, the schema declarations,
+  `editConfigFile`, `ConfigEditor`, `validateSchema`, the `tools:`,
+  `regenerate:`, profile, package, test-profile and test-family sections), the
+  discovery of the root, repositories and projects (`ModelRoot`,
+  `findModelRoot`, `TomRoot`, `Repository`, `Project`, `ConfigFile`,
+  `DiscoveryProblem`, `ModelPaths`), the application locks and the tool cache
+  (`ToolCache`). Import `package:tom_build_kit_base/tom_build_kit_base.dart`
+  for them; `WorkspaceModel` (the WSOM), the check engine, D4rt, the JSON
+  Schema validator and the AI state stay here. The rules `locks.current` and
+  `locks.sdk` stay with the check engine (tests in
+  `test/check/lock_rules_test.dart`).
+
 ## 0.49.4
 
 ### Fixed

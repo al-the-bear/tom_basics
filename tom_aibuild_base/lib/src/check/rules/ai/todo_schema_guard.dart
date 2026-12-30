@@ -52,7 +52,7 @@ import 'dart:typed_data' show BytesBuilder;
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../../../config/checks_config.dart' show CheckSeverity;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
 import 'ai_layout.dart';
 import 'commit_scope.dart' show gitPaths, readIndexSource;

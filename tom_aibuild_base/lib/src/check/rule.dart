@@ -6,8 +6,7 @@ library;
 import 'package:tom_build_base/tom_build_base_v2.dart'
     show Finding, FindingLocation, FindingSeverity, RepoEntry;
 
-import '../config/checks_config.dart' show CheckSeverity;
-import '../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'rules/project_identity.dart' show ProjectIdEntry;
 import 'snapshot.dart';
 

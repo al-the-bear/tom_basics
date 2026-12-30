@@ -12,12 +12,7 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import '../../config/schema_files.dart' show buildkitSchemaFolder;
-import '../../config/schema_node.dart';
-import '../../config/schema_validator.dart';
-import '../../config/schemas/buildkit_master_schema.dart';
-import '../../config/schemas/buildkit_schema.dart';
-import '../../config/typed_config.dart' show ConfigOrigin;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../rule.dart';
 import '../snapshot.dart';
 

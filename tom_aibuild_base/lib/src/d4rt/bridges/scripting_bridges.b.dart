@@ -1,6 +1,6 @@
 // D4rt Bridge - Generated file, do not edit
 // Sources: 2 files
-// Generated: 2026-12-22T23:11:02.497847 by tom_d4rt_generator 1.81.0
+// Generated: 2026-12-30T03:41:03.679382 by tom_d4rt_generator 1.86.5
 
 // ignore_for_file: unused_import, deprecated_member_use, prefer_function_declarations_over_variables, implementation_imports, sort_child_properties_last, non_constant_identifier_names, avoid_function_literals_in_foreach_calls, invalid_use_of_protected_member, unnecessary_non_null_assertion, invalid_use_of_visible_for_testing_member, unnecessary_cast, unused_local_variable, no_leading_underscores_for_local_identifiers, prefer_is_empty, unnecessary_question_mark, unreachable_switch_case, unintended_html_in_doc_comment, empty_constructor_bodies, prefer_const_constructors_in_immutables, prefer_final_fields, unused_field, must_call_super, no_logic_in_create_state, use_key_in_widget_constructors, annotate_overrides, non_const_argument_for_const_parameter, unnecessary_import
 // ignore_for_file: type=lint, strict_raw_type, inference_failure_on_instance_creation, inference_failure_on_function_invocation
@@ -13,8 +13,8 @@ import 'package:tom_aibuild_base/src/check/markdown.dart' as $tom_aibuild_base_1
 import 'package:tom_aibuild_base/src/check/rule.dart' as $tom_aibuild_base_2;
 import 'package:tom_aibuild_base/src/check/snapshot.dart' as $tom_aibuild_base_3;
 import 'package:tom_aibuild_base/src/d4rt/facade.dart' as $tom_aibuild_base_4;
-import 'package:tom_aibuild_base/src/model/layout.dart' as $tom_aibuild_base_5;
-import 'package:tom_aibuild_base/src/model/workspace_model.dart' as $tom_aibuild_base_6;
+import 'package:tom_aibuild_base/src/model/workspace_model.dart' as $tom_aibuild_base_5;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart' as $tom_build_kit_base_1;
 
 /// Bridge class for scripting module.
 class ScriptingBridge {
@@ -488,7 +488,7 @@ BridgedClass _createScriptProjectBridge() {
       },
       'of': (visitor, positional, named) {
         D4.requireMinArgs(positional, 1, 'ScriptProject');
-        final project = D4.getRequiredArg<$tom_aibuild_base_5.Project>(positional, 0, 'project', 'ScriptProject');
+        final project = D4.getRequiredArg<$tom_build_kit_base_1.Project>(positional, 0, 'project', 'ScriptProject');
         return $tom_aibuild_base_4.ScriptProject.of(project);
       },
     },
@@ -560,7 +560,7 @@ BridgedClass _createScriptWorkspaceBridge() {
       },
       'of': (visitor, positional, named) {
         D4.requireMinArgs(positional, 1, 'ScriptWorkspace');
-        final model = D4.getRequiredArg<$tom_aibuild_base_6.WorkspaceModel>(positional, 0, 'model', 'ScriptWorkspace');
+        final model = D4.getRequiredArg<$tom_aibuild_base_5.WorkspaceModel>(positional, 0, 'model', 'ScriptWorkspace');
         return $tom_aibuild_base_4.ScriptWorkspace.of(model);
       },
     },

@@ -10,7 +10,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:tom_aibuild_base/tom_aibuild_base.dart'
-    show BuildArtefacts, generatedKindOf, isXternalFork;
+    show BuildArtefacts, generatedKindOf;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ws/ws_common.dart';

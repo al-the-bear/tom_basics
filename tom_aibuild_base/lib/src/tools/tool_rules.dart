@@ -8,11 +8,8 @@ library;
 import 'package:path/path.dart' as p;
 import '../check/rule.dart';
 import '../check/rules/rule_process.dart';
-import '../config/checks_config.dart';
-import '../config/typed_config.dart' show ConfigOrigin;
-import '../model/layout.dart' show Project;
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../model/workspace_model.dart';
-import 'tool_cache.dart';
 
 /// A rule that runs [declaration]'s program and judges its exit code.
 class ToolRule extends CheckRule {

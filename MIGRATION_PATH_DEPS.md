@@ -4,3 +4,6 @@ The `path:` (Dart) and `file:` (npm) dependencies on another `@api_migration` wo
 
 | File | Dependency | Replacing version |
 | --- | --- | --- |
+| `tom_aibuild_base/pubspec.yaml` | `tom_build_kit_base: path: ../tom_build_kit_base` (and `publish_to: none`, which goes with it) | `tom_build_kit_base: ^0.1.0` (pub.dev, published first at the merge); remove `publish_to: none` |
+| `tom_build_kit/pubspec.yaml` | `tom_aibuild_base: path: ../tom_aibuild_base` (and `publish_to: none`, which goes with it) | `tom_aibuild_base: ^0.50.0` (pub.dev, published after tom_build_kit_base at the merge); remove `publish_to: none` |
+| `tom_build_kit/pubspec.yaml` | `tom_build_kit_base: path: ../tom_build_kit_base` | `tom_build_kit_base: ^0.1.0` (pub.dev, published first at the merge) |

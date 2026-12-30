@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
 import 'fixture.dart';
 

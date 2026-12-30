@@ -10,7 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_todo_model/tom_todo_model.dart';
 import 'package:yaml/yaml.dart';
 
-import '../model/paths.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'document.dart';
 
 /// How a quest is kept (the record's `type`).
