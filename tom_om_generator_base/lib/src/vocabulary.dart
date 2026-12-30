@@ -172,6 +172,14 @@ class Field {
     this.defaultValue,
     this.values,
     this.doc,
+    this.minimum,
+    this.maximum,
+    this.minLength,
+    this.maxLength,
+    this.minItems,
+    this.maxItems,
+    this.itemMinLength,
+    this.itemMaxLength,
   });
 
   /// The key in the file when it differs from the Dart name (`blocked_by`).
@@ -198,6 +206,30 @@ class Field {
   /// The documentation when it differs from the doc comment (the doc comment
   /// becomes the schema's `description` and the generated doc comments).
   final String? doc;
+
+  /// The smallest value of a number field (`int`, `double`, `num`).
+  final num? minimum;
+
+  /// The largest value of a number field.
+  final num? maximum;
+
+  /// The fewest characters of a string field.
+  final int? minLength;
+
+  /// The most characters of a string field.
+  final int? maxLength;
+
+  /// The fewest elements of a list field.
+  final int? minItems;
+
+  /// The most elements of a list field.
+  final int? maxItems;
+
+  /// The fewest characters of each element of a list of strings.
+  final int? itemMinLength;
+
+  /// The most characters of each element of a list of strings.
+  final int? itemMaxLength;
 }
 
 /// The field holds references to records of [target]: ids, or

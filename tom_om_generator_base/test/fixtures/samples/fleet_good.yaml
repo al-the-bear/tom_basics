@@ -1,0 +1,7 @@
+# A fleet setup every value keyword of the fixture's FleetSetup accepts.
+version: 1
+hosts:
+  - root: /srv/tom
+    hostnames: [mbp, mbp.local]
+    weight: 1.5
+  - root: C:/tom

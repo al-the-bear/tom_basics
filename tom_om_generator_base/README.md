@@ -111,13 +111,13 @@ The annotations a definition of an object model writes on its classes and fields
 | `@Targets([...])` | a concept | the outputs it gets (`LanguageTarget`: `dart`, `typescript`, `schema`) when not all |
 | `@SchemaIdentity(id, version:)` | a concept | the `$id` and version its generated schema keeps |
 | `@Open()` | a concept | unknown fields are kept (`additionalProperties`); every writer preserves them |
-| `@Field(key:, required:, type:, pattern:, defaultValue:, values:, doc:)` | a field | the key in the file, required (else optional: omitted or null), a refined schema type, the pattern, the default, a string domain, documentation overriding the doc comment |
+| `@Field(key:, required:, type:, pattern:, defaultValue:, values:, doc:, minimum:, maximum:, minLength:, maxLength:, minItems:, maxItems:, itemMinLength:, itemMaxLength:)` | a field | the key in the file, required (else optional: omitted or null), a refined schema type, the pattern, the default, a string domain, documentation overriding the doc comment; the value bounds of a number, the length of a string, the element count of a list and the length of each string of a list |
 | `@RefersTo(Concept, crossQuest:)` | a field | it holds references to records of another concept, `<quest>/<id>` across quests when allowed |
 | `@InverseOf(field, concept:)` | a field | it is derived, the inverse of another field, and kept in step by every writer (`blocking` of `blocked_by`) |
 
 Read with `ObjectModelRules`, every class carries a `ConceptSpec` (`cls.concept`: model, format major, `StorageSpec`, write mode, targets, schema identity, openness) and every field a `FieldSpec` (`field.spec`: key, rules, `ReferenceSpec`, `InverseSpec`). A class read with other rules gets the defaults: not stored, closed, every target; fields keyed by their Dart name, optional.
 
-`validateObjectModel(classes, enums)` returns the definition's problems as `ObjectModelFinding`s: a reference or inverse naming nothing, a pattern that does not compile, a default outside its domain, a values list on an enum field, a concept with no target, a key used twice in a concept, two format majors, a stored concept without a write discipline.
+`validateObjectModel(classes, enums)` returns the definition's problems as `ObjectModelFinding`s: a reference or inverse naming nothing, a pattern that does not compile, a default outside its domain, a values list on an enum field, a concept with no target, a key used twice in a concept, two format majors, a stored concept without a write discipline, a value keyword on a field it does not apply to (`keywordNotApplicable`: `minimum` / `maximum` on a number, `minLength` / `maxLength` on a string, `minItems` / `maxItems` on a list, `itemMinLength` / `itemMaxLength` on a list of strings), a minimum above its maximum (`minimumAboveMaximum`).
 
 ## The JSON Schema writer
 
@@ -125,7 +125,7 @@ Read with `ObjectModelRules`, every class carries a `ConceptSpec` (`cls.concept`
 
 - **The root:** `$schema`, `$id` (from `@SchemaIdentity`, or `id:`), `title` (the class name, or `title:`), the version as `$comment`, the class's doc comment as `description`.
 - **Objects:** `properties` in field declaration order, named by `@Field(key:)` or the Dart name; `required` from `@Field(required:)`; `additionalProperties` from openness (`@Open`, else closed).
-- **Fields:** the doc comment (or `@Field(doc:)`) as `description`; the Dart type as `string`, `integer`, `number`, `boolean`, `date-time`, or an array of its element; a class or enum as a `$ref` into `$defs`; `@Field(type:)` refines it (`date`, `date-time`, `time`, `uri`, `email` as string formats); `pattern`, `enum` (`@Field(values:)` or the enum's constants) and `default` (an enum constant by its bare name).
+- **Fields:** the doc comment (or `@Field(doc:)`) as `description`; the Dart type as `string`, `integer`, `number`, `boolean`, `date-time`, or an array of its element; a class or enum as a `$ref` into `$defs`; `@Field(type:)` refines it (`date`, `date-time`, `time`, `uri`, `email` as string formats); `pattern`, `enum` (`@Field(values:)` or the enum's constants) and `default` (an enum constant by its bare name); `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems` as written, the element lengths (`itemMinLength`, `itemMaxLength`) as `minLength` / `maxLength` on the list's `items`.
 - **Optional means omitted or null:** an optional field admits `null` beside its type (`["string", "null"]`, or `anyOf` with a `$ref`); a required one refuses it.
 - **Deterministic:** the same model and hooks give the same text; `$defs` sorted by name.
 

@@ -1,0 +1,9 @@
+# A fleet setup that breaks each value keyword of the fixture's FleetSetup
+# once (JS-11 lists where).
+version: 0
+hosts:
+  - root: ''
+    hostnames: []
+    weight: 0.25
+  - root: /srv/tom
+    hostnames: ['', a-host-name-that-is-longer-than-the-sixty-three-characters-it-may-have]

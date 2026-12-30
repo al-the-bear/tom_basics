@@ -13,7 +13,9 @@
 // - OM-9 the fixture's definition validates clean;
 // - OM-10 every validation finding on a broken definition;
 // - OM-11 a model's own annotation of a vocabulary name is not vocabulary;
-// - OM-12 a class read with other rules gets the defaults.
+// - OM-12 a class read with other rules gets the defaults;
+// - OM-13 the value keywords: minimum and maximum, lengths, element counts and
+//   element lengths.
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -191,6 +193,18 @@ class Broken {
 
   @Field(key: 'good')
   String? clash;
+
+  @Field(minLength: 1, itemMinLength: 1)
+  int notAString = 0;
+
+  @Field(minimum: 5, maximum: 2)
+  int range = 3;
+
+  @Field(minItems: 3, maxItems: 1)
+  List<String> few = [];
+
+  @Field(itemMaxLength: 2, minimum: 1)
+  List<int> numbers = [];
 }
 
 class Missing {}
@@ -200,6 +214,20 @@ class Missing {}
     // Missing is a class of the model; remove it to name nothing.
     r.classes.remove('Missing');
     final findings = validateObjectModel(r.classes, r.enums);
+    expect(
+      [
+        for (final f in findings)
+          if (f.location == 'Broken.notAString' ||
+              f.location == 'Broken.numbers')
+            f.message,
+      ],
+      [
+        '`minLength` applies to a string field, not to int',
+        '`itemMinLength` applies to a list of strings, not to int',
+        '`minimum` applies to a number field, not to List<int>',
+        '`itemMaxLength` applies to a list of strings, not to List<int>',
+      ],
+    );
     expect(
       {for (final f in findings) '${f.code} ${f.location}'},
       {
@@ -212,6 +240,10 @@ class Missing {}
         'defaultOutsideDomain Broken.outside',
         'valuesOnEnum Broken.kind',
         'keyTwice Broken.clash',
+        'keywordNotApplicable Broken.notAString',
+        'minimumAboveMaximum Broken.range',
+        'minimumAboveMaximum Broken.few',
+        'keywordNotApplicable Broken.numbers',
       },
     );
   });
@@ -238,6 +270,32 @@ class Missing {}
       todo.fields.firstWhere((f) => f.name == 'blockedBy').spec.key,
       'blockedBy',
     );
+  });
+
+  test('OM-13 the value keywords', () {
+    final version = spec('FleetSetup', 'version');
+    expect([version.minimum, version.maximum], [1, 9]);
+    final hosts = spec('FleetSetup', 'hosts');
+    expect([hosts.minItems, hosts.maxItems], [1, 16]);
+    final root = spec('FleetHost', 'root');
+    expect([root.minLength, root.maxLength], [1, 200]);
+    final names = spec('FleetHost', 'hostnames');
+    expect(
+      [names.minItems, names.itemMinLength, names.itemMaxLength],
+      [1, 1, 63],
+    );
+    expect(spec('FleetHost', 'weight').minimum, 0.5);
+    final plain = spec('TodoRecord', 'id');
+    expect([
+      plain.minimum,
+      plain.maximum,
+      plain.minLength,
+      plain.maxLength,
+      plain.minItems,
+      plain.maxItems,
+      plain.itemMinLength,
+      plain.itemMaxLength,
+    ], everyElement(isNull));
   });
 }
 

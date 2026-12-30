@@ -85,6 +85,8 @@ void main() {
         'TodoDecision',
         'TrailEntry',
         'LeaseTable',
+        'FleetSetup',
+        'FleetHost',
       ]),
     );
     expect(

@@ -127,6 +127,14 @@ class FieldSpec {
     this.doc,
     this.reference,
     this.inverse,
+    this.minimum,
+    this.maximum,
+    this.minLength,
+    this.maxLength,
+    this.minItems,
+    this.maxItems,
+    this.itemMinLength,
+    this.itemMaxLength,
   });
 
   /// The key in the file.
@@ -155,6 +163,30 @@ class FieldSpec {
 
   /// What the field is derived from.
   final InverseSpec? inverse;
+
+  /// The smallest value of a number field.
+  final num? minimum;
+
+  /// The largest value of a number field.
+  final num? maximum;
+
+  /// The fewest characters of a string field.
+  final int? minLength;
+
+  /// The most characters of a string field.
+  final int? maxLength;
+
+  /// The fewest elements of a list field.
+  final int? minItems;
+
+  /// The most elements of a list field.
+  final int? maxItems;
+
+  /// The fewest characters of each element of a list of strings.
+  final int? itemMinLength;
+
+  /// The most characters of each element of a list of strings.
+  final int? itemMaxLength;
 
   /// Whether a writer keeps the field in step from the other side.
   bool get isDerived => inverse != null;
@@ -223,6 +255,14 @@ class ObjectModelRules extends ModelRules {
         defaultValue: field['defaultValue'],
         values: (field['values'] as List?)?.cast<String>(),
         doc: field['doc'] as String?,
+        minimum: field['minimum'] as num?,
+        maximum: field['maximum'] as num?,
+        minLength: field['minLength'] as int?,
+        maxLength: field['maxLength'] as int?,
+        minItems: field['minItems'] as int?,
+        maxItems: field['maxItems'] as int?,
+        itemMinLength: field['itemMinLength'] as int?,
+        itemMaxLength: field['itemMaxLength'] as int?,
         reference: refersTo == null
             ? null
             : ReferenceSpec(
@@ -306,7 +346,8 @@ class ObjectModelFinding {
 
   /// What kind of problem: `referenceUnknown`, `inverseUnknown`,
   /// `patternInvalid`, `defaultOutsideDomain`, `valuesOnEnum`,
-  /// `targetsEmpty`, `keyTwice`, `formatMajorTwice`, `storageWithoutWrite`.
+  /// `targetsEmpty`, `keyTwice`, `formatMajorTwice`, `storageWithoutWrite`,
+  /// `keywordNotApplicable`, `minimumAboveMaximum`.
   final String code;
 
   /// The class, or class and field.
@@ -322,8 +363,11 @@ class ObjectModelFinding {
 /// The problems of a definition read with [ObjectModelRules]: references and
 /// inverses that name nothing, patterns that do not compile, defaults outside
 /// their domain, a values list on an enum field, a concept with no target, a
-/// key used twice in one concept, two format majors, and a stored concept
-/// without a write discipline. Empty when the definition is consistent.
+/// key used twice in one concept, two format majors, a stored concept
+/// without a write discipline, a value keyword (`minimum`, `minLength`,
+/// `minItems`, `itemMinLength` and their maxima) on a field it does not apply
+/// to, and a minimum above its maximum. Empty when the definition is
+/// consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
   Map<String, ModelEnum> enums,
@@ -387,6 +431,7 @@ List<ObjectModelFinding> validateObjectModel(
       if (spec.values != null && (field.isEnum || field.listElementIsEnum)) {
         find('valuesOnEnum', at, 'a values list on a field typed by an enum');
       }
+      _checkValueKeywords(field, spec, at, find);
       final domain = spec.values ?? (field.isEnum ? field.enumValues : null);
       final dflt = spec.defaultValue;
       if (dflt != null && domain != null) {
@@ -409,4 +454,65 @@ List<ObjectModelFinding> validateObjectModel(
     );
   }
   return findings;
+}
+
+const _numberTypes = {'int', 'double', 'num'};
+
+/// The value keywords of [spec] against the type of [field]: each only where
+/// it applies (numbers, strings, lists, the strings of a list), and no
+/// minimum above its maximum.
+void _checkValueKeywords(
+  ModelField field,
+  FieldSpec spec,
+  String at,
+  void Function(String code, String location, String message) find,
+) {
+  final base = stripNullable(field.typeName);
+  final element = stripNullable(field.listElementTypeName ?? '');
+  final isNumber = !field.isList && _numberTypes.contains(base);
+  final isString = !field.isList && base == 'String';
+  final isStringList = field.isList && element == 'String';
+  void applies(String keyword, Object? value, bool ok, String what) {
+    if (value != null && !ok) {
+      find(
+        'keywordNotApplicable',
+        at,
+        '`$keyword` applies to $what, not to ${field.typeName}',
+      );
+    }
+  }
+
+  applies('minimum', spec.minimum, isNumber, 'a number field');
+  applies('maximum', spec.maximum, isNumber, 'a number field');
+  applies('minLength', spec.minLength, isString, 'a string field');
+  applies('maxLength', spec.maxLength, isString, 'a string field');
+  applies('minItems', spec.minItems, field.isList, 'a list field');
+  applies('maxItems', spec.maxItems, field.isList, 'a list field');
+  applies(
+    'itemMinLength',
+    spec.itemMinLength,
+    isStringList,
+    'a list of strings',
+  );
+  applies(
+    'itemMaxLength',
+    spec.itemMaxLength,
+    isStringList,
+    'a list of strings',
+  );
+
+  void ordered(String name, num? min, num? max) {
+    if (min != null && max != null && min > max) {
+      find(
+        'minimumAboveMaximum',
+        at,
+        'the minimum $min of $name is above its maximum $max',
+      );
+    }
+  }
+
+  ordered('the value', spec.minimum, spec.maximum);
+  ordered('the length', spec.minLength, spec.maxLength);
+  ordered('the elements', spec.minItems, spec.maxItems);
+  ordered('the element length', spec.itemMinLength, spec.itemMaxLength);
 }

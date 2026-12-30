@@ -14,7 +14,11 @@
 // - JS-7 a model read with other rules (no vocabulary): every field optional,
 //   closed, opaque types any;
 // - JS-8 an unknown root class is refused;
-// - JS-9 an enum's doc comment is its description, none without one.
+// - JS-9 an enum's doc comment is its description, none without one;
+// - JS-10 the value keywords are written where they apply, the element lengths
+//   on a list's items, and the schema is a valid draft 2020-12 schema;
+// - JS-11 the good fleet sample validates, the bad one fails exactly where it
+//   breaks a value keyword.
 import 'dart:convert';
 import 'dart:io';
 
@@ -232,6 +236,72 @@ void main() {
     final status = (undocumented[r'$defs'] as Map)['TodoStatus'] as Map;
     expect(status.containsKey('description'), isFalse);
     expect(status.keys.first, 'type');
+  });
+
+  group('the value keywords', () {
+    late Map<String, Object?> fleet;
+    setUpAll(() {
+      fleet = JsonSchemaWriter(
+        reader.classes,
+        reader.enums,
+      ).schemaFor('FleetSetup');
+    });
+
+    test('JS-10 they are written where they apply', () {
+      final props = fleet['properties'] as Map;
+      expect(props['version'], {
+        'description': 'The format version.',
+        'type': 'integer',
+        'minimum': 1,
+        'maximum': 9,
+      });
+      expect(props['hosts'], {
+        'description': 'The hosts.',
+        'type': 'array',
+        'items': {r'$ref': r'#/$defs/FleetHost'},
+        'minItems': 1,
+        'maxItems': 16,
+      });
+      final host = (fleet[r'$defs'] as Map)['FleetHost'] as Map;
+      final hostProps = host['properties'] as Map;
+      expect(hostProps['root'], {
+        'description': 'The root folder.',
+        'type': 'string',
+        'minLength': 1,
+        'maxLength': 200,
+      });
+      expect(hostProps['hostnames'], {
+        'description': 'The names the host answers to.',
+        'type': ['array', 'null'],
+        'items': {'type': 'string', 'minLength': 1, 'maxLength': 63},
+        'minItems': 1,
+      });
+      expect(hostProps['weight'], {
+        'description': 'The share of the work it takes.',
+        'type': ['number', 'null'],
+        'minimum': 0.5,
+      });
+      final meta = JsonSchemaValidator({r'$ref': jsonSchemaDialect});
+      expect(meta.errors(jsonDecode(JsonSchemaWriter.encode(fleet))), isEmpty);
+    });
+
+    test('JS-11 good and bad fleet samples', () {
+      final validator = JsonSchemaValidator(fleet);
+      expect(validator.errors(_sample('fleet_good.yaml')), isEmpty);
+      final errors = sortedByPath(validator.errors(_sample('fleet_bad.yaml')));
+      expect(
+        [for (final e in errors) '${e.location} ${e.keyword}'],
+        [
+          'hosts/0/hostnames minItems',
+          'hosts/0/root minLength',
+          'hosts/0/weight minimum',
+          'hosts/1/hostnames/0 minLength',
+          'hosts/1/hostnames/1 maxLength',
+          'version minimum',
+        ],
+        reason: errors.map((e) => e.formatted).join('\n'),
+      );
+    });
   });
 }
 

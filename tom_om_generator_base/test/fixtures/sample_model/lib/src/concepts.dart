@@ -1,5 +1,6 @@
 // A small object model in the vocabulary of tom_om_generator_base: a todo
-// file, a journal and a lease table, the shapes the POM describes.
+// file, a journal and a lease table, the shapes the POM describes, and a
+// fleet setup with the value keywords (minimum, lengths, element counts).
 import 'package:tom_om_generator_base/annotations.dart';
 
 /// The model's root: its name and format major.
@@ -76,4 +77,32 @@ class TrailEntry {
 class LeaseTable {
   /// The leases.
   List<String> leases = [];
+}
+
+/// A fleet setup: the hosts a workspace is cloned on.
+@StoredIn('.tom/fleet.yaml', base: PathBase.tomRoot)
+@WriteDiscipline(WriteMode.documentEdit)
+class FleetSetup {
+  /// The format version.
+  @Field(required: true, minimum: 1, maximum: 9)
+  int version = 1;
+
+  /// The hosts.
+  @Field(required: true, minItems: 1, maxItems: 16)
+  List<FleetHost> hosts = [];
+}
+
+/// One host of a fleet: a record inside the setup.
+class FleetHost {
+  /// The root folder.
+  @Field(required: true, minLength: 1, maxLength: 200)
+  String root = '';
+
+  /// The names the host answers to.
+  @Field(minItems: 1, itemMinLength: 1, itemMaxLength: 63)
+  List<String>? hostnames;
+
+  /// The share of the work it takes.
+  @Field(minimum: 0.5)
+  double? weight;
 }

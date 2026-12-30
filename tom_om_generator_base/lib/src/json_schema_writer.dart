@@ -207,6 +207,7 @@ class JsonSchemaWriter {
     }
     if (spec.values != null) value['enum'] = [...spec.values!];
     if (spec.pattern != null) value['pattern'] = spec.pattern;
+    _valueKeywords(spec, value);
     final schema = <String, Object?>{
       if (doc.isNotEmpty) 'description': doc,
       ...(isRequired ? value : _nullable(value)),
@@ -215,6 +216,28 @@ class JsonSchemaWriter {
       schema['default'] = _defaultOf(spec.defaultValue, field);
     }
     return schema;
+  }
+
+  /// The value keywords of [spec] on [value]: `minimum` / `maximum`,
+  /// `minLength` / `maxLength`, `minItems` / `maxItems`, and the element
+  /// lengths on a list's `items`.
+  static void _valueKeywords(FieldSpec spec, Map<String, Object?> value) {
+    void put(Map<String, Object?> on, String keyword, Object? v) {
+      if (v != null) on[keyword] = v;
+    }
+
+    put(value, 'minimum', spec.minimum);
+    put(value, 'maximum', spec.maximum);
+    put(value, 'minLength', spec.minLength);
+    put(value, 'maxLength', spec.maxLength);
+    put(value, 'minItems', spec.minItems);
+    put(value, 'maxItems', spec.maxItems);
+    if (spec.itemMinLength != null || spec.itemMaxLength != null) {
+      final items = {...value['items'] as Map<String, Object?>? ?? const {}};
+      put(items, 'minLength', spec.itemMinLength);
+      put(items, 'maxLength', spec.itemMaxLength);
+      value['items'] = items;
+    }
   }
 
   Map<String, Object?> _valueOf(
