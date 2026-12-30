@@ -56,17 +56,26 @@ enum FileFormat {
   gitRef,
 }
 
-/// The file a concept lives in.
+/// A file a concept lives in. Repeatable: a concept kept in several kinds of
+/// file (a todo in its quest's own file, a topic file, the archive, ...)
+/// names each location ([name]); the record's fields are the same in every
+/// location, and the first one is the concept's main location.
 class StoredIn {
   /// The concept is stored at [path] (a pattern with `{placeholders}`, e.g.
   /// `todos.{quest}.todo.yaml`) relative to [base], in [format]; [tracked]
-  /// says whether the file is under version control (false: machine-local).
+  /// says whether the file is under version control (false: machine-local);
+  /// [name] names the location among several (`own`, `archived`).
   const StoredIn(
     this.path, {
     this.base = PathBase.ai,
     this.format = FileFormat.yaml,
     this.tracked = true,
+    this.name,
   });
+
+  /// The location's name among the concept's locations; null for a concept
+  /// with one location.
+  final String? name;
 
   /// The path pattern, `/` separated, `{name}` for a placeholder.
   final String path;

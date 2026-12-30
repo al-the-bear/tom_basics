@@ -22,7 +22,9 @@
 // - OM-16 conditional rules (@When) on a class and on a field are read;
 // - OM-17 whenViolations, the reference a generated validator follows, finds
 //   what the schema finds in the item samples;
-// - OM-18 maps (key pattern), constants and media types are read.
+// - OM-18 maps (key pattern), constants and media types are read;
+// - OM-19 a concept's named locations, in declaration order, the first its
+//   main location.
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -179,6 +181,8 @@ class RootTwo {}
 class Other {}
 
 @StoredIn('x.yaml')
+@StoredIn('y.yaml')
+@StoredIn('z.md', name: 'notes', format: FileFormat.markdownEntries)
 @Targets([])
 @When.present('nope', then: [Require.present('good')])
 @When.contains('good', 'x', then: [Require.present('missing')])
@@ -330,6 +334,8 @@ class Missing {}
         'constOutsideType Broken.kindConst',
         'mediaTypeNotString Broken.mediaOnInt',
         'mediaTypeInvalid Broken.badMedia',
+        'locationNameTwice Broken',
+        'locationFormatsDiffer Broken',
       },
     );
   });
@@ -540,6 +546,28 @@ class Missing {}
       [plain.keyPattern, plain.constValue, plain.mediaType],
       [null, null, null],
     );
+  });
+
+  test('OM-19 a concept\'s named locations', () {
+    final todo = c['TodoRecord']!.concept;
+    expect(
+      [
+        for (final l in todo.locations)
+          '${l.name} ${l.path} ${l.base.name} ${l.format.name} ${l.tracked}',
+      ],
+      [
+        'own quests/{quest}/todos.{quest}.todo.yaml ai yaml true',
+        'archived quests/{quest}/todos-archived.{quest}.todo.yaml ai yaml true',
+        'session quests/{quest}/session-todo.{host}.{quest}.todo.yaml ai yaml '
+            'false',
+      ],
+    );
+    expect(todo.storage, same(todo.locations.first));
+    expect(todo.locations[2].placeholders, ['quest', 'host', 'quest']);
+    final trail = c['TrailEntry']!.concept;
+    expect(trail.locations, hasLength(1));
+    expect(trail.storage!.name, isNull);
+    expect(c['TodoDecision']!.concept.locations, isEmpty);
   });
 }
 

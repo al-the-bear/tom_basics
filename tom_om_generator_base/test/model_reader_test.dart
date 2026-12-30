@@ -15,7 +15,8 @@
 // - MR-8 the source folder and file filter come from the rules;
 // - MR-10 an enum keeps its own doc comment, markers removed;
 // - MR-11 a map is classified before a list: its key and value types, the
-//   value complex or an enum.
+//   value complex or an enum;
+// - MR-12 a repeated annotation is kept once per occurrence, in order.
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/type.dart';
@@ -294,6 +295,24 @@ void main() {
       'primitive=false nullable=true',
     );
     expect(f('notes').isMap, isFalse);
+  });
+
+  test('MR-12 a repeated annotation is kept once per occurrence', () {
+    final stored = [
+      for (final a in reader.classes['TodoRecord']!.annotations)
+        if (a.name == 'StoredIn') a,
+    ];
+    expect(
+      [for (final a in stored) a.arguments['name']],
+      ['own', 'archived', 'session'],
+    );
+    expect(stored.last.arguments['tracked'], false);
+    expect(
+      reader.classes['TodoRecord']!
+          .getAnnotation('StoredIn')!
+          .arguments['name'],
+      'own',
+    );
   });
 
   test('MR-9 isPrimitiveTypeName and stripNullable', () {

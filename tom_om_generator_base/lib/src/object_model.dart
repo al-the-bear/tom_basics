@@ -10,15 +10,21 @@ import 'model_rules.dart';
 import 'read_model.dart';
 import 'vocabulary.dart';
 
-/// Where a concept's file lives (the read `@StoredIn`).
+/// Where a concept's file lives (one read `@StoredIn`).
 class StorageSpec {
-  /// The file at [path] relative to [base], in [format], [tracked] or not.
+  /// The file at [path] relative to [base], in [format], [tracked] or not;
+  /// [name] names the location among several.
   const StorageSpec({
     required this.path,
     required this.base,
     required this.format,
     required this.tracked,
+    this.name,
   });
+
+  /// The location's name among the concept's locations (`own`, `archived`);
+  /// null when unnamed.
+  final String? name;
 
   /// The path pattern.
   final String path;
@@ -51,7 +57,7 @@ class ConceptSpec {
   const ConceptSpec({
     this.model,
     this.formatMajor,
-    this.storage,
+    this.locations = const [],
     this.writeMode,
     this.targets = const {...LanguageTarget.values},
     this.schemaId,
@@ -66,9 +72,13 @@ class ConceptSpec {
   /// The format's major version, on the model's root class.
   final int? formatMajor;
 
-  /// Where the concept's file lives (`@StoredIn`); null for a record that is
-  /// only part of another.
-  final StorageSpec? storage;
+  /// Every location of the concept (`@StoredIn`, repeatable), in declaration
+  /// order; empty for a concept not stored on its own.
+  final List<StorageSpec> locations;
+
+  /// The concept's main location: the first of [locations]; null when not
+  /// stored.
+  StorageSpec? get storage => locations.firstOrNull;
 
   /// How a writer changes the file (`@WriteDiscipline`).
   final WriteMode? writeMode;
@@ -252,8 +262,10 @@ class ObjectModelRules extends ModelRules {
 
   @override
   Map<String, Object?> classExtras(ClassContext context) {
-    final args = _vocabulary(context.element.metadata, context.serialize);
-    final stored = args['StoredIn'];
+    final all = _vocabularyAll(context.element.metadata, context.serialize);
+    final args = {
+      for (final MapEntry(:key, :value) in all.entries) key: value.last,
+    };
     final model = args['ObjectModel'];
     final identity = args['SchemaIdentity'];
     final targets = args['Targets']?['targets'] as List?;
@@ -261,14 +273,16 @@ class ObjectModelRules extends ModelRules {
       conceptKey: ConceptSpec(
         model: model?['name'] as String?,
         formatMajor: model?['formatMajor'] as int?,
-        storage: stored == null
-            ? null
-            : StorageSpec(
-                path: stored['path'] as String,
-                base: _enum(PathBase.values, stored['base'])!,
-                format: _enum(FileFormat.values, stored['format'])!,
-                tracked: stored['tracked'] as bool,
-              ),
+        locations: [
+          for (final stored in all['StoredIn'] ?? const [])
+            StorageSpec(
+              path: stored['path'] as String,
+              base: _enum(PathBase.values, stored['base'])!,
+              format: _enum(FileFormat.values, stored['format'])!,
+              tracked: stored['tracked'] as bool,
+              name: stored['name'] as String?,
+            ),
+        ],
         writeMode: _enum(WriteMode.values, args['WriteDiscipline']?['mode']),
         targets: targets == null
             ? const {...LanguageTarget.values}
@@ -276,15 +290,7 @@ class ObjectModelRules extends ModelRules {
         schemaId: identity?['id'] as String?,
         schemaVersion: identity?['version'] as String?,
         open: args.containsKey('Open'),
-        rules: [
-          for (final w
-              in _vocabularyAll(
-                    context.element.metadata,
-                    context.serialize,
-                  )['When'] ??
-                  const <Map<String, Object?>>[])
-            WhenSpec.read(w),
-        ],
+        rules: [for (final w in all['When'] ?? const []) WhenSpec.read(w)],
       ),
     };
   }
@@ -441,7 +447,8 @@ class ObjectModelFinding {
   /// `unionEmpty`, `unionNotObject`, `unionWithAlternatives`,
   /// `whenUnknownField`, `whenEmpty`, `whenContainsNotList`,
   /// `whenTypeUnknown`, `mapKeyNotString`, `keyPatternNotMap`,
-  /// `constOutsideType`, `mediaTypeNotString`, `mediaTypeInvalid`.
+  /// `constOutsideType`, `mediaTypeNotString`, `mediaTypeInvalid`,
+  /// `locationNameTwice`, `locationFormatsDiffer`.
   final String code;
 
   /// The class, or class and field.
@@ -468,8 +475,9 @@ class ObjectModelFinding {
 /// consequence, testing `contains` on a field that is no list, or choosing a
 /// class the model lacks, a map whose key is no `String`, a key pattern on a
 /// field that is no map, a constant outside its field's type, and a media
-/// type on a field that is no string or not of the form `type/subtype`. Empty
-/// when the definition is consistent.
+/// type on a field that is no string or not of the form `type/subtype`, and
+/// a concept with two locations of one name (unnamed counts as one name) or
+/// locations of different formats. Empty when the definition is consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
   Map<String, ModelEnum> enums,
@@ -485,6 +493,7 @@ List<ObjectModelFinding> validateObjectModel(
     if (concept.targets.isEmpty) {
       find('targetsEmpty', cls.name, 'a concept generated for no target');
     }
+    _checkLocations(cls, find);
     if (concept.storage != null && concept.writeMode == null) {
       find(
         'storageWithoutWrite',
@@ -1254,5 +1263,36 @@ void _checkMapConstMedia(
         'the media type "$mediaType" is no type/subtype',
       );
     }
+  }
+}
+
+/// The locations of [cls]: each name once (an unnamed location among several
+/// counts as the name `(unnamed)`), and one format for all (a reader and a
+/// writer handle every location alike).
+void _checkLocations(
+  ModelClass cls,
+  void Function(String code, String location, String message) find,
+) {
+  final locations = cls.concept.locations;
+  if (locations.length < 2) return;
+  final seen = <String>{};
+  for (final l in locations) {
+    final name = l.name ?? '(unnamed)';
+    if (!seen.add(name)) {
+      find(
+        'locationNameTwice',
+        cls.name,
+        'two locations named $name (${l.path} among them)',
+      );
+    }
+  }
+  final formats = {for (final l in locations) l.format};
+  if (formats.length > 1) {
+    find(
+      'locationFormatsDiffer',
+      cls.name,
+      'locations of different formats: '
+          '${[for (final f in formats) f.name].join(', ')}',
+    );
   }
 }

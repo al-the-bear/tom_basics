@@ -19,7 +19,13 @@ enum TodoStatus {
 }
 
 /// A todo record, as the todo files store it.
-@StoredIn('quests/{quest}/todos.{quest}.todo.yaml')
+@StoredIn('quests/{quest}/todos.{quest}.todo.yaml', name: 'own')
+@StoredIn('quests/{quest}/todos-archived.{quest}.todo.yaml', name: 'archived')
+@StoredIn(
+  'quests/{quest}/session-todo.{host}.{quest}.todo.yaml',
+  name: 'session',
+  tracked: false,
+)
 @WriteDiscipline(WriteMode.documentEdit)
 @SchemaIdentity(
   'https://raw.githubusercontent.com/al-the-bear/tom_binaries/main/schemas/todo/1.3/todo.schema.json',
