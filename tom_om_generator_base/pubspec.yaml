@@ -32,6 +32,10 @@ dev_dependencies:
   lints: ^6.0.0
   # The workspace's JSON Schema validator (draft 2020-12, python-jsonschema's
   # semantics, vendored meta-schemas): the generated schemas and the sample
-  # files are checked with it.
-  tom_aibuild_base: ^0.49.4
+  # files are checked with it. By path on the basics_api_migration branch, so
+  # the tests run against the branch's validator (MIGRATION_PATH_DEPS.md); the
+  # published version at the merge. A path dev dependency: the staged copy
+  # that publishes this package drops it.
+  tom_aibuild_base:
+    path: ../tom_aibuild_base
   test: ^1.25.6
