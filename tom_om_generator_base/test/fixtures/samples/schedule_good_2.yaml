@@ -1,0 +1,8 @@
+# The other alternatives: a number day, a URL reference, a list of statuses,
+# an object body.
+day: 31
+reference:
+  url: https://example.org/plan
+sets: [notStarted, completed]
+body:
+  any: thing

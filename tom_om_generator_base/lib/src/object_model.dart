@@ -135,6 +135,8 @@ class FieldSpec {
     this.maxItems,
     this.itemMinLength,
     this.itemMaxLength,
+    this.alternatives,
+    this.unionTypes,
   });
 
   /// The key in the file.
@@ -187,6 +189,13 @@ class FieldSpec {
 
   /// The most characters of each element of a list of strings.
   final int? itemMaxLength;
+
+  /// The alternatives of the value (each element, for a list field):
+  /// `@OneOf` or `@AnyOf`.
+  final AlternativesSpec? alternatives;
+
+  /// The JSON types of a union-typed value (`@UnionOf`).
+  final List<JsonType>? unionTypes;
 
   /// Whether a writer keeps the field in step from the other side.
   bool get isDerived => inverse != null;
@@ -246,6 +255,9 @@ class ObjectModelRules extends ModelRules {
     final field = args['Field'] ?? const {};
     final refersTo = args['RefersTo'];
     final inverseOf = args['InverseOf'];
+    final oneOf = args['OneOf'];
+    final anyOf = args['AnyOf'];
+    final unionOf = args['UnionOf'];
     return {
       fieldKey: FieldSpec(
         key: field['key'] as String? ?? context.name,
@@ -263,6 +275,24 @@ class ObjectModelRules extends ModelRules {
         maxItems: field['maxItems'] as int?,
         itemMinLength: field['itemMinLength'] as int?,
         itemMaxLength: field['itemMaxLength'] as int?,
+        alternatives: oneOf != null
+            ? AlternativesSpec.read(
+                AlternativeKind.oneOf,
+                oneOf['alternatives'],
+                twice: anyOf != null,
+              )
+            : anyOf != null
+            ? AlternativesSpec.read(
+                AlternativeKind.anyOf,
+                anyOf['alternatives'],
+              )
+            : null,
+        unionTypes: unionOf == null
+            ? null
+            : [
+                for (final t in unionOf['types'] as List? ?? const [])
+                  ?_enum(JsonType.values, t),
+              ],
         reference: refersTo == null
             ? null
             : ReferenceSpec(
@@ -347,7 +377,9 @@ class ObjectModelFinding {
   /// What kind of problem: `referenceUnknown`, `inverseUnknown`,
   /// `patternInvalid`, `defaultOutsideDomain`, `valuesOnEnum`,
   /// `targetsEmpty`, `keyTwice`, `formatMajorTwice`, `storageWithoutWrite`,
-  /// `keywordNotApplicable`, `minimumAboveMaximum`.
+  /// `keywordNotApplicable`, `minimumAboveMaximum`, `alternativesEmpty`,
+  /// `alternativesTwice`, `alternativeUnknown`, `alternativesIndistinct`,
+  /// `unionEmpty`, `unionNotObject`, `unionWithAlternatives`.
   final String code;
 
   /// The class, or class and field.
@@ -366,8 +398,11 @@ class ObjectModelFinding {
 /// key used twice in one concept, two format majors, a stored concept
 /// without a write discipline, a value keyword (`minimum`, `minLength`,
 /// `minItems`, `itemMinLength` and their maxima) on a field it does not apply
-/// to, and a minimum above its maximum. Empty when the definition is
-/// consistent.
+/// to, a minimum above its maximum, alternatives that are empty, given
+/// twice (`@OneOf` and `@AnyOf`), name no class or enum of the model, or (for
+/// `@OneOf`) cannot be told apart ([discriminate]), and a union type that is
+/// empty, on a field not typed `Object`, or beside alternatives. Empty when
+/// the definition is consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
   Map<String, ModelEnum> enums,
@@ -432,6 +467,7 @@ List<ObjectModelFinding> validateObjectModel(
         find('valuesOnEnum', at, 'a values list on a field typed by an enum');
       }
       _checkValueKeywords(field, spec, at, find);
+      _checkAlternatives(field, spec, at, classes, enums, find);
       final domain = spec.values ?? (field.isEnum ? field.enumValues : null);
       final dflt = spec.defaultValue;
       if (dflt != null && domain != null) {
@@ -515,4 +551,300 @@ void _checkValueKeywords(
   ordered('the length', spec.minLength, spec.maxLength);
   ordered('the elements', spec.minItems, spec.maxItems);
   ordered('the element length', spec.itemMinLength, spec.itemMaxLength);
+}
+
+/// Whether a field's alternatives are exclusive (`@OneOf`) or may overlap
+/// (`@AnyOf`).
+enum AlternativeKind {
+  /// Exactly one alternative holds.
+  oneOf,
+
+  /// At least one alternative holds.
+  anyOf,
+}
+
+/// One alternative as read: a class or enum of the model ([target]), or a
+/// shape of its own (the read [Shape]).
+class ShapeSpec {
+  /// An alternative of [kind].
+  const ShapeSpec(
+    this.kind, {
+    this.target,
+    this.element,
+    this.minimum,
+    this.maximum,
+    this.pattern,
+    this.minLength,
+    this.maxLength,
+    this.value,
+  });
+
+  /// A class or enum alternative, by its name.
+  const ShapeSpec.type(String this.target)
+    : kind = ShapeKind.type,
+      element = null,
+      minimum = null,
+      maximum = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null,
+      value = null;
+
+  /// [raw] as the reader serialized it: a class or enum name (a `Type`
+  /// argument) or the JSON object of a [Shape].
+  factory ShapeSpec.read(Object? raw) {
+    if (raw is! Map) return ShapeSpec.type('$raw');
+    final kind =
+        ObjectModelRules._enum(ShapeKind.values, raw['kind']) ?? ShapeKind.type;
+    return ShapeSpec(
+      kind,
+      target: raw['of'] as String?,
+      element: raw['element'] == null ? null : ShapeSpec.read(raw['element']),
+      minimum: raw['minimum'] as num?,
+      maximum: raw['maximum'] as num?,
+      pattern: raw['pattern'] as String?,
+      minLength: raw['minLength'] as int?,
+      maxLength: raw['maxLength'] as int?,
+      value: raw['value'],
+    );
+  }
+
+  /// What the alternative is.
+  final ShapeKind kind;
+
+  /// The class or enum of a [ShapeKind.type] alternative.
+  final String? target;
+
+  /// The elements of a [ShapeKind.list] alternative.
+  final ShapeSpec? element;
+
+  /// The smallest number.
+  final num? minimum;
+
+  /// The largest number.
+  final num? maximum;
+
+  /// The pattern of a string.
+  final String? pattern;
+
+  /// The fewest characters of a string.
+  final int? minLength;
+
+  /// The most characters of a string.
+  final int? maxLength;
+
+  /// The constant of a [ShapeKind.constant] alternative.
+  final Object? value;
+
+  /// A short name for messages: the class, `list of …`, `integer`, `"last"`.
+  String get label => switch (kind) {
+    ShapeKind.type => '$target',
+    ShapeKind.list => 'list of ${element?.label}',
+    ShapeKind.constant => value is String ? '"$value"' : '$value',
+    _ => kind.name,
+  };
+}
+
+/// A field's alternatives: [kind] and the [shapes] in declaration order.
+class AlternativesSpec {
+  /// The alternatives of [kind].
+  const AlternativesSpec(this.kind, this.shapes, {this.twice = false});
+
+  /// The serialized `alternatives` argument [raw] of `@OneOf` / `@AnyOf`;
+  /// [twice] records that the field carries both.
+  factory AlternativesSpec.read(
+    AlternativeKind kind,
+    Object? raw, {
+    bool twice = false,
+  }) => AlternativesSpec(kind, [
+    for (final a in raw as List? ?? const []) ShapeSpec.read(a),
+  ], twice: twice);
+
+  /// Exclusive or overlapping.
+  final AlternativeKind kind;
+
+  /// The alternatives.
+  final List<ShapeSpec> shapes;
+
+  /// Whether the field carries both `@OneOf` and `@AnyOf` (only the `@OneOf`
+  /// is kept).
+  final bool twice;
+}
+
+/// How a reader recognises one alternative of a value: by its [jsonType], and
+/// among alternatives of the same JSON type by the [requiredKeys] only this
+/// class requires, or by its constant [value]. [distinct] is false when the
+/// alternative cannot be told from another of the same JSON type.
+class AlternativeDiscriminator {
+  /// The discriminator of [shape].
+  const AlternativeDiscriminator(
+    this.shape,
+    this.jsonType, {
+    this.requiredKeys = const [],
+    this.distinct = true,
+  });
+
+  /// The alternative.
+  final ShapeSpec shape;
+
+  /// The JSON type its values have.
+  final JsonType jsonType;
+
+  /// The required keys of a class alternative that no other class
+  /// alternative of the field requires, in declaration order.
+  final List<String> requiredKeys;
+
+  /// Whether a reader can tell it from every other alternative.
+  final bool distinct;
+
+  /// The constant of a constant alternative.
+  Object? get value => shape.kind == ShapeKind.constant ? shape.value : null;
+}
+
+/// How a reader tells the alternatives of [spec] apart, one discriminator per
+/// alternative in order: the JSON type first; alternatives sharing one are
+/// told apart by a constant's value (a constant beside a non-constant of its
+/// type is tried first) or, for classes, by a required key the others lack.
+/// A number and an integer, two non-constant strings (patterns cannot be
+/// compared), two enums, or classes without a key of their own are not
+/// distinct. A generator emits its typed reader from these.
+List<AlternativeDiscriminator> discriminate(
+  AlternativesSpec spec,
+  Map<String, ModelClass> classes,
+  Map<String, ModelEnum> enums,
+) {
+  JsonType typeOf(ShapeSpec s) => switch (s.kind) {
+    ShapeKind.type =>
+      enums.containsKey(s.target) ? JsonType.string : JsonType.object,
+    ShapeKind.list => JsonType.array,
+    ShapeKind.string => JsonType.string,
+    ShapeKind.integer => JsonType.integer,
+    ShapeKind.number => JsonType.number,
+    ShapeKind.boolean => JsonType.boolean,
+    ShapeKind.constant => switch (s.value) {
+      String() => JsonType.string,
+      int() => JsonType.integer,
+      num() => JsonType.number,
+      _ => JsonType.boolean,
+    },
+  };
+  bool overlap(JsonType a, JsonType b) =>
+      a == b || {a, b}.containsAll(const {JsonType.integer, JsonType.number});
+  List<String> required(ShapeSpec s) => [
+    for (final f in classes[s.target]?.fields ?? const <ModelField>[])
+      if (f.spec.required) f.spec.key,
+  ];
+
+  final shapes = spec.shapes;
+  final types = [for (final s in shapes) typeOf(s)];
+  return [
+    for (var i = 0; i < shapes.length; i++)
+      () {
+        final s = shapes[i];
+        final isClass = s.kind == ShapeKind.type && types[i] == JsonType.object;
+        final own = isClass ? required(s) : const <String>[];
+        final unique = [
+          for (final k in own)
+            if (![
+              for (var j = 0; j < shapes.length; j++)
+                if (j != i &&
+                    shapes[j].kind == ShapeKind.type &&
+                    types[j] == JsonType.object)
+                  ...required(shapes[j]),
+            ].contains(k))
+              k,
+        ];
+        var distinct = true;
+        for (var j = 0; j < shapes.length; j++) {
+          if (j == i || !overlap(types[i], types[j])) continue;
+          final o = shapes[j];
+          final constants =
+              s.kind == ShapeKind.constant || o.kind == ShapeKind.constant;
+          if (constants) {
+            if (s.kind == ShapeKind.constant &&
+                o.kind == ShapeKind.constant &&
+                s.value == o.value) {
+              distinct = false;
+            }
+            continue;
+          }
+          if (isClass && o.kind == ShapeKind.type && unique.isNotEmpty) {
+            continue;
+          }
+          distinct = false;
+        }
+        return AlternativeDiscriminator(
+          s,
+          types[i],
+          requiredKeys: unique,
+          distinct: distinct,
+        );
+      }(),
+  ];
+}
+
+/// The alternatives and the union type of [spec]: not empty, not both, naming
+/// classes and enums of the model, a `@OneOf` told apart, a union on an
+/// `Object` field.
+void _checkAlternatives(
+  ModelField field,
+  FieldSpec spec,
+  String at,
+  Map<String, ModelClass> classes,
+  Map<String, ModelEnum> enums,
+  void Function(String code, String location, String message) find,
+) {
+  final alternatives = spec.alternatives;
+  if (alternatives != null) {
+    if (alternatives.twice) {
+      find('alternativesTwice', at, 'both @OneOf and @AnyOf on one field');
+    }
+    if (alternatives.shapes.isEmpty) {
+      find('alternativesEmpty', at, 'alternatives that list nothing');
+    }
+    var allKnown = true;
+    void known(ShapeSpec s) {
+      if (s.kind == ShapeKind.type &&
+          !classes.containsKey(s.target) &&
+          !enums.containsKey(s.target)) {
+        allKnown = false;
+        find(
+          'alternativeUnknown',
+          at,
+          'the alternative ${s.target} is no class or enum of the model',
+        );
+      }
+      if (s.element != null) known(s.element!);
+    }
+
+    alternatives.shapes.forEach(known);
+    // An unknown alternative is reported once, not also as indistinct.
+    if (alternatives.kind == AlternativeKind.oneOf && allKnown) {
+      final blurred = [
+        for (final d in discriminate(alternatives, classes, enums))
+          if (!d.distinct) d.shape.label,
+      ];
+      if (blurred.isNotEmpty) {
+        find(
+          'alternativesIndistinct',
+          at,
+          'a reader cannot tell ${blurred.join(', ')} apart',
+        );
+      }
+    }
+  }
+  final union = spec.unionTypes;
+  if (union != null) {
+    if (union.isEmpty) find('unionEmpty', at, 'a union of no types');
+    if (stripNullable(field.typeName) != 'Object' || field.isList) {
+      find(
+        'unionNotObject',
+        at,
+        'a union type on a field typed ${field.typeName}, not Object',
+      );
+    }
+    if (alternatives != null) {
+      find('unionWithAlternatives', at, 'a union type beside alternatives');
+    }
+  }
 }

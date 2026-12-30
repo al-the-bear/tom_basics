@@ -15,7 +15,10 @@
 // - OM-11 a model's own annotation of a vocabulary name is not vocabulary;
 // - OM-12 a class read with other rules gets the defaults;
 // - OM-13 the value keywords: minimum and maximum, lengths, element counts and
-//   element lengths.
+//   element lengths;
+// - OM-14 alternatives (@OneOf, @AnyOf: types and shapes) and union types are
+//   read;
+// - OM-15 the discriminators a reader tells alternatives apart by.
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -205,7 +208,35 @@ class Broken {
 
   @Field(itemMaxLength: 2, minimum: 1)
   List<int> numbers = [];
+
+  @OneOf([])
+  Object? none;
+
+  @OneOf([Missing, Other])
+  Object? unknown;
+
+  @OneOf([Shape.string(), Shape.string(pattern: 'x')])
+  Object? twoStrings;
+
+  @OneOf([Other, Spare])
+  Object? twoPlainClasses;
+
+  @OneOf([Other])
+  @AnyOf([Other])
+  Object? both;
+
+  @UnionOf([])
+  Object? noTypes;
+
+  @UnionOf([JsonType.string])
+  String? typedUnion;
+
+  @UnionOf([JsonType.string])
+  @OneOf([Other])
+  Object? unionAndAlternatives;
 }
+
+class Spare {}
 
 class Missing {}
 ''');
@@ -244,6 +275,14 @@ class Missing {}
         'minimumAboveMaximum Broken.range',
         'minimumAboveMaximum Broken.few',
         'keywordNotApplicable Broken.numbers',
+        'alternativesEmpty Broken.none',
+        'alternativeUnknown Broken.unknown',
+        'alternativesIndistinct Broken.twoStrings',
+        'alternativesIndistinct Broken.twoPlainClasses',
+        'alternativesTwice Broken.both',
+        'unionEmpty Broken.noTypes',
+        'unionNotObject Broken.typedUnion',
+        'unionWithAlternatives Broken.unionAndAlternatives',
       },
     );
   });
@@ -296,6 +335,78 @@ class Missing {}
       plain.itemMinLength,
       plain.itemMaxLength,
     ], everyElement(isNull));
+  });
+
+  test('OM-14 alternatives and union types are read', () {
+    final day = spec('Schedule', 'day').alternatives!;
+    expect(day.kind, AlternativeKind.oneOf);
+    expect(
+      [
+        for (final a in day.shapes) [a.kind, a.minimum, a.maximum, a.value],
+      ],
+      [
+        [ShapeKind.integer, 1, 31, null],
+        [ShapeKind.constant, null, null, 'last'],
+      ],
+    );
+    final reference = spec('Schedule', 'reference').alternatives!;
+    expect([for (final a in reference.shapes) a.target], ['PathRef', 'UrlRef']);
+    final sets = spec('Schedule', 'sets').alternatives!;
+    expect(sets.kind, AlternativeKind.anyOf);
+    expect(
+      [for (final a in sets.shapes) a.label],
+      ['TodoStatus', 'list of TodoStatus'],
+    );
+    expect(sets.shapes.last.element!.target, 'TodoStatus');
+    expect(spec('Schedule', 'more').alternatives!.shapes, hasLength(2));
+    expect(spec('Schedule', 'body').unionTypes, [
+      JsonType.object,
+      JsonType.string,
+    ]);
+    expect(spec('Schedule', 'body').alternatives, isNull);
+    expect(spec('TodoRecord', 'id').unionTypes, isNull);
+  });
+
+  test('OM-15 the discriminators of the alternatives', () {
+    String show(AlternativeDiscriminator d) =>
+        '${d.shape.label} ${d.jsonType.name} ${d.requiredKeys} '
+        '${d.value} ${d.distinct}';
+    expect(
+      [
+        for (final d in discriminate(
+          spec('Schedule', 'reference').alternatives!,
+          c,
+          reader.enums,
+        ))
+          show(d),
+      ],
+      ['PathRef object [path] null true', 'UrlRef object [url] null true'],
+    );
+    expect(
+      [
+        for (final d in discriminate(
+          spec('Schedule', 'day').alternatives!,
+          c,
+          reader.enums,
+        ))
+          show(d),
+      ],
+      ['integer integer [] null true', '"last" string [] last true'],
+    );
+    expect(
+      [
+        for (final d in discriminate(
+          spec('Schedule', 'sets').alternatives!,
+          c,
+          reader.enums,
+        ))
+          show(d),
+      ],
+      [
+        'TodoStatus string [] null true',
+        'list of TodoStatus array [] null true',
+      ],
+    );
   });
 }
 

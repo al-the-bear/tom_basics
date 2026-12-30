@@ -1,0 +1,10 @@
+# A schedule that breaks each alternative and the union type once (JS-13
+# lists where).
+day: 32
+reference:
+  label: neither a path nor a URL
+sets: [done]
+more:
+  - path: a.md
+    url: https://example.org/both
+body: 7

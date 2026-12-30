@@ -87,6 +87,9 @@ void main() {
         'LeaseTable',
         'FleetSetup',
         'FleetHost',
+        'PathRef',
+        'UrlRef',
+        'Schedule',
       ]),
     );
     expect(

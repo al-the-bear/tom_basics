@@ -1,6 +1,7 @@
 // A small object model in the vocabulary of tom_om_generator_base: a todo
 // file, a journal and a lease table, the shapes the POM describes, and a
-// fleet setup with the value keywords (minimum, lengths, element counts).
+// fleet setup with the value keywords (minimum, lengths, element counts), and
+// a schedule with alternatives and a union type.
 import 'package:tom_om_generator_base/annotations.dart';
 
 /// The model's root: its name and format major.
@@ -105,4 +106,50 @@ class FleetHost {
   /// The share of the work it takes.
   @Field(minimum: 0.5)
   double? weight;
+}
+
+/// A reference by path.
+class PathRef {
+  /// The path.
+  @Field(required: true)
+  String path = '';
+
+  /// What it is.
+  String? label;
+}
+
+/// A reference by URL.
+class UrlRef {
+  /// The URL.
+  @Field(required: true, type: 'uri')
+  String url = '';
+
+  /// What it is.
+  String? label;
+}
+
+/// A schedule: alternatives and a union type.
+@StoredIn('schedules.yaml')
+@WriteDiscipline(WriteMode.documentEdit)
+class Schedule {
+  /// The day of the month: a number or the last day.
+  @Field(required: true)
+  @OneOf([Shape.integer(minimum: 1, maximum: 31), Shape.constant('last')])
+  Object day = 1;
+
+  /// What it refers to: a path or a URL.
+  @OneOf([PathRef, UrlRef])
+  Object? reference;
+
+  /// The statuses it sets: one, or a list.
+  @AnyOf([TodoStatus, Shape.listOf(TodoStatus)])
+  Object? sets;
+
+  /// More references, each a path or a URL.
+  @OneOf([PathRef, UrlRef])
+  List<Object> more = [];
+
+  /// A free body: an object or a string.
+  @UnionOf([JsonType.object, JsonType.string])
+  Object? body;
 }

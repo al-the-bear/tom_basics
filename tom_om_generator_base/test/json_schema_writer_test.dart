@@ -18,7 +18,11 @@
 // - JS-10 the value keywords are written where they apply, the element lengths
 //   on a list's items, and the schema is a valid draft 2020-12 schema;
 // - JS-11 the good fleet sample validates, the bad one fails exactly where it
-//   breaks a value keyword.
+//   breaks a value keyword;
+// - JS-12 alternatives are written as oneOf / anyOf (on a list's items for a
+//   list field), a union type as a type list, and the schema is valid;
+// - JS-13 the good schedule samples validate, the bad one fails exactly where
+//   it breaks an alternative or the union type.
 import 'dart:convert';
 import 'dart:io';
 
@@ -299,6 +303,92 @@ void main() {
           'hosts/1/hostnames/1 maxLength',
           'version minimum',
         ],
+        reason: errors.map((e) => e.formatted).join('\n'),
+      );
+    });
+  });
+
+  group('alternatives and union types', () {
+    late Map<String, Object?> schedule;
+    setUpAll(() {
+      schedule = JsonSchemaWriter(
+        reader.classes,
+        reader.enums,
+      ).schemaFor('Schedule');
+    });
+
+    test('JS-12 they are written as oneOf, anyOf and type lists', () {
+      final props = schedule['properties'] as Map;
+      expect(props['day'], {
+        'description': 'The day of the month: a number or the last day.',
+        'oneOf': [
+          {'type': 'integer', 'minimum': 1, 'maximum': 31},
+          {'const': 'last'},
+        ],
+      });
+      expect(props['reference'], {
+        'description': 'What it refers to: a path or a URL.',
+        'anyOf': [
+          {
+            'oneOf': [
+              {r'$ref': r'#/$defs/PathRef'},
+              {r'$ref': r'#/$defs/UrlRef'},
+            ],
+          },
+          {'type': 'null'},
+        ],
+      });
+      expect((props['sets'] as Map)['anyOf'], [
+        {
+          'anyOf': [
+            {r'$ref': r'#/$defs/TodoStatus'},
+            {
+              'type': 'array',
+              'items': {r'$ref': r'#/$defs/TodoStatus'},
+            },
+          ],
+        },
+        {'type': 'null'},
+      ]);
+      expect((props['more'] as Map)['type'], ['array', 'null']);
+      expect((props['more'] as Map)['items'], {
+        'oneOf': [
+          {r'$ref': r'#/$defs/PathRef'},
+          {r'$ref': r'#/$defs/UrlRef'},
+        ],
+      });
+      expect(props['body'], {
+        'description': 'A free body: an object or a string.',
+        'type': ['object', 'string', 'null'],
+      });
+      expect((schedule[r'$defs'] as Map).keys.toList(), [
+        'PathRef',
+        'TodoStatus',
+        'UrlRef',
+      ]);
+      final meta = JsonSchemaValidator({r'$ref': jsonSchemaDialect});
+      expect(
+        meta.errors(jsonDecode(JsonSchemaWriter.encode(schedule))),
+        isEmpty,
+      );
+    });
+
+    test('JS-13 good and bad schedule samples', () {
+      final validator = JsonSchemaValidator(schedule);
+      expect(validator.errors(_sample('schedule_good.yaml')), isEmpty);
+      expect(validator.errors(_sample('schedule_good_2.yaml')), isEmpty);
+      final errors = sortedByPath(
+        validator.errors(_sample('schedule_bad.yaml')),
+      );
+      expect(
+        {for (final e in errors) '${e.location} ${e.keyword}'},
+        {
+          'body type',
+          'day oneOf',
+          'more/0 oneOf',
+          'reference anyOf',
+          'sets anyOf',
+        },
         reason: errors.map((e) => e.formatted).join('\n'),
       );
     });

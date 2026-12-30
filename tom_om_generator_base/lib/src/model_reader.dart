@@ -369,7 +369,8 @@ class ModelReader {
   /// `EnumType.constant`, or its bare name when [qualifiedEnums] is false; a
   /// list as a list (null elements left out); a map as a JSON object with
   /// string keys; a constant object of a class the rules serialize
-  /// ([ModelRules.serializesObject]) as a JSON object of its fields in
+  /// ([ModelRules.serializesObject]), or of the vocabulary's `Shape`, as a
+  /// JSON object of its fields in
   /// declaration order, null fields left out and default values written. Null
   /// for a null value.
   ///
@@ -421,7 +422,8 @@ class ModelReader {
     final mapVal = obj.toMapValue();
     if (mapVal != null) return _serializeMap(mapVal, path, qualifiedEnums);
 
-    if (type is InterfaceType && rules.serializesObject(type)) {
+    if (type is InterfaceType &&
+        (rules.serializesObject(type) || _isVocabularyValue(type))) {
       return _serializeObject(obj, type, path, qualifiedEnums);
     }
 
@@ -456,6 +458,14 @@ class ModelReader {
     }
     return out;
   }
+
+  /// Whether [type] is a value class of the object-model vocabulary
+  /// ([Shape]), which every reader serializes: an annotation argument of the
+  /// vocabulary must read under any rules.
+  static bool _isVocabularyValue(InterfaceType type) =>
+      type.element.name == 'Shape' &&
+      type.element.library.uri.toString() ==
+          'package:tom_om_generator_base/src/vocabulary.dart';
 
   Map<String, Object?> _serializeObject(
     DartObject obj,

@@ -260,3 +260,191 @@ class InverseOf {
   /// The concept that holds [field]; null for the same concept.
   final Type? concept;
 }
+
+/// The JSON types of a value: the members of a union type ([UnionOf]) and
+/// what a reader tells alternatives apart by.
+enum JsonType {
+  /// A JSON object.
+  object,
+
+  /// A JSON array.
+  array,
+
+  /// A string.
+  string,
+
+  /// A whole number.
+  integer,
+
+  /// Any number.
+  number,
+
+  /// `true` or `false`.
+  boolean,
+}
+
+/// What a [Shape] is.
+enum ShapeKind {
+  /// A class or enum of the model ([Shape.of]).
+  type,
+
+  /// A list of a type or a shape ([Shape.listOf]).
+  list,
+
+  /// A string, with an optional pattern and length bounds.
+  string,
+
+  /// A whole number, with optional bounds.
+  integer,
+
+  /// Any number, with optional bounds.
+  number,
+
+  /// `true` or `false`.
+  boolean,
+
+  /// One constant value: a string, number or boolean.
+  constant,
+}
+
+/// One alternative of [OneOf] or [AnyOf] that is a value of its own shape
+/// rather than a class: a number in a range, the constant `last`, a string
+/// of a pattern, a list. A class or enum alternative is written as its type
+/// (`[PathRef, UrlRef]`), or as [Shape.of].
+class Shape {
+  /// A class or enum [of] the model.
+  const Shape.of(Type this.of)
+    : kind = ShapeKind.type,
+      element = null,
+      minimum = null,
+      maximum = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null,
+      value = null;
+
+  /// A list whose elements are [element]: a class or enum (a `Type`) or a
+  /// [Shape].
+  const Shape.listOf(Object this.element)
+    : kind = ShapeKind.list,
+      of = null,
+      minimum = null,
+      maximum = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null,
+      value = null;
+
+  /// A string matching [pattern], [minLength] to [maxLength] characters.
+  const Shape.string({this.pattern, this.minLength, this.maxLength})
+    : kind = ShapeKind.string,
+      of = null,
+      element = null,
+      minimum = null,
+      maximum = null,
+      value = null;
+
+  /// A whole number from [minimum] to [maximum].
+  const Shape.integer({this.minimum, this.maximum})
+    : kind = ShapeKind.integer,
+      of = null,
+      element = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null,
+      value = null;
+
+  /// A number from [minimum] to [maximum].
+  const Shape.number({this.minimum, this.maximum})
+    : kind = ShapeKind.number,
+      of = null,
+      element = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null,
+      value = null;
+
+  /// `true` or `false`.
+  const Shape.boolean()
+    : kind = ShapeKind.boolean,
+      of = null,
+      element = null,
+      minimum = null,
+      maximum = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null,
+      value = null;
+
+  /// Exactly [value]: a string, number or boolean (`'last'`).
+  const Shape.constant(Object this.value)
+    : kind = ShapeKind.constant,
+      of = null,
+      element = null,
+      minimum = null,
+      maximum = null,
+      pattern = null,
+      minLength = null,
+      maxLength = null;
+
+  /// What the shape is.
+  final ShapeKind kind;
+
+  /// The class or enum of a [ShapeKind.type] shape.
+  final Type? of;
+
+  /// The elements of a [ShapeKind.list] shape: a `Type` or a [Shape].
+  final Object? element;
+
+  /// The smallest number.
+  final num? minimum;
+
+  /// The largest number.
+  final num? maximum;
+
+  /// The pattern a string matches.
+  final String? pattern;
+
+  /// The fewest characters of a string.
+  final int? minLength;
+
+  /// The most characters of a string.
+  final int? maxLength;
+
+  /// The constant of a [ShapeKind.constant] shape.
+  final Object? value;
+}
+
+/// The value of the field — each element, for a list field — is exactly one
+/// of [alternatives]: classes or enums of the model (their types) and
+/// [Shape]s. A reader tells them apart by their JSON type, a class by a
+/// required key the others lack, a constant by its value; `validateObjectModel`
+/// reports alternatives it cannot tell apart.
+class OneOf {
+  /// Exactly one of [alternatives].
+  const OneOf(this.alternatives);
+
+  /// The alternatives: a `Type` or a [Shape] each.
+  final List<Object> alternatives;
+}
+
+/// The value of the field — each element, for a list field — is at least
+/// one of [alternatives] (they may overlap), as [OneOf] writes them.
+class AnyOf {
+  /// At least one of [alternatives].
+  const AnyOf(this.alternatives);
+
+  /// The alternatives: a `Type` or a [Shape] each.
+  final List<Object> alternatives;
+}
+
+/// The field holds a value of any of [types] (a union type, e.g. an object
+/// or a string); its Dart type is `Object` (`Object?` when optional, which
+/// adds null).
+class UnionOf {
+  /// A value of one of [types].
+  const UnionOf(this.types);
+
+  /// The JSON types the value may have.
+  final List<JsonType> types;
+}

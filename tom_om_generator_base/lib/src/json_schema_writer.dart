@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'object_model.dart';
 import 'read_model.dart';
+import 'vocabulary.dart';
 
 /// The draft the writer writes.
 const jsonSchemaDialect = 'https://json-schema.org/draft/2020-12/schema';
@@ -184,7 +185,20 @@ class JsonSchemaWriter {
     final spec = field.spec;
     final doc = spec.doc ?? field.docComment;
     final Map<String, Object?> value;
-    if (field.isList) {
+    final alternatives = spec.alternatives;
+    final union = spec.unionTypes;
+    if (union != null) {
+      value = {
+        'type': [for (final t in union) t.name],
+      };
+    } else if (alternatives != null) {
+      final written = {
+        alternatives.kind.name: [
+          for (final a in alternatives.shapes) _shape(a, pending),
+        ],
+      };
+      value = field.isList ? {'type': 'array', 'items': written} : written;
+    } else if (field.isList) {
       value = {
         'type': 'array',
         'items': _valueOf(
@@ -216,6 +230,35 @@ class JsonSchemaWriter {
       schema['default'] = _defaultOf(spec.defaultValue, field);
     }
     return schema;
+  }
+
+  /// The schema of one alternative: a `$ref` for a class or enum (queued in
+  /// [pending]), an array of its element, a typed value with its bounds, or
+  /// a `const`.
+  Map<String, Object?> _shape(ShapeSpec s, List<String> pending) {
+    Map<String, Object?> typed(String type) => {
+      'type': type,
+      'pattern': ?s.pattern,
+      'minLength': ?s.minLength,
+      'maxLength': ?s.maxLength,
+      'minimum': ?s.minimum,
+      'maximum': ?s.maximum,
+    };
+    return switch (s.kind) {
+      ShapeKind.type => () {
+        pending.add(s.target!);
+        return <String, Object?>{r'$ref': '#/\$defs/${s.target}'};
+      }(),
+      ShapeKind.list => {
+        'type': 'array',
+        if (s.element != null) 'items': _shape(s.element!, pending),
+      },
+      ShapeKind.string => typed('string'),
+      ShapeKind.integer => typed('integer'),
+      ShapeKind.number => typed('number'),
+      ShapeKind.boolean => typed('boolean'),
+      ShapeKind.constant => {'const': s.value},
+    };
   }
 
   /// The value keywords of [spec] on [value]: `minimum` / `maximum`,
@@ -276,6 +319,12 @@ class JsonSchemaWriter {
   /// schema without a type becomes `anyOf` with `{"type": "null"}`.
   static Map<String, Object?> _nullable(Map<String, Object?> value) {
     final type = value['type'];
+    if (type is List) {
+      return {
+        ...value,
+        'type': [...type, if (!type.contains('null')) 'null'],
+      };
+    }
     if (type is String && !value.containsKey(r'$ref')) {
       final out = {
         ...value,

@@ -1,0 +1,12 @@
+# A schedule every alternative and the union type of the fixture's Schedule
+# accept: the constant day, a path reference, one status, a list of
+# references of both kinds, a string body.
+day: last
+reference:
+  path: doc/plan.md
+sets: completed
+more:
+  - path: a.md
+  - url: https://example.org/b
+    label: b
+body: free text
