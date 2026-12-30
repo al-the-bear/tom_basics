@@ -20,7 +20,18 @@
 ///   a numbered heading declares a section rather than citing one;
 /// - a document named in view — the same line, or an adjacent line of the
 ///   same comment block (Dart) or paragraph (Markdown) — resolves it;
+/// - a file that declares its home document resolves every other sign of
+///   it (see below);
 /// - anything else is `docs.section-refs.bare`, one report per line.
+///
+/// **The home document.** A file whose references index one document
+/// declares it once: in Dart a comment line
+/// `// Section references: <name>` (`///` too, anywhere in the file), in
+/// Markdown `<!-- section-refs: <name> -->` (outside fenced code). The name is one document the rule accepts as
+/// named, written whole: a `<name>.md` file (backticks allowed), a
+/// standard's numbering (`RFC 7636`) or a configured `namedDocuments` match
+/// (`D2`). A declaration naming anything else, or a second declaration, is
+/// `docs.section-refs.home`, and the file then has no home document.
 ///
 /// **2. Does the named document have the section?** A citation is
 /// attributed to a document: the `.md` file nearest to its left; in a Dart
@@ -31,7 +42,11 @@
 /// numbering (`RFC 2045 §5.1`) and a configured specification name
 /// (`namedDocuments`: `SOM §11.9`) are attributed to nothing, and so is the
 /// run of citations after them (`SOM §11.4, §11.11`), and a bare number
-/// is the citing document's own when it has numbered headings. The document
+/// is the citing document's own when it has numbered headings. A citation
+/// attributed to no document goes to the file's home document when that is
+/// a `.md` file (in Markdown before the citing document's own headings);
+/// a home that is a standard or a configured name attributes it to nothing.
+/// The document
 /// is looked up from the citing file's folder up to the repository, then by
 /// its file name in the document index (only an unambiguous name answers).
 /// A located document without the section is
@@ -132,6 +147,10 @@ class SectionRefsSyntax {
         : '\\b(?:${standards.map(RegExp.escape).join('|')})[\\s-]*\\d[\\d.:-]*';
     final names = [?std, ...namedDocuments].join('|');
     final more = names.isEmpty ? '' : '|$names';
+    homeDocument = RegExp(
+      '^(?:`?[A-Za-z0-9_./-]*[A-Za-z0-9_-]\\.md`?$more)\$',
+      caseSensitive: false,
+    );
     namedSource = RegExp('(\\.md`?$more)\\s*\$', caseSensitive: false);
     _named = names.isEmpty ? null : RegExp('(?:$names)', caseSensitive: false);
     externalStandard = std == null ? null : RegExp('$std\\s*\$');
@@ -145,6 +164,10 @@ class SectionRefsSyntax {
 
   /// A document named immediately left of a sign.
   late final RegExp namedSource;
+
+  /// One whole document name a home declaration may give: a `<name>.md`
+  /// file, a standard's numbering or a configured specification name.
+  late final RegExp homeDocument;
 
   late final RegExp? _named;
 
@@ -246,6 +269,7 @@ List<BareSectionReference> bareSectionReferences(
   String text, {
   required bool prose,
   required SectionRefsSyntax syntax,
+  bool hasHome = false,
 }) {
   final lines = text.split('\n');
   final sections = prose ? ownSectionNumbers(lines) : const <String>{};
@@ -262,6 +286,7 @@ List<BareSectionReference> bareSectionReferences(
       if (!marked) {
         if (syntax.namedSource.hasMatch(left)) continue;
         if (sections.contains(m.group(1))) continue;
+        if (hasHome) continue;
         if (inView ??= syntax.namesDocument(_inView(lines, i, prose: prose))) {
           continue;
         }
@@ -276,6 +301,96 @@ List<BareSectionReference> bareSectionReferences(
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// The home document a file declares.
+
+final _dartHome = RegExp(r'^\s*///?\s*Section references:\s*(.*?)\s*$');
+final _markdownHome = RegExp(r'<!--\s*section-refs:\s*(.*?)\s*-->');
+
+/// A home declaration the rule does not take: its line (1-based), what it
+/// names and why.
+typedef SectionHomeProblem = ({int line, String value, String problem});
+
+/// The home document [text] declares: [document] the name as written
+/// (backticks dropped; null when none is declared or the declaration is not
+/// taken), [isFile] whether it is a `.md` file, and the [problems] of the
+/// declarations not taken.
+typedef SectionHome = ({
+  String? document,
+  bool isFile,
+  List<SectionHomeProblem> problems,
+});
+
+/// The home document of a file ([prose] for Markdown): the first
+/// declaration, when it names one document [syntax] accepts; a declaration
+/// naming anything else, and any further declaration, is a problem, and
+/// then the file has none.
+SectionHome sectionHome(
+  String text, {
+  required bool prose,
+  required SectionRefsSyntax syntax,
+}) {
+  final found = <(int, String)>[];
+  String? fence;
+  final lines = text.split('\n');
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (prose) {
+      final f = _fenceOpen.firstMatch(line);
+      if (f != null) {
+        final c = f.group(1)![0];
+        if (fence == null) {
+          fence = c;
+        } else if (c == fence) {
+          fence = null;
+        }
+        continue;
+      }
+      if (fence != null) continue;
+      for (final m in _markdownHome.allMatches(line)) {
+        if (!sectionSignQuoted(line, m.start)) found.add((i + 1, m.group(1)!));
+      }
+    } else {
+      final m = _dartHome.firstMatch(line);
+      if (m != null) found.add((i + 1, m.group(1)!));
+    }
+  }
+  final problems = <SectionHomeProblem>[];
+  String? document;
+  for (final (index, (line, value)) in found.indexed) {
+    if (index > 0) {
+      problems.add((
+        line: line,
+        value: value,
+        problem:
+            'a second home declaration (the first is on line '
+            '${found.first.$1}): a file has one home document',
+      ));
+      continue;
+    }
+    if (syntax.homeDocument.hasMatch(value)) {
+      document = value.replaceAll('`', '');
+    } else {
+      problems.add((
+        line: line,
+        value: value,
+        problem: value.isEmpty
+            ? 'the home declaration names no document'
+            : 'the home declaration names "$value", which is no document '
+                  'the rule accepts: one `<name>.md` file, a standard\'s '
+                  'numbering or a configured specification name '
+                  '(namedDocuments)',
+      ));
+    }
+  }
+  if (problems.isNotEmpty) document = null;
+  return (
+    document: document,
+    isFile: document != null && document.toLowerCase().endsWith('.md'),
+    problems: problems,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -331,7 +446,9 @@ typedef SectionCitation = ({int line, String? document, String number});
 
 /// The citations of a Dart file: a document named left of a sign carries to
 /// the continuation lines of its comment, and no further.
-List<SectionCitation> dartSectionCitations(String text) {
+///
+/// A citation attributed to no document goes to [home] (a `.md` file).
+List<SectionCitation> dartSectionCitations(String text, {String? home}) {
   final out = <SectionCitation>[];
   String? document;
   var inBlock = false;
@@ -344,7 +461,7 @@ List<SectionCitation> dartSectionCitations(String text) {
     for (final m in _citation.allMatches(line)) {
       final named = _trailingDocument(_leftOf(line, m.start));
       if (named != null) document = named;
-      out.add((line: i + 1, document: document, number: m.group(1)!));
+      out.add((line: i + 1, document: document ?? home, number: m.group(1)!));
     }
   }
   return out;
@@ -361,13 +478,19 @@ String? _named(String text) {
 /// carries through the run of citations written after it; a bare number
 /// after intervening prose is the document's own when it [hasSections],
 /// else attributed to nothing.
+///
+/// A declared home document comes before the document's own headings: a
+/// `.md` file ([home]) takes the bare numbers, a standard or a configured
+/// name ([homeExternal]) attributes them to nothing.
 List<SectionCitation> markdownSectionCitations(
   String text, {
   required String fileName,
   required bool hasSections,
   required SectionRefsSyntax syntax,
+  String? home,
+  bool homeExternal = false,
 }) {
-  final own = hasSections ? fileName : null;
+  final own = homeExternal ? null : home ?? (hasSections ? fileName : null);
   final out = <SectionCitation>[];
   String? run;
   final lines = text.split('\n');
@@ -723,7 +846,7 @@ class SectionRefsRule extends CheckRule {
   String get id => 'docs.section-refs';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>
@@ -966,10 +1089,24 @@ class SectionRefsRule extends CheckRule {
                 (documentNames?.hasMatch(segments.last) ?? false);
       if (!shipped) continue;
 
+      final home = sectionHome(text, prose: isMarkdown, syntax: syntax);
+      for (final h in home.problems) {
+        out.add(
+          RuleFinding(
+            'docs.section-refs.home',
+            h.problem,
+            file: rel,
+            line: h.line,
+            evidence: h.value,
+          ),
+        );
+      }
+      final homeFile = home.isFile ? home.document : null;
       final bare = bareSectionReferences(
         text,
         prose: isMarkdown,
         syntax: syntax,
+        hasHome: home.document != null,
       );
       final bareLines = {for (final b in bare) b.line};
       for (final b in bare) {
@@ -992,12 +1129,14 @@ class SectionRefsRule extends CheckRule {
 
       final source = s.absolute(rel);
       final citations = isDart
-          ? dartSectionCitations(text)
+          ? dartSectionCitations(text, home: homeFile)
           : markdownSectionCitations(
               text,
               fileName: segments.last,
               hasSections: definedSectionNumbers(text).isNotEmpty,
               syntax: syntax,
+              home: homeFile,
+              homeExternal: home.document != null && homeFile == null,
             );
       for (final c in citations) {
         final document = c.document;

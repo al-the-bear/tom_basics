@@ -460,13 +460,41 @@ backlog of them.
 
 | Id | Run class | Holds |
 | --- | --- | --- |
-| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`) |
+| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`). A file may declare its home document (below); a declaration it does not take is `.home` |
 | `docs.source-paths` | `repository` | a `**Source:**` pointer names a path that exists in the document's own folder, the repository, the Tom root or `roots` (`.unresolved`); a backticked `lib/src/<dir>/` claim names a directory that exists or one a removal record (`removalRecords`) names (`.unrecorded`); changelogs are left out by default |
 | `docs.line-citations` | `project` | a Dart comment, an SVG figure or a navigating document (`README.md`, `doc/`, `guides`) names a thing, not a line: `file.ext:42` (`.cross`) or `line 42` with no file (`.self`); the citable extensions are those of the repository's files (`vocabulary`, `extensions`) |
 | `docs.toc` | `repository` | a contents heading (`headings`, default `Table of Contents`) lists every section of its level (`.missing`), no entry that resolves to no heading (`.stale`), in the document's order (`.order`) |
 | `files.svg-wellformed` | `repository` | every SVG (`files`) is well-formed XML (`.malformed`, with line and column; `.unreadable`), since a figure that does not parse renders as nothing |
 | `docs.readme-status` | `project` | the README's `## Status` section (`readme`, `heading`) states the pubspec's version (`.version`) and no test count (`.test-count`, `testCount`); `required` makes a missing section a finding (`.missing`) |
 | `pubspec.boilerplate` | `project` | the pubspec carries no generator placeholder description (`.placeholder-description`), no missing description (`.no-description`, `requireDescription`) and none of the `flutter create` / `dart create` tutorial comments (`.commentary`) |
+
+**The home document of a file.** A file whose `§ n` references all index one
+document says so once, and its bare signs need not name it each time:
+
+- in Dart, a comment line `// Section references: <name>` (`///` too),
+  anywhere in the file;
+- in Markdown, `<!-- section-refs: <name> -->`, outside fenced code and code
+  spans.
+
+The name is one document the rule accepts as named, written whole: a
+`<name>.md` file (backticks allowed, looked up like any cited document), a
+standard's numbering (`RFC 7636`) or a match of a configured
+`namedDocuments` pattern (`D2`). In such a file a `§ n` with no document in
+view is no `.bare` finding (a number after a work-item word is still
+`.work-item`). A citation attributed to no document goes to the home
+document when it is a `.md` file — in Markdown before the file's own
+numbered headings — so its missing sections are `.missing-section`; a home
+that is a standard or a configured name attributes it to nothing. A
+declaration naming anything else (a phrase, two names, nothing) and any
+second declaration are `.home`, and the file then has no home document: its
+bare signs are reported as before. A file that cites several documents
+names each reference instead.
+
+```dart
+// Section references: D2
+
+/// The change kinds are fixed (§8.2); a new one needs a review (§8.4).
+```
 
 `docs.section-refs` and `docs.source-paths` read documents outside their
 repository, so their verdicts are never cached. tom_core's configuration (the

@@ -12,7 +12,7 @@
 /// path; a section by number and by title; a missing file, a missing
 /// section; the workspace folder derived and set).
 ///
-/// Test IDs: AIBBAS-SRF-1..12.
+/// Test IDs: AIBBAS-SRF-1..16 (15, 16: the home document a file declares).
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -605,6 +605,94 @@ void main() {}
         reason: line,
       );
     }
+  });
+
+  test('AIBBAS-SRF-15: a home declaration: a Dart comment line or a '
+      'Markdown comment naming one accepted document is taken; a name the '
+      'rule does not accept, an empty one, two names and a second '
+      'declaration are problems and leave no home; a declaration in a code '
+      'span or a fence is an exhibit [2026-12-30]', () {
+    final syntax = SectionRefsSyntax(namedDocuments: [r'\bD\d+\b']);
+    SectionHome dart(String t) => sectionHome(t, prose: false, syntax: syntax);
+    SectionHome md(String t) => sectionHome(t, prose: true, syntax: syntax);
+
+    var h = dart('/// Doc.\n// Section references: D2\nvoid a() {}\n');
+    expect((h.document, h.isFile, h.problems.length), ('D2', false, 0));
+    h = dart('/// Section references: `doc/spec.md`\n');
+    expect((h.document, h.isFile), ('doc/spec.md', true));
+    h = dart('// Section references: RFC 7636\n');
+    expect((h.document, h.isFile), ('RFC 7636', false));
+    h = md('# T\n\n<!-- section-refs: D4 -->\n');
+    expect((h.document, h.problems.length), ('D4', 0));
+    expect(dart('void a() {}\n').document, isNull);
+
+    for (final bad in [
+      '// Section references: the webwork spec\n',
+      '// Section references:\n',
+      '// Section references: D2 and D3\n',
+    ]) {
+      h = dart(bad);
+      expect(h.document, isNull, reason: bad);
+      expect([for (final x in h.problems) x.line], [1], reason: bad);
+    }
+    h = dart('// Section references: D2\n\n// Section references: D3\n');
+    expect(h.document, isNull);
+    expect([for (final x in h.problems) x.line], [3]);
+    expect(h.problems.single.problem, contains('line 1'));
+
+    expect(
+      md('Write `<!-- section-refs: D2 -->` at the top.\n').document,
+      isNull,
+    );
+    expect(md('```\n<!-- section-refs: D2 -->\n```\n').document, isNull);
+  });
+
+  test('AIBBAS-SRF-16: a declared home document: a bare sign is no fault, '
+      'a work-item sign still is; bare citations go to a home .md file (and '
+      'its missing sections are reported), to nothing for a configured '
+      'name; a bad declaration is docs.section-refs.home and the bare sign '
+      'stays a fault [2026-12-30]', () async {
+    write('ws/repos.yaml', 'repositories: []\n');
+    write('ws/repo/pubspec.yaml', 'name: tom_x\n');
+    write('ws/repo/doc/spec.md', '# Spec\n## 5. Five\n### 5.4 Four\n');
+    write('ws/repo/lib/a.dart', '''
+// Section references: D2
+
+/// The order is fixed (§5.4).
+/// See bug §7.
+void a() {}
+''');
+    write('ws/repo/lib/b.dart', '''
+// Section references: `spec.md`
+
+/// The order is fixed (§5.4); the rest is in §9.
+void b() {}
+''');
+    write('ws/repo/doc/guide.md', '''
+<!-- section-refs: spec.md -->
+# Guide
+
+As §5.4 says, and as §6 does not.
+''');
+    write('ws/repo/lib/c.dart', '''
+// Section references: the webwork specification
+
+/// The order is fixed (§5.4).
+void c() {}
+''');
+    final settings = {
+      'namedDocuments': [r'\bD\d+\b'],
+    };
+    expect(
+      (await run('ws/repo', settings))..sort(),
+      [
+        'docs.section-refs.work-item ws/repo/lib/a.dart:4',
+        'docs.section-refs.missing-section ws/repo/lib/b.dart:3',
+        'docs.section-refs.home ws/repo/lib/c.dart:1',
+        'docs.section-refs.bare ws/repo/lib/c.dart:3',
+        'docs.section-refs.missing-section ws/repo/doc/guide.md:4',
+      ]..sort(),
+    );
   });
 
   test('AIBBAS-SRF-13: a generated line megabytes long with thousands of '

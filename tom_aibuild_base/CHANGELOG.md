@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.50.2
+
+### Added
+
+- `docs.section-refs`: a file may declare its home document — in Dart a
+  comment line `// Section references: <name>`, in Markdown
+  `<!-- section-refs: <name> -->` — naming one document the rule accepts (a
+  `<name>.md` file, a standard's numbering, a `namedDocuments` match). Its
+  bare `§ n` references are then no `.bare` finding (a work-item number still
+  is), and a citation attributed to no document goes to a home `.md` file
+  (to nothing for a standard or configured name). A declaration naming
+  anything else, or a second one, is `docs.section-refs.home` and leaves the
+  file without a home. Rule version 2. AIBBAS-SRF-15, -16 (build_tom
+  secrefshome1, for webwork secrefs1).
+
 ## 0.50.1
 
 ### Added
