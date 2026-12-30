@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.50.0
+## Unreleased (branch basics_api_migration)
+
+A breaking change: it is published as the next minor above `main`'s version at the merge.
 
 ### Changed (breaking)
 
@@ -13,10 +15,19 @@
   `findModelRoot`, `TomRoot`, `Repository`, `Project`, `ConfigFile`,
   `DiscoveryProblem`, `ModelPaths`), the application locks and the tool cache
   (`ToolCache`). Import `package:tom_build_kit_base/tom_build_kit_base.dart`
-  for them; `WorkspaceModel` (the WSOM), the check engine, D4rt, the JSON
-  Schema validator and the AI state stay here. The rules `locks.current` and
-  `locks.sdk` stay with the check engine (tests in
-  `test/check/lock_rules_test.dart`).
+  for them. The rules `locks.current` and `locks.sdk` stay with the check
+  engine (tests in `test/check/lock_rules_test.dart`).
+- `WorkspaceModel` moved to `tom_build_kit_base` too, without its `ai`
+  field: there is one workspace model, buildkit's. The AI state is read from
+  a model with `AiState.of(model)`, and `model.ai` keeps working through the
+  extension `WorkspaceModelAi` (one `AiState` per model). This package holds
+  the AI state, the check engine, D4rt and the JSON Schema validator.
+- The project identity check (`ProjectIdEntry`, `IdentityFinding`,
+  `identityFindings`, `ownIdentityFindings`, `sharedIdentityFindings`), the
+  `ExportedSymbol` class and `kApiSummaryDir` moved to `tom_build_kit_base`;
+  the rules `project.id` and `project.id-unique`, `questKeys`,
+  `exportedSymbolsOf` and `checkApiSummary` stay here. `yamlMapOf` moved with
+  the model.
 
 ## 0.49.4
 

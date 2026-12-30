@@ -26,7 +26,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
-import '../../executors/locks_executor.dart';
+import 'package:tom_build_kit_base/commands.dart';
 import '../../merge_drivers/merge_driver_probe.dart';
 import '../../merge_drivers/merge_l1.dart';
 import '../skill_fleet.dart';

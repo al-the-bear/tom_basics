@@ -166,8 +166,8 @@ class Project {
     required this.groups,
     this.config,
     this.workspaceFolder,
-    String? Function(String absolutePath)? repositoryOf,
-  }) : _repositoryOf = repositoryOf;
+    this._repositoryOf,
+  });
 
   /// The entry `buildkit :projects --json` prints for it (paths relative to
   /// the project scope), as tom_build_base lists it.

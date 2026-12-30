@@ -38,6 +38,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
+import 'package:tom_build_kit_base/commands.dart' show kApiSummaryDir;
 
 import 'exported_api.dart';
 
@@ -97,9 +98,6 @@ class ApiSummaryReport {
 
   bool get clean => missing.isEmpty && stale.isEmpty;
 }
-
-/// Where the summaries live, relative to a package.
-const kApiSummaryDir = 'doc/api';
 
 /// The summary files of the package at [packageDir]: `api_summary_*.md` in
 /// `doc/api/`, the index left out.

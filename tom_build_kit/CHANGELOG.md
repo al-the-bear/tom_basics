@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- buildkit is a thin application on `tom_build_kit_base`: the generic
+  commands (definitions, executors and the libraries they use) moved there;
+  this package assembles them with the commands that stay with buildkit
+  (`:check`, `:model`, the `:ws-*` commands, the fleet skills, the merge
+  drivers) and fills the library's hooks (`buildkitHooks`,
+  `installBuildkitHooks()`). Output and options are unchanged. The library
+  `package:tom_build_kit/unreferenced_exports.dart` is gone: the audit is in
+  `package:tom_build_kit_base/commands.dart`.
+
 ## 1.115.5
 
 ### Fixed

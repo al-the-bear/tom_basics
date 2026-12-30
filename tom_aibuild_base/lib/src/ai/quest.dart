@@ -8,7 +8,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:tom_todo_model/tom_todo_model.dart';
-import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'document.dart';
@@ -209,8 +208,3 @@ class Quest {
   static List<String> _strings(Object? list) =>
       list is List ? [for (final e in list) '$e'] : const [];
 }
-
-/// [doc] as a plain map of `package:yaml` values (a YAML mapping's keys as
-/// strings); null when it is no mapping.
-Map<String, Object?>? yamlMapOf(Object? doc) =>
-    doc is YamlMap ? {for (final e in doc.entries) '${e.key}': e.value} : null;

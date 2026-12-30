@@ -17,7 +17,7 @@ the status table for what actually ships today.
 > reflects the *true* state as of AD6.
 
 | Component | Status |
-|-----------|--------|
+| --- | --- |
 | `--guide` flag parsed by the arg parser | ✅ Implemented |
 | `GuidedMode` utility class | ✅ Implemented — driver-injectable + unit-tested (`BK-GUIDE-*`) |
 | `PromptDriver` abstraction (`DcliPromptDriver` / `ScriptedPromptDriver`) | ✅ Implemented — makes guided flows testable |
@@ -42,7 +42,7 @@ terminal binding, which is exercised interactively.
 ## Testing guided flows (PromptDriver)
 
 Guided-mode flow logic is decoupled from terminal I/O through the
-`PromptDriver` abstraction (`lib/src/guided/prompt_driver.dart`):
+`PromptDriver` abstraction (tom_build_kit_base `lib/src/guided/prompt_driver.dart`):
 
 - **`DcliPromptDriver`** — the default; performs real terminal I/O via `dcli`.
 - **`ScriptedPromptDriver`** — a test double that replays a fixed list of
@@ -76,7 +76,7 @@ Guided mode provides a step-by-step, menu-driven interface for git operations ac
 
 ### Main Flow vs Sub-Flows
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                      MAIN FLOW                                   │
 │  Starts with command intent → Ends with operation complete      │
@@ -104,7 +104,7 @@ Guided mode provides a step-by-step, menu-driven interface for git operations ac
 ### Flow Types
 
 | Flow Type | Behavior | Example |
-|-----------|----------|---------|
+| --- | --- | --- |
 | **Main Flow** | Linear progression → Execute → Exit | gitcommit: stage → message → push → done |
 | **Sub-Flow** | Complete task → Return to parent | File picker: select → confirm → back to staging step |
 | **Optional Branch** | Offer choice that may skip steps | "Skip staging" bypasses file selection |
@@ -130,7 +130,7 @@ bk :gitmerge -g
 
 **Note:** gitstatus is unique - it's read-only, so it offers follow-up actions.
 
-```
+```text
 === Git Status - Guided Mode ===
 
 Pre-flight:
@@ -147,7 +147,8 @@ Choose [1-4]:
 ```
 
 **After showing status (offers follow-up since gitstatus is read-only):**
-```
+
+```text
 --- Status Overview ---
 
   ✓ tom2 (main) - clean, up to date
@@ -167,7 +168,7 @@ Quick actions:
 
 ### gitcommit -g
 
-```
+```text
 === Git Commit - Guided Mode ===
 
 Repositories with changes:
@@ -185,7 +186,8 @@ Choose [1-5]:
 ```
 
 **If "Select by project scope" selected:**
-```
+
+```text
 What to include?
   1. All changed projects (complete)
   2. All changed projects (select scope per project)
@@ -196,7 +198,8 @@ Choose [1-4]:
 ```
 
 **Project scope selection (using interact MultiSelect):**
-```
+
+```text
 Select scope for tom_core_kernel
   (Space to toggle, Enter to confirm)
 
@@ -207,7 +210,8 @@ Select scope for tom_core_kernel
 ```
 
 **Step 2: Commit message:**
-```
+
+```text
 Step 2: Enter commit message
 
 Commit message: |
@@ -217,7 +221,8 @@ Hint: Start with a verb (Add, Fix, Update, Refactor, Remove)
 ```
 
 **Step 3: Push options:**
-```
+
+```text
 Step 3: Push options
 
   1. Commit and push (default)
@@ -229,7 +234,8 @@ Choose [1-4]:
 ```
 
 **Step 4: Confirmation:**
-```
+
+```text
 Commands to execute in each repository:
   git add -A
   git commit -m "Add new feature"
@@ -241,7 +247,8 @@ Proceed? [Y/n]:
 ```
 
 **After execution (main flow complete - exits):**
-```
+
+```text
 --- Commit Complete ---
 
 Results:
@@ -258,7 +265,7 @@ Done. 3 repositories committed and pushed.
 
 **Use case:** Pull latest changes safely across all repositories.
 
-```
+```text
 === Git Pull - Guided Mode ===
 
 Pre-flight check:
@@ -277,7 +284,8 @@ Choose [1-5]:
 ```
 
 **If conflicts likely:**
-```
+
+```text
 ⚠️  Potential merge conflicts detected:
 
   tom_module_d4rt:
@@ -297,7 +305,7 @@ Choose [1-4]:
 
 ### gitbranch -g
 
-```
+```text
 === Git Branch - Guided Mode ===
 
 What would you like to do?
@@ -313,7 +321,8 @@ Choose [1-7]:
 ```
 
 **If "Create new branch" selected:**
-```
+
+```text
 Enter new branch name: feature/
 
 Hint: Common prefixes:
@@ -324,7 +333,7 @@ Hint: Common prefixes:
   chore/    - Maintenance tasks
 ```
 
-```
+```text
 Create from:
   1. Current branch (main)
   2. Remote main (origin/main)
@@ -334,7 +343,7 @@ Create from:
 Choose [1-4]:
 ```
 
-```
+```text
 After creating:
   1. Checkout the new branch (default)
   2. Stay on current branch
@@ -346,7 +355,7 @@ Choose [1-2]:
 
 ### gittag -g
 
-```
+```text
 === Git Tag - Guided Mode ===
 
 What would you like to do?
@@ -361,7 +370,8 @@ Choose [1-6]:
 ```
 
 **If "Create new tag" selected:**
-```
+
+```text
 Tag type:
   1. Lightweight tag (just a name)
   2. Annotated tag (recommended, includes metadata)
@@ -369,7 +379,7 @@ Tag type:
 Choose [1-2]:
 ```
 
-```
+```text
 Enter tag name: v
 
 Hint: Common formats:
@@ -382,7 +392,7 @@ Hint: Common formats:
 
 ### gitsync -g
 
-```
+```text
 === Git Sync - Guided Mode ===
 
 Sync performs: stash → fetch → merge → push
@@ -403,7 +413,8 @@ Choose [1-5]:
 ```
 
 **If "Custom" selected:**
-```
+
+```text
 Custom sync options:
 
   [x] Stash uncommitted changes
@@ -420,7 +431,7 @@ Toggle options with number keys, Enter to proceed:
 
 ### gitclean -g
 
-```
+```text
 === Git Clean - Guided Mode ===
 
 ⚠️  WARNING: This permanently deletes untracked files!
@@ -433,7 +444,8 @@ Choose [1-2]:
 ```
 
 **After preview:**
-```
+
+```text
 Found 15 untracked files:
 
   src/
@@ -456,7 +468,7 @@ Choose [1-5]:
 
 ### gitcheckout -g
 
-```
+```text
 === Git Checkout - Guided Mode ===
 
 What would you like to checkout?
@@ -472,7 +484,8 @@ Choose [1-7]:
 ```
 
 **If "Existing branch" selected:**
-```
+
+```text
 Local branches:
   1. * main (current)
   2.   feature/auth
@@ -490,7 +503,7 @@ Enter number or branch name:
 
 ### gitreset -g
 
-```
+```text
 === Git Reset - Guided Mode ===
 
 ⚠️  WARNING: Reset can discard work!
@@ -506,7 +519,8 @@ Choose [1-5]:
 ```
 
 **If any reset option selected:**
-```
+
+```text
 Reset to:
   1. HEAD (current commit)
   2. HEAD~1 (previous commit)
@@ -517,7 +531,8 @@ Choose [1-4]:
 ```
 
 **If "Hard" selected:**
-```
+
+```text
 ⚠️  DANGER: Hard reset will permanently discard:
   - All uncommitted changes
   - All staged changes
@@ -530,7 +545,7 @@ Type 'yes' to confirm, or 'n' to cancel:
 
 ### gitprune -g
 
-```
+```text
 === Git Prune - Guided Mode ===
 
 This removes stale remote-tracking branches.
@@ -554,7 +569,7 @@ Choose [1-3]:
 
 ### gitstash -g
 
-```
+```text
 === Git Stash - Guided Mode ===
 
 What would you like to do?
@@ -571,7 +586,7 @@ Choose [1-5]:
 
 ### gitunstash -g
 
-```
+```text
 === Git Unstash - Guided Mode ===
 
 Existing stashes:
@@ -593,7 +608,7 @@ Choose [1-5]:
 
 ### gitcompare -g
 
-```
+```text
 === Git Compare - Guided Mode ===
 
 Compare current branch with:
@@ -607,7 +622,8 @@ Choose [1-5]:
 ```
 
 **Output format:**
-```
+
+```text
 How to display differences?
   1. Summary only (files changed)
   2. Statistics (lines added/removed)
@@ -621,7 +637,7 @@ Choose [1-4]:
 
 ### gitmerge -g
 
-```
+```text
 === Git Merge - Guided Mode ===
 
 Merge into current branch (main)?
@@ -634,7 +650,8 @@ Choose [1-4]:
 ```
 
 **If merging:**
-```
+
+```text
 Select branch to merge:
   1. feature/auth
   2. feature/dashboard
@@ -644,7 +661,7 @@ Select branch to merge:
 Choose [1-4]:
 ```
 
-```
+```text
 Merge strategy:
   1. Standard merge (creates merge commit if needed)
   2. Squash (combine all commits into one)
@@ -658,7 +675,7 @@ Choose [1-4]:
 
 ### gitsquash -g
 
-```
+```text
 === Git Squash - Guided Mode ===
 
 Squash combines all commits from a branch into one change.
@@ -671,7 +688,7 @@ Select branch to squash:
 Choose [1-3]:
 ```
 
-```
+```text
 After squash:
   1. Auto-commit with message
   2. Leave staged (manual commit later)
@@ -683,7 +700,7 @@ Choose [1-2]:
 
 ### gitrebase -g
 
-```
+```text
 === Git Rebase - Guided Mode ===
 
 ⚠️  WARNING: Rebase rewrites history!
@@ -708,7 +725,7 @@ Choose [1-6]:
 
 Uses `GuidedMode.menu` (single-select via the `PromptDriver`):
 
-```
+```text
 What files to stage?
   > All files (git add -A) [default]
     Tracked files only (git add -u)
@@ -723,7 +740,7 @@ Use arrow keys to navigate, Enter to select
 
 Uses `GuidedMode.confirm`:
 
-```
+```text
 Proceed? [Y/n]: 
 ```
 
@@ -735,7 +752,7 @@ Proceed? [Y/n]:
 Uses the toggle-menu multi-select in `GuidedMode.multiSelect` /
 `ProjectGroupPicker`:
 
-```
+```text
 Select scope (Space to toggle, Enter to confirm):
 
   [x] Complete project
@@ -745,6 +762,7 @@ Select scope (Space to toggle, Enter to confirm):
 ```
 
 Keys:
+
 - Enter on an item - Toggle selection
 - Choose "Done" - Confirm the current selection
 
@@ -804,7 +822,7 @@ final message = gm.input('Commit message',
 For git operations, files are selected by project scope rather than individual files:
 
 | Scope | Folders | Description |
-|-------|---------|-------------|
+| --- | --- | --- |
 | Complete project | `.` | All files in the project |
 | Code only | `bin/`, `lib/` | Source code folders |
 | Examples | `example/` | Example code |
@@ -812,15 +830,15 @@ For git operations, files are selected by project scope rather than individual f
 
 ### Guided Mode Utilities
 
-Implementation in `lib/src/guided/`:
+Implementation in tom_build_kit_base `lib/src/guided/`:
 
-| File | Purpose |
-|------|---------|---|
-| `guided_mode.dart` | `GuidedMode` class with menu, multiSelect, confirm, input, showPreview |
-| `prompt_driver.dart` | `PromptDriver` abstraction (`DcliPromptDriver` / `ScriptedPromptDriver`) |
-| `guided_git_flows.dart` | `GuidedGitFlows` — flow-per-git-command → resolved option flags + dispatch helpers |
-| `project_group_picker.dart` | `ProjectGroupPicker` for project scope selection |
-| `guided.dart` | Barrel export |
+| File | Purpose | |
+| --- | --- | --- |
+| `guided_mode.dart` | `GuidedMode` class with menu, multiSelect, confirm, input, showPreview | |
+| `prompt_driver.dart` | `PromptDriver` abstraction (`DcliPromptDriver` / `ScriptedPromptDriver`) | |
+| `guided_git_flows.dart` | `GuidedGitFlows` — flow-per-git-command → resolved option flags + dispatch helpers | |
+| `project_group_picker.dart` | `ProjectGroupPicker` for project scope selection | |
+| `guided.dart` | Barrel export | |
 
 ### Usage in Tools
 
@@ -859,7 +877,7 @@ Future<bool> _runGuided(String executionRoot, WorkspaceNavigationArgs navArgs) a
 
 Each guided mode is a state machine:
 
-```
+```text
 ┌──────────────┐
 │   Start      │
 └──────┬───────┘

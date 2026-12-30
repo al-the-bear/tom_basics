@@ -12,16 +12,26 @@ topics:
   - workspace
 
 environment:
-  sdk: ^3.11.4
+  sdk: ^3.14.0
 
 dependencies:
+  # The commands' option parsing beside tom_build_base's (:pubget, :pubupdate,
+  # the project scanner).
+  args: ^2.7.0
   # Comparing YAML read back in ConfigEditor.
   collection: ^1.18.0
   # The tool cache's content hashes.
   crypto: ^3.0.6
+  # WorkspaceModel.files and the commands' file patterns match globs.
+  glob: ^2.1.3
+  # :docsite renders each package README to HTML.
+  markdown: ^7.3.1
+  meta: ^1.16.0
   path: ^1.9.0
   # The versions of the application locks.
   pub_semver: ^2.2.1
+  # :dcli runs DCli scripts; the environment the commands run them in.
+  tom_dcli: ^10.4.7+tom.1
   # The command-line framework, the traversal and the repos.yaml readers the
   # workspace is discovered with; project ids and natures.
   tom_build_base: ^2.83.0
@@ -32,3 +42,8 @@ dependencies:
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.25.6
+  # The workspace clone the model's whole-workspace test runs on. By path,
+  # the workspace's development mode; the staged copy that publishes this
+  # package drops path dev dependencies.
+  tom_test_support:
+    path: ../tom_test_support

@@ -16,10 +16,10 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../ai/quest.dart';
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
-import '../model/workspace_model.dart';
+
+import '../ai/ai_state.dart';
 import 'builtin_rules.dart';
 import 'rule.dart';
-import 'rules/project_identity.dart' show ProjectIdEntry;
 import 'snapshot.dart';
 import 'verdict_cache.dart';
 

@@ -19,7 +19,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../dirty/dirty_preflight.dart' show skillDirtyPreflightHook;
 
 import '../../buildkit_tool.dart' show fleetSkillsGroup;
-import '../../executors/locks_executor.dart';
+import 'package:tom_build_kit_base/commands.dart';
 import '../skill_fleet.dart';
 import '../skill_messages.dart' show skillUsageExitCode;
 import 'skill_artefacts.dart' show SkillTargets;

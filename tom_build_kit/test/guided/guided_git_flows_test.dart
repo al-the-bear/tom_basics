@@ -15,9 +15,12 @@
 @TestOn('!browser')
 library;
 
-import 'package:tom_build_kit/src/guided/guided_git_flows.dart';
-import 'package:tom_build_kit/src/guided/guided_mode.dart';
-import 'package:tom_build_kit/src/guided/prompt_driver.dart';
+// The assembled buildkit's tests also check tom_build_kit_base's internal
+// steps it runs (one repository, released together).
+// ignore_for_file: implementation_imports
+import 'package:tom_build_kit_base/src/guided/guided_git_flows.dart';
+import 'package:tom_build_kit_base/src/guided/guided_mode.dart';
+import 'package:tom_build_kit_base/src/guided/prompt_driver.dart';
 import 'package:test/test.dart';
 
 /// Build a resolver whose prompts replay [answers].

@@ -4,6 +4,7 @@ library;
 
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/tom_build_kit.dart';
+import 'package:tom_build_kit_base/commands.dart';
 
 Future<void> main(List<String> args) async {
   // Run inside the shared console_markdown zone (tom_build_base) so

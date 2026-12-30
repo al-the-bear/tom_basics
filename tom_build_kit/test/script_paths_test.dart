@@ -8,11 +8,14 @@
 //   `dart run` for a package executable;
 // - BK-DSC-2 the tests start buildkit through dartScriptArgs;
 // - BK-DSC-3 no source file passes a script path to `dart run`.
+// The assembled buildkit's tests also check tom_build_kit_base's internal
+// steps it runs (one repository, released together).
+// ignore_for_file: implementation_imports
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:tom_build_kit/src/v2/dart_script_command.dart';
+import 'package:tom_build_kit_base/src/v2/dart_script_command.dart';
 
 import 'helpers/dart_script.dart';
 

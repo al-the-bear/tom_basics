@@ -10,15 +10,22 @@
 @Timeout(Duration(minutes: 2))
 library;
 
+// The assembled buildkit's tests also check tom_build_kit_base's internal
+// steps it runs (one repository, released together).
+// ignore_for_file: implementation_imports
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
-import 'package:tom_build_kit/src/v2/executors/unreferenced_executor.dart';
-import 'package:tom_build_kit/unreferenced_exports.dart';
+import 'package:tom_build_kit_base/src/v2/executors/unreferenced_executor.dart';
+import 'package:tom_build_kit_base/commands.dart';
+import 'package:tom_build_kit/tom_build_kit.dart';
 
 void main() {
+  // The generic commands read buildkit's hooks (BuildKitHooks).
+  setUpAll(installBuildkitHooks);
+
   // Scratch trees go to this package's gitignored ztmp/, never the system
   // temporary directory.
   final scratch = Directory(p.join(Directory.current.path, 'ztmp', 'unref'));

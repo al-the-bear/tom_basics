@@ -5,11 +5,12 @@ library;
 
 import 'package:tom_aibuild_base/d4rt.dart' show ScriptEngine, ScriptHost;
 import 'package:tom_build_base/tom_build_base_v2.dart';
+import 'package:tom_build_kit_base/commands.dart' show wrapWiredGenerator;
 
 import '../version.versioner.dart';
 import 'buildkit_executors.dart';
+import 'buildkit_hooks.dart';
 import 'buildkit_tool.dart';
-import 'incremental/generator_steps.dart';
 import 'step_handlers.dart';
 
 export 'step_handlers.dart' show buildkitPipelineStepHandlers;
@@ -31,6 +32,7 @@ ToolRunner createBuildkitRunner({
   RunRecorder? recorder,
 }) {
   ScriptEngine.host = const ScriptHost('buildkit', BuildkitVersionInfo.version);
+  installBuildkitHooks();
   return _runner(output, executors, recorder);
 }
 

@@ -8,6 +8,9 @@
 @Timeout(Duration(minutes: 4))
 library;
 
+// The assembled buildkit's tests also check tom_build_kit_base's internal
+// steps it runs (one repository, released together).
+// ignore_for_file: implementation_imports
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -15,7 +18,7 @@ import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_runner.dart';
-import 'package:tom_build_kit/src/v2/executors/regenerate_executor.dart';
+import 'package:tom_build_kit_base/src/v2/executors/regenerate_executor.dart';
 
 /// Reads `../lib_pkg/src/*.txt`, writes `../lib_pkg/gen/all.txt` (their
 /// text, upper case) and counts its runs in the file named by its argument.

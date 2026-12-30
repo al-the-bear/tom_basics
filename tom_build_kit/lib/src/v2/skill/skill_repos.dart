@@ -18,7 +18,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
-import '../../wssetup/wssetup.dart'
+import 'package:tom_build_kit_base/commands.dart'
     show blockWritten, wssetupBlockBegin, wssetupBlockEnd;
 import 'skill_fleet.dart';
 

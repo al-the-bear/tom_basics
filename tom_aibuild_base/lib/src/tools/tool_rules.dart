@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 import '../check/rule.dart';
 import '../check/rules/rule_process.dart';
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
-import '../model/workspace_model.dart';
 
 /// A rule that runs [declaration]'s program and judges its exit code.
 class ToolRule extends CheckRule {

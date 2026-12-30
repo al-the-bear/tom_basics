@@ -13,7 +13,6 @@ import '../check/markdown.dart';
 import '../check/rule.dart';
 import '../check/snapshot.dart';
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
-import '../model/workspace_model.dart';
 
 /// A project as a script sees it.
 class ScriptProject {

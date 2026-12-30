@@ -5,5 +5,15 @@
 - The BKOM of the Tom build tools, moved from `tom_aibuild_base` 0.49.4 with
   its tests: the discovery of the root, repositories and projects, the typed
   build-file configuration with its schema declarations and editor, the
-  application locks and the tool cache. Hand-written; the WSOM of
-  `tom_aibuild_base` extends it.
+  application locks and the tool cache. Hand-written.
+- `WorkspaceModel`, the one workspace model (without the AI state, which
+  `tom_aibuild_base` reads from it), and the project identity check, moved
+  from `tom_aibuild_base`.
+- buildkit's generic commands, moved from `tom_build_kit` 1.115.5 with their
+  unit tests (library `commands.dart`): the command definitions and executors
+  of the build, documentation, configuration, lock, package and release,
+  pub, git and workspace-setup commands, the incremental steps, the guided
+  git flows and the binaries build. What they need from an application (its
+  tool definition and version, the D4rt engine, the analyzer checks, the
+  quests' issue keys, the fleet setup) comes through `BuildKitHooks`, which
+  the application installs.

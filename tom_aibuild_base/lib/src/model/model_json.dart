@@ -7,7 +7,8 @@ import 'package:tom_build_base/tom_build_base_v2.dart' show RepoKind;
 
 import '../check/rule.dart';
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
-import 'workspace_model.dart';
+
+import '../ai/ai_state.dart';
 
 /// The version of the JSON's form; raised only for a change a reader of
 /// the older form cannot follow.

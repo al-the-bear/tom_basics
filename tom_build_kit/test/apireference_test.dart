@@ -8,12 +8,15 @@
 @Timeout(Duration(minutes: 6))
 library;
 
+// The assembled buildkit's tests also check tom_build_kit_base's internal
+// steps it runs (one repository, released together).
+// ignore_for_file: implementation_imports
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:tom_build_kit/src/apireference/api_reference.dart';
+import 'package:tom_build_kit_base/src/apireference/api_reference.dart';
 
 import 'helpers/dart_script.dart';
 

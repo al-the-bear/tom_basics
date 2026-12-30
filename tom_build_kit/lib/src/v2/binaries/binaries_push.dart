@@ -26,7 +26,7 @@ import '../skill/ai/ai_paths.dart';
 import '../skill/code/skill_git.dart';
 import '../skill/code/skill_log.dart';
 import '../ws/ws_common.dart';
-import 'binaries_messages.dart';
+import 'package:tom_build_kit_base/commands.dart';
 
 /// One push of tom_binaries.
 class SkillPushBinariesRun {

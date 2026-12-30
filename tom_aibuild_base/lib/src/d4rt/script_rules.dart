@@ -14,7 +14,6 @@ import 'package:tom_build_base/tom_build_base_v2.dart'
 import '../check/check_runner.dart' show ConditionEvaluator;
 import '../check/rule.dart';
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
-import '../model/workspace_model.dart';
 import 'facade.dart';
 import 'script_engine.dart';
 

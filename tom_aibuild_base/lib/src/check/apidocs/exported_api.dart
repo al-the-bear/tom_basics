@@ -12,6 +12,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:path/path.dart' as p;
+import 'package:tom_build_kit_base/commands.dart' show ExportedSymbol;
 import 'package:tom_build_base/seams.dart'
     show PublicDeclaration, exportedDeclarationsOf;
 
@@ -20,48 +21,6 @@ import 'package:tom_build_base/seams.dart'
 const _objectMembers = {'toString', 'hashCode', 'noSuchMethod', 'runtimeType'};
 
 final _identifier = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*');
-
-/// One exported symbol the audit checked.
-class ExportedSymbol {
-  const ExportedSymbol({
-    required this.package,
-    required this.file,
-    required this.line,
-    required this.symbol,
-    required this.kind,
-    required this.namedInOwnFile,
-    required this.usedWithinDeclaration,
-    this.declaredTestSeam = false,
-  });
-
-  final String package;
-
-  /// Absolute path of the declaring file.
-  final String file;
-  final int line;
-
-  /// `Name` or `Type.member`.
-  final String symbol;
-
-  /// `class`, `function`, `getter`, `method`, `field`, `constructor`, …
-  final String kind;
-
-  /// Whether the declaring file names the symbol outside its own declaration
-  /// — outside the body of the type that holds it, for a member.
-  final bool namedInOwnFile;
-
-  /// Whether the symbol is used **inside** its own declaration — by its own
-  /// type's other members, for a member. An unreferenced symbol that is has
-  /// the wrong visibility and becomes private; one that is not is deleted.
-  final bool usedWithinDeclaration;
-
-  /// Whether the declaration — or the type that holds it — is marked
-  /// `@visibleForTesting`: a test seam, stated where it is.
-  final bool declaredTestSeam;
-
-  @override
-  String toString() => '$package $symbol ($kind) at ${p.basename(file)}:$line';
-}
 
 /// The public API of the package [packageName] at [packageDir]: the
 /// top-level declarations its `lib/*.dart` entry points export

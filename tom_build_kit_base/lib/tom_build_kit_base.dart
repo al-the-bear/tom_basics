@@ -141,7 +141,8 @@ export 'src/model/config_file.dart'
         ConfigFileKind,
         kMasterConfigFile,
         kProjectConfigFile,
-        schemaRefOf;
+        schemaRefOf,
+        yamlMapOf;
 export 'src/model/discovery.dart'
     show
         ModelRoot,
@@ -158,5 +159,14 @@ export 'src/model/discovery_problem.dart'
 export 'src/model/layout.dart'
     show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;
 export 'src/model/paths.dart' show ModelPaths;
+export 'src/model/project_identity.dart'
+    show
+        IdentityFinding,
+        ProjectIdEntry,
+        identityFindings,
+        ownIdentityFindings,
+        sharedIdentityFindings;
+export 'src/model/workspace_model.dart'
+    show WorkspaceModel, WorkspaceModelException;
 export 'src/tools/tool_cache.dart'
     show CompiledTool, ToolCache, ToolCacheException, toolCacheFolder;

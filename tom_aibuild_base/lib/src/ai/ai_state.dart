@@ -27,6 +27,17 @@ class AiState {
     required this.fleetPath,
   }) : _paths = paths;
 
+  /// The AI state of [model]'s root: its `_ai` folder and its fleet setup
+  /// (`.tom/fleet.yaml`). One instance per model, so what it reads (and the
+  /// problems it finds) is read once.
+  factory AiState.of(WorkspaceModel model) => _ofModel[model] ??= AiState(
+    paths: model.paths,
+    folder: model.root.aiFolder,
+    fleetPath: '${model.root.configFolder}/fleet.yaml',
+  );
+
+  static final _ofModel = Expando<AiState>('AiState.of');
+
   final ModelPaths _paths;
 
   /// The AI folder relative to the root (`_ai`).
@@ -147,4 +158,12 @@ class AiState {
   void _problem(String rel, String message) => problems.add(
     DiscoveryProblem(DiscoveryProblemCode.recordInvalid, rel, message),
   );
+}
+
+/// The AI state of a [WorkspaceModel], read on first use: `model.ai` is
+/// [AiState.of] (the model itself is tom_build_kit_base's and knows nothing of
+/// `_ai`).
+extension WorkspaceModelAi on WorkspaceModel {
+  /// The quests, the fleet setup and the todo corpus of the model's root.
+  AiState get ai => AiState.of(this);
 }

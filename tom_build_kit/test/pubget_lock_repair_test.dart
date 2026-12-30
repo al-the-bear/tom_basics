@@ -18,6 +18,7 @@ import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_runner.dart';
+import 'package:tom_build_kit_base/commands.dart';
 
 String lock(String tomX) =>
     'packages:\n'

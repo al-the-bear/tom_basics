@@ -13,8 +13,12 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/tom_build_kit.dart';
+import 'package:tom_build_kit_base/commands.dart';
 
 void main() {
+  // The generic commands read buildkit's hooks (BuildKitHooks).
+  setUpAll(installBuildkitHooks);
+
   late Directory root;
   late Directory project;
 

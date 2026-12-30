@@ -5,6 +5,8 @@ library;
 
 import 'dart:io';
 
+import 'package:yaml/yaml.dart';
+
 /// What a [ConfigFile] configures.
 enum ConfigFileKind {
   /// `buildkit_master.yaml`: a workspace (the one workspace marker).
@@ -68,3 +70,8 @@ String? schemaRefOf(File file) {
   }
   return null;
 }
+
+/// [doc] as a plain map of `package:yaml` values (a YAML mapping's keys as
+/// strings); null when it is no mapping.
+Map<String, Object?>? yamlMapOf(Object? doc) =>
+    doc is YamlMap ? {for (final e in doc.entries) '${e.key}': e.value} : null;

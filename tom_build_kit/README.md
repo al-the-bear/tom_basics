@@ -44,10 +44,18 @@ Both share the same engine. buildkit is a **v2 tool**: it declares a
 `CommandExecutor`s (`createBuildkitExecutors()`). The `bin/buildkit.dart`
 entry point hands both to a `ToolRunner` from `tom_build_base`, which parses the
 arguments, resolves the project/git traversal, runs the chosen executor against
-each matched folder, and renders a consistent errors/skips summary. buildkit
-itself contributes the *commands*; the *framework* — parsing, traversal,
-pipelines, option precedence, multi-workspace navigation — lives in
-`tom_build_base`.
+each matched folder, and renders a consistent errors/skips summary. The
+*framework* — parsing, traversal, pipelines, option precedence,
+multi-workspace navigation — lives in `tom_build_base`.
+
+buildkit is a thin application: the generic build commands (their definitions,
+executors and the libraries they use) and the workspace model they read are
+the library [`tom_build_kit_base`](../tom_build_kit_base/README.md). This
+package assembles them with the commands that stay with buildkit — `:check`,
+`:model`, the `:ws-*` commands, the fleet skills (`:skill-*`) and the merge
+drivers — and fills the library's hooks (`buildkitHooks`: buildkit's
+version, the D4rt engine and the analyzer checks of `tom_aibuild_base`, the
+fleet helpers).
 
 ### How a command flows
 
@@ -235,9 +243,10 @@ buildkit -p . :unreferenced            # exit code is the verdict
 buildkit -p . :unreferenced --verbose  # also lists the allowlisted symbols
 ```
 
-The audit is also a library, `package:tom_build_kit/unreferenced_exports.dart`
+The audit is also a library, in `package:tom_build_kit_base/commands.dart`
 (`UnreferencedExportsConfig.load(dir).audit()`), for a suite that holds its
-repository to it.
+repository to it; it reads the exported API through the hook an application
+installs (`BuildKitHooks.exportedSymbols`, buildkit's `installBuildkitHooks()`).
 
 ### Dependency commands
 

@@ -16,6 +16,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/buildkit_executors.dart';
 import 'package:tom_build_kit/src/v2/buildkit_runner.dart';
 import 'package:tom_build_kit/src/v2/executors/model_executor.dart';
+import 'package:tom_build_kit_base/commands.dart';
 
 const _projectFile = '''
 # yaml-language-server: \$schema=../../.tom/json-schema/buildkit/buildkit.schema.json

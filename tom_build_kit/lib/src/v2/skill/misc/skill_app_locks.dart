@@ -17,7 +17,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
-import '../../executors/locks_executor.dart';
+import 'package:tom_build_kit_base/commands.dart';
 import '../code/skill_repo_steps.dart';
 
 /// The skill's name in its messages.

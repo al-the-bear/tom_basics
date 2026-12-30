@@ -41,8 +41,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import '../../platform_utils.dart';
-import '../../wssetup/wssetup.dart';
+import 'package:tom_build_kit_base/commands.dart';
 import '../merge_drivers/merge_driver_probe.dart';
 import '../merge_drivers/merge_drivers.dart';
 import '../skill/ai/ai_merge_drivers.dart' show AiMergeDrivers;

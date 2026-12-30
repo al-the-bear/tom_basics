@@ -9,6 +9,7 @@ library;
 import 'dart:io';
 
 import 'package:tom_aibuild_base/tom_aibuild_base.dart';
+import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
 Future<void> main(List<String> args) async {
   final watch = Stopwatch()..start();

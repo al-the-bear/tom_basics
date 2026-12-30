@@ -9,7 +9,7 @@
 /// `package:tom_aibuild_base/d4rt.dart`.
 library;
 
-export 'src/ai/ai_state.dart' show AiState;
+export 'src/ai/ai_state.dart' show AiState, WorkspaceModelAi;
 export 'src/ai/document.dart'
     show DocSpecHeader, MarkdownDocument, docSpecHeaderOf;
 export 'src/ai/fleet.dart' show FleetHost, FleetSetup;
@@ -110,8 +110,7 @@ export 'src/check/apidocs/api_summary_check.dart'
         ApiSummaryFinding,
         ApiSummaryReport,
         apiSummaryFilesOf,
-        checkApiSummary,
-        kApiSummaryDir;
+        checkApiSummary;
 export 'src/check/apidocs/api_reference_modules.dart'
     show
         ApiModuleLayout,
@@ -126,7 +125,7 @@ export 'src/check/apidocs/api_reference_writer.dart'
     show fillApiReference, furtherMembersHeading;
 export 'src/check/apidocs/api_signatures.dart' show Tally, checkApiSignatures;
 export 'src/check/apidocs/exported_api.dart'
-    show ExportedSymbol, exportedSymbolsOf, exportedTopLevelOf;
+    show exportedSymbolsOf, exportedTopLevelOf;
 export 'src/check/rules/api_signatures_rule.dart' show ApiSignaturesRule;
 export 'src/check/rules/api_summary_rule.dart' show ApiSummaryRule;
 export 'src/check/rules/attributions_rule.dart' show AttributionsRule;
@@ -205,15 +204,7 @@ export 'src/check/rules/current_state_rules.dart'
         shippedFiles,
         svgProse;
 export 'src/check/rules/project_identity.dart'
-    show
-        IdentityFinding,
-        ProjectIdEntry,
-        ProjectIdRule,
-        ProjectIdUniqueRule,
-        identityFindings,
-        ownIdentityFindings,
-        questKeys,
-        sharedIdentityFindings;
+    show ProjectIdRule, ProjectIdUniqueRule, questKeys;
 export 'src/check/rules/fork_rules.dart'
     show
         ForkEntry,
@@ -325,5 +316,3 @@ export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
 export 'src/model/build_artefacts.dart';
 export 'src/model/generated_kinds.dart';
 export 'src/tools/tool_rules.dart' show ToolRule, toolRulesOf;
-export 'src/model/workspace_model.dart'
-    show WorkspaceModel, WorkspaceModelException;

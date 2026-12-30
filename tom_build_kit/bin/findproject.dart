@@ -14,7 +14,7 @@ library;
 import 'dart:io';
 
 import 'package:tom_build_base/tom_build_base_v2.dart';
-import 'package:tom_build_kit/src/v2/executors/findproject_executor.dart';
+import 'package:tom_build_kit_base/commands.dart';
 import 'package:tom_build_kit/src/version.versioner.dart';
 
 Future<void> main(List<String> arguments) async {

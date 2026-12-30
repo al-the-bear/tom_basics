@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/tom_build_kit.dart';
+import 'package:tom_build_kit_base/commands.dart';
 
 /// buildkit declares the framework options its code reads, since a tool on
 /// tom_build_base accepts only the options it declares (build_tom unkopt1):

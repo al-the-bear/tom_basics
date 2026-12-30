@@ -8,13 +8,11 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
-import '../../platform_utils.dart';
+import 'package:tom_build_kit_base/commands.dart';
 import '../skill/ai/ai_paths.dart';
 import '../skill/code/code_commands.dart' show SkillCodeExecutor;
 import '../skill/code/skill_git.dart';
-import 'binaries_build.dart';
 import 'binaries_push.dart';
-import 'release_set.dart';
 
 String _json(RunReport report, String key, Map<String, Object?> data) =>
     const JsonEncoder.withIndent('  ').convert({...report.toJson(), key: data});

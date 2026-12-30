@@ -8,12 +8,15 @@
 @Timeout(Duration(minutes: 10))
 library;
 
+// The assembled buildkit's tests also check tom_build_kit_base's internal
+// steps it runs (one repository, released together).
+// ignore_for_file: implementation_imports
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:tom_build_kit/src/v2/incremental/step_inputs.dart';
+import 'package:tom_build_kit_base/src/v2/incremental/step_inputs.dart';
 
 import 'helpers/dart_script.dart';
 
