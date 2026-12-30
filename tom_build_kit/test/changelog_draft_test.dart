@@ -13,7 +13,8 @@ import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart' show ProjectVersionFile;
 import 'package:tom_build_kit/src/changelog/changelog_draft.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 const _gitEnv = {
   'GIT_AUTHOR_NAME': 'Test',
@@ -160,8 +161,7 @@ void main() {
 
   group('the command', () {
     Future<ProcessResult> buildkit(List<String> args) => Process.run('dart', [
-      'run',
-      _buildkit,
+      ...dartScriptArgs(buildkitScript),
       '-R',
       root.path,
       '-s',

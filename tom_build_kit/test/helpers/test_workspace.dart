@@ -6,6 +6,8 @@ import 'package:test/test.dart';
 
 import 'package:tom_test_support/workspace_clone.dart';
 
+import 'dart_script.dart';
+
 // ---------------------------------------------------------------------------
 // TestLogger — per-test verbose output and log capture
 // ---------------------------------------------------------------------------
@@ -230,7 +232,7 @@ class TestWorkspace {
   /// The `dart` arguments that start buildkit.
   List<String> get _buildkitInvocation => _buildkitSnapshot != null
       ? [_buildkitSnapshot]
-      : ['run', p.join(buildkitRoot, 'bin', 'buildkit.dart')];
+      : dartScriptArgs(p.join(buildkitRoot, 'bin', 'buildkit.dart'));
 
   /// [workingDirectory] when it lies inside the clone (default: its root).
   String _workingDirectoryInside(String? workingDirectory) {

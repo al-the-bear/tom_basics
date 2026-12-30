@@ -304,9 +304,10 @@ void main() => test('runs', () => expect(script, isNotEmpty));
         isNull,
       );
       expect(segmentGenerator(const {'PATH': ''}), isNull);
+      // A Dart file runs as `dart <file>`, never `dart run <file>` (an `@`
+      // in its path would be read as `package@version`).
       expect(segmentGenerator(const {'TOM_REFLECTION_GENERATOR': 'g.dart'}), [
         'dart',
-        'run',
         'g.dart',
       ]);
     });

@@ -18,7 +18,8 @@ import 'package:tom_build_kit/src/mdformat/md_format_files.dart';
 import 'package:tom_build_kit/src/v2/executors/mdformat_executor.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 /// Every form the formatter must keep, written as a formatted file is.
 const _forms = r'''
@@ -328,7 +329,7 @@ repos:
       write('a.md', '# T\nText\n');
       Future<ProcessResult> run(List<String> args) => Process.run(
         Platform.resolvedExecutable,
-        ['run', _buildkit, ':mdformat', ...args],
+        [...dartScriptArgs(buildkitScript), ':mdformat', ...args],
         workingDirectory: root.path,
       );
       final check = await run(['--check']);

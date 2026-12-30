@@ -25,6 +25,7 @@ import 'package:yaml/yaml.dart';
 
 import '../bench/perf_records.dart';
 import '../buildkit_tool.dart' show buildkitTool;
+import '../dart_script_command.dart';
 import '../step_handlers.dart';
 
 /// The names of the commands.
@@ -448,8 +449,8 @@ Future<String?> prepareSimulator(
 }
 
 /// The command line of [profile]: its command with its arguments, else
-/// `flutter run` (device, configuration, target) for a Flutter app, else
-/// `dart run` (target).
+/// `flutter run` (device, configuration, target) for a Flutter app, else the
+/// Dart command of the target ([dartScriptCommand]: a file as `dart <file>`).
 List<String> runCommandOf(
   RunProfile profile, {
   required bool flutter,
@@ -468,7 +469,7 @@ List<String> runCommandOf(
       ...profile.args,
     ];
   }
-  return ['dart', 'run', ?profile.target, ...profile.args];
+  return dartScriptCommand(profile.target, profile.args);
 }
 
 // ------------------------------------------------------------------ bench

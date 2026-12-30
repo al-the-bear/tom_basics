@@ -18,7 +18,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 final _packageConfig = p.join(
   Directory.current.path,
   '.dart_tool',
@@ -156,7 +157,7 @@ void main() {
     final env = Map.of(Platform.environment)..remove('TOM_BINARY_PATH');
     final r = await Process.run(
       'dart',
-      ['run', _buildkit, '-R', root.path, '-s', root.path, '-r', ...args],
+      [...dartScriptArgs(buildkitScript), '-R', root.path, '-s', root.path, '-r', ...args],
       workingDirectory: root.path,
       environment: env,
       includeParentEnvironment: false,

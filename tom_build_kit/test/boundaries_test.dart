@@ -12,7 +12,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 const _rules = '''
 boundaries:
@@ -63,7 +64,7 @@ void main() {
 
   Future<ProcessResult> buildkit(String cwd, List<String> args) => Process.run(
     'dart',
-    ['run', _buildkit, '-R', root.path, ...args],
+    [...dartScriptArgs(buildkitScript), '-R', root.path, ...args],
     workingDirectory: cwd,
   );
 

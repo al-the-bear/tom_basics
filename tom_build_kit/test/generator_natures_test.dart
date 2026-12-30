@@ -15,7 +15,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/incremental/generator_steps.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 /// A fake generator named [name]: its definition, its version, and a run
 /// that logs the tool and the project.
@@ -87,8 +88,7 @@ void main() {
 
   Future<String> buildkit(List<String> args, {String? scan}) async {
     final r = await Process.run('dart', [
-      'run',
-      _buildkit,
+      ...dartScriptArgs(buildkitScript),
       '-R',
       root.path,
       '-s',

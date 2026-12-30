@@ -19,7 +19,8 @@ import 'package:test/test.dart';
 import 'package:tom_build_kit/src/platform_utils.dart';
 import 'package:tom_build_kit/src/v2/incremental/step_inputs.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 const _gitEnv = {
   'GIT_AUTHOR_NAME': 'Test',
@@ -131,7 +132,7 @@ void main() {
     }
     final r = await Process.run(
       'dart',
-      ['run', _buildkit, '-R', root.path, '-s', root.path, '-r', ...args],
+      [...dartScriptArgs(buildkitScript), '-R', root.path, '-s', root.path, '-r', ...args],
       workingDirectory: root.path,
       environment: env,
       includeParentEnvironment: false,

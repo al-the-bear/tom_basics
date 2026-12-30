@@ -283,13 +283,19 @@ run:
           'dev',
         ],
       );
+      // A Dart file runs as `dart <file>`: `dart run` would read an `@` in
+      // its path (a worktree `<clone>@<name>`) as `package@version`.
       expect(runCommandOf(phone, flutter: false), [
         'dart',
-        'run',
         'lib/main.dart',
         '--flavor',
         'dev',
       ]);
+      // A package executable (no `.dart` file) still runs with `dart run`.
+      const exe = RunProfile(name: 'exe', target: 'tool:serve');
+      expect(runCommandOf(exe, flutter: false), ['dart', 'run', 'tool:serve']);
+      const none = RunProfile(name: 'none');
+      expect(runCommandOf(none, flutter: false), ['dart', 'run']);
       buildkitYaml('run:\n  app:\n    target: bin/app.dart\n');
       final (code, text) = await buildkit([
         ':run',
@@ -298,7 +304,7 @@ run:
         '--dry-run',
       ]);
       expect(code, 0, reason: text);
-      expect(text, contains(r'APP: $ dart run bin/app.dart'));
+      expect(text, contains(r'APP: $ dart bin/app.dart'));
       expect(text, isNot(contains('hello from app')));
       final (badConfig, _) = await buildkit([
         ':run',

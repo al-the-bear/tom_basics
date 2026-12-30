@@ -19,6 +19,8 @@ import 'package:tom_build_kit/src/script_utils.dart';
 
 import 'helpers/test_workspace.dart';
 
+import 'helpers/dart_script.dart';
+
 void main() {
   // ═══════════════════════════════════════════════════════════════════════
   // Unit Tests — script_utils parsing functions
@@ -150,7 +152,7 @@ void main() {
       final binPath = p.join(ws.buildkitRoot, 'bin', 'buildkit.dart');
       final result = await Process.run(
         'dart',
-        ['run', binPath, '--verbose', 'test-multiline-shell'],
+        [...dartScriptArgs(binPath), '--verbose', 'test-multiline-shell'],
         workingDirectory: ws.workspaceRoot,
       );
       log.capture('buildkit --verbose test-multiline-shell', result);
@@ -197,7 +199,7 @@ void main() {
       final binPath = p.join(ws.buildkitRoot, 'bin', 'buildkit.dart');
       final result = await Process.run(
         'dart',
-        ['run', binPath, '--verbose', 'test-stdin'],
+        [...dartScriptArgs(binPath), '--verbose', 'test-stdin'],
         workingDirectory: ws.workspaceRoot,
       );
       log.capture('buildkit --verbose test-stdin', result);
@@ -220,7 +222,7 @@ void main() {
       final binPath = p.join(ws.buildkitRoot, 'bin', 'buildkit.dart');
       final result = await Process.run(
         'dart',
-        ['run', binPath, '--dry-run', 'test-multiline-shell'],
+        [...dartScriptArgs(binPath), '--dry-run', 'test-multiline-shell'],
         workingDirectory: ws.workspaceRoot,
       );
       log.capture('buildkit --dry-run test-multiline-shell', result);
@@ -257,7 +259,7 @@ void main() {
       final binPath = p.join(ws.buildkitRoot, 'bin', 'buildkit.dart');
       final result = await Process.run(
         'dart',
-        ['run', binPath, '--dry-run', 'test-stdin'],
+        [...dartScriptArgs(binPath), '--dry-run', 'test-stdin'],
         workingDirectory: ws.workspaceRoot,
       );
       log.capture('buildkit --dry-run test-stdin', result);

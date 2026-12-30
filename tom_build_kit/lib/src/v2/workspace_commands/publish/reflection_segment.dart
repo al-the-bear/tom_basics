@@ -21,6 +21,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../../dart_script_command.dart';
+
 /// Runs [command] in [cwd]: exit code and output (stdout, then stderr).
 typedef SegmentRunner = Future<(int, String)> Function(
   List<String> command,
@@ -84,7 +86,7 @@ List<String>? segmentGenerator(Map<String, String> environment) {
     final found = _which('reflectiongenerator', environment);
     return found == null ? null : [found];
   }
-  return named.endsWith('.dart') ? ['dart', 'run', named] : [named];
+  return named.endsWith('.dart') ? dartScriptCommand(named) : [named];
 }
 
 String? _which(String name, Map<String, String> environment) {

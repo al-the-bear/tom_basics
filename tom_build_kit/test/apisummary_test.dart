@@ -13,7 +13,8 @@ import 'package:test/test.dart';
 import 'package:tom_aibuild_base/tom_aibuild_base.dart'
     show apiSummaryFilesOf, checkApiSummary;
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 /// The package's code: one entry point exporting a class, an enum, an
 /// extension, a function and a constant from src/, and an internal class.
@@ -250,8 +251,7 @@ void main() {
 
   group('the command', () {
     Future<ProcessResult> buildkit(List<String> args) => Process.run('dart', [
-      'run',
-      _buildkit,
+      ...dartScriptArgs(buildkitScript),
       '-R',
       root.path,
       '-s',

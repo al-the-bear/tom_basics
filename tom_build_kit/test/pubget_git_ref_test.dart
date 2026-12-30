@@ -16,7 +16,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/pub_get_runner.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 void main() {
   late Directory root;
@@ -100,7 +101,7 @@ void main() {
 
   Future<ProcessResult> pubget() => Process.run(
     'dart',
-    ['run', _buildkit, '-R', root.path, '-s', dir('app'), ':pubget'],
+    [...dartScriptArgs(buildkitScript), '-R', root.path, '-s', dir('app'), ':pubget'],
     workingDirectory: dir('app'),
     environment: env,
   );
@@ -210,8 +211,7 @@ sdks:
     Future<ProcessResult> run(List<String> options) => Process.run(
       'dart',
       [
-        'run',
-        _buildkit,
+        ...dartScriptArgs(buildkitScript),
         '-R',
         root.path,
         '-s',

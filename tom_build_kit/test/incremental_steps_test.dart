@@ -15,7 +15,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/incremental/step_inputs.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 const _gitEnv = {
   'GIT_AUTHOR_NAME': 'Test',
@@ -78,8 +79,7 @@ void main() {
   tearDown(() => root.deleteSync(recursive: true));
 
   Future<ProcessResult> buildkit(List<String> args) => Process.run('dart', [
-    'run',
-    _buildkit,
+    ...dartScriptArgs(buildkitScript),
     '-R',
     root.path,
     '-s',

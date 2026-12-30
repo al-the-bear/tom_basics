@@ -13,10 +13,11 @@ import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/executors/apidoc_executor.dart';
 import 'package:tom_build_kit/src/v2/executors/generated_output.dart';
 
+import 'helpers/dart_script.dart';
+
 String? refuse(String output) =>
     refuseGeneratedOutput(output, defaultDir: kApidocDefaultOutput);
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
 
 void main() {
   group('reading dartdoc', () {
@@ -131,7 +132,7 @@ Success! Docs generated into /x/build/api
       Map<String, String>? environment,
     }) => Process.run(
       'dart',
-      ['run', _buildkit, '-R', root.path, '-s', root.path, ...args],
+      [...dartScriptArgs(buildkitScript), '-R', root.path, '-s', root.path, ...args],
       workingDirectory: root.path,
       environment: environment,
     );
@@ -237,7 +238,7 @@ Success! Docs generated into /x/build/api
       final compiled = await Process.run('dart', [
         'compile',
         'exe',
-        _buildkit,
+        buildkitScript,
         '-o',
         p.join(bin.path, Platform.isWindows ? 'buildkit.exe' : 'buildkit'),
       ]);
@@ -271,8 +272,7 @@ Success! Docs generated into /x/build/api
       // Run from the fixture root with a relative scan path and no -R, as
       // `buildkit -s tom_ai/basics :apidoc` runs from the workspace root.
       final r = await Process.run('dart', [
-        'run',
-        _buildkit,
+        ...dartScriptArgs(buildkitScript),
         '-s',
         'pkgs',
         ':apidoc',

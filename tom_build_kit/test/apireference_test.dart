@@ -15,7 +15,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/apireference/api_reference.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 const _index = '''
 # Shop API Reference: Index
@@ -244,7 +245,7 @@ void main(List<String> args) {
       final k = await Process.run('dart', [
         'compile',
         'kernel',
-        _buildkit,
+        buildkitScript,
         '-o',
         buildkitKernel,
       ]);

@@ -669,7 +669,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `pubgetall` | Shortcut for `pubget --scan . --recursive` |
 | `pubupdate` | Run `dart pub upgrade` on projects |
 | `pubupdateall` | Shortcut for `pubupdate --scan . --recursive` |
-| `run` | Run a project's `run:` profile: its command, `flutter run` with device and configuration, or `dart run` (see [Run and Bench Commands](#run-and-bench-commands)) |
+| `run` | Run a project's `run:` profile: its command, `flutter run` with device and configuration, or the target with `dart` (see [Run and Bench Commands](#run-and-bench-commands)) |
 | `bench` | Run the `bench:` programs and show their `[PERF]` lines; `--collect` keeps a run, `--compare` compares two (see [Run and Bench Commands](#run-and-bench-commands)) |
 | `package` | Build the project's packages (`package:`): a VSIX per platform, Debian packages, an MSIX, a zipped macOS app; `--install`, `--reinstall-for-testing`, `--sign` (see [Package, Bundle and Release Commands](#package-bundle-and-release-commands)) |
 | `bundle-native` | Place the native binaries of `bundle-native:` in the project's macOS app bundle, the executables signed ad hoc: an Xcode Run Script phase (see [Package, Bundle and Release Commands](#package-bundle-and-release-commands)) |
@@ -1744,7 +1744,8 @@ driven generators). The `generated.fresh` rule of `:check` judges the bridges an
 
 **Run.** `run --profile <name>` runs the project's `run:` profile of that name (the project of the current folder, the
 one `-p` names, or the only one that has it): its `command:` with its `args:`, else `flutter run` for a Flutter app
-(`-d <device>`, `--debug` / `--profile` / `--release`, `-t <target>`), else `dart run [<target>]`, in the project folder
+(`-d <device>`, `--debug` / `--profile` / `--release`, `-t <target>`), else `dart <target>` for a Dart file (never `dart run <file>`,
+which reads an `@` in the path as `package@version`) or `dart run [<target>]` for a package executable, in the project folder
 with the profile's `env:`. `--device` and `--config` override the profile's; the exit code is the program's.
 
 `dir:` runs the program in a folder of the project (an app nested in it), `before:` runs shell commands first, in that

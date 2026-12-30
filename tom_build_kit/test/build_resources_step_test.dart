@@ -13,7 +13,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 void main() {
   late Directory root;
@@ -45,7 +46,7 @@ void main() {
 
   Future<ProcessResult> build({bool withFake = true}) => Process.run(
     'dart',
-    ['run', _buildkit, '-R', root.path, '-s', root.path, ':build'],
+    [...dartScriptArgs(buildkitScript), '-R', root.path, '-s', root.path, ':build'],
     workingDirectory: root.path,
     environment: {
       'PATH': withFake

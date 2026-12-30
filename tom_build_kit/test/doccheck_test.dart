@@ -12,7 +12,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/doccheck/doc_check.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 const _readme = '''
 # shop
@@ -250,8 +251,7 @@ doccheck:
     });
 
     Future<ProcessResult> buildkit(List<String> args) => Process.run('dart', [
-      'run',
-      _buildkit,
+      ...dartScriptArgs(buildkitScript),
       '-R',
       root.path,
       '-s',

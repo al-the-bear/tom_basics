@@ -12,7 +12,8 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/incremental/compile_cache.dart';
 
-final _buildkit = p.join(Directory.current.path, 'bin', 'buildkit.dart');
+import 'helpers/dart_script.dart';
+
 
 void main() {
   late Directory tmp;
@@ -182,8 +183,7 @@ void main() {
         final r = await Process.run(
           'dart',
           [
-            'run',
-            _buildkit,
+            ...dartScriptArgs(buildkitScript),
             '-R',
             root.path,
             '-s',
@@ -263,7 +263,7 @@ void main() {
 
       final r = await Process.run(
         'dart',
-        ['run', _buildkit, '-p', 'app', ':compiler'],
+        [...dartScriptArgs(buildkitScript), '-p', 'app', ':compiler'],
         workingDirectory: root.path,
         environment: {'TOM_BUILDKIT_CACHE_DIR': p.join(tmp.path, 'cache')},
       );
