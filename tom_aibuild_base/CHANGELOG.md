@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.50.0
+
+### Added
+
+- `dart.format-package`: every Dart file of a project switched on
+  (`enabled`) is formatted, in its source directories (`directories`, default
+  `lib`, `bin`, `tool`, `test`, `example`) and with generated kinds left out
+  (`exclude`), committed or not; a project of Dart scripts without a pubspec
+  is checked too, an unresolved package is `not-resolved`. It takes over the
+  formatting gate `tomspecs :gate-format` held for the TomSpecs packages
+  (AIBBAS-DFP-1..6; tom_specs checksplit2). `dart.format` keeps checking only
+  the changed files everywhere; both share `formatFindings`.
+
 ## 0.49.4
 
 ### Fixed

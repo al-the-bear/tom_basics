@@ -93,6 +93,7 @@ checks:
       'config.schemas-fresh': 'workspace',
       'dart.analyze': 'project',
       'dart.format': 'project',
+      'dart.format-package': 'project',
       'dartdoc.references': 'project',
       'dartdoc.vanished-names': 'repository',
       'generated.fresh': 'project',

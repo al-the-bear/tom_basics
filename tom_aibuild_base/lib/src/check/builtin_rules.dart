@@ -76,6 +76,7 @@ const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
   DartFormatRule(),
+  DartFormatPackageRule(),
   DartdocReferencesRule(),
   VanishedNamesRule(),
   GeneratedFreshRule(),
