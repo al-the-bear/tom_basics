@@ -107,8 +107,17 @@ class FleetHost {
   String root = '';
 
   /// The names the host answers to.
-  @Field(minItems: 1, itemMinLength: 1, itemMaxLength: 63)
+  @Field(
+    minItems: 1,
+    itemMinLength: 1,
+    itemMaxLength: 63,
+    pattern: r'^[A-Za-z0-9.-]*$',
+  )
   List<String>? hostnames;
+
+  /// The roles it plays: each one of the values.
+  @Field(values: ['build', 'ai'])
+  List<String>? roles;
 
   /// The share of the work it takes.
   @Field(minimum: 0.5)

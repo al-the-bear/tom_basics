@@ -332,8 +332,13 @@ class JsonSchemaWriter {
         pending: pending,
       );
     }
-    if (spec.values != null) value['enum'] = [...spec.values!];
-    if (spec.pattern != null) value['pattern'] = spec.pattern;
+    // A list's values and pattern are its string elements'.
+    final elements = field.isList && value['items'] is Map
+        ? {...value['items'] as Map<String, Object?>}
+        : value;
+    if (spec.values != null) elements['enum'] = [...spec.values!];
+    if (spec.pattern != null) elements['pattern'] = spec.pattern;
+    if (!identical(elements, value)) value['items'] = elements;
     _valueKeywords(spec, value);
     if (spec.constValue != null) value['const'] = spec.constName;
     if (spec.mediaType != null) value['contentMediaType'] = spec.mediaType;

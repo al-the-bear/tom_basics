@@ -10,6 +10,8 @@
 ///   other field optional and admitting null (`.optional`), the id patterns
 ///   (`tomTodoIdPattern`, `tomIssueIdPattern`, `tomDependencyChangeIdPattern`,
 ///   `.id`), and the published copies of the schema byte for byte (`.copy`).
+///   A generated todo schema (the Tom AI Object Models') is read alike: its
+///   record under its class name, its id patterns inline in the rules.
 /// - `todos.blocks` (repository, on `_ai`): a blocked todo whose every
 ///   condition is met (`.ready`), a met entry left in `blocked_by` /
 ///   `blocked_until` (`.stale`), a `blocked_by` naming no todo
@@ -72,9 +74,49 @@ String? dartPatternConstant(String source, String name) => RegExp(
   "const\\s+String\\s+$name\\s*=\\s*r'([^']*)'\\s*;",
 ).firstMatch(source)?.group(1);
 
-Map<String, Object?>? _todoDef(Map<String, Object?> schema) =>
-    ((schema[r'$defs'] ?? schema['definitions']) as Map?)?['todo']
-        as Map<String, Object?>?;
+/// The schema's todo record: `$defs/todo` (the hand-kept schema), else the
+/// definition the file's `todos` entries refer to — the `else` branch when
+/// pointer entries stand beside the records (the generated schema names it
+/// after its class).
+Map<String, Object?>? _todoDef(Map<String, Object?> schema) {
+  final defs = (schema[r'$defs'] ?? schema['definitions']) as Map?;
+  if (defs?['todo'] case final Map<String, Object?> todo) return todo;
+  final items =
+      ((schema['properties'] as Map?)?['todos'] as Map?)?['items'] as Map?;
+  final ref = (items?['else'] as Map?)?[r'$ref'] ?? items?[r'$ref'];
+  if (ref is! String) return null;
+  return defs?[ref.split('/').last] as Map<String, Object?>?;
+}
+
+/// Whether the property schema [def] admits null: `null` among its types,
+/// or a `{type: null}` branch of its `anyOf` (an optional reference).
+bool _admitsNull(Map<Object?, Object?> def) {
+  final types = def['type'] is List ? def['type'] as List : [def['type']];
+  if (types.contains('null')) return true;
+  return ((def['anyOf'] as List?) ?? const []).any(
+    (b) => b is Map && b['type'] == 'null',
+  );
+}
+
+/// The id pattern the todo's `allOf` rule for the item type [type] sets:
+/// the rule whose `if` asks `item_types` to contain exactly [type] (the
+/// generated schema states the issue and dependency change ids there,
+/// without a definition of their own).
+String? _typedIdPattern(Map<String, Object?> todo, String type) {
+  for (final rule in (todo['allOf'] as List?) ?? const []) {
+    if (rule is! Map) continue;
+    final contains =
+        ((((rule['if'] as Map?)?['properties'] as Map?)?['item_types']
+                as Map?)?['contains']
+            as Map?)?['const'];
+    if (contains != type) continue;
+    final pattern =
+        ((((rule['then'] as Map?)?['properties'] as Map?)?['id']
+            as Map?)?['pattern']);
+    if (pattern != null) return '$pattern';
+  }
+  return null;
+}
 
 /// The schema's todo id pattern: `id.pattern`, else the end of the `else`
 /// chain of the todo's `allOf` conditionals.
@@ -214,8 +256,7 @@ List<(String, String)> todoModelFindings({
     }
     final def = properties[f];
     if (def is! Map) continue;
-    final types = def['type'] is List ? def['type'] as List : [def['type']];
-    if (!types.contains('null')) {
+    if (!_admitsNull(def)) {
       out.add((
         'optional',
         '`$f` does not admit null, as the schema\'s other optional fields do',
@@ -233,16 +274,17 @@ List<(String, String)> todoModelFindings({
     ));
   }
   final defs = (schema[r'$defs'] as Map?) ?? const {};
-  for (final (def, constant, source, file) in [
-    ('issueId', 'tomIssueIdPattern', issue, 'item_issue.dart'),
+  for (final (def, type, constant, source, file) in [
+    ('issueId', 'issue', 'tomIssueIdPattern', issue, 'item_issue.dart'),
     (
       'dependencyChangeId',
+      'dependency-change',
       'tomDependencyChangeIdPattern',
       release,
       'todo_release.dart',
     ),
   ]) {
-    final wire = (defs[def] as Map?)?['pattern'];
+    final wire = (defs[def] as Map?)?['pattern'] ?? _typedIdPattern(todo, type);
     if (wire == null) continue;
     final m = dartPatternConstant(source, constant);
     if (m == null) {

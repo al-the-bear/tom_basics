@@ -466,6 +466,93 @@ void main() {
       expect(found(schema, release), ['id true']);
     });
 
+    test('AIBBAS-QTD-15: a generated todo schema — the record under its class '
+        'name, reached through the file\'s todos (pointer entries beside '
+        'it), the id patterns inline in its rules — is read alike '
+        '[2026-12-30]', () {
+      const issue = r'^[A-Z]+-[a-z]+$';
+      const dep = r'^DEP-[1-9][0-9]*$';
+      Map<String, Object?> generated({String issuePattern = issue}) {
+        final record = Map<String, Object?>.of(
+          (_schema()[r'$defs'] as Map)['todo'] as Map<String, Object?>,
+        );
+        record['properties'] = {
+          ...record['properties'] as Map<String, Object?>,
+          'id': {'type': 'string'},
+          // An optional record admits null beside its reference.
+          'due': {
+            'anyOf': [
+              {r'$ref': r'#/$defs/TodoPointer'},
+              {'type': 'null'},
+            ],
+          },
+        };
+        Map<String, Object?> contains(Object value) => {
+          'required': ['item_types'],
+          'properties': {
+            'item_types': {
+              'type': 'array',
+              'contains': value is List ? {'enum': value} : {'const': value},
+            },
+          },
+        };
+        Map<String, Object?> id(String pattern) => {
+          'properties': {
+            'id': {'pattern': pattern},
+          },
+        };
+        record['allOf'] = [
+          {
+            'if': contains(['issue', 'dependency-change']),
+            'then': {
+              'properties': {
+                'id': {
+                  'anyOf': [
+                    {'type': 'string', 'pattern': issuePattern},
+                    {'type': 'string', 'pattern': dep},
+                  ],
+                },
+              },
+            },
+            'else': id(r'^[a-z0-9][a-z0-9_-]*$'),
+          },
+          {'if': contains('issue'), 'then': id(issuePattern)},
+          {'if': contains('dependency-change'), 'then': id(dep)},
+        ];
+        return {
+          'properties': {
+            'todos': {
+              'type': 'array',
+              'items': {
+                'if': {
+                  'required': ['ref'],
+                },
+                'then': {r'$ref': r'#/$defs/TodoPointer'},
+                'else': {r'$ref': r'#/$defs/TodoRecord'},
+              },
+            },
+          },
+          r'$defs': {
+            'TodoRecord': record,
+            'TodoPointer': {'type': 'object'},
+          },
+        };
+      }
+
+      List<String> found(Map<String, Object?> schema) => [
+        for (final (k, m) in todoModelFindings(
+          model: _dart,
+          schema: schema,
+          ids: _ids,
+          issue: "const String tomIssueIdPattern = r'$issue';",
+          release: "const String tomDependencyChangeIdPattern = r'$dep';",
+        ))
+          '$k ${m.contains('issueId')}',
+      ];
+      expect(found(generated()), isEmpty);
+      expect(found(generated(issuePattern: r'^[A-Z]+$')), ['id true']);
+    });
+
     group('the published copies', () {
       late Directory tmp;
       late String root;

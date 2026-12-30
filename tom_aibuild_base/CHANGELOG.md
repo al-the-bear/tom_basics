@@ -29,6 +29,14 @@ A breaking change: it is published as the next minor above `main`'s version at t
   `exportedSymbolsOf` and `checkApiSummary` stay here. `yamlMapOf` moved with
   the model.
 
+### Changed
+
+- `todos.model-schema` also reads a generated todo schema (the Tom AI Object
+  Models'): the record found through the file's `todos` entries when there
+  is no `$defs/todo`, the issue and dependency change id patterns in the
+  record's `allOf` rules when they have no definition of their own, and an
+  optional field admitting null through an `anyOf` with a `null` branch.
+
 ## 0.49.4
 
 ### Fixed

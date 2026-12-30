@@ -6,4 +6,5 @@ hosts:
     hostnames: []
     weight: 0.25
   - root: /srv/tom
-    hostnames: ['', a-host-name-that-is-longer-than-the-sixty-three-characters-it-may-have]
+    hostnames: ['', a-host-name-that-is-longer-than-the-sixty-three-characters-it-may-have, 'bad name']
+    roles: [web]

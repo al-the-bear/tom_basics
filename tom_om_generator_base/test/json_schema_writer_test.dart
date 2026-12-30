@@ -285,9 +285,22 @@ void main() {
       expect(hostProps['hostnames'], {
         'description': 'The names the host answers to.',
         'type': ['array', 'null'],
-        'items': {'type': 'string', 'minLength': 1, 'maxLength': 63},
+        'items': {
+          'type': 'string',
+          'pattern': r'^[A-Za-z0-9.-]*$',
+          'minLength': 1,
+          'maxLength': 63,
+        },
         'minItems': 1,
-      });
+      }, reason: "a list's pattern is its elements'");
+      expect(hostProps['roles'], {
+        'description': 'The roles it plays: each one of the values.',
+        'type': ['array', 'null'],
+        'items': {
+          'type': 'string',
+          'enum': ['build', 'ai'],
+        },
+      }, reason: "a list's values are its elements'");
       expect(hostProps['weight'], {
         'description': 'The share of the work it takes.',
         'type': ['number', 'null'],
@@ -309,6 +322,8 @@ void main() {
           'hosts/0/weight minimum',
           'hosts/1/hostnames/0 minLength',
           'hosts/1/hostnames/1 maxLength',
+          'hosts/1/hostnames/2 pattern',
+          'hosts/1/roles/0 enum',
           'version minimum',
         ],
         reason: errors.map((e) => e.formatted).join('\n'),
