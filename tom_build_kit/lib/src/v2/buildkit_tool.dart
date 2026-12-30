@@ -696,7 +696,8 @@ const locksOptions = <OptionDefinition>[
     description:
         'With --upgrade: move only the ignored (library) locks; the tracked '
         'application locks are left as committed (the step the fleet pull '
-        'runs on every host)',
+        'runs on every host). A library lock held by a resolution of its own '
+        'lock gets a plain `pub upgrade`',
   ),
   OptionDefinition.flag(
     name: 'commit-dirty',
@@ -2391,7 +2392,13 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
   `locks: <n> moved, <m> held`. With `--libraries-only` only the ignored
   (library) locks move and the tracked ones are left as committed: the step
   `tom_pull_code` runs on every host after its pull, since each host's
-  library locks are its own and a release reaches them only there.
+  library locks are its own and a release reaches them only there. A
+  library lock HELD by a resolution of its own lock (a locked `test` that
+  keeps analyzer below what the release needs), not by the package's own
+  constraint, then gets a plain `pub upgrade` (never `--major-versions`):
+  the lock is never committed, and a plain upgrade gives it what a fresh
+  clone's `pub get` gives. It is assessed again: `upgraded ... (...; plain
+  pub upgrade)`, or HELD with what still cannot move.
 - `--commit-dirty`: each modified tracked application lock whose
   `pub get --enforce-lockfile` passes is committed by path as
   `Locks: refresh (<host>)` (LOCKCOMMIT / LOCKFAIL lines).

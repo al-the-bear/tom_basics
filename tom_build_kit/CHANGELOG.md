@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.117.0
+
+### Added
+
+- `:locks --upgrade --libraries-only`: a library lock HELD by a resolution
+  of its own lock — a locked third-party package such as `test` that keeps
+  analyzer below what the `tom_*` release needs, which
+  `--unlock-transitive` does not free — gets a plain `pub upgrade` (never
+  `--major-versions`). An ignored lock is never committed, and a plain
+  upgrade gives it what a fresh clone's `pub get` gives. The lock is then
+  assessed again: `upgraded ... (...; plain pub upgrade)`, or HELD with what
+  still cannot move. A resolution held by the package's own constraint
+  stays HELD and is not run. Tracked locks keep the targeted repair.
+  BK-LCK-20.
+
 ## 1.116.1
 
 ### Fixed

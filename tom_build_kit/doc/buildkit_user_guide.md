@@ -1471,7 +1471,7 @@ mode to the packages at or below a folder (relative to the current folder, else 
 | `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
 | `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
 | `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; it drops the pub cache's version listing `<cache>/hosted/pub.dev/.cache/<name>-versions.json` first (not with `--dry-run`) and prints LOCK lines for the upgraded tracked locks; `--test` runs testkit in each upgraded package; `:publish` runs it after each upload |
-| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held`. `--libraries-only` moves only the ignored (library) locks and leaves the tracked ones as committed (counted) |
+| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held`. `--libraries-only` moves only the ignored (library) locks and leaves the tracked ones as committed (counted); a library lock HELD by a resolution of its own lock (not by the package's own constraint) then gets a plain `pub upgrade` and is assessed again |
 | `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
 
 `--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
@@ -1492,7 +1492,12 @@ host it is published from: `:publish` moves them there (`--consumers-of`, tracke
 ones are committed and pushed with the release). Every other host's library locks follow in its pull:
 `tom_pull_code` (on each peer of a `tom_full_pull_code`) and then `tom_full_pull_code` on its driver run
 `buildkit :locks --upgrade --libraries-only` in the root once the repositories are pulled. Only the ignored locks
-move; the tracked application locks are the committed ones the pull brought. A lock that cannot move, pub.dev out of
+move; the tracked application locks are the committed ones the pull brought. A library lock the targeted upgrade
+cannot move because of a resolution in its own lock — a locked `test` that keeps analyzer below what the `tom_*`
+release needs, a direct dependency `--unlock-transitive` does not free — gets a plain `pub upgrade` (never
+`--major-versions`): an ignored lock is never committed, and a plain upgrade gives it what a fresh clone's `pub get`
+gives. The lock is assessed again and reported `upgraded … (…; plain pub upgrade)`, or HELD with what still cannot
+move. A resolution held by the package's own constraint cannot move either way and stays HELD. A lock that cannot move, pub.dev out of
 reach or a buildkit older than 1.116.0 is a warning of the pull, never its failure. The rule `locks.current` with
 `--all` (`bk :locks --check --all`) shows what is still behind on a host.
 

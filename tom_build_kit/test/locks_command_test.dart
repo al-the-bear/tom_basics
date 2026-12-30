@@ -933,6 +933,125 @@ repos:
     expect(calls, isEmpty);
   });
 
+  test('BK-LCK-20: --upgrade --libraries-only gives a library lock held '
+      'by a resolution of its own lock (a locked `test` that keeps analyzer '
+      'below what the tom_* release needs) a plain `pub upgrade` and reports '
+      'what moved; one held by the package\'s own constraint stays HELD and '
+      'is not run; --dry-run plans the plain upgrade; without '
+      '--libraries-only nothing plain runs [2026-12-30]', () async {
+    // lib_only: tom_h 1.1.0 needs analyzer ^14.0.0, the lock's test 1.0.0
+    // keeps analyzer below 14 (a direct dev dependency the targeted repair
+    // does not free).
+    write(
+      'code/sub/lib_only/pubspec.yaml',
+      'name: lib_only\ndependencies:\n  tom_h: ^1.0.0\n'
+          'dev_dependencies:\n  test: ^1.0.0\n',
+    );
+    write(
+      'code/sub/lib_only/pubspec.lock',
+      lock({
+        'analyzer': ('hosted', '10.0.0'),
+        'test': ('hosted', '1.0.0'),
+        'tom_h': ('hosted', '1.0.0'),
+      }),
+    );
+    // zom-free second library: tom_c 1.1.0 needs pointy ^4.0.0, the
+    // package's own constraint pointy ^3.0.0 keeps it out.
+    write(
+      'code/sub/lib_two/pubspec.yaml',
+      'name: lib_two\ndependencies:\n  tom_c: ^1.0.0\n  pointy: ^3.0.0\n',
+    );
+    write(
+      'code/sub/lib_two/pubspec.lock',
+      lock({'pointy': ('hosted', '3.9.1'), 'tom_c': ('hosted', '1.0.0')}),
+    );
+    final index = MapPubDevIndex([
+      PubPackage('tom_h', [
+        const PubVersion('1.0.0', dependencies: {'analyzer': '>=8.0.0'}),
+        const PubVersion('1.1.0', dependencies: {'analyzer': '^14.0.0'}),
+      ]),
+      pkg('analyzer', ['10.0.0', '14.0.0']),
+      PubPackage('test', [
+        const PubVersion(
+          '1.0.0',
+          dependencies: {'analyzer': '>=8.0.0 <14.0.0'},
+        ),
+        const PubVersion(
+          '1.1.0',
+          dependencies: {'analyzer': '>=8.0.0 <15.0.0'},
+        ),
+      ]),
+      PubPackage('tom_c', [
+        const PubVersion('1.0.0'),
+        const PubVersion('1.1.0', dependencies: {'pointy': '^4.0.0'}),
+      ]),
+      pkg('pointy', ['3.9.1', '4.0.0']),
+    ]);
+    Future<(int, String)> stub(List<String> command, String cwd) async {
+      if (command.join(' ') == 'dart pub upgrade' &&
+          p.basename(cwd) == 'lib_only') {
+        File(p.join(cwd, 'pubspec.lock')).writeAsStringSync(
+          lock({
+            'analyzer': ('hosted', '14.0.0'),
+            'test': ('hosted', '1.1.0'),
+            'tom_h': ('hosted', '1.1.0'),
+          }),
+        );
+      }
+      return (0, 'ok');
+    }
+
+    // Without --libraries-only: both stay HELD, nothing runs.
+    var (code, text) = await locks(
+      ['--upgrade', '--path', 'code/sub'],
+      index: index,
+      runner: stub,
+    );
+    expect(calls, isEmpty, reason: text);
+    expect(text, contains('HELD  code/sub/lib_only: tom_h 1.0.0 -> 1.1.0'));
+
+    (code, text) = await locks(
+      ['--upgrade', '--libraries-only', '--path', 'code/sub', '--dry-run'],
+      index: index,
+      runner: stub,
+    );
+    expect(calls, isEmpty);
+    expect(
+      text,
+      contains(
+        'would upgrade  code/sub/lib_only  (dart pub upgrade; held by its '
+        'own lock (tom_h 1.0.0 -> 1.1.0 needs analyzer ^14.0.0 (this lock: '
+        '10.0.0), held by test 1.0.0 needs analyzer >=8.0.0 <14.0.0): plain '
+        'pub upgrade)',
+      ),
+    );
+    expect(text, contains('HELD  code/sub/lib_two: tom_c 1.0.0 -> 1.1.0'));
+
+    (code, text) = await locks(
+      ['--upgrade', '--libraries-only', '--path', 'code/sub'],
+      index: index,
+      runner: stub,
+    );
+    expect(code, 0, reason: text);
+    expect(calls, ['code/sub/lib_only dart pub upgrade']);
+    expect(
+      text,
+      contains(
+        'upgraded  code/sub/lib_only  (tom_h 1.0.0 -> 1.1.0; plain pub '
+        'upgrade)',
+      ),
+    );
+    expect(
+      text,
+      contains(
+        "HELD  code/sub/lib_two: tom_c 1.0.0 -> 1.1.0 needs pointy ^4.0.0 "
+        "(this lock: 3.9.1), held by the package's constraint pointy ^3.0.0",
+      ),
+    );
+    expect(text, contains('locks: 1 moved, 1 held'));
+    expect(text, isNot(contains('LOCK ')));
+  });
+
   test('BK-LCK-11: --commit-dirty commits a modified tracked application '
       'lock that resolves, by path, as `Locks: refresh (<host>)`; one that '
       'does not resolve stays and is named; --dry-run commits nothing '
