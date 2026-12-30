@@ -21,7 +21,8 @@
 // - OM-15 the discriminators a reader tells alternatives apart by;
 // - OM-16 conditional rules (@When) on a class and on a field are read;
 // - OM-17 whenViolations, the reference a generated validator follows, finds
-//   what the schema finds in the item samples.
+//   what the schema finds in the item samples;
+// - OM-18 maps (key pattern), constants and media types are read.
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -250,6 +251,23 @@ class Broken {
 
   @When.present('ref')
   Object? choosesNothing;
+
+  Map<int, String> intKeys = {};
+
+  @Field(keyPattern: 'x')
+  String? keyOnString;
+
+  @Field(constValue: 3)
+  String? wrongConst;
+
+  @Field(constValue: 'c')
+  Kind kindConst = Kind.a;
+
+  @Field(mediaType: 'text/markdown')
+  int? mediaOnInt;
+
+  @Field(mediaType: 'markdown')
+  String? badMedia;
 }
 
 class Spare {}
@@ -306,6 +324,12 @@ class Missing {}
         'whenTypeUnknown Broken.choosesUnknown',
         'whenUnknownField Broken.testsUnknown',
         'whenEmpty Broken.choosesNothing',
+        'mapKeyNotString Broken.intKeys',
+        'keyPatternNotMap Broken.keyOnString',
+        'constOutsideType Broken.wrongConst',
+        'constOutsideType Broken.kindConst',
+        'mediaTypeNotString Broken.mediaOnInt',
+        'mediaTypeInvalid Broken.badMedia',
       },
     );
   });
@@ -490,6 +514,32 @@ class Missing {}
     expect(whenViolations(item, {'id': 'x', 'ref': 'y'}), [
       'refused: ref present',
     ]);
+  });
+
+  test('OM-18 maps, constants and media types are read', () {
+    final guidelines = spec('Settings', 'guidelines');
+    expect(guidelines.keyPattern, r'^[a-z][a-z_]*$');
+    expect(
+      [for (final a in guidelines.alternatives!.shapes) a.label],
+      ['string', 'list of string'],
+    );
+    expect(spec('Settings', 'values').unionTypes, [
+      JsonType.string,
+      JsonType.number,
+      JsonType.boolean,
+    ]);
+    expect(spec('Settings', 'day').constValue, 'last');
+    final status = spec('Settings', 'status');
+    expect(
+      [status.constValue, status.constName],
+      ['TodoStatus.completed', 'completed'],
+    );
+    expect(spec('Settings', 'notes').mediaType, 'text/markdown');
+    final plain = spec('TodoRecord', 'id');
+    expect(
+      [plain.keyPattern, plain.constValue, plain.mediaType],
+      [null, null, null],
+    );
   });
 }
 

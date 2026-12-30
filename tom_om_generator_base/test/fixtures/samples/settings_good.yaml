@@ -1,0 +1,17 @@
+# Settings every map, constant and media type of the fixture's Settings
+# accepts.
+guidelines:
+  dart: packages
+  question_style: [+concise, +short]
+values:
+  name: tom
+  retries: 3
+  verbose: true
+counts:
+  a: 1
+decisions:
+  d1:
+    summary: which one
+day: last
+status: completed
+notes: "# Notes\n\nSome *Markdown*."

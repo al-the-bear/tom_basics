@@ -1,0 +1,14 @@
+# Settings that break each map, constant and key pattern of the fixture's
+# Settings once (JS-17 lists where).
+guidelines:
+  Dart: packages
+  question_style: [concise]
+values:
+  nested: {a: 1}
+counts:
+  a: one
+decisions:
+  d1:
+    other: field
+day: first
+status: notStarted

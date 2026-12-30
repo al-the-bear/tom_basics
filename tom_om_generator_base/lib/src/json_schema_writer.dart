@@ -258,6 +258,18 @@ class JsonSchemaWriter {
     final alternatives = spec.alternatives;
     final union = spec.unionTypes;
     final when = spec.when;
+    // A list holds its elements, a map its values: the rules below describe
+    // one of them, and [contained] puts it in its container.
+    Map<String, Object?> contained(Map<String, Object?> one) => field.isList
+        ? {'type': 'array', 'items': one}
+        : field.isMap
+        ? {
+            'type': 'object',
+            'additionalProperties': one,
+            if (spec.keyPattern != null)
+              'propertyNames': {'pattern': spec.keyPattern},
+          }
+        : one;
     if (when != null) {
       final thenCls = classes[when.thenIs];
       final elseCls = classes[when.elseIs];
@@ -273,33 +285,42 @@ class JsonSchemaWriter {
         return {r'$ref': '#/\$defs/$name'};
       }
 
-      final chosen = {
+      value = contained({
         'if': _condition(when, key),
         'then': ?ref(when.thenIs),
         'else': ?ref(when.elseIs),
-      };
-      value = field.isList ? {'type': 'array', 'items': chosen} : chosen;
+      });
     } else if (union != null) {
-      value = {
+      value = contained({
         'type': [for (final t in union) t.name],
-      };
+      });
     } else if (alternatives != null) {
-      final written = {
+      value = contained({
         alternatives.kind.name: [
           for (final a in alternatives.shapes) _shape(a, pending),
         ],
-      };
-      value = field.isList ? {'type': 'array', 'items': written} : written;
+      });
     } else if (field.isList) {
-      value = {
-        'type': 'array',
-        'items': _valueOf(
+      value = contained(
+        _valueOf(
           field.listElementTypeName ?? '',
           isEnum: field.listElementIsEnum,
           isComplex: field.listElementIsComplex,
           pending: pending,
         ),
-      };
+      );
+    } else if (field.isMap) {
+      final valueType = stripNullable(field.mapValueTypeName ?? '');
+      value = contained(
+        valueType == 'Object' || valueType == 'dynamic'
+            ? <String, Object?>{}
+            : _valueOf(
+                valueType,
+                isEnum: field.mapValueIsEnum,
+                isComplex: field.mapValueIsComplex,
+                pending: pending,
+              ),
+      );
     } else if (spec.type != null) {
       value = _refined(spec.type!);
     } else {
@@ -314,6 +335,8 @@ class JsonSchemaWriter {
     if (spec.values != null) value['enum'] = [...spec.values!];
     if (spec.pattern != null) value['pattern'] = spec.pattern;
     _valueKeywords(spec, value);
+    if (spec.constValue != null) value['const'] = spec.constName;
+    if (spec.mediaType != null) value['contentMediaType'] = spec.mediaType;
     final schema = <String, Object?>{
       if (doc.isNotEmpty) 'description': doc,
       ...(isRequired ? value : _nullable(value)),
@@ -411,6 +434,15 @@ class JsonSchemaWriter {
   /// schema without a type becomes `anyOf` with `{"type": "null"}`.
   static Map<String, Object?> _nullable(Map<String, Object?> value) {
     final type = value['type'];
+    // A constant refuses null, so null is an alternative beside it.
+    if (value.containsKey('const')) {
+      return {
+        'anyOf': [
+          value,
+          {'type': 'null'},
+        ],
+      };
+    }
     if (type is List) {
       return {
         ...value,

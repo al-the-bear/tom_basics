@@ -180,6 +180,9 @@ class Field {
     this.maxItems,
     this.itemMinLength,
     this.itemMaxLength,
+    this.keyPattern,
+    this.constValue,
+    this.mediaType,
   });
 
   /// The key in the file when it differs from the Dart name (`blocked_by`).
@@ -230,6 +233,16 @@ class Field {
 
   /// The most characters of each element of a list of strings.
   final int? itemMaxLength;
+
+  /// The pattern every key of a map field (`Map<String, T>`) matches.
+  final String? keyPattern;
+
+  /// The one value the field may hold (a string, number or boolean; an
+  /// enum constant for an enum field).
+  final Object? constValue;
+
+  /// The media type of a string field's content (`text/markdown`).
+  final String? mediaType;
 }
 
 /// The field holds references to records of [target]: ids, or

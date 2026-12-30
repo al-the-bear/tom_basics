@@ -154,8 +154,16 @@ class ModelReader {
     );
   }
 
-  /// The field [name] of [type] classified: list first, then enum, opaque,
-  /// primitive, complex.
+  /// Whether [type] (named [typeName]) is a class whose subtree a list
+  /// element or map value expands into: not a primitive, not opaque, a class.
+  bool _isClassToExpand(DartType type, String typeName) =>
+      !isPrimitiveTypeName(typeName) &&
+      !rules.isOpaqueType(stripNullable(typeName)) &&
+      type is InterfaceType &&
+      type.element is ClassElement;
+
+  /// The field [name] of [type] classified: map first, then list, enum,
+  /// opaque, primitive, complex.
   ModelField _classifyField(
     String name,
     DartType type,
@@ -166,17 +174,35 @@ class ModelReader {
     final isNullable = type.nullabilitySuffix == NullabilitySuffix.question;
 
     if (type is InterfaceType &&
+        type.element.name == 'Map' &&
+        type.typeArguments.length == 2) {
+      final key = type.typeArguments.first;
+      final value = type.typeArguments.last;
+      final keyName = _typeDisplayName(key);
+      final valueName = _typeDisplayName(value);
+      final valueIsEnum = _enumElementOf(value) != null;
+      return ModelField(
+        name: name,
+        typeName: 'Map<$keyName, $valueName>',
+        isNullable: isNullable,
+        isMap: true,
+        mapKeyTypeName: keyName,
+        mapValueTypeName: valueName,
+        mapValueIsEnum: valueIsEnum,
+        mapValueIsComplex: !valueIsEnum && _isClassToExpand(value, valueName),
+        annotations: annotations,
+        docComment: docComment,
+        extras: extras,
+      );
+    }
+
+    if (type is InterfaceType &&
         type.element.name == 'List' &&
         type.typeArguments.isNotEmpty) {
       final inner = type.typeArguments.first;
       final innerName = _typeDisplayName(inner);
       final innerIsEnum = _enumElementOf(inner) != null;
-      final innerIsComplex =
-          !innerIsEnum &&
-          !isPrimitiveTypeName(innerName) &&
-          !rules.isOpaqueType(stripNullable(innerName)) &&
-          inner is InterfaceType &&
-          inner.element is ClassElement;
+      final innerIsComplex = !innerIsEnum && _isClassToExpand(inner, innerName);
       return ModelField(
         name: name,
         typeName: 'List<$innerName>',

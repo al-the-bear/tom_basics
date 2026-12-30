@@ -26,7 +26,11 @@
 // - JS-14 conditional rules are written as allOf of if / then / else, a field
 //   rule as if / then / else of $refs, and the schema is valid;
 // - JS-15 the good item sample validates; the bad one, differing only in the
-//   tested values, fails exactly where each rule's other side is broken.
+//   tested values, fails exactly where each rule's other side is broken;
+// - JS-16 maps (additionalProperties, propertyNames), constants and media types
+//   are written, and the schema is valid;
+// - JS-17 the good settings sample validates, the bad one fails exactly where
+//   it breaks a map, a key pattern or a constant.
 import 'dart:convert';
 import 'dart:io';
 
@@ -498,6 +502,87 @@ void main() {
       );
       expect(item.errors({'id': 'x'}), isEmpty);
       expect(item.errors({'id': 'x', 'ref': 'y'}), isNotEmpty);
+    });
+  });
+
+  group('maps, constants and media types', () {
+    late Map<String, Object?> settings;
+    setUpAll(() {
+      settings = JsonSchemaWriter(
+        reader.classes,
+        reader.enums,
+      ).schemaFor('Settings');
+    });
+
+    test('JS-16 they are written', () {
+      final props = settings['properties'] as Map;
+      expect(props['guidelines'], {
+        'description':
+            'The choice per aspect: a choice, or a list of added choices.',
+        'type': ['object', 'null'],
+        'additionalProperties': {
+          'oneOf': [
+            {'type': 'string', 'pattern': r'^[^+]'},
+            {
+              'type': 'array',
+              'items': {'type': 'string', 'pattern': r'^\+'},
+            },
+          ],
+        },
+        'propertyNames': {'pattern': r'^[a-z][a-z_]*$'},
+      });
+      expect((props['values'] as Map)['additionalProperties'], {
+        'type': ['string', 'number', 'boolean'],
+      });
+      expect((props['counts'] as Map)['additionalProperties'], {
+        'type': 'integer',
+      });
+      expect((props['counts'] as Map).containsKey('propertyNames'), isFalse);
+      expect((props['decisions'] as Map)['additionalProperties'], {
+        r'$ref': r'#/$defs/TodoDecision',
+      });
+      expect(props['day'], {
+        'description': 'The last day of the month, always.',
+        'anyOf': [
+          {'type': 'string', 'const': 'last'},
+          {'type': 'null'},
+        ],
+      });
+      expect(((props['status'] as Map)['anyOf'] as List).first, {
+        r'$ref': r'#/$defs/TodoStatus',
+        'const': 'completed',
+      });
+      expect(props['notes'], {
+        'description': 'Notes, in Markdown.',
+        'type': ['string', 'null'],
+        'contentMediaType': 'text/markdown',
+      });
+      final meta = JsonSchemaValidator({r'$ref': jsonSchemaDialect});
+      expect(
+        meta.errors(jsonDecode(JsonSchemaWriter.encode(settings))),
+        isEmpty,
+      );
+    });
+
+    test('JS-17 good and bad settings samples', () {
+      final validator = JsonSchemaValidator(settings);
+      expect(validator.errors(_sample('settings_good.yaml')), isEmpty);
+      final errors = sortedByPath(
+        validator.errors(_sample('settings_bad.yaml')),
+      );
+      expect(
+        [for (final e in errors) '${e.location} ${e.keyword}'],
+        [
+          'counts/a type',
+          'day anyOf',
+          'decisions/d1 additionalProperties',
+          'guidelines pattern',
+          'guidelines/question_style oneOf',
+          'status anyOf',
+          'values/nested type',
+        ],
+        reason: errors.map((e) => e.formatted).join('\n'),
+      );
     });
   });
 }

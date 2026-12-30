@@ -1,8 +1,8 @@
 // A small object model in the vocabulary of tom_om_generator_base: a todo
 // file, a journal and a lease table, the shapes the POM describes, and a
 // fleet setup with the value keywords (minimum, lengths, element counts), and
-// a schedule with alternatives and a union type, and items with conditional
-// rules.
+// a schedule with alternatives and a union type, items with conditional
+// rules, and settings with maps, constants and Markdown text.
 import 'package:tom_om_generator_base/annotations.dart';
 
 /// The model's root: its name and format major.
@@ -227,4 +227,39 @@ class ItemList {
   /// The entries.
   @When.present('ref', thenIs: ItemPointer, elseIs: Item)
   List<Object> items = [];
+}
+
+/// Settings: maps whose keys are data, constants and Markdown text.
+@StoredIn('settings.yaml')
+@WriteDiscipline(WriteMode.documentEdit)
+class Settings {
+  /// The choice per aspect: a choice, or a list of added choices.
+  @Field(keyPattern: r'^[a-z][a-z_]*$')
+  @OneOf([
+    Shape.string(pattern: r'^[^+]'),
+    Shape.listOf(Shape.string(pattern: r'^\+')),
+  ])
+  Map<String, Object> guidelines = {};
+
+  /// Variables by name: strings, numbers or booleans.
+  @UnionOf([JsonType.string, JsonType.number, JsonType.boolean])
+  Map<String, Object>? values;
+
+  /// Counts by name.
+  Map<String, int> counts = {};
+
+  /// Decisions by id.
+  Map<String, TodoDecision>? decisions;
+
+  /// The last day of the month, always.
+  @Field(constValue: 'last')
+  String? day;
+
+  /// The status a settled record has.
+  @Field(constValue: TodoStatus.completed)
+  TodoStatus? status;
+
+  /// Notes, in Markdown.
+  @Field(mediaType: 'text/markdown')
+  String? notes;
 }

@@ -91,8 +91,9 @@ String stripNullable(String typeName) => typeName.endsWith('?')
 
 /// A field of a model class, with its type classified.
 ///
-/// The classification, in the order the reader applies it: a `List<T>` is a
-/// list whatever it holds; an enum type is an enum; a type the rules declare
+/// The classification, in the order the reader applies it: a `Map<K, V>` is
+/// a map (an object whose keys are data); a `List<T>` is a list whatever it
+/// holds; an enum type is an enum; a type the rules declare
 /// opaque ([ModelRules.isOpaqueType]) is opaque; a primitive is a primitive;
 /// any other type is complex — it names a class whose own subtree it expands
 /// into. Nullability is recorded and changes no kind.
@@ -113,6 +114,11 @@ class ModelField {
     this.listElementTypeName,
     this.listElementIsComplex = false,
     this.listElementIsEnum = false,
+    this.isMap = false,
+    this.mapKeyTypeName,
+    this.mapValueTypeName,
+    this.mapValueIsComplex = false,
+    this.mapValueIsEnum = false,
     this.docComment = '',
     this.extras = const {},
   });
@@ -164,6 +170,24 @@ class ModelField {
   /// Whether a list's element type is an enum.
   final bool listElementIsEnum;
 
+  /// Whether the declared type is `Map<K, V>`: an object whose keys are data
+  /// (tested before a list). The key and value types are in
+  /// [mapKeyTypeName] and [mapValueTypeName].
+  final bool isMap;
+
+  /// For a map field, the key type name (`String` for a valid model).
+  final String? mapKeyTypeName;
+
+  /// For a map field, the value type name.
+  final String? mapValueTypeName;
+
+  /// Whether a map's value type is a class to expand: not a primitive, not
+  /// an enum, not opaque.
+  final bool mapValueIsComplex;
+
+  /// Whether a map's value type is an enum.
+  final bool mapValueIsEnum;
+
   /// The cleaned doc comment of the field; inherited from the nearest
   /// documented declaration of the same name in the superclass chain when the
   /// field has none of its own (as dartdoc does).
@@ -174,14 +198,15 @@ class ModelField {
 
   /// Whether the declared type is a primitive (`String`, `int`, `double`,
   /// `bool`, `num`, `DateTime`), nullable or not. A list is never primitive.
-  bool get isPrimitive => !isList && isPrimitiveTypeName(typeName);
+  bool get isPrimitive => !isList && !isMap && isPrimitiveTypeName(typeName);
 
   /// Whether the field expands into its type's own subtree: not a list, not
-  /// an enum, not opaque, not a primitive.
+  /// a map, not an enum, not opaque, not a primitive.
   ///
   /// A type the reader could not resolve counts as complex: it is far more
   /// likely a model class not scanned than a primitive not known.
-  bool get isComplex => !isList && !isEnum && !isOpaque && !isPrimitive;
+  bool get isComplex =>
+      !isList && !isMap && !isEnum && !isOpaque && !isPrimitive;
 
   /// The first annotation whose class name is [name] (without the `@`), or
   /// null. First wins: a repeated annotation keeps its earliest declaration.

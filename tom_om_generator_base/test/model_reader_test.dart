@@ -13,7 +13,9 @@
 // - MR-6 the rules override or drop an argument;
 // - MR-7 the rules add class and field extras, with the reader's serializer;
 // - MR-8 the source folder and file filter come from the rules;
-// - MR-10 an enum keeps its own doc comment, markers removed.
+// - MR-10 an enum keeps its own doc comment, markers removed;
+// - MR-11 a map is classified before a list: its key and value types, the
+//   value complex or an enum.
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/type.dart';
@@ -93,6 +95,7 @@ void main() {
         'Item',
         'ItemPointer',
         'ItemList',
+        'Settings',
       ]),
     );
     expect(
@@ -267,6 +270,30 @@ void main() {
       reader.enums['Format']!.docComment,
       'The formats a stored class may have.',
     );
+  });
+
+  test('MR-11 a map field is classified with its key and value', () {
+    ModelField f(String name) =>
+        reader.classes['Settings']!.fields.firstWhere((x) => x.name == name);
+    String show(ModelField x) =>
+        '${x.typeName} map=${x.isMap} key=${x.mapKeyTypeName} '
+        'value=${x.mapValueTypeName} complex=${x.mapValueIsComplex} '
+        'enum=${x.mapValueIsEnum} list=${x.isList} '
+        'fieldComplex=${x.isComplex} primitive=${x.isPrimitive} '
+        'nullable=${x.isNullable}';
+    expect(
+      show(f('counts')),
+      'Map<String, int> map=true key=String value=int complex=false '
+      'enum=false list=false fieldComplex=false primitive=false '
+      'nullable=false',
+    );
+    expect(
+      show(f('decisions')),
+      'Map<String, TodoDecision> map=true key=String value=TodoDecision '
+      'complex=true enum=false list=false fieldComplex=false '
+      'primitive=false nullable=true',
+    );
+    expect(f('notes').isMap, isFalse);
   });
 
   test('MR-9 isPrimitiveTypeName and stripNullable', () {

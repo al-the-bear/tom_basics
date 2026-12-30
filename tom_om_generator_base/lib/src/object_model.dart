@@ -143,6 +143,9 @@ class FieldSpec {
     this.alternatives,
     this.unionTypes,
     this.when,
+    this.keyPattern,
+    this.constValue,
+    this.mediaType,
   });
 
   /// The key in the file.
@@ -206,6 +209,24 @@ class FieldSpec {
   /// The conditional choice of the value's class (each element's, for a
   /// list field): `@When` on the field, with `thenIs` / `elseIs`.
   final WhenSpec? when;
+
+  /// The pattern every key of a map field matches.
+  final String? keyPattern;
+
+  /// The one value the field may hold; an enum constant as read
+  /// (`Enum.value`, see [constName]).
+  final Object? constValue;
+
+  /// The media type of a string field's content.
+  final String? mediaType;
+
+  /// [constValue] as the file holds it: an enum constant by its bare name.
+  Object? get constName {
+    final v = constValue;
+    return v is String && RegExp(r'^[A-Z]\w*\.\w+$').hasMatch(v)
+        ? v.split('.').last
+        : v;
+  }
 
   /// Whether a writer keeps the field in step from the other side.
   bool get isDerived => inverse != null;
@@ -308,6 +329,9 @@ class ObjectModelRules extends ModelRules {
               )
             : null,
         when: when == null ? null : WhenSpec.read(when),
+        keyPattern: field['keyPattern'] as String?,
+        constValue: field['constValue'],
+        mediaType: field['mediaType'] as String?,
         unionTypes: unionOf == null
             ? null
             : [
@@ -416,7 +440,8 @@ class ObjectModelFinding {
   /// `alternativesTwice`, `alternativeUnknown`, `alternativesIndistinct`,
   /// `unionEmpty`, `unionNotObject`, `unionWithAlternatives`,
   /// `whenUnknownField`, `whenEmpty`, `whenContainsNotList`,
-  /// `whenTypeUnknown`.
+  /// `whenTypeUnknown`, `mapKeyNotString`, `keyPatternNotMap`,
+  /// `constOutsideType`, `mediaTypeNotString`, `mediaTypeInvalid`.
   final String code;
 
   /// The class, or class and field.
@@ -441,7 +466,10 @@ class ObjectModelFinding {
 /// empty, on a field not typed `Object`, or beside alternatives, and
 /// conditional rules (`@When`) naming a field the class lacks, without a
 /// consequence, testing `contains` on a field that is no list, or choosing a
-/// class the model lacks. Empty when the definition is consistent.
+/// class the model lacks, a map whose key is no `String`, a key pattern on a
+/// field that is no map, a constant outside its field's type, and a media
+/// type on a field that is no string or not of the form `type/subtype`. Empty
+/// when the definition is consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
   Map<String, ModelEnum> enums,
@@ -509,6 +537,7 @@ List<ObjectModelFinding> validateObjectModel(
         find('valuesOnEnum', at, 'a values list on a field typed by an enum');
       }
       _checkValueKeywords(field, spec, at, find);
+      _checkMapConstMedia(field, spec, at, find);
       _checkAlternatives(field, spec, at, classes, enums, find);
       if (spec.when != null) _checkFieldWhen(spec.when!, at, classes, find);
       final domain = spec.values ?? (field.isEnum ? field.enumValues : null);
@@ -879,11 +908,17 @@ void _checkAlternatives(
   final union = spec.unionTypes;
   if (union != null) {
     if (union.isEmpty) find('unionEmpty', at, 'a union of no types');
-    if (stripNullable(field.typeName) != 'Object' || field.isList) {
+    final holder = field.isMap
+        ? stripNullable(field.mapValueTypeName ?? '')
+        : field.isList
+        ? ''
+        : stripNullable(field.typeName);
+    if (holder != 'Object') {
       find(
         'unionNotObject',
         at,
-        'a union type on a field typed ${field.typeName}, not Object',
+        'a union type on a field typed ${field.typeName}, not Object '
+            '(or a map of Object values)',
       );
     }
     if (alternatives != null) {
@@ -1141,5 +1176,83 @@ void _checkFieldWhen(
       at,
       'the condition tests ${rule.field}, which ${chosen.join(' and ')} lack',
     );
+  }
+}
+
+/// Maps, constants and media types: a map's key a `String`, a key pattern
+/// only on a map (and compiling), a constant of the field's type (an enum
+/// constant of its enum), a media type only on a string field and of the form
+/// `type/subtype`.
+void _checkMapConstMedia(
+  ModelField field,
+  FieldSpec spec,
+  String at,
+  void Function(String code, String location, String message) find,
+) {
+  if (field.isMap && stripNullable(field.mapKeyTypeName ?? '') != 'String') {
+    find(
+      'mapKeyNotString',
+      at,
+      'a map keyed by ${field.mapKeyTypeName}: the keys of an object are '
+          'strings',
+    );
+  }
+  final keyPattern = spec.keyPattern;
+  if (keyPattern != null) {
+    if (!field.isMap) {
+      find('keyPatternNotMap', at, 'a key pattern on ${field.typeName}');
+    }
+    try {
+      RegExp(keyPattern);
+    } on FormatException catch (e) {
+      find(
+        'patternInvalid',
+        at,
+        'the key pattern does not compile: ${e.message}',
+      );
+    }
+  }
+  final c = spec.constName;
+  if (c != null) {
+    final base = stripNullable(field.typeName);
+    final fits = field.isList || field.isMap
+        ? false
+        : field.isEnum
+        ? field.enumValues.contains(c)
+        : switch (base) {
+            'String' => c is String,
+            'int' => c is int,
+            'double' || 'num' => c is num,
+            'bool' => c is bool,
+            'Object' => c is String || c is num || c is bool,
+            _ => false,
+          };
+    if (!fits) {
+      find(
+        'constOutsideType',
+        at,
+        'the constant $c is no value of ${field.typeName}',
+      );
+    }
+  }
+  final mediaType = spec.mediaType;
+  if (mediaType != null) {
+    if (field.isList ||
+        field.isMap ||
+        stripNullable(field.typeName) != 'String') {
+      find(
+        'mediaTypeNotString',
+        at,
+        'a media type on ${field.typeName}, not a string field',
+      );
+    }
+    if (!RegExp(r'^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$')
+        .hasMatch(mediaType)) {
+      find(
+        'mediaTypeInvalid',
+        at,
+        'the media type "$mediaType" is no type/subtype',
+      );
+    }
   }
 }
