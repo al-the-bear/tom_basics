@@ -1722,7 +1722,9 @@ each host's own lock decides which version of a bridged package the bridges are 
 same commits can disagree. A library whose bridges follow a dependency's API therefore states that version as its
 lower bound (`dcli_core: ^10.4.1` in tom_aibuild_base), and the check needs the project's dependencies resolved: a
 project without a `pubspec.lock` fails (`No exports found in barrel files`) instead of being judged. A generated file
-regenerated and not yet committed is current on the host that wrote it and NOT CURRENT on every other.
+regenerated and not yet committed is current on the host that wrote it and NOT CURRENT on every other. An output git
+ignores (a D4rt project's `bin/d4rtrun.b.dart`, generated on each host and never committed) is no part of the
+committed state: it is named (`not judged ... ignored by git`) and decides nothing.
 
 **Syntax:**
 

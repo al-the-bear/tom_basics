@@ -137,7 +137,10 @@ class CheckExecutor extends CommandExecutor {
         'checked',
       );
     }
-    if (scopes.isNotEmpty && record.items.isEmpty) {
+    // A staged run judges the commit being made: one that stages nothing
+    // the staged rules judge has no item, and that is a pass (the `_ai`
+    // hook's `--scope _ai --staged` on such a commit).
+    if (scopes.isNotEmpty && record.items.isEmpty && !staged) {
       return _refuse(
         sink,
         '--scope ${scopes.join(',')} matched no item of the selected rules; '

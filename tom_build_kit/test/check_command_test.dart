@@ -760,6 +760,18 @@ checks:
           'rules; nothing was checked',
         ),
       );
+      // A staged run that judges nothing is a pass: the commit stages
+      // nothing the staged rules judge (the `_ai` hook, build_tom genfresh1).
+      final (stagedNone, t3) = await buildkit([
+        ':check',
+        '--staged',
+        '--scope',
+        'no/such/scope',
+        '--jobs',
+        '1',
+      ], rules: rules);
+      expect(stagedNone, 0, reason: t3);
+      expect(t3, isNot(contains('matched no item')));
     });
   });
 

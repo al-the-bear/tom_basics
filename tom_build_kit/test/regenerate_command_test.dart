@@ -6,7 +6,7 @@
 /// failing generator put back, a `tools:` program as the generator, and the
 /// D4rt and reflection generators buildkit drives (fake generators here).
 ///
-/// Test IDs: BK-RGN-1..15.
+/// Test IDs: BK-RGN-1..16.
 @Timeout(Duration(minutes: 4))
 library;
 
@@ -531,6 +531,73 @@ exit 1
       expect(noLock, 1);
       expect('$out', contains('bridges d4rtgen: FAILED'));
       expect('$out', contains('no pubspec.lock: the dependencies are not resolved'));
+    }, testOn: '!windows');
+
+    test('BK-RGN-16: a stale output git ignores (a host-local runner such as '
+        'bin/d4rtrun.b.dart) is named, not judged: the committed files '
+        'decide (build_tom genfresh1) [2026-12-29]', () async {
+      write(
+        p.join(project, 'buildkit.yaml'),
+        'project_id: GEN\nd4rtgen:\n  libraries: []\n'
+        'tom_reflection_generator:\n  entry_points: []\n',
+      );
+      write(p.join(project, '.gitignore'), 'd4rtrun.b.dart\n*.local.dart\n');
+      Process.runSync('git', ['init', '-q'], workingDirectory: project);
+      String fakeGen(String name, String body) {
+        final path = p.join(fakes, name);
+        write(path, '#!/bin/sh\n$body\n');
+        Process.runSync('chmod', ['+x', path]);
+        return path;
+      }
+
+      Future<String> check(String d4rt, String refl) async {
+        final executor = RegenerateExecutor(
+          out: StringBuffer(),
+          d4rtgen: d4rt,
+          reflectiongenerator: refl,
+        );
+        await buildkit([
+          ':regenerate',
+          '--check',
+          '--only',
+          'bridges',
+          '--only',
+          'reflection',
+        ], executor: executor);
+        return '${executor.out}';
+      }
+
+      final onlyIgnored = await check(
+        fakeGen(
+          'd4rt_ignored',
+          "printf '%s\\n' '[DRY RUN]' '  would change  bin/d4rtrun.b.dart'",
+        ),
+        fakeGen(
+          'refl_ignored',
+          "printf '%s\\n' '  STALE (differs): lib/x.local.dart' >&2; exit 1",
+        ),
+      );
+      expect(onlyIgnored, contains('bridges d4rtgen: current'));
+      expect(onlyIgnored, contains('reflection reflectiongenerator: current'));
+      expect(
+        onlyIgnored,
+        contains('not judged  bin/d4rtrun.b.dart (ignored by git'),
+      );
+      expect(
+        onlyIgnored,
+        contains('not judged  lib/x.local.dart (ignored by git'),
+      );
+      final alsoCommitted = await check(
+        fakeGen(
+          'd4rt_both',
+          "printf '%s\\n' '[DRY RUN]' '  would change  bin/d4rtrun.b.dart' "
+              "'  would change  lib/a.g.dart'",
+        ),
+        fakeGen('refl_ok', 'exit 0'),
+      );
+      expect(alsoCommitted, contains('bridges d4rtgen: NOT CURRENT'));
+      expect(alsoCommitted, contains('stale  lib/a.g.dart'));
+      expect(alsoCommitted, isNot(contains('stale  bin/d4rtrun.b.dart')));
     }, testOn: '!windows');
   });
 
