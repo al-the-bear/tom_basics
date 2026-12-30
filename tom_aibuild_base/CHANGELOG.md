@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.52.2
+
+### Changed
+
+- `libraryWithExecutable` names tom_webwork_testkit: the Webwork test kit
+  the Webwork packages depend on as a library, whose
+  `bin/webwork_coverage.dart` is a convenience CLI. Its lock stays ignored
+  like any library's, and the lock policy (`locks.tracked`,
+  `:locks --check`) no longer reports it as an application whose lock is
+  ignored. AIBBAS-LCK-9 (build_tom libexe1).
+
 ## 0.52.1
 
 ### Fixed
