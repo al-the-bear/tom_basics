@@ -1,0 +1,16 @@
+# items_good.yaml with only the tested values changed: each item now meets
+# the other side of its rule (JS-15 lists where it fails).
+items:
+  - id: TC-abc
+    item_types: [note]
+  - id: note-1
+    item_types: [issue]
+  - id: mail-1
+    item_types: [mail]
+  - id: done-1
+    state: open
+    closed_on: 2026-12-30
+  - id: open-1
+    state: closed
+  - id: elsewhere
+    ref: other/items.yaml

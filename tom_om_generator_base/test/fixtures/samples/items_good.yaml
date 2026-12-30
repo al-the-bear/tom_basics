@@ -1,0 +1,16 @@
+# Items every conditional rule of the fixture's Item accepts; items_bad.yaml
+# differs from it only in the tested values (item_types, state).
+items:
+  - id: TC-abc
+    item_types: [issue]
+  - id: note-1
+    item_types: [note]
+  - id: mail-1
+    item_types: [note]
+  - id: done-1
+    state: closed
+    closed_on: 2026-12-30
+  - id: open-1
+    state: open
+  - id: elsewhere
+    ref: other/items.yaml

@@ -168,13 +168,83 @@ class JsonSchemaWriter {
         _property(field, isRequired, pending),
       );
     }
+    final rules = cls.concept.rules;
+    String keyOf(String name) =>
+        [
+          for (final f in cls.fields)
+            if (f.name == name) hooks.propertyKey(cls, f),
+        ].firstOrNull ??
+        name;
     return hooks.classKeywords(cls, {
       if (cls.docComment.isNotEmpty) 'description': cls.docComment,
       'type': 'object',
       'properties': properties,
       if (required.isNotEmpty) 'required': required,
       'additionalProperties': hooks.isOpen(cls),
+      if (rules.isNotEmpty)
+        'allOf': [for (final r in rules) _rule(r, keyOf, pending)],
     });
+  }
+
+  /// A class rule as `if` / `then` / `else`: the condition on the tested
+  /// key, the consequences (`required`, a key refused as `false`, a pattern,
+  /// alternatives), `then: false` for a refused object.
+  Map<String, Object?> _rule(
+    WhenSpec rule,
+    String Function(String field) keyOf,
+    List<String> pending,
+  ) {
+    Map<String, Object?>? consequences(List<RequireSpec> list) {
+      if (list.isEmpty) return null;
+      final required = <String>[];
+      final properties = <String, Object?>{};
+      for (final r in list) {
+        final key = keyOf(r.field);
+        switch (r.kind) {
+          case RequireKind.present:
+            required.add(key);
+          case RequireKind.absent:
+            properties[key] = false;
+          case RequireKind.pattern:
+            properties[key] = {'pattern': r.pattern};
+          case RequireKind.oneOf || RequireKind.anyOf:
+            properties[key] = {
+              r.kind.name: [
+                for (final a in r.alternatives!.shapes) _shape(a, pending),
+              ],
+            };
+        }
+      }
+      return {
+        if (required.isNotEmpty) 'required': required,
+        if (properties.isNotEmpty) 'properties': properties,
+      };
+    }
+
+    final then = rule.refuse ? false : consequences(rule.then);
+    final otherwise = consequences(rule.otherwise);
+    return {
+      'if': _condition(rule, keyOf(rule.field)),
+      'then': ?then,
+      'else': ?otherwise,
+    };
+  }
+
+  /// The `if` of [rule] on [key]: the key required, and for equals its
+  /// `const` (`enum` for several values), for contains an array that
+  /// `contains` the value.
+  static Map<String, Object?> _condition(WhenSpec rule, String key) {
+    final values = rule.values;
+    Map<String, Object?> match() =>
+        values.length == 1 ? {'const': values.single} : {'enum': values};
+    return {
+      'required': [key],
+      if (rule.test == ConditionTest.equals) 'properties': {key: match()},
+      if (rule.test == ConditionTest.contains)
+        'properties': {
+          key: {'type': 'array', 'contains': match()},
+        },
+    };
   }
 
   Map<String, Object?> _property(
@@ -187,7 +257,29 @@ class JsonSchemaWriter {
     final Map<String, Object?> value;
     final alternatives = spec.alternatives;
     final union = spec.unionTypes;
-    if (union != null) {
+    final when = spec.when;
+    if (when != null) {
+      final thenCls = classes[when.thenIs];
+      final elseCls = classes[when.elseIs];
+      String key = when.field;
+      for (final c in [thenCls, elseCls]) {
+        for (final f in c?.fields ?? const <ModelField>[]) {
+          if (f.name == when.field) key = hooks.propertyKey(c!, f);
+        }
+      }
+      Map<String, Object?>? ref(String? name) {
+        if (name == null) return null;
+        pending.add(name);
+        return {r'$ref': '#/\$defs/$name'};
+      }
+
+      final chosen = {
+        'if': _condition(when, key),
+        'then': ?ref(when.thenIs),
+        'else': ?ref(when.elseIs),
+      };
+      value = field.isList ? {'type': 'array', 'items': chosen} : chosen;
+    } else if (union != null) {
       value = {
         'type': [for (final t in union) t.name],
       };

@@ -369,10 +369,9 @@ class ModelReader {
   /// `EnumType.constant`, or its bare name when [qualifiedEnums] is false; a
   /// list as a list (null elements left out); a map as a JSON object with
   /// string keys; a constant object of a class the rules serialize
-  /// ([ModelRules.serializesObject]), or of the vocabulary's `Shape`, as a
-  /// JSON object of its fields in
-  /// declaration order, null fields left out and default values written. Null
-  /// for a null value.
+  /// ([ModelRules.serializesObject]), or of the vocabulary's `Shape` or
+  /// `Require`, as a JSON object of its fields in declaration order, null
+  /// fields left out and default values written. Null for a null value.
   ///
   /// Anything else throws [UnserializableValue] with [path], the dotted path
   /// of the argument.
@@ -460,10 +459,10 @@ class ModelReader {
   }
 
   /// Whether [type] is a value class of the object-model vocabulary
-  /// ([Shape]), which every reader serializes: an annotation argument of the
+  /// (`Shape`, `Require`), which every reader serializes: an annotation argument of the
   /// vocabulary must read under any rules.
   static bool _isVocabularyValue(InterfaceType type) =>
-      type.element.name == 'Shape' &&
+      const {'Shape', 'Require'}.contains(type.element.name) &&
       type.element.library.uri.toString() ==
           'package:tom_om_generator_base/src/vocabulary.dart';
 

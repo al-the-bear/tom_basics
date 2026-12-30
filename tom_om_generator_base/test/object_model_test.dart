@@ -18,12 +18,16 @@
 //   element lengths;
 // - OM-14 alternatives (@OneOf, @AnyOf: types and shapes) and union types are
 //   read;
-// - OM-15 the discriminators a reader tells alternatives apart by.
+// - OM-15 the discriminators a reader tells alternatives apart by;
+// - OM-16 conditional rules (@When) on a class and on a field are read;
+// - OM-17 whenViolations, the reference a generated validator follows, finds
+//   what the schema finds in the item samples.
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_om_generator_base/tom_om_generator_base.dart';
+import 'package:yaml/yaml.dart';
 
 import 'support/fixture_package.dart';
 
@@ -175,6 +179,9 @@ class Other {}
 
 @StoredIn('x.yaml')
 @Targets([])
+@When.present('nope', then: [Require.present('good')])
+@When.contains('good', 'x', then: [Require.present('missing')])
+@When.equals('bad', 'x')
 class Broken {
   @RefersTo(Other)
   String good = '';
@@ -234,6 +241,15 @@ class Broken {
   @UnionOf([JsonType.string])
   @OneOf([Other])
   Object? unionAndAlternatives;
+
+  @When.present('ref', thenIs: Missing)
+  Object? choosesUnknown;
+
+  @When.present('zzz', thenIs: Other)
+  Object? testsUnknown;
+
+  @When.present('ref')
+  Object? choosesNothing;
 }
 
 class Spare {}
@@ -283,6 +299,13 @@ class Missing {}
         'unionEmpty Broken.noTypes',
         'unionNotObject Broken.typedUnion',
         'unionWithAlternatives Broken.unionAndAlternatives',
+        'whenUnknownField Broken.@When(nope)',
+        'whenContainsNotList Broken.@When(good)',
+        'whenUnknownField Broken.@When(good)',
+        'whenEmpty Broken.@When(bad)',
+        'whenTypeUnknown Broken.choosesUnknown',
+        'whenUnknownField Broken.testsUnknown',
+        'whenEmpty Broken.choosesNothing',
       },
     );
   });
@@ -407,6 +430,66 @@ class Missing {}
         'list of TodoStatus array [] null true',
       ],
     );
+  });
+
+  test('OM-16 conditional rules are read', () {
+    final rules = c['Item']!.concept.rules;
+    expect(
+      [for (final r in rules) '${r.test.name} ${r.field} ${r.values}'],
+      [
+        'contains itemTypes [issue]',
+        'contains itemTypes [mail]',
+        'equals state [closed]',
+        'present ref []',
+      ],
+    );
+    expect(
+      [
+        for (final r in rules.first.then)
+          '${r.kind.name} ${r.field} ${r.pattern}',
+      ],
+      [r'pattern id ^[A-Z]+-[a-z]+$'],
+    );
+    expect(rules.first.otherwise.single.pattern, r'^[a-z][a-z0-9_-]*$');
+    expect(rules[1].then.single.kind, RequireKind.present);
+    expect(rules[2].otherwise.single.kind, RequireKind.absent);
+    expect([rules.last.refuse, rules.first.refuse], [true, false]);
+    final entry = spec('ItemList', 'items').when!;
+    expect(
+      [entry.test, entry.field, entry.thenIs, entry.elseIs],
+      [ConditionTest.present, 'ref', 'ItemPointer', 'Item'],
+    );
+    expect(c['TodoRecord']!.concept.rules, isEmpty);
+    expect(spec('TodoRecord', 'id').when, isNull);
+  });
+
+  test('OM-17 whenViolations finds what the schema finds', () {
+    List<Object?> items(String name) =>
+        (loadYaml(
+              File(p.join('test', 'fixtures', 'samples', name))
+                  .readAsStringSync(),
+            ) as Map)['items']
+            as List;
+    Map<String, Object?> plain(Object? e) => {
+      for (final MapEntry(:key, :value) in (e as Map).entries) '$key': value,
+    };
+    final item = c['Item']!;
+    // A full item is checked; a pointer entry (with ref) is no item.
+    List<List<String>> check(String name) => [
+      for (final e in items(name))
+        if (!(e as Map).containsKey('ref')) whenViolations(item, plain(e)),
+    ];
+    expect(check('items_good.yaml'), everyElement(isEmpty));
+    expect(check('items_bad.yaml'), [
+      [r'id does not match ^[a-z][a-z0-9_-]*$'],
+      [r'id does not match ^[A-Z]+-[a-z]+$'],
+      ['mail_to is required'],
+      ['closed_on is not allowed'],
+      ['closed_on is required'],
+    ]);
+    expect(whenViolations(item, {'id': 'x', 'ref': 'y'}), [
+      'refused: ref present',
+    ]);
   });
 }
 

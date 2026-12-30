@@ -57,6 +57,7 @@ class ConceptSpec {
     this.schemaId,
     this.schemaVersion,
     this.open = false,
+    this.rules = const [],
   });
 
   /// The model name, on the model's root class (`@ObjectModel`).
@@ -83,6 +84,10 @@ class ConceptSpec {
 
   /// Whether unknown fields are kept (`@Open`).
   final bool open;
+
+  /// The conditional rules on the class's fields (`@When`), in declaration
+  /// order.
+  final List<WhenSpec> rules;
 
   /// Whether the concept gets [target].
   bool generates(LanguageTarget target) => targets.contains(target);
@@ -137,6 +142,7 @@ class FieldSpec {
     this.itemMaxLength,
     this.alternatives,
     this.unionTypes,
+    this.when,
   });
 
   /// The key in the file.
@@ -197,6 +203,10 @@ class FieldSpec {
   /// The JSON types of a union-typed value (`@UnionOf`).
   final List<JsonType>? unionTypes;
 
+  /// The conditional choice of the value's class (each element's, for a
+  /// list field): `@When` on the field, with `thenIs` / `elseIs`.
+  final WhenSpec? when;
+
   /// Whether a writer keeps the field in step from the other side.
   bool get isDerived => inverse != null;
 }
@@ -245,6 +255,15 @@ class ObjectModelRules extends ModelRules {
         schemaId: identity?['id'] as String?,
         schemaVersion: identity?['version'] as String?,
         open: args.containsKey('Open'),
+        rules: [
+          for (final w
+              in _vocabularyAll(
+                    context.element.metadata,
+                    context.serialize,
+                  )['When'] ??
+                  const <Map<String, Object?>>[])
+            WhenSpec.read(w),
+        ],
       ),
     };
   }
@@ -258,6 +277,7 @@ class ObjectModelRules extends ModelRules {
     final oneOf = args['OneOf'];
     final anyOf = args['AnyOf'];
     final unionOf = args['UnionOf'];
+    final when = args['When'];
     return {
       fieldKey: FieldSpec(
         key: field['key'] as String? ?? context.name,
@@ -287,6 +307,7 @@ class ObjectModelRules extends ModelRules {
                 anyOf['alternatives'],
               )
             : null,
+        when: when == null ? null : WhenSpec.read(when),
         unionTypes: unionOf == null
             ? null
             : [
@@ -310,12 +331,26 @@ class ObjectModelRules extends ModelRules {
   }
 
   /// The vocabulary annotations of [metadata], by class name, each with its
-  /// arguments serialized (enums qualified).
+  /// arguments serialized (enums qualified); the last of a repeated one (see
+  /// [_vocabularyAll]).
   static Map<String, Map<String, Object?>> _vocabulary(
     Metadata metadata,
     ConstantSerializer serialize,
+  ) => {
+    for (final MapEntry(:key, :value) in _vocabularyAll(
+      metadata,
+      serialize,
+    ).entries)
+      key: value.last,
+  };
+
+  /// Every vocabulary annotation of [metadata], by class name, in
+  /// declaration order: a repeatable one (`@When`) once per occurrence.
+  static Map<String, List<Map<String, Object?>>> _vocabularyAll(
+    Metadata metadata,
+    ConstantSerializer serialize,
   ) {
-    final out = <String, Map<String, Object?>>{};
+    final out = <String, List<Map<String, Object?>>>{};
     for (final annotation in metadata.annotations) {
       final element = annotation.element;
       if (element is! ConstructorElement) continue;
@@ -323,7 +358,7 @@ class ObjectModelRules extends ModelRules {
       if (!_isVocabulary(owner)) continue;
       final value = annotation.computeConstantValue();
       if (value == null) continue;
-      out[owner.name!] = {
+      (out[owner.name!] ??= []).add({
         for (final field in owner.fields)
           if (!field.isStatic && field.name != null)
             field.name!: _read(
@@ -331,7 +366,7 @@ class ObjectModelRules extends ModelRules {
               field.name!,
               serialize,
             ),
-      };
+      });
     }
     return out;
   }
@@ -379,7 +414,9 @@ class ObjectModelFinding {
   /// `targetsEmpty`, `keyTwice`, `formatMajorTwice`, `storageWithoutWrite`,
   /// `keywordNotApplicable`, `minimumAboveMaximum`, `alternativesEmpty`,
   /// `alternativesTwice`, `alternativeUnknown`, `alternativesIndistinct`,
-  /// `unionEmpty`, `unionNotObject`, `unionWithAlternatives`.
+  /// `unionEmpty`, `unionNotObject`, `unionWithAlternatives`,
+  /// `whenUnknownField`, `whenEmpty`, `whenContainsNotList`,
+  /// `whenTypeUnknown`.
   final String code;
 
   /// The class, or class and field.
@@ -401,8 +438,10 @@ class ObjectModelFinding {
 /// to, a minimum above its maximum, alternatives that are empty, given
 /// twice (`@OneOf` and `@AnyOf`), name no class or enum of the model, or (for
 /// `@OneOf`) cannot be told apart ([discriminate]), and a union type that is
-/// empty, on a field not typed `Object`, or beside alternatives. Empty when
-/// the definition is consistent.
+/// empty, on a field not typed `Object`, or beside alternatives, and
+/// conditional rules (`@When`) naming a field the class lacks, without a
+/// consequence, testing `contains` on a field that is no list, or choosing a
+/// class the model lacks. Empty when the definition is consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
   Map<String, ModelEnum> enums,
@@ -424,6 +463,9 @@ List<ObjectModelFinding> validateObjectModel(
         cls.name,
         'a stored concept names no write discipline',
       );
+    }
+    for (final rule in concept.rules) {
+      _checkClassWhen(rule, cls, classes, enums, find);
     }
     final keys = <String>{};
     for (final field in cls.fields) {
@@ -468,6 +510,7 @@ List<ObjectModelFinding> validateObjectModel(
       }
       _checkValueKeywords(field, spec, at, find);
       _checkAlternatives(field, spec, at, classes, enums, find);
+      if (spec.when != null) _checkFieldWhen(spec.when!, at, classes, find);
       final domain = spec.values ?? (field.isEnum ? field.enumValues : null);
       final dflt = spec.defaultValue;
       if (dflt != null && domain != null) {
@@ -846,5 +889,257 @@ void _checkAlternatives(
     if (alternatives != null) {
       find('unionWithAlternatives', at, 'a union type beside alternatives');
     }
+  }
+}
+
+/// One consequence of a conditional rule, as read (`Require`).
+class RequireSpec {
+  /// [kind] of [field] (its Dart name).
+  const RequireSpec(this.kind, this.field, {this.pattern, this.alternatives});
+
+  /// A serialized `Require` [raw].
+  factory RequireSpec.read(Map<Object?, Object?> raw) {
+    final kind =
+        ObjectModelRules._enum(RequireKind.values, raw['kind']) ??
+        RequireKind.present;
+    return RequireSpec(
+      kind,
+      '${raw['field']}',
+      pattern: raw['pattern'] as String?,
+      alternatives: raw['alternatives'] == null
+          ? null
+          : AlternativesSpec.read(
+              kind == RequireKind.anyOf
+                  ? AlternativeKind.anyOf
+                  : AlternativeKind.oneOf,
+              raw['alternatives'],
+            ),
+    );
+  }
+
+  /// What it asks.
+  final RequireKind kind;
+
+  /// The field (Dart name).
+  final String field;
+
+  /// The pattern of a pattern consequence.
+  final String? pattern;
+
+  /// The alternatives of a oneOf / anyOf consequence.
+  final AlternativesSpec? alternatives;
+}
+
+/// A conditional rule, as read (`@When`): the condition ([test] on [field]
+/// with [value]) and its consequences, or the classes it chooses between.
+class WhenSpec {
+  /// A rule testing [field].
+  const WhenSpec(
+    this.test,
+    this.field, {
+    this.value,
+    this.then = const [],
+    this.otherwise = const [],
+    this.refuse = false,
+    this.thenIs,
+    this.elseIs,
+  });
+
+  /// A serialized `@When` [raw].
+  factory WhenSpec.read(Map<Object?, Object?> raw) {
+    List<RequireSpec> list(Object? l) => [
+      for (final r in l as List? ?? const [])
+        if (r is Map) RequireSpec.read(r),
+    ];
+    return WhenSpec(
+      ObjectModelRules._enum(ConditionTest.values, raw['test']) ??
+          ConditionTest.present,
+      '${raw['field']}',
+      value: raw['value'],
+      then: list(raw['then']),
+      otherwise: list(raw['otherwise']),
+      refuse: raw['refuse'] as bool? ?? false,
+      thenIs: raw['thenIs'] as String?,
+      elseIs: raw['elseIs'] as String?,
+    );
+  }
+
+  /// What the condition tests.
+  final ConditionTest test;
+
+  /// The field it tests (Dart name).
+  final String field;
+
+  /// The value of an equals or contains condition: one value, or for
+  /// contains a list of values any of which is enough. An enum constant
+  /// written as `Enum.value` stands for `value`.
+  final Object? value;
+
+  /// The consequences when it holds.
+  final List<RequireSpec> then;
+
+  /// The consequences when it does not.
+  final List<RequireSpec> otherwise;
+
+  /// Whether a value it holds for is refused.
+  final bool refuse;
+
+  /// On a field: the class of a value it holds for.
+  final String? thenIs;
+
+  /// On a field: the class of any other value.
+  final String? elseIs;
+
+  /// The values tested for, bare (an enum constant by its name): one for
+  /// equals, one or more for contains, none for present.
+  List<Object?> get values {
+    Object? bare(Object? v) =>
+        v is String && RegExp(r'^[A-Z]\w*\.\w+$').hasMatch(v)
+        ? v.split('.').last
+        : v;
+    return switch (value) {
+      null => const [],
+      final List<Object?> l => [for (final v in l) bare(v)],
+      final v => [bare(v)],
+    };
+  }
+}
+
+/// Whether the condition of [rule] holds for [json], a value as read from a
+/// file (keys as in the file; [keyOf] maps a Dart field name to its key).
+bool whenHolds(
+  WhenSpec rule,
+  Map<String, Object?> json,
+  String Function(String field) keyOf,
+) {
+  final v = json[keyOf(rule.field)];
+  return switch (rule.test) {
+    ConditionTest.present => v != null,
+    ConditionTest.equals => v != null && rule.values.contains(v),
+    ConditionTest.contains => v is List && v.any(rule.values.contains),
+  };
+}
+
+/// What [json] breaks of the class rules [rules] of [cls] (the reference a
+/// generated validator follows): for each rule whose consequences do not
+/// hold, one message naming the field — a required field missing, a field
+/// that must be absent, a pattern not matched, the object refused.
+/// Alternatives consequences are left to the alternatives' readers.
+List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
+  String keyOf(String field) =>
+      [
+        for (final f in cls.fields)
+          if (f.name == field) f.spec.key,
+      ].firstOrNull ??
+      field;
+  final out = <String>[];
+  for (final rule in cls.concept.rules) {
+    final holds = whenHolds(rule, json, keyOf);
+    if (holds && rule.refuse) {
+      out.add('refused: ${keyOf(rule.field)} ${rule.test.name}');
+      continue;
+    }
+    for (final r in holds ? rule.then : rule.otherwise) {
+      final key = keyOf(r.field);
+      final v = json[key];
+      switch (r.kind) {
+        case RequireKind.present when v == null:
+          out.add('$key is required');
+        case RequireKind.absent when v != null:
+          out.add('$key is not allowed');
+        case RequireKind.pattern
+            when v is String && !RegExp(r.pattern!).hasMatch(v):
+          out.add('$key does not match ${r.pattern}');
+        default:
+          break;
+      }
+    }
+  }
+  return out;
+}
+
+void _checkClassWhen(
+  WhenSpec rule,
+  ModelClass cls,
+  Map<String, ModelClass> classes,
+  Map<String, ModelEnum> enums,
+  void Function(String code, String location, String message) find,
+) {
+  final at = '${cls.name}.@When(${rule.field})';
+  ModelField? fieldOf(String name) =>
+      cls.fields.where((f) => f.name == name).firstOrNull;
+  final tested = fieldOf(rule.field);
+  if (tested == null) {
+    find(
+      'whenUnknownField',
+      at,
+      'the condition tests ${rule.field}, which ${cls.name} lacks',
+    );
+  } else if (rule.test == ConditionTest.contains && !tested.isList) {
+    find(
+      'whenContainsNotList',
+      at,
+      'contains on ${rule.field}, which is no list',
+    );
+  }
+  if (rule.then.isEmpty && rule.otherwise.isEmpty && !rule.refuse) {
+    find('whenEmpty', at, 'a rule without a consequence');
+  }
+  for (final r in [...rule.then, ...rule.otherwise]) {
+    if (fieldOf(r.field) == null) {
+      find(
+        'whenUnknownField',
+        at,
+        'a consequence names ${r.field}, which ${cls.name} lacks',
+      );
+    }
+    if (r.pattern != null) {
+      try {
+        RegExp(r.pattern!);
+      } on FormatException catch (e) {
+        find(
+          'patternInvalid',
+          at,
+          'the pattern does not compile: ${e.message}',
+        );
+      }
+    }
+    for (final s in r.alternatives?.shapes ?? const <ShapeSpec>[]) {
+      if (s.kind == ShapeKind.type &&
+          !classes.containsKey(s.target) &&
+          !enums.containsKey(s.target)) {
+        find(
+          'alternativeUnknown',
+          at,
+          'the alternative ${s.target} is no class or enum of the model',
+        );
+      }
+    }
+  }
+}
+
+void _checkFieldWhen(
+  WhenSpec rule,
+  String at,
+  Map<String, ModelClass> classes,
+  void Function(String code, String location, String message) find,
+) {
+  final chosen = [rule.thenIs, rule.elseIs].whereType<String>().toList();
+  if (chosen.isEmpty) {
+    find('whenEmpty', at, 'a field rule that chooses no class');
+  }
+  for (final c in chosen) {
+    if (!classes.containsKey(c)) {
+      find('whenTypeUnknown', at, 'it chooses $c, no class of the model');
+    }
+  }
+  final known = chosen.where(classes.containsKey);
+  if (known.isNotEmpty &&
+      !known.any((c) => classes[c]!.fields.any((f) => f.name == rule.field))) {
+    find(
+      'whenUnknownField',
+      at,
+      'the condition tests ${rule.field}, which ${chosen.join(' and ')} lack',
+    );
   }
 }

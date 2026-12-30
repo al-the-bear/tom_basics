@@ -1,7 +1,8 @@
 // A small object model in the vocabulary of tom_om_generator_base: a todo
 // file, a journal and a lease table, the shapes the POM describes, and a
 // fleet setup with the value keywords (minimum, lengths, element counts), and
-// a schedule with alternatives and a union type.
+// a schedule with alternatives and a union type, and items with conditional
+// rules.
 import 'package:tom_om_generator_base/annotations.dart';
 
 /// The model's root: its name and format major.
@@ -152,4 +153,78 @@ class Schedule {
   /// A free body: an object or a string.
   @UnionOf([JsonType.object, JsonType.string])
   Object? body;
+}
+
+/// The kinds of an item.
+enum ItemType {
+  /// An issue.
+  issue,
+
+  /// A mail.
+  mail,
+
+  /// A note.
+  note,
+}
+
+/// An item with conditional rules: its id form by its kinds, the fields a
+/// mail and a closed item require, and no `ref` on a full item.
+@StoredIn('items.yaml')
+@WriteDiscipline(WriteMode.documentEdit)
+@When.contains(
+  'itemTypes',
+  'issue',
+  then: [Require.pattern('id', r'^[A-Z]+-[a-z]+$')],
+  otherwise: [Require.pattern('id', r'^[a-z][a-z0-9_-]*$')],
+)
+@When.contains('itemTypes', ItemType.mail, then: [Require.present('mailTo')])
+@When.equals(
+  'state',
+  'closed',
+  then: [Require.present('closedOn')],
+  otherwise: [Require.absent('closedOn')],
+)
+@When.present('ref', refuse: true)
+class Item {
+  /// The id.
+  @Field(required: true)
+  String id = '';
+
+  /// Its kinds.
+  @Field(key: 'item_types')
+  List<ItemType> itemTypes = [];
+
+  /// Its state.
+  String? state;
+
+  /// When it was closed.
+  @Field(key: 'closed_on')
+  String? closedOn;
+
+  /// Whom a mail goes to.
+  @Field(key: 'mail_to')
+  String? mailTo;
+
+  /// A pointer entry's reference; never on a full item.
+  String? ref;
+}
+
+/// A pointer entry: an item kept in another file.
+class ItemPointer {
+  /// The item's id.
+  @Field(required: true)
+  String id = '';
+
+  /// Where the item is.
+  @Field(required: true)
+  String ref = '';
+}
+
+/// A list of items: an entry with `ref` is a pointer, any other a full item.
+@StoredIn('item_lists.yaml')
+@WriteDiscipline(WriteMode.documentEdit)
+class ItemList {
+  /// The entries.
+  @When.present('ref', thenIs: ItemPointer, elseIs: Item)
+  List<Object> items = [];
 }

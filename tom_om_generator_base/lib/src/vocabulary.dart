@@ -448,3 +448,146 @@ class UnionOf {
   /// The JSON types the value may have.
   final List<JsonType> types;
 }
+
+/// What a [When] condition tests.
+enum ConditionTest {
+  /// The field is present (not null).
+  present,
+
+  /// The field equals the value.
+  equals,
+
+  /// The list field contains the value (or any of a list of values).
+  contains,
+}
+
+/// What a [Require] asks of a field.
+enum RequireKind {
+  /// The field must be present.
+  present,
+
+  /// The field must be absent.
+  absent,
+
+  /// The field's string matches a pattern.
+  pattern,
+
+  /// The field's value is exactly one of the alternatives.
+  oneOf,
+
+  /// The field's value is at least one of the alternatives.
+  anyOf,
+}
+
+/// One consequence of a [When]: what it asks of [field] (a field of the
+/// class, by its Dart name).
+class Require {
+  /// [field] must be present.
+  const Require.present(this.field)
+    : kind = RequireKind.present,
+      pattern = null,
+      alternatives = null;
+
+  /// [field] must be absent.
+  const Require.absent(this.field)
+    : kind = RequireKind.absent,
+      pattern = null,
+      alternatives = null;
+
+  /// [field], when present, matches [pattern].
+  const Require.pattern(this.field, String this.pattern)
+    : kind = RequireKind.pattern,
+      alternatives = null;
+
+  /// [field], when present, is exactly one of [alternatives] (types and
+  /// [Shape]s, as [OneOf] takes them).
+  const Require.oneOf(this.field, List<Object> this.alternatives)
+    : kind = RequireKind.oneOf,
+      pattern = null;
+
+  /// [field], when present, is at least one of [alternatives].
+  const Require.anyOf(this.field, List<Object> this.alternatives)
+    : kind = RequireKind.anyOf,
+      pattern = null;
+
+  /// What it asks.
+  final RequireKind kind;
+
+  /// The field it asks it of (Dart name).
+  final String field;
+
+  /// The pattern of a [RequireKind.pattern] consequence.
+  final String? pattern;
+
+  /// The alternatives of a [RequireKind.oneOf] / [RequireKind.anyOf]
+  /// consequence.
+  final List<Object>? alternatives;
+}
+
+/// A conditional rule. On a class (repeatable): when the condition on
+/// [field] holds, the [then] consequences apply (or, with [refuse], the
+/// object is refused), else the [otherwise] ones — an issue item's id form,
+/// the fields a mail item requires, a field no record of this kind may hold.
+/// On a field: the value (each element, for a list field) is a [thenIs]
+/// record when the condition holds on it, else an [elseIs] record — a list
+/// entry with `ref` is a pointer entry, any other a full record; [field]
+/// then names a field of those classes.
+class When {
+  /// When [field] is present.
+  const When.present(
+    this.field, {
+    this.then = const [],
+    this.otherwise = const [],
+    this.refuse = false,
+    this.thenIs,
+    this.elseIs,
+  }) : test = ConditionTest.present,
+       value = null;
+
+  /// When [field] equals [value] (a string, number or boolean).
+  const When.equals(
+    this.field,
+    Object this.value, {
+    this.then = const [],
+    this.otherwise = const [],
+    this.refuse = false,
+    this.thenIs,
+    this.elseIs,
+  }) : test = ConditionTest.equals;
+
+  /// When the list [field] contains [value], or any of the values of a
+  /// list [value].
+  const When.contains(
+    this.field,
+    Object this.value, {
+    this.then = const [],
+    this.otherwise = const [],
+    this.refuse = false,
+    this.thenIs,
+    this.elseIs,
+  }) : test = ConditionTest.contains;
+
+  /// What the condition tests.
+  final ConditionTest test;
+
+  /// The field the condition tests (Dart name).
+  final String field;
+
+  /// The value an equals or contains condition tests for.
+  final Object? value;
+
+  /// What applies when the condition holds.
+  final List<Require> then;
+
+  /// What applies when it does not.
+  final List<Require> otherwise;
+
+  /// Whether an object the condition holds for is refused.
+  final bool refuse;
+
+  /// On a field: the class of a value the condition holds for.
+  final Type? thenIs;
+
+  /// On a field: the class of any other value.
+  final Type? elseIs;
+}

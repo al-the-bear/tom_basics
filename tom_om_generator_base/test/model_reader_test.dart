@@ -90,11 +90,14 @@ void main() {
         'PathRef',
         'UrlRef',
         'Schedule',
+        'Item',
+        'ItemPointer',
+        'ItemList',
       ]),
     );
     expect(
       reader.enums.keys,
-      unorderedEquals(['Format', 'TodoState', 'TodoStatus']),
+      unorderedEquals(['Format', 'TodoState', 'TodoStatus', 'ItemType']),
     );
     expect(reader.enums['TodoState']!.values, ['open', 'active', 'done']);
     expect(reader.enums['TodoState']!.valueDocs, {

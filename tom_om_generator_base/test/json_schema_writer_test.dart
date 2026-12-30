@@ -22,7 +22,11 @@
 // - JS-12 alternatives are written as oneOf / anyOf (on a list's items for a
 //   list field), a union type as a type list, and the schema is valid;
 // - JS-13 the good schedule samples validate, the bad one fails exactly where
-//   it breaks an alternative or the union type.
+//   it breaks an alternative or the union type;
+// - JS-14 conditional rules are written as allOf of if / then / else, a field
+//   rule as if / then / else of $refs, and the schema is valid;
+// - JS-15 the good item sample validates; the bad one, differing only in the
+//   tested values, fails exactly where each rule's other side is broken.
 import 'dart:convert';
 import 'dart:io';
 
@@ -391,6 +395,109 @@ void main() {
         },
         reason: errors.map((e) => e.formatted).join('\n'),
       );
+    });
+  });
+
+  group('conditional rules', () {
+    late Map<String, Object?> list;
+    setUpAll(() {
+      list = JsonSchemaWriter(
+        reader.classes,
+        reader.enums,
+      ).schemaFor('ItemList');
+    });
+
+    test('JS-14 they are written as if / then / else', () {
+      final items = (list['properties'] as Map)['items'] as Map;
+      expect(items['items'], {
+        'if': {
+          'required': ['ref'],
+        },
+        'then': {r'$ref': r'#/$defs/ItemPointer'},
+        'else': {r'$ref': r'#/$defs/Item'},
+      });
+      final item = (list[r'$defs'] as Map)['Item'] as Map;
+      expect(item['allOf'], [
+        {
+          'if': {
+            'required': ['item_types'],
+            'properties': {
+              'item_types': {
+                'type': 'array',
+                'contains': {'const': 'issue'},
+              },
+            },
+          },
+          'then': {
+            'properties': {
+              'id': {'pattern': r'^[A-Z]+-[a-z]+$'},
+            },
+          },
+          'else': {
+            'properties': {
+              'id': {'pattern': r'^[a-z][a-z0-9_-]*$'},
+            },
+          },
+        },
+        {
+          'if': {
+            'required': ['item_types'],
+            'properties': {
+              'item_types': {
+                'type': 'array',
+                'contains': {'const': 'mail'},
+              },
+            },
+          },
+          'then': {
+            'required': ['mail_to'],
+          },
+        },
+        {
+          'if': {
+            'required': ['state'],
+            'properties': {
+              'state': {'const': 'closed'},
+            },
+          },
+          'then': {
+            'required': ['closed_on'],
+          },
+          'else': {
+            'properties': {'closed_on': false},
+          },
+        },
+        {
+          'if': {
+            'required': ['ref'],
+          },
+          'then': false,
+        },
+      ]);
+      final meta = JsonSchemaValidator({r'$ref': jsonSchemaDialect});
+      expect(meta.errors(jsonDecode(JsonSchemaWriter.encode(list))), isEmpty);
+    });
+
+    test('JS-15 good and bad item samples', () {
+      final validator = JsonSchemaValidator(list);
+      expect(validator.errors(_sample('items_good.yaml')), isEmpty);
+      final errors = sortedByPath(validator.errors(_sample('items_bad.yaml')));
+      expect(
+        [for (final e in errors) '${e.location} ${e.keyword}'],
+        [
+          'items/0/id pattern',
+          'items/1/id pattern',
+          'items/2 required',
+          'items/3 false',
+          'items/4 required',
+        ],
+        reason: errors.map((e) => e.formatted).join('\n'),
+      );
+      final item = JsonSchemaValidator(
+        JsonSchemaWriter(reader.classes, reader.enums).schemaFor('Item'),
+      );
+      expect(item.errors({'id': 'x'}), isEmpty);
+      expect(item.errors({'id': 'x', 'ref': 'y'}), isNotEmpty);
     });
   });
 }
