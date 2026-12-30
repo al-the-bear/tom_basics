@@ -138,11 +138,19 @@ class LocksExecutor extends CommandExecutor {
         exitCode: 2,
       );
     }
+    if (o['libraries-only'] == true && !modes.contains('upgrade')) {
+      return ToolResult.failure(
+        ':locks: --libraries-only goes with --upgrade',
+        exitCode: 2,
+      );
+    }
     final code = switch (modes.isEmpty ? 'check' : modes.single) {
       'apply' => await run.apply(),
       'enforce' => await run.enforce(refresh: false),
       'refresh' => await run.enforce(refresh: true),
-      'upgrade' => await run.upgradeStale(),
+      'upgrade' => await run.upgradeStale(
+        includeTracked: o['libraries-only'] != true,
+      ),
       'commit-dirty' => await run.commitDirty(
         _value(o['host']) ?? Platform.localHostname,
       ),
@@ -847,12 +855,14 @@ class _LocksRun {
   /// `tom_*` resolutions gets `pub upgrade --unlock-transitive` of them, and
   /// nothing else moves; a package that reaches a moved one by `path:`
   /// follows. A tracked lock that changed is listed (`LOCK`) for the commit.
-  Future<int> upgradeStale() async {
+  /// Without [includeTracked] (`--libraries-only`) only the ignored locks
+  /// move; the tracked ones are counted as left as committed.
+  Future<int> upgradeStale({bool includeTracked = true}) async {
     final report = await repairLocksBelow(
       within ?? tomRoot,
       index: index,
       runner: runner,
-      includeTracked: true,
+      includeTracked: includeTracked,
       dryRun: dryRun,
     );
     if (report.notMeasured != null) {
@@ -891,6 +901,12 @@ class _LocksRun {
       sink.writeln('FAIL  $pr');
     }
     final changed = report.results.where((r) => r.lockChanged).length;
+    if (!includeTracked && report.skippedTracked.isNotEmpty) {
+      sink.writeln(
+        '${report.skippedTracked.toSet().length} tracked lock(s) left as '
+        'committed (--libraries-only)',
+      );
+    }
     sink.writeln(report.summary);
     sink.writeln(
       'buildkit :locks upgrade: $stale lock(s) stale, '

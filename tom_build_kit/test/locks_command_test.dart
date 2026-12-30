@@ -889,6 +889,50 @@ repos:
     );
   });
 
+  test('BK-LCK-19: --upgrade --libraries-only moves only the ignored '
+      '(library) locks; a stale tracked application lock is left as '
+      'committed, counted, and gets no LOCK line; --libraries-only without '
+      '--upgrade is refused [2026-12-30]', () async {
+    trackLocks();
+    write('code/sub/tool/pubspec.lock', lock({'tom_y': ('hosted', '1.0.0')}));
+    write(
+      'code/sub/lib_only/pubspec.lock',
+      lock({'tom_y': ('hosted', '1.0.0')}),
+    );
+    final index = MapPubDevIndex([
+      pkg('tom_y', ['1.0.0', '1.1.0']),
+    ]);
+    Future<(int, String)> stub(List<String> command, String cwd) async {
+      File(p.join(cwd, 'pubspec.lock'))
+          .writeAsStringSync(lock({'tom_y': ('hosted', '1.1.0')}));
+      return (0, 'ok');
+    }
+
+    var (code, text) = await locks(
+      ['--upgrade', '--libraries-only', '--path', 'code/sub'],
+      index: index,
+      runner: stub,
+    );
+    expect(code, 0, reason: text);
+    expect(calls, [
+      'code/sub/lib_only dart pub upgrade --unlock-transitive tom_y',
+    ]);
+    expect(
+      text,
+      contains('upgraded  code/sub/lib_only  (tom_y 1.0.0 -> 1.1.0)'),
+    );
+    expect(text, isNot(contains('LOCK ')));
+    expect(text, contains('tracked lock(s) left as committed'));
+    expect(text, contains('locks: 1 moved, 0 held'));
+    expect(
+      File(abs('code/sub/tool/pubspec.lock')).readAsStringSync(),
+      contains('1.0.0'),
+    );
+    (code, text) = await locks(['--libraries-only']);
+    expect(code, 2);
+    expect(calls, isEmpty);
+  });
+
   test('BK-LCK-11: --commit-dirty commits a modified tracked application '
       'lock that resolves, by path, as `Locks: refresh (<host>)`; one that '
       'does not resolve stays and is named; --dry-run commits nothing '

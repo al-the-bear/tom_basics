@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.116.0
+
+### Added
+
+- `:locks --upgrade --libraries-only`: the repair moves only the ignored
+  (library) locks and leaves the tracked application locks as committed
+  (counted as such). The fleet pulls run it on every host after their pull,
+  so a `tom_*` release reaches each host's library locks without a hand-run
+  `pub upgrade` (`--libraries-only` without `--upgrade` is refused, exit 2).
+  BK-LCK-19.
+
 ## 1.115.5
 
 ### Fixed

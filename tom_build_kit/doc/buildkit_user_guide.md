@@ -1471,7 +1471,7 @@ mode to the packages at or below a folder (relative to the current folder, else 
 | `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
 | `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
 | `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; it drops the pub cache's version listing `<cache>/hosted/pub.dev/.cache/<name>-versions.json` first (not with `--dry-run`) and prints LOCK lines for the upgraded tracked locks; `--test` runs testkit in each upgraded package; `:publish` runs it after each upload |
-| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held` |
+| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held`. `--libraries-only` moves only the ignored (library) locks and leaves the tracked ones as committed (counted) |
 | `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
 
 `--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
@@ -1482,7 +1482,19 @@ bk :locks                                              # tracked and current, ev
 bk :locks --check --all --path tom_ai/d4rt             # every lock of a repository
 bk :locks --upgrade-for tom_ai/basics/tom_build_base   # the lock step of a todo
 bk :locks --consumers-of tom_build_base --dry-run      # after a release
+bk :locks --upgrade --libraries-only                   # this host's library locks (the pulls run it)
 ```
+
+#### After a release, on every host
+
+A library's `pubspec.lock` is ignored by git, so every host holds its own, and a release reaches only the locks of the
+host it is published from: `:publish` moves them there (`--consumers-of`, tracked and ignored alike, and the tracked
+ones are committed and pushed with the release). Every other host's library locks follow in its pull:
+`tom_pull_code` (on each peer of a `tom_full_pull_code`) and then `tom_full_pull_code` on its driver run
+`buildkit :locks --upgrade --libraries-only` in the root once the repositories are pulled. Only the ignored locks
+move; the tracked application locks are the committed ones the pull brought. A lock that cannot move, pub.dev out of
+reach or a buildkit older than 1.116.0 is a warning of the pull, never its failure. The rule `locks.current` with
+`--all` (`bk :locks --check --all`) shows what is still behind on a host.
 
 ### Publish Command
 
