@@ -271,6 +271,7 @@ class JsonSchemaWriter {
   }
 
   static Map<String, Object?> _enum(ModelEnum e) => {
+    if (e.docComment.isNotEmpty) 'description': e.docComment,
     'type': 'string',
     'enum': [...e.values],
     if (e.valueDocs.isNotEmpty)

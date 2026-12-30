@@ -12,7 +12,8 @@
 //   the class, the member, the annotation and the argument;
 // - MR-6 the rules override or drop an argument;
 // - MR-7 the rules add class and field extras, with the reader's serializer;
-// - MR-8 the source folder and file filter come from the rules.
+// - MR-8 the source folder and file filter come from the rules;
+// - MR-10 an enum keeps its own doc comment, markers removed.
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/type.dart';
@@ -247,6 +248,18 @@ void main() {
       );
     },
   );
+
+  test('MR-10 an enum keeps its own doc comment, markers removed', () {
+    expect(reader.enums['TodoState']!.docComment, 'The state a todo is in.');
+    expect(
+      reader.enums['TodoStatus']!.docComment,
+      'The status of a todo record.',
+    );
+    expect(
+      reader.enums['Format']!.docComment,
+      'The formats a stored class may have.',
+    );
+  });
 
   test('MR-9 isPrimitiveTypeName and stripNullable', () {
     expect(isPrimitiveTypeName('DateTime?'), isTrue);

@@ -150,6 +150,7 @@ class ModelReader {
       name: enumName,
       values: _enumValues(element),
       valueDocs: _enumValueDocs(element),
+      docComment: cleanDocComment(element.documentationComment),
     );
   }
 

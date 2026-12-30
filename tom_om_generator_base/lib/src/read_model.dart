@@ -241,12 +241,13 @@ class ModelClass {
 
 /// An enum of the model.
 class ModelEnum {
-  /// The enum [name] with its constant [values] in declaration order and
-  /// their [valueDocs].
+  /// The enum [name] with its constant [values] in declaration order, their
+  /// [valueDocs] and the enum's own [docComment].
   ModelEnum({
     required this.name,
     required this.values,
     this.valueDocs = const {},
+    this.docComment = '',
   });
 
   /// The declared enum type name, the key it is registered under.
@@ -258,4 +259,8 @@ class ModelEnum {
 
   /// Each constant's doc comment, keyed by constant name.
   final Map<String, String> valueDocs;
+
+  /// The enum's own doc comment, its `///` markers removed (as a class's);
+  /// empty when it has none.
+  final String docComment;
 }

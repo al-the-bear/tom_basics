@@ -13,7 +13,8 @@
 //   is wrong;
 // - JS-7 a model read with other rules (no vocabulary): every field optional,
 //   closed, opaque types any;
-// - JS-8 an unknown root class is refused.
+// - JS-8 an unknown root class is refused;
+// - JS-9 an enum's doc comment is its description, none without one.
 import 'dart:convert';
 import 'dart:io';
 
@@ -85,6 +86,7 @@ void main() {
     expect(defs.keys.toList(), ['TodoDecision', 'TodoStatus']);
     expect((defs['TodoDecision'] as Map)['additionalProperties'], isFalse);
     expect(defs['TodoStatus'], {
+      'description': 'The status of a todo record.',
       'type': 'string',
       'enum': ['notStarted', 'completed'],
       'x-enum-descriptions': {
@@ -210,6 +212,26 @@ void main() {
       () => JsonSchemaWriter(reader.classes, reader.enums).schemaFor('Nope'),
       throwsArgumentError,
     );
+  });
+
+  test('JS-9 an enum\'s doc comment is its description', () {
+    final defs = schema[r'$defs'] as Map;
+    expect(
+      (defs['TodoStatus'] as Map)['description'],
+      'The status of a todo record.',
+    );
+    final undocumented = JsonSchemaWriter(
+      {'Holder': reader.classes['TodoRecord']!},
+      {
+        'TodoStatus': ModelEnum(
+          name: 'TodoStatus',
+          values: const ['notStarted', 'completed'],
+        ),
+      },
+    ).schemaFor('Holder');
+    final status = (undocumented[r'$defs'] as Map)['TodoStatus'] as Map;
+    expect(status.containsKey('description'), isFalse);
+    expect(status.keys.first, 'type');
   });
 }
 
