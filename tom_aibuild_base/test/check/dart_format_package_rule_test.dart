@@ -2,10 +2,11 @@
 /// directories is formatted: a mis-formatted file anywhere in them fails,
 /// generated `*.b.dart` and files outside the directories are left alone, a
 /// project of Dart scripts without a pubspec is checked as well, an
-/// unresolved package is reported (its language version is unknown), and the
-/// rule is opt-in. The real `dart format` runs.
+/// unresolved package is reported (its language version is unknown), a
+/// directory outside the project (scripts the package runs) is checked, and
+/// the rule is opt-in. The real `dart format` runs.
 ///
-/// Test IDs: AIBBAS-DFP-1..6.
+/// Test IDs: AIBBAS-DFP-1..7.
 @Timeout(Duration(minutes: 5))
 library;
 
@@ -127,5 +128,25 @@ void main() {
     package('pkg');
     write('pkg/lib/broken.dart', 'void broken( {\n');
     expect(await run('pkg'), ['dart.format-package.failed']);
+  });
+
+  test('AIBBAS-DFP-7: a directory outside the project (`../harness/tool`) is '
+      'listed from disk and checked; its tool folders and excluded files are '
+      'left alone [2026-12-30]', () async {
+    package('pkg');
+    write('harness/tool/fine.dart', 'void main() {}\n');
+    write('harness/tool/bad.dart', 'void main( ){}\n');
+    write('harness/tool/gen.b.dart', 'void gen( ){}\n');
+    write('harness/tool/.dart_tool/x.dart', 'void x( ){}\n');
+    expect(await run('pkg'), isEmpty);
+    expect(
+      await run('pkg', {
+        'directories': ['lib', '../harness/tool'],
+      }),
+      ['dart.format-package.unformatted harness/tool/bad.dart'],
+    );
+    expect(const DartFormatPackageRule().inputs.pathParameters, [
+      'directories',
+    ]);
   });
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.50.1
+
+### Added
+
+- `dart.format-package`: a `directories` entry starting with `../` is a
+  directory outside the project, listed from disk and checked with the
+  project: the Dart scripts a package runs as its programs, in a folder that
+  is no project of its own (a harness's `tool/`). Its excludes match the path
+  below that directory, and the setting joins the cache key (AIBBAS-DFP-7;
+  tom_specs checksplit2).
+
 ## 0.50.0
 
 ### Added

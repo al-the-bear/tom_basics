@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 import '../../config/typed_config.dart' show ConfigOrigin;
 import '../rule.dart';
+import '../snapshot.dart' show listScopeFiles;
 import 'rule_process.dart';
 
 /// The generated Dart files the rule leaves alone by default: their
@@ -168,7 +169,7 @@ class DartFormatPackageRule extends CheckRule {
   String get id => 'dart.format-package';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title => 'Every Dart file of a formatted package is formatted';
@@ -190,8 +191,11 @@ class DartFormatPackageRule extends CheckRule {
   RuleTarget get target => const RuleTarget(fileGlobs: ['**.dart']);
 
   @override
-  RuleInputs get inputs =>
-      const RuleInputs(globs: ['**.dart'], tools: ['dart']);
+  RuleInputs get inputs => const RuleInputs(
+    globs: ['**.dart'],
+    tools: ['dart'],
+    pathParameters: ['directories'],
+  );
 
   @override
   List<RuleParameter> get parameters => const [
@@ -208,15 +212,17 @@ class DartFormatPackageRule extends CheckRule {
       levels: _packageLevels,
       description:
           'The source directories checked, relative to the project; one the '
-          'project lacks is skipped.',
+          'project lacks is skipped. A directory outside it (`../harness/tool`) '
+          'holds scripts the package runs that no project owns.',
     ),
     RuleParameter(
       'exclude',
       defaultValue: defaultFormatExcludes,
       levels: _packageLevels,
       description:
-          'Globs (relative to the project) of Dart files not checked: '
-          'generated code whose generator does not format it.',
+          'Globs (relative to the project, or to a directory outside it) of '
+          'Dart files not checked: generated code whose generator does not '
+          'format it.',
     ),
   ];
 
@@ -238,11 +244,29 @@ class DartFormatPackageRule extends CheckRule {
               defaultFormatDirectories)
         '$d',
     ];
+    bool excluded(String rel) => excludes.any((g) => g.matches(rel));
     final files = [
       for (final f in snapshot.glob('**.dart'))
         if (directories.any((d) => f.startsWith('$prefix$d/')) &&
-            !excludes.any((g) => g.matches(f.substring(prefix.length))))
+            !excluded(f.substring(prefix.length)))
           f,
+      // A directory outside the project (`../harness/tool`): Dart scripts
+      // the package runs as its programs, in a folder that is no project of
+      // its own. Listed from disk, as the scope's own files are.
+      for (final d in directories.where((d) => d.startsWith('../')))
+        for (final f in listScopeFiles(
+          snapshot.tomRoot,
+          p.normalize(p.join(dir, d)),
+        ))
+          // Its excludes match the path below that directory.
+          if (f.endsWith('.dart') &&
+              !excluded(
+                p.posix.relative(
+                  f,
+                  from: p.posix.normalize(p.posix.join(scope, d)),
+                ),
+              ))
+            f,
     ];
     // The formatter takes a package's language version from its package
     // configuration: without one it would format to another style.
