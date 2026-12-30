@@ -147,6 +147,13 @@ export 'src/check/rules/dartdoc_build_rule.dart' show DartdocBuildRule;
 export 'src/check/rules/generated_analyze_rule.dart' show GeneratedAnalyzeRule;
 export 'src/check/rules/dart_compiles_rule.dart' show DartCompilesRule;
 export 'src/check/rules/shipped_imports_rule.dart' show ShippedImportsRule;
+export 'src/check/rules/shipped_paths_rule.dart'
+    show
+        EscapingPathLiteral,
+        ShippedPathsRule,
+        defaultShippedScriptDirs,
+        findEscapingPathLiterals,
+        notAPathMarker;
 export 'src/check/rules/downstream_rule.dart' show DownstreamRule;
 export 'src/check/rules/dart_blocks_rule.dart' show DartBlocksRule;
 export 'src/check/rules/dart_samples_rule.dart' show DartSamplesRule;

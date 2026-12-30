@@ -129,6 +129,7 @@ void main() {
       'generated.analyze',
       'dart.compiles',
       'dart.shipped-imports',
+      'dart.shipped-paths',
       'dart.downstream',
       'docs.figures',
       'docs.index',

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.51.0
+
+### Added
+
+- `dart.shipped-paths`: every relative path literal in a shipped script
+  (`example/`, `examples/`, `bin/`, `tool/`, `test/`) of a published package
+  switched on (`enabled`) resolves inside the package, from the package root
+  or the script's folder; files pub leaves out are not scanned, read as
+  `dart.shipped-imports` reads them. It takes over tom_specs_clitool's
+  `:gate-shipped-paths` (AIBBAS-SPA-1..17; tom_specs checksplit3).
+
 ## 0.50.2
 
 ### Added

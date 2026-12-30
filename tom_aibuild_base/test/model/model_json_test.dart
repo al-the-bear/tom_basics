@@ -131,6 +131,7 @@ checks:
       'generated.analyze': 'project',
       'dart.compiles': 'project',
       'dart.shipped-imports': 'project',
+      'dart.shipped-paths': 'project',
       'dart.downstream': 'workspace',
       'docs.figures': 'repository',
       'docs.index': 'repository',
