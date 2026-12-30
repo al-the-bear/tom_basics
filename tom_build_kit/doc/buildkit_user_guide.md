@@ -1518,6 +1518,10 @@ did not go out. A package with `publish_to: none` is left out. Per package:
    of each of its minor lines, compiled against the stage in a probe under `ztmp/dependents_check/`. An error only the
    candidate brings (BREAKS) refuses the release; NOT ADMITTED (no constraint accepts it), NOT USED and BROKEN BEFORE
    do not. `--jobs` probes that many at once (default 4), `--newest-only` only the newest line of each dependent.
+   Each probe folder is removed once its verdict is recorded; a BREAKS, BROKEN BEFORE, ERROR or NOT ADMITTED probe
+   leaves only `ztmp/dependents_check/<name>/logs/<dependent>-<version>.log` (the commands and their output, never the
+   compiled `probe.dill`), and a run without such a probe leaves no folder. The next run of the check removes what an
+   aborted run left: the candidate's own folder, and other candidates' folders untouched for six hours.
 6. The upload, waited out on pub.dev's rate limit; then until pub.dev's API lists the version, so the next package's
    dry run resolves it.
 7. The consumers' locks: `:locks --consumers-of <name> --target-version <version>` over the Tom root (the folder
@@ -1541,6 +1545,9 @@ it inside that folder.
 there. A package that is not SAME is refused (`--allow-drift` runs it anyway); NONE is a package that ships no tests
 by design (no `test/`, a `.pubignore` keeping `test/` out, or dev dependencies that are not all hosted). `--preflight`
 runs each package's own tests on the local tree instead, before a publish. `--strict` fails a skipped package.
+Only the newest run is kept: copies of an earlier run made beside it (`ztmp/published_tests_<yyyymmdd>_<hhmmss>`)
+are removed when a run starts once they are an hour old, and `--scan` keeps one archive per package in
+`ztmp/publish_scan/` (the folder of the version it reads).
 
 ```bash
 bk -p tom_build_base :publish --dry-run                 # everything but the upload

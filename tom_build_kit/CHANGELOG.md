@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.116.1
+
+### Fixed
+
+- `:publish` no longer fills `ztmp/` (145 GB of probes on one machine): the
+  dependents check removes each probe folder once its verdict is recorded; a
+  failing probe (BREAKS, BROKEN BEFORE, ERROR, NOT ADMITTED) leaves only
+  `logs/<dependent>-<version>.log` with its commands and their output, never
+  the compiled `probe.dill`. A run clears what an aborted run left: its own
+  folder, and other candidates' folders untouched for six hours. `--verify`
+  removes copies of earlier runs (`published_tests_<yyyymmdd>_<hhmmss>`)
+  older than an hour, and `--scan` keeps one archive per package.
+  BK-PUB-41..45.
+- BK-BIN-21 expects the as-committed core build's
+  `:pubget --enforce-lockfile --upgrade-untracked` that 1.115.2 introduced.
+
 ## 1.116.0
 
 ### Added
