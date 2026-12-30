@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.52.1
+
+### Fixed
+
+- The `_ai` rules' todo corpus (`findCorpusFiles`, `corpus.dart`) leaves out
+  the test fixture folders (`fixtures/`, `test/`) and the linked worktrees
+  beside a main clone (`<clone>@<branch>`, its `.git` a file into
+  `.git/worktrees/`): their `*.todo.yaml` are a test's input or a branch's
+  copy, not live todo files. A release worktree with todo fixtures made
+  AIBBAS-TRF-31 report `stranded` references. A session folder
+  (`sessions/default@default`) is no worktree and stays. The Python guard
+  (`_ai/schemas/todo_validation.py`) walks the same way. AIBBAS-TRF-43
+  (build_tom trfwt1).
+
 ## 0.52.0
 
 ### Added

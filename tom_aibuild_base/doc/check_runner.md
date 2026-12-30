@@ -645,8 +645,10 @@ else, `--scope _ai --staged` the three that judge a commit (the `_ai` pre-commit
 repository its process runs in — `_ai`, or a quest checkout `_ai/quests/<id>` judged as that quest's folder — and `_ai`
 itself when it is started outside `_ai` (from the Tom root); the guard and its advisory share one verdict per state of
 the commit. The corpus is every
-`*.todo.yaml` under the Tom root (the workspace todo files and the fixtures outside `_ai` included; a link is listed and
-read once, by its real path), read once per run and shared by the rules of the batch (`lib/src/check/rules/ai/`,
+`*.todo.yaml` under the Tom root (the workspace todo files included; a link is listed and read once, by its real path),
+without the build and tool folders, the test fixture folders (`fixtures/`, `test/`) and the linked worktrees beside a
+main clone (`<clone>@<branch>`, its `.git` a file into `.git/worktrees/`; a session folder `default@default` stays),
+read once per run and shared by the rules of the batch (`lib/src/check/rules/ai/`,
 `corpus.dart`): strictly UTF-8, YAML 1.1's plain booleans read as booleans, a duplicate mapping key refused. The
 documents are the Markdown files under the Tom root without the trails and histories; the code roots the folders that
 hold `tom_ai/core` (the build-tool tests' workspace clone left out). The rules that read beyond `_ai` (the corpus, the
