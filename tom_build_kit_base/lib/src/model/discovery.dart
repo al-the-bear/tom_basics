@@ -15,6 +15,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aiom_dart/tom_aiom_dart.dart' show TomRootFile;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
@@ -22,6 +23,7 @@ import 'config_file.dart';
 import 'discovery_problem.dart';
 import 'layout.dart';
 import 'paths.dart';
+import 'wsom_files.dart';
 
 /// The `.tom` marker of a Tom root.
 const kTomRootFile = '.tom/tom_root.yaml';
@@ -170,9 +172,21 @@ String? _findUp(String from, bool Function(String dir) test) {
   }
 }
 
-/// The `defaults:` of `.tom/tom_root.yaml` [file], as strings.
+/// The `defaults:` of `.tom/tom_root.yaml` [file], as strings: read into
+/// the generated [TomRootFile] (`readTomRootFile`); a file the generated
+/// reader refuses is read as plain YAML, so a key it does not know yet
+/// costs no default (the refusal is a `WorkspaceModel.wsomProblems` entry).
 Map<String, String> tomRootDefaults(String? file) {
   if (file == null) return const {};
+  final record = readTomRootFile(file).record;
+  if (record != null) {
+    return {
+      for (final e
+          in record.defaults?.toJson().entries ??
+              const <MapEntry<String, Object?>>[])
+        e.key: '${e.value}',
+    };
+  }
   try {
     final doc = loadYaml(File(file).readAsStringSync());
     final defaults = doc is YamlMap ? doc['defaults'] : null;
@@ -315,9 +329,10 @@ List<Worktree> _releaseWorktrees(
 
 List<Directory> _directoriesOf(String dir) {
   try {
-    return Directory(
-      dir,
-    ).listSync(followLinks: false).whereType<Directory>().toList();
+    return Directory(dir)
+        .listSync(followLinks: false)
+        .whereType<Directory>()
+        .toList();
   } on FileSystemException {
     return [];
   }

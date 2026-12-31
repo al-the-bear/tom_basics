@@ -42,6 +42,13 @@ void main() {
   projects of the project scope with their configuration in one pass; `buildkit :projects --all` and `:model` list
   it. The project identity check (`identityFindings`: ids, names and custom natures) is what `:projects --check-ids`
   reports.
+- **The WSOM files** — the model's readers fill the generated WSOM classes of `tom_aiom_dart`: `tomRootRecord`
+  (`.tom/tom_root.yaml` as a `TomRootFile`, the source of `TomRoot.defaults`), `reposFiles` (every `repos.yaml` of
+  the tree as a `ReposFile`, by its folder) and `aiWorkspaces` (`_ai/workspaces/<workspace>.yaml` as `AiWorkspace`
+  records). `wsomProblems` holds what their generated readers refuse (`wsomInvalid`); the readers themselves
+  (`readTomRootFile`, `readReposFile`, `readAiWorkspace`) never throw. The files are written by their own editors,
+  which keep comments and key order. `aiFolder` is the `_ai` folder resolved through links once, so a root whose
+  `_ai` is a symlink onto the machine's one clone names the clone's real path.
 - **Discovery** — `findModelRoot` finds the root, `repositoriesOf` composes the repositories from every `repos.yaml`
   of the tree, `traverseProjects` lists the projects of the project scope, `manifestProblems` reports what a
   manifest gets wrong.

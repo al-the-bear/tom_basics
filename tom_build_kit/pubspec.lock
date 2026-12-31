@@ -688,14 +688,21 @@ packages:
       relative: true
     source: path
     version: "0.54.0"
+  tom_aiom_dart:
+    dependency: transitive
+    description:
+      path: "../../ai_build@api_migration/tom_ai_om/tom_aiom_dart"
+      relative: true
+    source: path
+    version: "0.1.0"
   tom_build_base:
     dependency: "direct main"
     description:
       name: tom_build_base
-      sha256: c1e680ac58d64d43e30322f4a459ca1a77b8d03a8739247f45586fa6925277a2
+      sha256: cbeb77dfddb7244ea4c8a1a03c8803f50c79214a6f57455e04ca7e555b7d454a
       url: "https://pub.dev"
     source: hosted
-    version: "2.84.0"
+    version: "2.84.2"
   tom_build_kit_base:
     dependency: "direct main"
     description:
@@ -738,10 +745,10 @@ packages:
     dependency: transitive
     description:
       name: tom_som_dart_runtime
-      sha256: c946200872d58492d16a39fe1d859514be84d03484f39e2523545eb610b4ca3a
+      sha256: c7993625368ca72c21e22764263facf525417fefcbf4a33baadb8a972d2a2f8b
       url: "https://pub.dev"
     source: hosted
-    version: "1.41.0"
+    version: "1.42.0"
   tom_test_support:
     dependency: "direct dev"
     description:

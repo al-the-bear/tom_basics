@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
+import 'package:tom_aiom_dart/tom_aiom_dart.dart'
+    show AiWorkspace, ReposFile, TomRootFile;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
@@ -16,7 +18,7 @@ import 'discovery.dart';
 import 'discovery_problem.dart';
 import 'layout.dart';
 import 'paths.dart';
-
+import 'wsom_files.dart';
 
 /// A YAML file of the workspace that does not read.
 class WorkspaceModelException implements Exception {
@@ -191,6 +193,80 @@ class WorkspaceModel {
   /// What the readers passed over without failing (unknown keys, a newer
   /// format version).
   final List<String> notes;
+
+  /// The AI state's folder (`_ai`, or what `tom_root.yaml` names), absolute
+  /// and resolved through links once: a root whose `_ai` is a symlink onto
+  /// the one clone of the machine names the clone's real path, so a path
+  /// through the link and one through the clone name the same file.
+  String get aiFolder => _aiFolder ??= _realFolder(paths.join(root.aiFolder));
+  String? _aiFolder;
+
+  static String _realFolder(String absolute) {
+    try {
+      return Directory(absolute).resolveSymbolicLinksSync();
+    } on FileSystemException {
+      return absolute;
+    }
+  }
+
+  /// `.tom/tom_root.yaml` read into the generated [TomRootFile] (no record
+  /// without the file; a missing file is no problem).
+  WsomRead<TomRootFile> get tomRootRecord => _tomRootRecord ??= readTomRootFile(
+    root.tomRootFile ?? paths.join(kTomRootFile),
+    problemPath: kTomRootFile,
+  );
+  WsomRead<TomRootFile>? _tomRootRecord;
+
+  /// Every `repos.yaml` of the tree read into the generated [ReposFile],
+  /// by its folder relative to the root (`''` for the root's own): the
+  /// root's (or a standalone workspace's) and each present workspace
+  /// folder's own. The composed view of them all is [entries],
+  /// [workspaceFolders], [links] and [unmanaged].
+  Map<String, WsomRead<ReposFile>> get reposFiles => _reposFiles ??= {
+    for (final file in {
+      ?root.reposManifestPath,
+      for (final w in workspaceFolders)
+        if (w.present) ?w.reposManifestPath,
+    })
+      paths.relative(p.dirname(file)) ?? p.dirname(file): readReposFile(
+        file,
+        problemPath: paths.relative(file) ?? file,
+      ),
+  };
+  Map<String, WsomRead<ReposFile>>? _reposFiles;
+
+  /// The AI workspaces of the root's AI folder (`_ai/workspaces/*.yaml`)
+  /// read into the generated [AiWorkspace], by workspace name (the file's
+  /// name without `.yaml`), sorted; empty without the folder.
+  Map<String, WsomRead<AiWorkspace>> get aiWorkspaces =>
+      _aiWorkspaces ??= _readAiWorkspaces();
+  Map<String, WsomRead<AiWorkspace>>? _aiWorkspaces;
+
+  Map<String, WsomRead<AiWorkspace>> _readAiWorkspaces() {
+    final dir = Directory(p.join(aiFolder, 'workspaces'));
+    if (!dir.existsSync()) return const {};
+    final files = [
+      for (final f in dir.listSync().whereType<File>())
+        if (f.path.endsWith('.yaml')) f.path,
+    ]..sort();
+    return {
+      for (final file in files)
+        p.basenameWithoutExtension(file): readAiWorkspace(
+          file,
+          problemPath: '${root.aiFolder}/workspaces/${p.basename(file)}',
+        ),
+    };
+  }
+
+  /// What the WSOM files' generated readers found wrong: a file that does
+  /// not read into its record, or a record breaking a rule of its
+  /// definition ([DiscoveryProblemCode.wsomInvalid]). Read on first use;
+  /// not part of [problems], which keeps the discovery's own findings.
+  List<DiscoveryProblem> get wsomProblems => [
+    ...tomRootRecord.problems,
+    for (final r in reposFiles.values) ...r.problems,
+    for (final r in aiWorkspaces.values) ...r.problems,
+  ];
 
   final List<DiscoveryProblem> _layoutProblems;
   final ({List<Repository> repositories, List<DiscoveryProblem> problems})

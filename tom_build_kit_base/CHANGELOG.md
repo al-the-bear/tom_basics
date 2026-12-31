@@ -20,6 +20,10 @@
   tool definition and version, the D4rt engine, the analyzer checks, the
   quests' issue keys, the fleet setup) comes through `BuildKitHooks`, which
   the application installs.
+- The workspace model on the generated WSOM classes of `tom_aiom_dart`: `WorkspaceModel.tomRootRecord`
+  (`TomRootFile`, from which `TomRoot.defaults` is read), `reposFiles` (`ReposFile` per `repos.yaml`), `aiWorkspaces`
+  (`AiWorkspace`), `wsomProblems` (`DiscoveryProblemCode.wsomInvalid`) and `aiFolder` (the `_ai` folder resolved
+  through links once); the readers `readTomRootFile`, `readReposFile`, `readAiWorkspace` (`WsomRead`).
 - From `main` (tom_aibuild_base 0.53.0, tom_build_kit 1.118.0, build_tom
   pathlocks1 / pathlocks2): the path entries of a lock (`stalePathEntries`,
   `pathPackageVersion`), the path-entry pass of `repairLocks`, `:locks

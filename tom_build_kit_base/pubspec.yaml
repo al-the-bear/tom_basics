@@ -6,6 +6,9 @@ description: >-
   tool cache.
 version: 0.1.0
 repository: https://github.com/al-the-bear/tom_basics
+# Not published from the basics_api_migration branch: it depends on
+# tom_aiom_dart by path (MIGRATION_PATH_DEPS.md); the merge removes this.
+publish_to: none
 homepage: https://github.com/al-the-bear/tom_basics/tree/main/tom_build_kit_base
 topics:
   - build-tools
@@ -35,6 +38,12 @@ dependencies:
   # The command-line framework, the traversal and the repos.yaml readers the
   # workspace is discovered with; project ids and natures.
   tom_build_base: ^2.84.0
+  # The generated WSOM classes the workspace model's readers fill
+  # (TomRootFile, ReposFile, AiWorkspace). By path on the
+  # basics_api_migration branch, into the tom_ai_build branch's worktree
+  # (MIGRATION_PATH_DEPS.md); the published version at the merge.
+  tom_aiom_dart:
+    path: ../../ai_build@api_migration/tom_ai_om/tom_aiom_dart
   yaml: ^3.1.3
   # Writes to the build files keep their comments and layout.
   yaml_edit: ^2.2.1

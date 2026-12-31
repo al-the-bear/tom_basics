@@ -167,6 +167,8 @@ export 'src/model/project_identity.dart'
         identityFindings,
         ownIdentityFindings,
         sharedIdentityFindings;
+export 'src/model/wsom_files.dart'
+    show WsomRead, readAiWorkspace, readReposFile, readTomRootFile;
 export 'src/model/workspace_model.dart'
     show WorkspaceModel, WorkspaceModelException;
 export 'src/tools/tool_cache.dart'

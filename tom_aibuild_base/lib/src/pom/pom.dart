@@ -190,9 +190,10 @@ class Pom {
        root = root == null ? null : _real(root),
        blockingCache = blockingCache ?? PomBlockingCache();
 
-  /// The POM of [model]'s root: its `_ai` folder.
+  /// The POM of [model]'s root: its `_ai` folder ([WorkspaceModel.aiFolder],
+  /// resolved through links once by the model).
   factory Pom.load(WorkspaceModel model, {String? host}) => Pom(
-    aiFolder: model.paths.join(model.root.aiFolder),
+    aiFolder: model.aiFolder,
     host: host,
     root: model.paths.root,
   );

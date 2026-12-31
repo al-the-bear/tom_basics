@@ -28,6 +28,11 @@ enum DiscoveryProblemCode {
   /// A YAML file the AI state is read from that does not read
   /// (`quest.yaml`, a quest descriptor, `.tom/fleet.yaml`).
   recordInvalid,
+
+  /// A WSOM file (`.tom/tom_root.yaml`, a `repos.yaml`, an AI workspace
+  /// `_ai/workspaces/<workspace>.yaml`) the generated model refuses, or a
+  /// record of one that breaks a rule of its definition.
+  wsomInvalid,
 }
 
 /// One thing discovery found wrong: its [code], the root-relative [path] it
