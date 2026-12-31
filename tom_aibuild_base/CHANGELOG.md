@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.57.0
+
+### Added
+
+- The rule `docs.cli-options` (project): a tom_build_base tool's README
+  command table (the section headed `heading` of `readme`) names exactly the
+  commands the tool's `--dump-definitions` declares (run with `command`),
+  and each row exactly its command's options (`.missing-row`,
+  `.unknown-command`, `.undocumented-option`, `.unknown-option`). From
+  tom_specs_clitool's `test/entrypoint_options_test.dart` (tom_specs
+  checksplit7).
+
 ## 0.56.0
 
 ### Added

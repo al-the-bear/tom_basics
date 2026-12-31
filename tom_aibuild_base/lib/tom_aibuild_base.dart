@@ -156,6 +156,8 @@ export 'src/check/rules/shipped_paths_rule.dart'
         defaultShippedScriptDirs,
         findEscapingPathLiterals,
         notAPathMarker;
+export 'src/check/rules/cli_options_rule.dart'
+    show CliOptionsRule, cliTableRows, declaredCliCommands;
 export 'src/check/rules/duplicated_doc_lines_rule.dart'
     show
         DuplicatedDocLinesRule,
