@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.53.1
+
+### Fixed
+
+- `buildfile.schema` also judges the `buildkit.yaml` of the projects nested
+  in the project's folder (an `example/`, a sub-package such as a Java
+  client's `serverless/`): the project traversal visits no project inside
+  another, so six project ids longer than the schema's eight characters and
+  a stale schema line went unreported. Nested test fixtures (`test/`,
+  `fixtures/`, `zom_*`) are left out by the new parameter `exclude`.
+  AIBBAS-REP-14 (build_tom projectids).
+
 ## 0.53.0
 
 ### Added
