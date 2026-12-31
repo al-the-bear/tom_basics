@@ -102,6 +102,15 @@ enum WriteMode {
   /// Hold the lock file `<file>.lock` while writing (stale after 5 s).
   lockFile,
 
+  /// Running state written by read-modify-write: hold the lock file
+  /// `<file>.lock` around the read, the change and the write (stale after
+  /// 5 s, as [lockFile]); under the lock compare the file's content hash
+  /// (sha-256 of its bytes, as the spec tools' `revision`) with the hash the
+  /// writer read, and refuse the write when they differ (the writer reads
+  /// again); write atomically (temporary file and rename). Nothing is
+  /// written into the file for it.
+  lockedRevision,
+
   /// Append only, one writer per host (a file per host).
   appendOnlyPerHost,
 

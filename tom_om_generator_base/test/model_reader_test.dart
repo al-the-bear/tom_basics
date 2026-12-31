@@ -16,7 +16,8 @@
 // - MR-10 an enum keeps its own doc comment, markers removed;
 // - MR-11 a map is classified before a list: its key and value types, the
 //   value complex or an enum;
-// - MR-12 a repeated annotation is kept once per occurrence, in order.
+// - MR-12 a repeated annotation is kept once per occurrence, in order;
+// - MR-15 the write mode lockedRevision is read as an enum constant.
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/type.dart';
@@ -88,6 +89,7 @@ void main() {
         'TodoDecision',
         'TrailEntry',
         'LeaseTable',
+        'QueueSettings',
         'FleetSetup',
         'FleetHost',
         'PathRef',
@@ -312,6 +314,15 @@ void main() {
           .getAnnotation('StoredIn')!
           .arguments['name'],
       'own',
+    );
+  });
+
+  test('MR-15 the write mode lockedRevision is read as an enum constant', () {
+    expect(
+      reader.classes['QueueSettings']!
+          .getAnnotation('WriteDiscipline')!
+          .arguments,
+      {'mode': 'WriteMode.lockedRevision'},
     );
   });
 

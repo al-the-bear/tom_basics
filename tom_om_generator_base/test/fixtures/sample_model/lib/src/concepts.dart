@@ -87,6 +87,14 @@ class LeaseTable {
   List<String> leases = [];
 }
 
+/// A queue's settings: running state written by read-modify-write.
+@StoredIn('quests/{quest}/config/queue-settings.{run}.yaml', tracked: false)
+@WriteDiscipline(WriteMode.lockedRevision)
+class QueueSettings {
+  /// Whether the queue sends by itself.
+  bool? autoSend;
+}
+
 /// A fleet setup: the hosts a workspace is cloned on.
 @StoredIn('.tom/fleet.yaml', base: PathBase.tomRoot)
 @WriteDiscipline(WriteMode.documentEdit)

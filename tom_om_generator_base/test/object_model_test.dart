@@ -4,7 +4,7 @@
 //
 // - OM-1 the model's name and format major;
 // - OM-2 the file a concept lives in: path pattern and base, format, tracked;
-// - OM-3 the write discipline;
+// - OM-3 the write discipline (lockedRevision for running state included);
 // - OM-4 the language targets (the todo record: typescript and schema only);
 // - OM-5 the schema identity;
 // - OM-6 openness;
@@ -96,6 +96,9 @@ void main() {
     expect(c['TodoRecord']!.concept.writeMode, WriteMode.documentEdit);
     expect(c['TrailEntry']!.concept.writeMode, WriteMode.appendOnlyPerHost);
     expect(c['LeaseTable']!.concept.writeMode, WriteMode.gitCompareAndSwap);
+    // Running state: lock file, content-hash revision check, atomic write.
+    expect(c['QueueSettings']!.concept.writeMode, WriteMode.lockedRevision);
+    expect(c['QueueSettings']!.concept.storage!.tracked, isFalse);
     expect(c['TodoDecision']!.concept.writeMode, isNull);
   });
 
