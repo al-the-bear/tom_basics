@@ -37,6 +37,81 @@ A breaking change: it is published as the next minor above `main`'s version at t
   record's `allOf` rules when they have no definition of their own, and an
   optional field admitting null through an `anyOf` with a `null` branch.
 
+## 0.52.1
+
+### Fixed
+
+- The `_ai` rules' todo corpus (`findCorpusFiles`, `corpus.dart`) leaves out
+  the test fixture folders (`fixtures/`, `test/`) and the linked worktrees
+  beside a main clone (`<clone>@<branch>`, its `.git` a file into
+  `.git/worktrees/`): their `*.todo.yaml` are a test's input or a branch's
+  copy, not live todo files. A release worktree with todo fixtures made
+  AIBBAS-TRF-31 report `stranded` references. A session folder
+  (`sessions/default@default`) is no worktree and stays. The Python guard
+  (`_ai/schemas/todo_validation.py`) walks the same way. AIBBAS-TRF-43
+  (build_tom trfwt1).
+
+## 0.52.0
+
+### Added
+
+- `dartdoc.coverage`: a package's public-API documentation coverage is at or
+  above the floor its settings state (`dartdoc.coverage: {floor: <percent>}`,
+  a ratchet that only rises), and it enables `public_member_api_docs`. A
+  package without a floor is not measured. It takes over tom_specs_clitool's
+  `:gate-doc-coverage` and its manifest (AIBBAS-DCV-1..9; tom_specs
+  checksplit4).
+
+## 0.51.0
+
+### Added
+
+- `dart.shipped-paths`: every relative path literal in a shipped script
+  (`example/`, `examples/`, `bin/`, `tool/`, `test/`) of a published package
+  switched on (`enabled`) resolves inside the package, from the package root
+  or the script's folder; files pub leaves out are not scanned, read as
+  `dart.shipped-imports` reads them. It takes over tom_specs_clitool's
+  `:gate-shipped-paths` (AIBBAS-SPA-1..17; tom_specs checksplit3).
+
+## 0.50.2
+
+### Added
+
+- `docs.section-refs`: a file may declare its home document — in Dart a
+  comment line `// Section references: <name>`, in Markdown
+  `<!-- section-refs: <name> -->` — naming one document the rule accepts (a
+  `<name>.md` file, a standard's numbering, a `namedDocuments` match). Its
+  bare `§ n` references are then no `.bare` finding (a work-item number still
+  is), and a citation attributed to no document goes to a home `.md` file
+  (to nothing for a standard or configured name). A declaration naming
+  anything else, or a second one, is `docs.section-refs.home` and leaves the
+  file without a home. Rule version 2. AIBBAS-SRF-15, -16 (build_tom
+  secrefshome1, for webwork secrefs1).
+
+## 0.50.1
+
+### Added
+
+- `dart.format-package`: a `directories` entry starting with `../` is a
+  directory outside the project, listed from disk and checked with the
+  project: the Dart scripts a package runs as its programs, in a folder that
+  is no project of its own (a harness's `tool/`). Its excludes match the path
+  below that directory, and the setting joins the cache key (AIBBAS-DFP-7;
+  tom_specs checksplit2).
+
+## 0.50.0
+
+### Added
+
+- `dart.format-package`: every Dart file of a project switched on
+  (`enabled`) is formatted, in its source directories (`directories`, default
+  `lib`, `bin`, `tool`, `test`, `example`) and with generated kinds left out
+  (`exclude`), committed or not; a project of Dart scripts without a pubspec
+  is checked too, an unresolved package is `not-resolved`. It takes over the
+  formatting gate `tomspecs :gate-format` held for the TomSpecs packages
+  (AIBBAS-DFP-1..6; tom_specs checksplit2). `dart.format` keeps checking only
+  the changed files everywhere; both share `formatFindings`.
+
 ## 0.49.4
 
 ### Fixed

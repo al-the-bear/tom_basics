@@ -21,6 +21,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'pub_dev_api.dart';
+import 'scratch.dart';
 
 /// One package's state against pub.dev.
 class ScanResult {
@@ -79,7 +80,8 @@ Set<String> _depNames(String pubspec) {
 }
 
 /// The state of the package in [dir]; its published archive goes to
-/// [scratch] (`<scratch>/<name>-<version>`, reused when there).
+/// [scratch] (`<scratch>/<name>-<version>`, reused when there; the folders of
+/// its other versions are removed).
 Future<ScanResult> scanPackage(
   String dir,
   PubDevApi api, {
@@ -108,6 +110,7 @@ Future<ScanResult> scanPackage(
     );
   }
   final archiveDir = p.join(scratch, '$name-$version');
+  removeOtherVersions(scratch, name, archiveDir);
   if (!File(p.join(archiveDir, 'pubspec.yaml')).existsSync()) {
     final List<int>? bytes;
     try {

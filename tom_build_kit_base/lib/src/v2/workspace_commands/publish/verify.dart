@@ -27,6 +27,7 @@ import 'package:yaml/yaml.dart';
 import 'dependents.dart' show ProbeRunner, runProbeCommand;
 import 'pub_dev_api.dart';
 import 'scan.dart';
+import 'scratch.dart';
 
 /// One package's verification.
 class VerifyResult {
@@ -88,13 +89,16 @@ class PublishedTestsVerifier {
 
   final PubDevApi api;
 
-  /// The scratch folder (`ztmp/published_tests/<name>`).
+  /// The scratch folder (`ztmp/published_tests`); copies of an earlier run
+  /// beside it (`published_tests_<yyyymmdd>_<hhmmss>`) are removed when a run
+  /// starts, so only the newest run is kept ([removeOldRunCopies]).
   final String work;
   final ProbeRunner runner;
   final bool allowDrift;
 
   /// The package in [dir], run from its archive on pub.dev.
   Future<VerifyResult> verify(String dir) async {
+    removeOldRunCopies(work);
     final text = File(p.join(dir, 'pubspec.yaml')).readAsStringSync();
     final y = loadYaml(text) as YamlMap;
     final name = '${y['name']}';
@@ -159,6 +163,7 @@ class PublishedTestsVerifier {
 
   /// The package in [dir], its own tests on the local tree.
   Future<VerifyResult> preflight(String dir) async {
+    removeOldRunCopies(work);
     final text = File(p.join(dir, 'pubspec.yaml')).readAsStringSync();
     final name = '${(loadYaml(text) as YamlMap)['name']}';
     if (!Directory(p.join(dir, 'test')).existsSync()) {

@@ -138,11 +138,19 @@ class LocksExecutor extends CommandExecutor {
         exitCode: 2,
       );
     }
+    if (o['libraries-only'] == true && !modes.contains('upgrade')) {
+      return ToolResult.failure(
+        ':locks: --libraries-only goes with --upgrade',
+        exitCode: 2,
+      );
+    }
     final code = switch (modes.isEmpty ? 'check' : modes.single) {
       'apply' => await run.apply(),
       'enforce' => await run.enforce(refresh: false),
       'refresh' => await run.enforce(refresh: true),
-      'upgrade' => await run.upgradeStale(),
+      'upgrade' => await run.upgradeStale(
+        includeTracked: o['libraries-only'] != true,
+      ),
       'commit-dirty' => await run.commitDirty(
         _value(o['host']) ?? Platform.localHostname,
       ),
@@ -847,17 +855,27 @@ class _LocksRun {
   /// `tom_*` resolutions gets `pub upgrade --unlock-transitive` of them, and
   /// nothing else moves; a package that reaches a moved one by `path:`
   /// follows. A tracked lock that changed is listed (`LOCK`) for the commit.
-  Future<int> upgradeStale() async {
+  /// Without [includeTracked] (`--libraries-only`) only the ignored locks
+  /// move; the tracked ones are counted as left as committed.
+  Future<int> upgradeStale({bool includeTracked = true}) async {
     final report = await repairLocksBelow(
       within ?? tomRoot,
       index: index,
       runner: runner,
-      includeTracked: true,
+      includeTracked: includeTracked,
       dryRun: dryRun,
     );
     if (report.notMeasured != null) {
       sink.writeln('NOT MEASURED: ${report.notMeasured}; nothing upgraded');
       return 2;
+    }
+    if (!includeTracked) {
+      try {
+        await _plainUpgradeHeld(report);
+      } on PubDevUnavailable catch (e) {
+        sink.writeln('NOT MEASURED: $e; the held library locks not retried');
+        return 2;
+      }
     }
     final problems = <String>[];
     var stale = 0;
@@ -872,13 +890,18 @@ class _LocksRun {
           sink.writeln('would upgrade  $label  (${r.command.join(' ')}; $why)');
         case LockRepairOutcome.moved:
           final what = r.moved.isEmpty ? why : r.moved.join(', ');
+          final plain = _isPlain(r) ? '; plain pub upgrade' : '';
           sink.writeln(
-            'upgraded  $label  ($what${r.follows != null ? '; $why' : ''})',
+            'upgraded  $label  ($what${r.follows != null ? '; $why' : ''}'
+            '$plain)',
           );
         case LockRepairOutcome.unchanged:
           sink.writeln('unchanged $label  ($why)');
         case LockRepairOutcome.held:
-          sink.writeln('HELD  $label: ${r.held.join('; ')}');
+          final moved = r.moved.isEmpty
+              ? ''
+              : ' (moved by a plain pub upgrade: ${r.moved.join(', ')})';
+          sink.writeln('HELD  $label: ${r.held.join('; ')}$moved');
         case LockRepairOutcome.failed:
           problems.add('$label: `${r.command.join(' ')}` failed: ${r.detail}');
       }
@@ -891,12 +914,97 @@ class _LocksRun {
       sink.writeln('FAIL  $pr');
     }
     final changed = report.results.where((r) => r.lockChanged).length;
+    if (!includeTracked && report.skippedTracked.isNotEmpty) {
+      sink.writeln(
+        '${report.skippedTracked.toSet().length} tracked lock(s) left as '
+        'committed (--libraries-only)',
+      );
+    }
     sink.writeln(report.summary);
     sink.writeln(
       'buildkit :locks upgrade: $stale lock(s) stale, '
       '$changed changed, ${problems.length} problem(s)',
     );
     return problems.isEmpty ? 0 : 1;
+  }
+
+  /// Whether [r] ran (or plans) the plain `pub upgrade` of a held library
+  /// lock.
+  static bool _isPlain(LockRepairResult r) =>
+      r.follows == null && r.command.length == 3 && r.command.last == 'upgrade';
+
+  /// Why a held resolution of [held] (a `LockResolution` text) cannot move
+  /// whatever its own lock resolves: the package's own constraint keeps it.
+  static bool _heldByOwnConstraint(String held) =>
+      held.contains("held by the package's constraint");
+
+  /// `--libraries-only`: an ignored lock with a resolution held by something
+  /// its own lock resolves (a locked third-party package such as `test`, not
+  /// the package's own constraint) gets a plain `pub upgrade` (never
+  /// `--major-versions`): the lock is host-local and never committed, and
+  /// a plain upgrade gives it what a fresh clone's `pub get` gives. The lock
+  /// is then assessed again: what moved is reported as moved, what is still
+  /// behind stays HELD. A resolution held by the package's own constraint
+  /// cannot move either way; it stays HELD.
+  Future<void> _plainUpgradeHeld(LockRepairReport report) async {
+    for (final r in report.results) {
+      if (r.tracked || r.follows != null) continue;
+      if (r.outcome != LockRepairOutcome.held) continue;
+      if (!r.held.any((h) => !_heldByOwnConstraint(h))) continue;
+      final dir = r.directory;
+      final lockPath = p.join(dir, 'pubspec.lock');
+      final pubspec = _read(p.join(dir, 'pubspec.yaml')) ?? '';
+      final before = _read(lockPath) ?? '';
+      final command = [
+        isFlutterPubspec(pubspec) ? 'flutter' : 'dart',
+        'pub',
+        'upgrade',
+      ];
+      final ownHeld = [
+        for (final h in r.held)
+          if (!_heldByOwnConstraint(h)) h,
+      ];
+      r.reason =
+          'held by its own lock (${ownHeld.join('; ')}): plain pub upgrade';
+      if (dryRun) {
+        r
+          ..command = command
+          ..outcome = LockRepairOutcome.wouldMove;
+        continue;
+      }
+      final (code, output) = await runner(command, dir);
+      final after = _read(lockPath) ?? '';
+      r
+        ..command = command
+        ..lockChanged = after != before;
+      if (code != 0) {
+        final lines = output.trim().split('\n');
+        r
+          ..outcome = LockRepairOutcome.failed
+          ..detail = lines.isEmpty ? 'exit $code' : lines.last;
+        continue;
+      }
+      final old = parseLock(before);
+      final now = parseLock(after);
+      for (final e in now.values) {
+        final was = old[e.name];
+        if (!isOwnedPackage(e.name) || was == null || !e.isHosted) continue;
+        if (comparePubVersions(e.version, was.version) > 0) {
+          r.moved.add('${e.name} ${was.version} -> ${e.version}');
+        }
+      }
+      final still = await assessLock(
+        lockText: after,
+        pubspecText: pubspec,
+        index: index,
+      );
+      r.held
+        ..clear()
+        ..addAll([for (final x in still) '$x']);
+      r.outcome = r.held.isEmpty
+          ? LockRepairOutcome.moved
+          : LockRepairOutcome.held;
+    }
   }
 
   static const _operations = [

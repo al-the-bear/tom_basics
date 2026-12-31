@@ -687,7 +687,7 @@ packages:
       path: "../tom_aibuild_base"
       relative: true
     source: path
-    version: "0.50.0"
+    version: "0.52.1"
   tom_build_base:
     dependency: "direct main"
     description:

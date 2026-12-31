@@ -23,6 +23,8 @@ import 'rules/dartdoc_build_rule.dart';
 import 'rules/generated_analyze_rule.dart';
 import 'rules/dart_compiles_rule.dart';
 import 'rules/shipped_imports_rule.dart';
+import 'rules/shipped_paths_rule.dart';
+import 'rules/dartdoc_coverage_rule.dart';
 import 'rules/downstream_rule.dart';
 import 'rules/section_refs_rule.dart';
 import 'rules/source_paths_rule.dart';
@@ -76,6 +78,7 @@ const List<CheckRule> builtinRules = [
   SchemasFreshRule(),
   DartAnalyzeRule(),
   DartFormatRule(),
+  DartFormatPackageRule(),
   DartdocReferencesRule(),
   VanishedNamesRule(),
   GeneratedFreshRule(),
@@ -113,6 +116,8 @@ const List<CheckRule> builtinRules = [
   GeneratedAnalyzeRule(),
   DartCompilesRule(),
   ShippedImportsRule(),
+  ShippedPathsRule(),
+  DartdocCoverageRule(),
   DownstreamRule(),
   DocsFiguresRule(),
   DocsIndexRule(),

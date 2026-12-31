@@ -92,6 +92,7 @@ void main() {
       'config.schemas-fresh',
       'dart.analyze',
       'dart.format',
+      'dart.format-package',
       'dartdoc.references',
       'dartdoc.vanished-names',
       'generated.fresh',
@@ -129,6 +130,8 @@ void main() {
       'generated.analyze',
       'dart.compiles',
       'dart.shipped-imports',
+      'dart.shipped-paths',
+      'dartdoc.coverage',
       'dart.downstream',
       'docs.figures',
       'docs.index',
@@ -189,6 +192,9 @@ void main() {
     expect(byId['dart.analyze']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.runClass, RuleRunClass.project);
     expect(byId['dart.format']!.inputs.changedOnly, isTrue);
+    expect(byId['dart.format-package']!.runClass, RuleRunClass.project);
+    expect(byId['dart.format-package']!.inputs.changedOnly, isFalse);
+    expect(byId['dart.format-package']!.defaultOn, isTrue);
     expect(byId['generated.fresh']!.runClass, RuleRunClass.project);
     expect(byId['generated.fresh']!.target.natures, {'d4rt', 'reflection'});
     for (final id in ['locks.tracked', 'locks.current']) {

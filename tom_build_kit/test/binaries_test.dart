@@ -1175,7 +1175,11 @@ void main() {
     expect(c.json!['build']['asCommitted'], isTrue);
     final commands = (c.json!['build']['commands'] as List).cast<String>();
     expect(commands.every((x) => !x.contains(':versioner')), isTrue);
-    expect(commands[1], contains(':pubget --enforce-lockfile :compiler'));
+    // 1.115.2: a library's untracked lock is resolved anew (BK-PUBGIT-4).
+    expect(
+      commands[1],
+      contains(':pubget --enforce-lockfile --upgrade-untracked :compiler'),
+    );
     expect(commands[2], contains(':regenerate --check'));
   });
 

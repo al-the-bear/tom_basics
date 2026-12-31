@@ -9,8 +9,9 @@
 - `WorkspaceModel`, the one workspace model (without the AI state, which
   `tom_aibuild_base` reads from it), and the project identity check, moved
   from `tom_aibuild_base`.
-- buildkit's generic commands, moved from `tom_build_kit` 1.115.5 with their
-  unit tests (library `commands.dart`): the command definitions and executors
+- buildkit's generic commands as of `tom_build_kit` 1.117.0 (`:locks
+  --upgrade --libraries-only` and the probe clean-up of `:publish` included),
+  moved with their unit tests (library `commands.dart`): the command definitions and executors
   of the build, documentation, configuration, lock, package and release,
   pub, git and workspace-setup commands, the incremental steps, the guided
   git flows and the binaries build. What they need from an application (its

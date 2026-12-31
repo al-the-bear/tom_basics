@@ -5,7 +5,7 @@
 /// `_ai/schemas/test_todo_schema_guard.py` (TRF-33..36), plus the port's own
 /// decisions (TRF-37..42).
 ///
-/// Test IDs: AIBBAS-TRF-1..42.
+/// Test IDs: AIBBAS-TRF-1..43.
 library;
 
 import 'dart:io';
@@ -816,5 +816,54 @@ void main() {
         reason: text,
       );
     }
+  });
+
+  test('AIBBAS-TRF-43: the corpus walk leaves out linked worktrees '
+      '(`<clone>@<branch>` with a `.git` file into `.git/worktrees/`) and '
+      'test fixture folders (`fixtures/`, `test/`); a session folder '
+      '`default@default` and an `@` folder that is no worktree stay; a '
+      'dangling reference in a worktree fixture is no finding, the same file '
+      'outside one is [2026-12-30]', () {
+    final tmp = Directory.systemTemp.createTempSync('aibb_trf43_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final root = tmp.resolveSymbolicLinksSync();
+    void write(String rel, String text) =>
+        File(p.joinAll([root, ...rel.split('/')]))
+          ..parent.createSync(recursive: true)
+          ..writeAsStringSync(text);
+    const live = 'todos:\n  - id: base-item\n    title: Base\n'
+        '    status: not-started\n';
+    const dangling = 'todos:\n  - id: fixture-item\n    title: Fixture\n'
+        '    status: blocked\n    blocked_by:\n      - nowhere-at-all\n';
+    write('_ai/quests/demo/todos.demo.todo.yaml', live);
+    write(
+      '_ai/quests/demo/history/h/sessions/default@default/'
+          'session-todos.todo.yaml',
+      'todos: []\n',
+    );
+    write(
+      'code/repo@branch/.git',
+      'gitdir: $root/code/repo/.git/worktrees/repo@branch\n',
+    );
+    write('code/repo@branch/pkg/fixtures/todo/deleted.todo.yaml', dangling);
+    write('code/repo@branch/notes.todo.yaml', dangling);
+    write('code/repo/pkg/test/c.todo.yaml', dangling);
+    write('code/repo/pkg/fixtures/b.todo.yaml', dangling);
+    write('code/other@thing/kept.todo.yaml', 'todos: []\n');
+
+    expect(findCorpusFiles(root), [
+      '_ai/quests/demo/history/h/sessions/default@default/'
+          'session-todos.todo.yaml',
+      '_ai/quests/demo/todos.demo.todo.yaml',
+      'code/other@thing/kept.todo.yaml',
+    ]);
+    final (clean, _) = checkReferenceCorpus(AiCorpus.onDisk(root));
+    expect(clean, isEmpty, reason: clean.join('\n'));
+
+    // The same file in a live folder is judged: the walk, not the
+    // reference check, is what keeps the fixtures out.
+    write('code/other@thing/kept.todo.yaml', dangling);
+    final (found, _) = checkReferenceCorpus(AiCorpus.onDisk(root));
+    expect(found, isNotEmpty);
   });
 }

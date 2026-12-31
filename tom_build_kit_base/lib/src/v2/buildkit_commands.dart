@@ -584,6 +584,14 @@ const locksOptions = <OptionDefinition>[
         'packages that reach a moved one by path',
   ),
   OptionDefinition.flag(
+    name: 'libraries-only',
+    description:
+        'With --upgrade: move only the ignored (library) locks; the tracked '
+        'application locks are left as committed (the step the fleet pull '
+        'runs on every host). A library lock held by a resolution of its own '
+        'lock gets a plain `pub upgrade`',
+  ),
+  OptionDefinition.flag(
     name: 'commit-dirty',
     description:
         'Commit each modified tracked application lock that resolves '
@@ -2140,7 +2148,8 @@ const locksCommand = CommandDefinition(
   details: '''
 `buildkit :locks [--check [--all] | --apply | --enforce | --refresh |
 --upgrade-for <package path> | --consumers-of <package> [--target-version <v>]
-[--test] | --upgrade | --commit-dirty [--host <h>]] [--path <folder>]
+[--test] | --upgrade [--libraries-only] | --commit-dirty [--host <h>]]
+[--path <folder>]
 [--dry-run]`
 
 Application packages (a tracked `bin/*.dart`, or a Flutter app with a tracked
@@ -2179,7 +2188,16 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
   `pub upgrade`, so no third-party package moves), then the packages that
   reach a moved one by `path:` with the moved names they lock; HELD for a
   resolution that cannot move; LOCK lines as above; the summary
-  `locks: <n> moved, <m> held`.
+  `locks: <n> moved, <m> held`. With `--libraries-only` only the ignored
+  (library) locks move and the tracked ones are left as committed: the step
+  `tom_pull_code` runs on every host after its pull, since each host's
+  library locks are its own and a release reaches them only there. A
+  library lock HELD by a resolution of its own lock (a locked `test` that
+  keeps analyzer below what the release needs), not by the package's own
+  constraint, then gets a plain `pub upgrade` (never `--major-versions`):
+  the lock is never committed, and a plain upgrade gives it what a fresh
+  clone's `pub get` gives. It is assessed again: `upgraded ... (...; plain
+  pub upgrade)`, or HELD with what still cannot move.
 - `--commit-dirty`: each modified tracked application lock whose
   `pub get --enforce-lockfile` passes is committed by path as
   `Locks: refresh (<host>)` (LOCKCOMMIT / LOCKFAIL lines).
@@ -2200,6 +2218,7 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
     'buildkit :locks --upgrade-for tom_ai/basics/tom_build_base',
     'buildkit :locks --consumers-of tom_build_base --dry-run',
     'buildkit :locks --upgrade --path tom_ai/d4rt --dry-run',
+    'buildkit :locks --upgrade --libraries-only',
   ],
 );
 

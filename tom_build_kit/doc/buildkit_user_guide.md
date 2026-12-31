@@ -1471,7 +1471,7 @@ mode to the packages at or below a folder (relative to the current folder, else 
 | `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
 | `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
 | `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; it drops the pub cache's version listing `<cache>/hosted/pub.dev/.cache/<name>-versions.json` first (not with `--dry-run`) and prints LOCK lines for the upgraded tracked locks; `--test` runs testkit in each upgraded package; `:publish` runs it after each upload |
-| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held` |
+| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held`. `--libraries-only` moves only the ignored (library) locks and leaves the tracked ones as committed (counted); a library lock HELD by a resolution of its own lock (not by the package's own constraint) then gets a plain `pub upgrade` and is assessed again |
 | `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
 
 `--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
@@ -1482,7 +1482,24 @@ bk :locks                                              # tracked and current, ev
 bk :locks --check --all --path tom_ai/d4rt             # every lock of a repository
 bk :locks --upgrade-for tom_ai/basics/tom_build_base   # the lock step of a todo
 bk :locks --consumers-of tom_build_base --dry-run      # after a release
+bk :locks --upgrade --libraries-only                   # this host's library locks (the pulls run it)
 ```
+
+#### After a release, on every host
+
+A library's `pubspec.lock` is ignored by git, so every host holds its own, and a release reaches only the locks of the
+host it is published from: `:publish` moves them there (`--consumers-of`, tracked and ignored alike, and the tracked
+ones are committed and pushed with the release). Every other host's library locks follow in its pull:
+`tom_pull_code` (on each peer of a `tom_full_pull_code`) and then `tom_full_pull_code` on its driver run
+`buildkit :locks --upgrade --libraries-only` in the root once the repositories are pulled. Only the ignored locks
+move; the tracked application locks are the committed ones the pull brought. A library lock the targeted upgrade
+cannot move because of a resolution in its own lock — a locked `test` that keeps analyzer below what the `tom_*`
+release needs, a direct dependency `--unlock-transitive` does not free — gets a plain `pub upgrade` (never
+`--major-versions`): an ignored lock is never committed, and a plain upgrade gives it what a fresh clone's `pub get`
+gives. The lock is assessed again and reported `upgraded … (…; plain pub upgrade)`, or HELD with what still cannot
+move. A resolution held by the package's own constraint cannot move either way and stays HELD. A lock that cannot move, pub.dev out of
+reach or a buildkit older than 1.116.0 is a warning of the pull, never its failure. The rule `locks.current` with
+`--all` (`bk :locks --check --all`) shows what is still behind on a host.
 
 ### Publish Command
 
@@ -1506,6 +1523,10 @@ did not go out. A package with `publish_to: none` is left out. Per package:
    of each of its minor lines, compiled against the stage in a probe under `ztmp/dependents_check/`. An error only the
    candidate brings (BREAKS) refuses the release; NOT ADMITTED (no constraint accepts it), NOT USED and BROKEN BEFORE
    do not. `--jobs` probes that many at once (default 4), `--newest-only` only the newest line of each dependent.
+   Each probe folder is removed once its verdict is recorded; a BREAKS, BROKEN BEFORE, ERROR or NOT ADMITTED probe
+   leaves only `ztmp/dependents_check/<name>/logs/<dependent>-<version>.log` (the commands and their output, never the
+   compiled `probe.dill`), and a run without such a probe leaves no folder. The next run of the check removes what an
+   aborted run left: the candidate's own folder, and other candidates' folders untouched for six hours.
 6. The upload, waited out on pub.dev's rate limit; then until pub.dev's API lists the version, so the next package's
    dry run resolves it.
 7. The consumers' locks: `:locks --consumers-of <name> --target-version <version>` over the Tom root (the folder
@@ -1529,6 +1550,9 @@ it inside that folder.
 there. A package that is not SAME is refused (`--allow-drift` runs it anyway); NONE is a package that ships no tests
 by design (no `test/`, a `.pubignore` keeping `test/` out, or dev dependencies that are not all hosted). `--preflight`
 runs each package's own tests on the local tree instead, before a publish. `--strict` fails a skipped package.
+Only the newest run is kept: copies of an earlier run made beside it (`ztmp/published_tests_<yyyymmdd>_<hhmmss>`)
+are removed when a run starts once they are an hour old, and `--scan` keeps one archive per package in
+`ztmp/publish_scan/` (the folder of the version it reads).
 
 ```bash
 bk -p tom_build_base :publish --dry-run                 # everything but the upload

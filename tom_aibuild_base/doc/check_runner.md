@@ -42,6 +42,7 @@ committed JSON schemas of the build files and of the model's JSON
 | `SchemasFreshRule` | `config.schemas-fresh` | above |
 | `DartAnalyzeRule` | `dart.analyze` | [The shared validations](#the-shared-validations) |
 | `DartFormatRule` | `dart.format` | [The shared validations](#the-shared-validations) |
+| `DartFormatPackageRule` | `dart.format-package` | [The shared validations](#the-shared-validations) |
 | `MarkdownLintRule` | `markdown.lint` | [The shared validations](#the-shared-validations) |
 | `GeneratedFreshRule` | `generated.fresh` | [The shared validations](#the-shared-validations) |
 | `DeadLinkRule` | `links.dead` | [The link and reference rules](#the-link-and-reference-rules) |
@@ -76,9 +77,11 @@ committed JSON schemas of the build files and of the model's JSON
 | `ReadmeStatusRule` | `docs.readme-status` | [The section, path and file rules](#the-section-path-and-file-rules) |
 | `PubspecBoilerplateRule` | `pubspec.boilerplate` | [The section, path and file rules](#the-section-path-and-file-rules) |
 | `DartdocBuildRule` | `dartdoc.build` | [The shared validations](#the-shared-validations) |
+| `DartdocCoverageRule` | `dartdoc.coverage` | [The shared validations](#the-shared-validations) |
 | `GeneratedAnalyzeRule` | `generated.analyze` | [The shared validations](#the-shared-validations) |
 | `DartCompilesRule` | `dart.compiles` | [The shared validations](#the-shared-validations) |
 | `ShippedImportsRule` | `dart.shipped-imports` | [The shared validations](#the-shared-validations) |
+| `ShippedPathsRule` | `dart.shipped-paths` | [The shared validations](#the-shared-validations) |
 | `DownstreamRule` | `dart.downstream` | [The shared validations](#the-shared-validations) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
@@ -132,12 +135,15 @@ committed JSON schemas of the build files and of the model's JSON
 | --- | --- | --- | --- | --- |
 | `dart.analyze` | `project` | Dart packages (`dart`, `dart_package`, `dart_console`, `flutter`) | `dart analyze --format=machine` once per package: every error and warning a finding at its file and line (code `dart.analyze.error` / `.warning`, the analyzer's code as evidence); a package without `.dart_tool/package_config.json` is `dart.analyze.not-resolved` | `infos` (false): report infos too |
 | `dart.format` | `project` | Dart packages | only the Dart files changed against HEAD (`changedOnly`), with `dart format --output=none --set-exit-if-changed`: each one it would change is `dart.format.unformatted`; never a whole package (DP-part-inventory-7 (c): a publishing step may reformat), never writing | `exclude` (the generated kinds: `**.g.dart`, `**.b.dart`, `**.freezed.dart`, `**.mocks.dart`, `**.gr.dart`, `**.reflection.dart`, `**.versioner.dart`) |
+| `dart.format-package` | `project` | any project switched on (opt-in): a package formatted once, or a project of Dart scripts without a pubspec | every Dart file of its source directories, committed or not, with the same `dart format` call: each one it would change is `dart.format-package.unformatted`; a package with a pubspec and no `.dart_tool/package_config.json` is `dart.format-package.not-resolved` (its language version is unknown); a file that does not parse is `dart.format-package.failed`; the files are listed from disk (nested projects and tool folders such as `.dart_tool` left out), never writing | `enabled` (false); `directories` (`lib`, `bin`, `tool`, `test`, `example`; an entry starting with `../` is a directory outside the project, listed from disk: scripts the package runs in a folder that is no project, its excludes matched below it); `exclude` (the generated kinds of `dart.format`); all three settable per project |
 | `markdown.lint` | `workspace` | every changed Markdown file of the run's repositories | markdownlint-cli2 called once per run from the workspace folder (its `.markdownlint-cli2.yaml`) with every changed `*.md` as a literal path; each finding `markdown.lint.<md0nn>` at its file and line | `version` (0.25.0, workspace only); `executable` (empty: the pinned installation; workspace only) |
 | `generated.fresh` | `project` | packages with the nature `d4rt` or `reflection` | the generated files are what their generator writes now, by content: `d4rtgen --dry-run` (each bridge it would change or create), `reflectiongenerator --check` (each reflection file stale or missing) and the package's own generators (`generators`), each run with a scratch folder standing in for its outputs and every output compared with the committed file (`.stale` with the count of differing lines, `.missing`, `.no-output`, `.failed`); nothing is written | `d4rtgen`, `reflectiongenerator`, `flutterRoot` (workspace only); `generators` (project only: `{script \| command, outputs, workingDirectory?}`) |
 | `generated.analyze` | `project` | Dart packages with generated files (`files`, default `**.reflection.dart`, `**.reflection_segment.dart`) | the generated files the analysis options exclude are analyzed by name: a name that no longer resolves is `generated.analyze.error` at its line (`severities`, default error) | `files`, `severities` |
 | `dart.compiles` | `project` | Dart packages, opt-in (`enabled: true`) | `dart analyze` of `paths` (default `lib`, `test`) reports no error (`.error`); the analyzer's verdict must agree with what was read (`.misread`), every path holds Dart (`.empty-path`, `.missing-path`); never cached | `enabled`, `paths`, `dart` |
 | `dart.shipped-imports` | `project` | published Dart packages (not `publish_to: none`) | a shipped file (tracked, not excluded by `.pubignore` or `.gitignore`) imports, exports or includes no file outside the package (`.outside-package`); the directives are read from the parsed unit | `exclude` |
+| `dart.shipped-paths` | `project` | published Dart packages switched on (opt-in) | every relative path literal beginning `../` in a Dart file of the shipped script directories (listed from disk, not excluded by `.pubignore` or `.gitignore` as `dart.shipped-imports` reads them, nor by `exclude`) lands on something that exists inside the package, from the package root (`File('x')` under `dart run`) or from the script's folder (`Platform.script.resolve('x')`); each that does neither is `dart.shipped-paths.outside-package` at its file and line. Comment lines, `import` / `export` / `part` lines and a line ending `// shipped-path: not a path` are not scanned; never cached | `enabled` (false); `directories` (`example`, `examples`, `bin`, `tool`, `test`); `exclude` (patterns as `.pubignore` lines); all settable per project |
 | `dartdoc.build` | `project` | Dart packages, opt-in (`enabled: true`) | `dart doc` into `.dart_tool/buildkit/dartdoc/` builds without a warning or error (each at its element's file and line) and every link of the rendered prose lands in a package the writer depends on (`.stray-link`; `allow`); never cached | `enabled`, `links`, `allow` |
+| `dartdoc.coverage` | `project` | Dart packages with a `floor` (opt-in) | the public-API documentation coverage of `lib/**.dart` (every public declaration and each public member of one, parsed; `main`, private names, `@override` members and a setter whose getter exists left out, as `public_member_api_docs` leaves them out), a whole percent rounded down and 100 only with nothing missing, is at or above `floor`, else `dartdoc.coverage.below-floor` naming the first undocumented declarations; the package enables `public_member_api_docs` in its `analysis_options.yaml`, else `dartdoc.coverage.no-lint`; a floor that is no whole percent is `dartdoc.coverage.bad-floor`. The floor is a ratchet: it rises as documentation lands and never falls | `floor` (none: not measured; settable per project) |
 | `dart.downstream` | `workspace` | the configured `consumers` (packages, or folders whose subfolders are packages) | each consumer resolves (`pub get`) and analyzes against the workspace as it is: every diagnostic a finding at its file (`.error`, `.warning`, `.info`), its generated files analyzed by name (`.generated`); never cached | `consumers`, `pubGet`, `infos`, `generated` |
 
 **One analysis per package per run.** An item is one call of its tool on
@@ -458,13 +464,41 @@ backlog of them.
 
 | Id | Run class | Holds |
 | --- | --- | --- |
-| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`) |
+| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`). A file may declare its home document (below); a declaration it does not take is `.home` |
 | `docs.source-paths` | `repository` | a `**Source:**` pointer names a path that exists in the document's own folder, the repository, the Tom root or `roots` (`.unresolved`); a backticked `lib/src/<dir>/` claim names a directory that exists or one a removal record (`removalRecords`) names (`.unrecorded`); changelogs are left out by default |
 | `docs.line-citations` | `project` | a Dart comment, an SVG figure or a navigating document (`README.md`, `doc/`, `guides`) names a thing, not a line: `file.ext:42` (`.cross`) or `line 42` with no file (`.self`); the citable extensions are those of the repository's files (`vocabulary`, `extensions`) |
 | `docs.toc` | `repository` | a contents heading (`headings`, default `Table of Contents`) lists every section of its level (`.missing`), no entry that resolves to no heading (`.stale`), in the document's order (`.order`) |
 | `files.svg-wellformed` | `repository` | every SVG (`files`) is well-formed XML (`.malformed`, with line and column; `.unreadable`), since a figure that does not parse renders as nothing |
 | `docs.readme-status` | `project` | the README's `## Status` section (`readme`, `heading`) states the pubspec's version (`.version`) and no test count (`.test-count`, `testCount`); `required` makes a missing section a finding (`.missing`) |
 | `pubspec.boilerplate` | `project` | the pubspec carries no generator placeholder description (`.placeholder-description`), no missing description (`.no-description`, `requireDescription`) and none of the `flutter create` / `dart create` tutorial comments (`.commentary`) |
+
+**The home document of a file.** A file whose `§ n` references all index one
+document says so once, and its bare signs need not name it each time:
+
+- in Dart, a comment line `// Section references: <name>` (`///` too),
+  anywhere in the file;
+- in Markdown, `<!-- section-refs: <name> -->`, outside fenced code and code
+  spans.
+
+The name is one document the rule accepts as named, written whole: a
+`<name>.md` file (backticks allowed, looked up like any cited document), a
+standard's numbering (`RFC 7636`) or a match of a configured
+`namedDocuments` pattern (`D2`). In such a file a `§ n` with no document in
+view is no `.bare` finding (a number after a work-item word is still
+`.work-item`). A citation attributed to no document goes to the home
+document when it is a `.md` file — in Markdown before the file's own
+numbered headings — so its missing sections are `.missing-section`; a home
+that is a standard or a configured name attributes it to nothing. A
+declaration naming anything else (a phrase, two names, nothing) and any
+second declaration are `.home`, and the file then has no home document: its
+bare signs are reported as before. A file that cites several documents
+names each reference instead.
+
+```dart
+// Section references: D2
+
+/// The change kinds are fixed (§8.2); a new one needs a review (§8.4).
+```
 
 `docs.section-refs` and `docs.source-paths` read documents outside their
 repository, so their verdicts are never cached. tom_core's configuration (the
@@ -611,8 +645,10 @@ else, `--scope _ai --staged` the three that judge a commit (the `_ai` pre-commit
 repository its process runs in — `_ai`, or a quest checkout `_ai/quests/<id>` judged as that quest's folder — and `_ai`
 itself when it is started outside `_ai` (from the Tom root); the guard and its advisory share one verdict per state of
 the commit. The corpus is every
-`*.todo.yaml` under the Tom root (the workspace todo files and the fixtures outside `_ai` included; a link is listed and
-read once, by its real path), read once per run and shared by the rules of the batch (`lib/src/check/rules/ai/`,
+`*.todo.yaml` under the Tom root (the workspace todo files included; a link is listed and read once, by its real path),
+without the build and tool folders, the test fixture folders (`fixtures/`, `test/`) and the linked worktrees beside a
+main clone (`<clone>@<branch>`, its `.git` a file into `.git/worktrees/`; a session folder `default@default` stays),
+read once per run and shared by the rules of the batch (`lib/src/check/rules/ai/`,
 `corpus.dart`): strictly UTF-8, YAML 1.1's plain booleans read as booleans, a duplicate mapping key refused. The
 documents are the Markdown files under the Tom root without the trails and histories; the code roots the folders that
 hold `tom_ai/core` (the build-tool tests' workspace clone left out). The rules that read beyond `_ai` (the corpus, the

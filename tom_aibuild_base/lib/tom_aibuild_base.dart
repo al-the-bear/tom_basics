@@ -58,7 +58,12 @@ export 'src/check/rules/schemas_fresh_rule.dart'
 export 'src/check/rules/dart_analyze_rule.dart'
     show DartAnalyzeRule, parseMachineLine;
 export 'src/check/rules/dart_format_rule.dart'
-    show DartFormatRule, defaultFormatExcludes;
+    show
+        DartFormatPackageRule,
+        DartFormatRule,
+        defaultFormatDirectories,
+        defaultFormatExcludes,
+        formatFindings;
 export 'src/check/rules/generated_fresh_rule.dart' show GeneratedFreshRule;
 export 'src/check/rules/dartdoc_references_rule.dart'
     show
@@ -135,11 +140,21 @@ export 'src/check/rules/line_citations_rule.dart' show LineCitationsRule;
 export 'src/check/rules/toc_rule.dart' show TocRule;
 export 'src/check/rules/svg_wellformed_rule.dart' show SvgWellformedRule;
 export 'src/check/rules/readme_status_rule.dart' show ReadmeStatusRule;
-export 'src/check/rules/pubspec_boilerplate_rule.dart' show PubspecBoilerplateRule;
+export 'src/check/rules/pubspec_boilerplate_rule.dart'
+    show PubspecBoilerplateRule;
 export 'src/check/rules/dartdoc_build_rule.dart' show DartdocBuildRule;
 export 'src/check/rules/generated_analyze_rule.dart' show GeneratedAnalyzeRule;
 export 'src/check/rules/dart_compiles_rule.dart' show DartCompilesRule;
 export 'src/check/rules/shipped_imports_rule.dart' show ShippedImportsRule;
+export 'src/check/rules/dartdoc_coverage_rule.dart'
+    show DartdocCoverageRule, DocCoverage, measureDocCoverage;
+export 'src/check/rules/shipped_paths_rule.dart'
+    show
+        EscapingPathLiteral,
+        ShippedPathsRule,
+        defaultShippedScriptDirs,
+        findEscapingPathLiterals,
+        notAPathMarker;
 export 'src/check/rules/downstream_rule.dart' show DownstreamRule;
 export 'src/check/rules/dart_blocks_rule.dart' show DartBlocksRule;
 export 'src/check/rules/dart_samples_rule.dart' show DartSamplesRule;

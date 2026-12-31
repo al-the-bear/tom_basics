@@ -13,6 +13,48 @@
   `package:tom_build_kit/unreferenced_exports.dart` is gone: the audit is in
   `package:tom_build_kit_base/commands.dart`.
 
+## 1.117.0
+
+### Added
+
+- `:locks --upgrade --libraries-only`: a library lock HELD by a resolution
+  of its own lock — a locked third-party package such as `test` that keeps
+  analyzer below what the `tom_*` release needs, which
+  `--unlock-transitive` does not free — gets a plain `pub upgrade` (never
+  `--major-versions`). An ignored lock is never committed, and a plain
+  upgrade gives it what a fresh clone's `pub get` gives. The lock is then
+  assessed again: `upgraded ... (...; plain pub upgrade)`, or HELD with what
+  still cannot move. A resolution held by the package's own constraint
+  stays HELD and is not run. Tracked locks keep the targeted repair.
+  BK-LCK-20.
+
+## 1.116.1
+
+### Fixed
+
+- `:publish` no longer fills `ztmp/` (145 GB of probes on one machine): the
+  dependents check removes each probe folder once its verdict is recorded; a
+  failing probe (BREAKS, BROKEN BEFORE, ERROR, NOT ADMITTED) leaves only
+  `logs/<dependent>-<version>.log` with its commands and their output, never
+  the compiled `probe.dill`. A run clears what an aborted run left: its own
+  folder, and other candidates' folders untouched for six hours. `--verify`
+  removes copies of earlier runs (`published_tests_<yyyymmdd>_<hhmmss>`)
+  older than an hour, and `--scan` keeps one archive per package.
+  BK-PUB-41..45.
+- BK-BIN-21 expects the as-committed core build's
+  `:pubget --enforce-lockfile --upgrade-untracked` that 1.115.2 introduced.
+
+## 1.116.0
+
+### Added
+
+- `:locks --upgrade --libraries-only`: the repair moves only the ignored
+  (library) locks and leaves the tracked application locks as committed
+  (counted as such). The fleet pulls run it on every host after their pull,
+  so a `tom_*` release reaches each host's library locks without a hand-run
+  `pub upgrade` (`--libraries-only` without `--upgrade` is refused, exit 2).
+  BK-LCK-19.
+
 ## 1.115.5
 
 ### Fixed

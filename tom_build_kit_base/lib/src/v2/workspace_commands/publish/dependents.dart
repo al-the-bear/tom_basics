@@ -32,6 +32,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'pub_dev_api.dart';
+import 'scratch.dart';
 
 /// Runs [command] in [cwd] (stdout and stderr together); 124 on timeout.
 typedef ProbeRunner = Future<(int, String)> Function(
@@ -264,8 +265,30 @@ class DependentsCheck {
   /// Probe only these dependents.
   final Set<String>? only;
 
+  /// A sibling folder of [work] (another candidate's) untouched this long is
+  /// what an aborted run left; the next run removes it.
+  static const staleAfter = Duration(hours: 6);
+
+  /// The folder a failing probe's log goes to (`<work>/logs`).
+  String get logs => p.join(work, logsFolder);
+
   /// Runs the check for the staged candidate in [stage].
+  ///
+  /// The probes are compiled projects of hundreds of megabytes each: every
+  /// probe folder is removed once its verdict is recorded, a failing one
+  /// leaving only its log in [logs]. Whatever an aborted run left (this
+  /// candidate's folder, other candidates' folders older than [staleAfter])
+  /// is removed when the next run starts.
   Future<DependentsReport> run(String stage) async {
+    clearScratch(work, staleAfter: staleAfter);
+    try {
+      return await _run(stage);
+    } finally {
+      tidyScratch(work);
+    }
+  }
+
+  Future<DependentsReport> _run(String stage) async {
     final lines = <String>[];
     final cand = loadYaml(
       File(p.join(stage, 'pubspec.yaml')).readAsStringSync(),
@@ -360,6 +383,7 @@ class DependentsCheck {
             flutter,
           );
         } on Object catch (e) {
+          // _probe records its own errors; this is the last guard.
           results[(dep, v)] = ProbeResult('ERROR', ['$e']);
         }
       }
@@ -401,6 +425,9 @@ class DependentsCheck {
     return DependentsReport(worst, lines);
   }
 
+  /// One probe: its verdict, then its folders removed. A failing verdict
+  /// keeps the commands and their output as `<logs>/<dep>-<version>.log`,
+  /// never the compiled output.
   Future<ProbeResult> _probe(
     String name,
     String stage,
@@ -410,8 +437,60 @@ class DependentsCheck {
     String version,
     bool flutter,
   ) async {
-    final tool = flutter ? 'flutter' : 'dart';
     final probe = p.join(work, '$dep-$version');
+    final transcript = StringBuffer();
+    Future<(int, String)> logged(List<String> command, String cwd) async {
+      final r = await runner(command, cwd);
+      transcript
+        ..writeln('\$ ${command.join(' ')}    (in ${p.basename(cwd)})')
+        ..writeln('exit ${r.$1}')
+        ..writeln(r.$2.trimRight())
+        ..writeln();
+      return r;
+    }
+
+    ProbeResult result;
+    try {
+      result = await _probeIn(
+        logged,
+        probe,
+        name,
+        stage,
+        candidate,
+        published,
+        dep,
+        version,
+        flutter,
+      );
+    } on Object catch (e) {
+      result = ProbeResult('ERROR', ['$e']);
+    } finally {
+      for (final dir in [probe, '$probe-published']) {
+        removeTree(dir);
+      }
+    }
+    if (!probeKeepsLog(result.verdict)) return result;
+    final log = File(p.join(logs, '$dep-$version.log'))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(
+        '${result.verdict} $dep $version (candidate $name $candidate)\n'
+        '${result.detail.join('\n')}\n\n$transcript',
+      );
+    return ProbeResult(result.verdict, ['log: ${log.path}', ...result.detail]);
+  }
+
+  Future<ProbeResult> _probeIn(
+    ProbeRunner runner,
+    String probe,
+    String name,
+    String stage,
+    String candidate,
+    String? published,
+    String dep,
+    String version,
+    bool flutter,
+  ) async {
+    final tool = flutter ? 'flutter' : 'dart';
     _writeProbe(probe, dep, version, name, {'path': stage}, flutter);
     final (code, out) = await runner([tool, 'pub', 'get'], probe);
     if (code != 0) {
@@ -426,7 +505,7 @@ class DependentsCheck {
     final refused = admittedBy(probe, name, candidate);
     if (refused == 'unused') return const ProbeResult('NOT USED');
     if (refused != null) return ProbeResult('NOT ADMITTED', [refused]);
-    final (status, compileOut) = await _compile(probe, dep, flutter);
+    final (status, compileOut) = await _compile(runner, probe, dep, flutter);
     if (status == 'nolib') return const ProbeResult('NO LIBRARY');
     if (status == 'ok') return const ProbeResult('OK');
     final after = compileErrors(compileOut);
@@ -444,7 +523,7 @@ class DependentsCheck {
       final base = '$probe-published';
       _writeProbe(base, dep, version, name, published, flutter);
       if ((await runner([tool, 'pub', 'get'], base)).$1 == 0) {
-        final (bs, bout) = await _compile(base, dep, flutter);
+        final (bs, bout) = await _compile(runner, base, dep, flutter);
         if (bs == 'fail') before = compileErrors(bout);
       }
     }
@@ -459,6 +538,7 @@ class DependentsCheck {
   }
 
   Future<(String, String)> _compile(
+    ProbeRunner runner,
     String probe,
     String dep,
     bool flutter,
