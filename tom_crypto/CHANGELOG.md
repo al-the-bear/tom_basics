@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.20.0
+
+- **Added: RSASSA-PSS certificate signatures.** `isSignedBy` and
+  `TomX509Chain.verify` check `id-RSASSA-PSS` signatures, the hash, MGF1 hash
+  and salt length read from the AlgorithmIdentifier
+  (`TomRsaPssParameters.fromDer`; SHA-224/256/384/512 in any pair). SHA-1 —
+  named, or as RFC 4055's default of fields left out — a mask other than MGF1
+  and a trailer other than 1 throw `x509.unsupported_algorithm`, naming what
+  was found. `tomVerifyRsaPss` verifies a signature on its own and passes
+  Project Wycheproof's RSA-PSS vectors. Certificates keep
+  `signatureAlgorithmParameters`; `TomSubjectPublicKeyInfo.isRsaPss` names a
+  key restricted to RSA-PSS, which checks no PKCS #1 v1.5 signature. AMD's
+  SEV-SNP chain (RSA-PSS SHA-384, salt 48) verifies.
+- **Added: `TomX509Crl`**, a certificate revocation list (RFC 5280 § 5) from
+  DER or PEM: issuer, thisUpdate, nextUpdate, revoked entries
+  (`TomX509RevokedCertificate`: serial, date, extensions, `reasonCode`),
+  extensions and `crlNumber`; `isSignedBy(issuer)`, `isCurrentAt(time)`,
+  `revokes(certificate)` and `revocationOf(certificate)`.
+
 ## 1.19.0
 
 - **Added: `RsaKeyHelper.publicExponentOf` and `publicKeyOf`**, a private

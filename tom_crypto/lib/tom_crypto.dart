@@ -44,6 +44,7 @@ export 'src/password_hashing.dart';
 export 'src/poly1305.dart';
 export 'src/protected_value.dart';
 export 'src/rsa_encryption.dart';
+export 'src/rsa_pss.dart';
 export 'src/rsa_tools.dart';
 export 'src/secure_bytes.dart';
 export 'src/shamir.dart';

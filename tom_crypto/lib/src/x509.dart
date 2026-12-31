@@ -1,5 +1,6 @@
-/// X.509 certificates (RFC 5280): reading them, checking a signature, and a
-/// chain up to trusted certificates at a given time.
+/// X.509 certificates and certificate revocation lists (RFC 5280): reading
+/// them, checking a signature, a chain up to trusted certificates at a given
+/// time, and whether a list revokes a certificate.
 library;
 
 import 'dart:typed_data';
@@ -9,6 +10,7 @@ import 'package:tom_basics/tom_basics.dart';
 
 import 'der.dart';
 import 'ecdsa.dart';
+import 'rsa_pss.dart';
 
 /// Thrown when a certificate cannot be read, or a chain does not hold.
 class TomX509Exception extends TomBaseException {
@@ -69,6 +71,16 @@ abstract final class TomX509Oid {
 
   /// `sha512WithRSAEncryption`.
   static const String sha512WithRsa = '1.2.840.113549.1.1.13';
+
+  /// `id-RSASSA-PSS`: an RSASSA-PSS signature, its parameters in the
+  /// AlgorithmIdentifier; also a key restricted to it (RFC 4055).
+  static const String rsassaPss = TomRsaPssParameters.oid;
+
+  /// `id-ce-cRLNumber`.
+  static const String crlNumber = '2.5.29.20';
+
+  /// `id-ce-cRLReasons`.
+  static const String crlReason = '2.5.29.21';
 
   /// `id-ce-subjectKeyIdentifier`.
   static const String subjectKeyIdentifier = '2.5.29.14';
@@ -180,8 +192,13 @@ final class TomSubjectPublicKeyInfo {
   /// Whether it is an EC key.
   bool get isEc => algorithm == TomX509Oid.ecPublicKey;
 
-  /// Whether it is an RSA key.
+  /// Whether it is an RSA key (`rsaEncryption`).
   bool get isRsa => algorithm == TomX509Oid.rsaEncryption;
+
+  /// Whether it is an RSA key restricted to RSASSA-PSS (`id-RSASSA-PSS`,
+  /// RFC 4055 § 1.2): it checks RSASSA-PSS signatures only, never PKCS #1
+  /// v1.5 ones. The restrictions its parameters may name are not applied.
+  bool get isRsaPss => algorithm == TomX509Oid.rsassaPss;
 
   /// The EC key, or null when it is no EC key on P-256 or P-384.
   TomEcPublicKey? get ecPublicKey {
@@ -191,9 +208,9 @@ final class TomSubjectPublicKeyInfo {
     return TomEcPublicKey.fromPoint(curve, keyBytes);
   }
 
-  /// The RSA key, or null when it is no RSA key.
+  /// The RSA key, or null when it is no RSA key ([isRsa] or [isRsaPss]).
   pc.RSAPublicKey? get rsaPublicKey {
-    if (!isRsa) return null;
+    if (!isRsa && !isRsaPss) return null;
     final parts = TomDerElement.readAll(
       keyBytes,
     ).expect(TomDerTag.sequence, 'an RSAPublicKey').children;
@@ -281,6 +298,7 @@ final class TomX509Certificate {
     required this.version,
     required this.serialNumber,
     required this.signatureAlgorithm,
+    required this.signatureAlgorithmParameters,
     required this.signature,
     required this.issuer,
     required this.subject,
@@ -304,6 +322,11 @@ final class TomX509Certificate {
 
   /// The signature algorithm's object identifier.
   final String signatureAlgorithm;
+
+  /// The DER of the signature algorithm's parameters (an RSASSA-PSS
+  /// signature's `RSASSA-PSS-params`; a NULL for PKCS #1 v1.5), or null when
+  /// the AlgorithmIdentifier holds none.
+  final Uint8List? signatureAlgorithmParameters;
 
   /// The signature bits.
   final Uint8List signature;
@@ -435,14 +458,15 @@ final class TomX509Certificate {
   /// Whether [issuerCertificate]'s key made this certificate's signature.
   ///
   /// Throws [TomX509Exception] (`x509.unsupported_algorithm`) for a
-  /// signature algorithm or curve it does not check; answers false for a
-  /// signature that does not hold.
+  /// signature algorithm, curve or RSASSA-PSS parameters it does not check;
+  /// answers false for a signature that does not hold.
   bool isSignedBy(TomX509Certificate issuerCertificate) =>
       tomVerifyX509Signature(
         issuerCertificate.publicKey,
         signatureAlgorithm,
         tbs,
         signature,
+        parameters: signatureAlgorithmParameters,
       );
 
   /// Whether it is the same certificate as [other] (byte for byte).
@@ -478,18 +502,7 @@ final class TomX509Certificate {
     final spki = TomSubjectPublicKeyInfo._read(fields[i++]);
     final extensions = <TomX509Extension>[];
     for (final f in fields.skip(i)) {
-      if (!f.isContext(3)) continue;
-      for (final ext in f.children.single.expect(TomDerTag.sequence).children) {
-        final parts = ext.expect(TomDerTag.sequence).children;
-        final critical = parts.length == 3 && parts[1].boolean;
-        extensions.add(
-          TomX509Extension._(
-            parts.first.objectIdentifier,
-            critical,
-            Uint8List.fromList(parts.last.octets),
-          ),
-        );
-      }
+      if (f.isContext(3)) extensions.addAll(_extensions(f.children.single));
     }
     return TomX509Certificate._(
       encoded: der,
@@ -497,6 +510,7 @@ final class TomX509Certificate {
       version: version,
       serialNumber: serial,
       signatureAlgorithm: outerAlgorithm.children.first.objectIdentifier,
+      signatureAlgorithmParameters: _parametersOf(outerAlgorithm),
       signature: Uint8List.fromList(top[2].bitStringBytes),
       issuer: issuer,
       subject: subject,
@@ -547,17 +561,32 @@ final class TomX509Certificate {
 /// [signatureAlgorithm] (an object identifier).
 ///
 /// ECDSA (`ecdsa-with-SHA256/384/512`, a DER `Ecdsa-Sig-Value`) with an EC
-/// key on P-256 or P-384, and RSA PKCS #1 v1.5 (`sha256/384/512WithRSA
-/// Encryption`). Answers false for a key of the other type (it cannot have
-/// made the signature). Throws [TomX509Exception]
-/// (`x509.unsupported_algorithm`) for any other signature algorithm, or an EC
-/// key on another curve.
+/// key on P-256 or P-384; RSA PKCS #1 v1.5 (`sha256/384/512WithRSA
+/// Encryption`) with an `rsaEncryption` key; RSASSA-PSS (`id-RSASSA-PSS`,
+/// the hash, MGF1 hash and salt length read from [parameters], the DER of
+/// the AlgorithmIdentifier's `RSASSA-PSS-params`) with an `rsaEncryption` or
+/// `id-RSASSA-PSS` key. Answers false for a key of another type (it cannot
+/// have made the signature). Throws [TomX509Exception]
+/// (`x509.unsupported_algorithm`) for any other signature algorithm, an EC
+/// key on another curve, or RSASSA-PSS parameters naming SHA-1 (also by
+/// default) or another hash, mask or trailer it does not offer
+/// ([TomRsaPssParameters.fromDer]).
 bool tomVerifyX509Signature(
   TomSubjectPublicKeyInfo key,
   String signatureAlgorithm,
   Uint8List signed,
-  Uint8List signature,
-) {
+  Uint8List signature, {
+  Uint8List? parameters,
+}) {
+  if (signatureAlgorithm == TomX509Oid.rsassaPss) {
+    final pss = TomRsaPssParameters.fromDer(parameters);
+    if (!key.isRsa && !key.isRsaPss) return false;
+    try {
+      return tomVerifyRsaPss(key.rsaPublicKey!, signed, signature, pss);
+    } on TomDerException {
+      return false;
+    }
+  }
   final ecHash = switch (signatureAlgorithm) {
     TomX509Oid.ecdsaWithSha256 => TomEcdsaHash.sha256,
     TomX509Oid.ecdsaWithSha384 => TomEcdsaHash.sha384,
@@ -606,6 +635,257 @@ bool tomVerifyX509Signature(
   );
 }
 
+/// One revoked certificate of a [TomX509Crl].
+final class TomX509RevokedCertificate {
+  TomX509RevokedCertificate._(
+    this.serialNumber,
+    this.revocationDate,
+    this.extensions,
+  );
+
+  /// The revoked certificate's serial number.
+  final BigInt serialNumber;
+
+  /// When it was revoked.
+  final DateTime revocationDate;
+
+  /// The entry's extensions (`crlEntryExtensions`), in order.
+  final List<TomX509Extension> extensions;
+
+  /// The reason code of the `cRLReasons` extension (RFC 5280 § 5.3.1:
+  /// 1 keyCompromise, 2 cACompromise, ...), or null without it.
+  int? get reasonCode {
+    for (final e in extensions) {
+      if (e.oid != TomX509Oid.crlReason) continue;
+      return _guard(() {
+        final element = TomDerElement.readAll(e.value);
+        if (element.tag != 0x0a) throw TomDerException('a CRLReason');
+        return element.content.fold<int>(0, (v, b) => (v << 8) | b);
+      }, 'a cRLReasons extension');
+    }
+    return null;
+  }
+}
+
+/// A certificate revocation list (RFC 5280 § 5), version 1 or 2.
+///
+/// Read strictly through [TomDerElement]; the outer signature algorithm must
+/// match the one inside the signed part. [isSignedBy] checks the issuer's
+/// signature (as [TomX509Certificate.isSignedBy] does), [isCurrentAt] its
+/// update window and [revokes] whether it lists a certificate. Its
+/// extensions are read, not processed: a delta list, an issuing
+/// distribution point or an indirect list's certificate issuer is the
+/// caller's to judge.
+final class TomX509Crl {
+  TomX509Crl._({
+    required this.encoded,
+    required this.tbs,
+    required this.version,
+    required this.signatureAlgorithm,
+    required this.signatureAlgorithmParameters,
+    required this.signature,
+    required this.issuer,
+    required this.thisUpdate,
+    required this.nextUpdate,
+    required this.revoked,
+    required this.extensions,
+  });
+
+  /// The list's DER.
+  final Uint8List encoded;
+
+  /// The DER of `tbsCertList`, what the signature covers.
+  final Uint8List tbs;
+
+  /// The version: 1 or 2.
+  final int version;
+
+  /// The signature algorithm's object identifier.
+  final String signatureAlgorithm;
+
+  /// The DER of the signature algorithm's parameters, or null when the
+  /// AlgorithmIdentifier holds none.
+  final Uint8List? signatureAlgorithmParameters;
+
+  /// The signature bits.
+  final Uint8List signature;
+
+  /// Who issued it: the name of the CA whose certificates it lists.
+  final TomX509Name issuer;
+
+  /// When it was issued.
+  final DateTime thisUpdate;
+
+  /// When the next list is due, or null when it names no date.
+  final DateTime? nextUpdate;
+
+  /// The revoked certificates, in order (empty when it revokes none).
+  final List<TomX509RevokedCertificate> revoked;
+
+  /// Its extensions (`crlExtensions`), in order.
+  final List<TomX509Extension> extensions;
+
+  /// The list in [der] (with nothing after it).
+  static TomX509Crl fromDer(Uint8List der) =>
+      _guard(() => _read(Uint8List.fromList(der)), 'a revocation list');
+
+  /// The first `X509 CRL` block of [pem]; throws [TomX509Exception] when it
+  /// holds none.
+  static TomX509Crl fromPem(String pem) {
+    final blocks = tomPemBlocks(pem, label: 'X509 CRL');
+    if (blocks.isEmpty) {
+      throw TomX509Exception(
+        TomX509Exception.malformed,
+        'The text holds no PEM revocation list.',
+      );
+    }
+    return fromDer(blocks.first);
+  }
+
+  /// The extension [oid], or null.
+  TomX509Extension? extension(String oid) {
+    for (final e in extensions) {
+      if (e.oid == oid) return e;
+    }
+    return null;
+  }
+
+  /// The `cRLNumber` extension's number, or null without it.
+  BigInt? get crlNumber {
+    final e = extension(TomX509Oid.crlNumber);
+    if (e == null) return null;
+    return _guard(() => TomDerElement.readAll(e.value).integer, 'a cRLNumber');
+  }
+
+  /// Whether [issuerCertificate]'s key made the list's signature.
+  ///
+  /// The signature only: whether the certificate's subject is the list's
+  /// [issuer] is the caller's to check (a chain links them by name). Throws
+  /// [TomX509Exception] (`x509.unsupported_algorithm`) as
+  /// [TomX509Certificate.isSignedBy] does.
+  bool isSignedBy(TomX509Certificate issuerCertificate) =>
+      tomVerifyX509Signature(
+        issuerCertificate.publicKey,
+        signatureAlgorithm,
+        tbs,
+        signature,
+        parameters: signatureAlgorithmParameters,
+      );
+
+  /// Whether it is current at [time]: issued, and its next list not due yet
+  /// (both ends inclusive; no [nextUpdate], no end).
+  bool isCurrentAt(DateTime time) {
+    final t = time.toUtc();
+    final next = nextUpdate;
+    return !t.isBefore(thisUpdate) && (next == null || !t.isAfter(next));
+  }
+
+  /// The entry revoking [certificate]: one of its own [issuer] with
+  /// [certificate]'s serial number. Null when it does not revoke it — also
+  /// for a certificate another CA issued.
+  TomX509RevokedCertificate? revocationOf(TomX509Certificate certificate) {
+    if (!certificate.issuer.sameAs(issuer)) return null;
+    for (final r in revoked) {
+      if (r.serialNumber == certificate.serialNumber) return r;
+    }
+    return null;
+  }
+
+  /// Whether it revokes [certificate] ([revocationOf]).
+  bool revokes(TomX509Certificate certificate) =>
+      revocationOf(certificate) != null;
+
+  static TomX509Crl _read(Uint8List der) {
+    final top = TomDerElement.readAll(
+      der,
+    ).expect(TomDerTag.sequence, 'a revocation list').children;
+    if (top.length != 3) {
+      throw TomDerException('a revocation list of ${top.length} parts');
+    }
+    final tbs = top[0].expect(TomDerTag.sequence, 'tbsCertList');
+    final outerAlgorithm = top[1].expect(TomDerTag.sequence);
+    final fields = tbs.children;
+    var i = 0;
+    var version = 1;
+    if (fields[i].tag == TomDerTag.integer) {
+      version = fields[i++].integer.toInt() + 1;
+      if (version != 2) throw TomDerException('a CRL version $version');
+    }
+    final innerAlgorithm = fields[i++].expect(TomDerTag.sequence);
+    if (!_equal(innerAlgorithm.encoded, outerAlgorithm.encoded)) {
+      throw TomDerException(
+        'a signature algorithm differing from the signed one',
+      );
+    }
+    final issuer = TomX509Name._read(fields[i++]);
+    final thisUpdate = fields[i++].time;
+    DateTime? nextUpdate;
+    if (i < fields.length &&
+        (fields[i].tag == TomDerTag.utcTime ||
+            fields[i].tag == TomDerTag.generalizedTime)) {
+      nextUpdate = fields[i++].time;
+    }
+    final revoked = <TomX509RevokedCertificate>[];
+    if (i < fields.length && fields[i].tag == TomDerTag.sequence) {
+      for (final entry in fields[i++].children) {
+        final parts = entry.expect(TomDerTag.sequence).children;
+        if (parts.length < 2 || parts.length > 3) {
+          throw TomDerException('a revoked certificate entry');
+        }
+        revoked.add(
+          TomX509RevokedCertificate._(
+            parts[0].integer,
+            parts[1].time,
+            parts.length == 3 ? _extensions(parts[2]) : const [],
+          ),
+        );
+      }
+    }
+    var extensions = const <TomX509Extension>[];
+    if (i < fields.length && fields[i].isContext(0)) {
+      extensions = _extensions(fields[i++].children.single);
+    }
+    if (i != fields.length) throw TomDerException('a tbsCertList');
+    return TomX509Crl._(
+      encoded: der,
+      tbs: Uint8List.fromList(tbs.encoded),
+      version: version,
+      signatureAlgorithm: outerAlgorithm.children.first.objectIdentifier,
+      signatureAlgorithmParameters: _parametersOf(outerAlgorithm),
+      signature: Uint8List.fromList(top[2].bitStringBytes),
+      issuer: issuer,
+      thisUpdate: thisUpdate,
+      nextUpdate: nextUpdate,
+      revoked: List.unmodifiable(revoked),
+      extensions: extensions,
+    );
+  }
+}
+
+/// The extensions of an `Extensions` SEQUENCE.
+List<TomX509Extension> _extensions(TomDerElement sequence) {
+  final out = <TomX509Extension>[];
+  for (final ext in sequence.expect(TomDerTag.sequence).children) {
+    final parts = ext.expect(TomDerTag.sequence).children;
+    final critical = parts.length == 3 && parts[1].boolean;
+    out.add(
+      TomX509Extension._(
+        parts.first.objectIdentifier,
+        critical,
+        Uint8List.fromList(parts.last.octets),
+      ),
+    );
+  }
+  return List.unmodifiable(out);
+}
+
+/// The DER of an AlgorithmIdentifier's parameters, or null when it holds
+/// none.
+Uint8List? _parametersOf(TomDerElement algorithm) {
+  final parts = algorithm.children;
+  return parts.length > 1 ? Uint8List.fromList(parts[1].encoded) : null;
+}
+
 /// A certificate path check (RFC 5280 §6, in the parts listed below).
 abstract final class TomX509Chain {
   /// The longest path tried, intermediates and anchor included.
@@ -627,12 +907,13 @@ abstract final class TomX509Chain {
   /// last.
   ///
   /// Checked: each certificate's validity at [at], each signature by the next
-  /// certificate's key (ECDSA P-256/P-384, RSA PKCS #1 v1.5), the issuer name
-  /// matching the subject name, every issuer but a trusted one a CA
+  /// certificate's key (ECDSA P-256/P-384, RSA PKCS #1 v1.5, RSASSA-PSS), the
+  /// issuer name matching the subject name, every issuer but a trusted one a CA
   /// (basicConstraints cA, keyCertSign when keyUsage is present, its path
   /// length respected), and no unprocessed critical extension. A trusted
   /// certificate is an anchor as it is: its own signature, CA flag and
-  /// issuer are not checked, its validity is. Not checked: revocation, name
+  /// issuer are not checked, its validity is. Not checked: revocation (check
+  /// each certificate against its issuer's [TomX509Crl]), name
   /// constraints, policies, extended key usage (read it from the leaf).
   ///
   /// Throws [TomX509Exception] (`x509.chain.untrusted`, `not_valid_at`,

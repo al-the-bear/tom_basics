@@ -5,14 +5,14 @@
 /// Silicon core, an ES256 signature 4.3 ms and its verification 6.4 ms —
 /// natively, 1.5 ms, 0.04 ms and 0.09 ms. A [TomJwsSigner] installed as
 /// [TomJws.globalSettingSigner] computes the signatures instead, and the
-/// token around them is built exactly as before: [TomJws.algorithm] wraps the
+/// token around them is built as without it: [TomJws.algorithm] wraps the
 /// configured algorithm, so `dart_jsonwebtoken` still writes the header and
 /// the payload.
 ///
 /// The signer is installed by a server that can load a native library
 /// (package `tom_core_native_crypto`, `TomNativeCrypto.install()`). Without
 /// one — on the web, or in a program that installs none — every token is
-/// signed and verified in Dart, as before, and the tokens are the same.
+/// signed and verified in Dart, and the tokens are the same.
 library;
 
 import 'dart:convert';

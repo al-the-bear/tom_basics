@@ -8,7 +8,12 @@
 #   crafted_by_sub_ca.pem     leaf signed by crafted_sub_ca
 #   crafted_critical.pem      leaf signed by the root with a critical unknown
 #                             extension (1.3.6.1.4.1.99999.1)
-#   crafted_rsa_pss.pem       self-signed RSA-PSS certificate (unsupported)
+#   crafted_rsa_pss.pem       self-signed RSA-PSS certificate (SHA-256, MGF1
+#                             SHA-256, salt 32; an id-RSASSA-PSS key)
+#   crafted_rsa_pss_sha1.pem  self-signed RSA-PSS certificate with SHA-1, which
+#                             the reader refuses
+#   crafted_root.crl.pem      CRL by the root revoking crafted_not_ca
+#                             (keyCompromise), nextUpdate in 30 days
 # Run from this folder: ./make_crafted.sh [openssl]
 set -euo pipefail
 OPENSSL=${1:-openssl}
@@ -41,5 +46,29 @@ issue critical root 'Crafted Critical' $'basicConstraints=CA:FALSE\n1.3.6.1.4.1.
 
 "$OPENSSL" genpkey -algorithm RSA-PSS -pkeyopt rsa_keygen_bits:2048 -out "$work/pss.key" 2>/dev/null
 "$OPENSSL" req -x509 -new -key "$work/pss.key" -days $days -subj '/CN=Crafted PSS' -out crafted_rsa_pss.pem
+
+# An rsaEncryption key signing with RSA-PSS, SHA-1 and a 20-byte salt: the
+# parameters RFC 4055 makes the default.
+"$OPENSSL" genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$work/rsa.key" 2>/dev/null
+"$OPENSSL" req -x509 -new -key "$work/rsa.key" -days $days -subj '/CN=Crafted PSS SHA-1' \
+  -sha1 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:20 -out crafted_rsa_pss_sha1.pem
+
+# The root's CRL revoking crafted_not_ca, through `openssl ca`'s database.
+mkdir -p "$work/ca"
+: > "$work/ca/index.txt"
+cat > "$work/ca/ca.cnf" <<CNF
+[ca]
+default_ca = root
+[root]
+database = $work/ca/index.txt
+certificate = crafted_root.pem
+private_key = $work/root.key
+default_md = sha384
+default_crl_days = 30
+crlnumber = $work/ca/crlnumber
+CNF
+echo 01 > "$work/ca/crlnumber"
+"$OPENSSL" ca -config "$work/ca/ca.cnf" -revoke crafted_not_ca.pem -crl_reason keyCompromise 2>/dev/null
+"$OPENSSL" ca -config "$work/ca/ca.cnf" -gencrl -out crafted_root.crl.pem 2>/dev/null
 
 rm -f ./*.srl

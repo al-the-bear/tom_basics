@@ -17,6 +17,7 @@ Comprehensive cryptographic utilities for secure authentication and data protect
   - [Key Words](#key-words)
   - [Recovery Shares, Key Wrap and Key Files](#recovery-shares-key-wrap-and-key-files)
   - [Certificates and ECDSA](#certificates-and-ecdsa)
+  - [RSA-PSS and Revocation Lists](#rsa-pss-and-revocation-lists)
 - [Usage Examples](#usage-examples)
 - [Best Practices](#best-practices)
 - [Error Handling](#error-handling)
@@ -604,18 +605,20 @@ final path = TomX509Chain.verify(
 );
 ```
 
-`isSignedBy(issuer)` checks ECDSA (P-256 and P-384, SHA-256/384/512) and RSA
-PKCS #1 v1.5 (SHA-256/384/512) signatures; another algorithm — SHA-1, RSA-PSS,
-another curve — throws `x509.unsupported_algorithm`, and a key of the other
-type answers false. `TomX509Chain.verify` returns the path leaf first and the
+`isSignedBy(issuer)` checks ECDSA (P-256 and P-384, SHA-256/384/512), RSA
+PKCS #1 v1.5 (SHA-256/384/512) and RSASSA-PSS signatures
+([RSA-PSS and Revocation Lists](#rsa-pss-and-revocation-lists)); another
+algorithm — SHA-1 in any of them, another curve — throws
+`x509.unsupported_algorithm`, and a key of the other type answers false. `TomX509Chain.verify` returns the path leaf first and the
 trusted certificate last. It checks every certificate's validity at `at`, each
 signature, that the issuer name matches, that every issuer below the anchor is
 a CA allowed to sign certificates within its path length, and that no
 certificate carries a critical extension it does not process; it fails with
 `x509.chain.untrusted`, `not_valid_at`, `not_ca` or `critical_extension`. A
 trusted certificate is an anchor as it is (its validity is checked, its own
-signature is not). Revocation, name constraints and policies are not checked;
-a caller that needs a purpose reads `extendedKeyUsage` from the leaf.
+signature is not). Revocation (a `TomX509Crl` per issuer, below), name
+constraints and policies are not checked; a caller that needs a purpose reads
+`extendedKeyUsage` from the leaf.
 
 `TomEcdsa` verifies ECDSA signatures on their own: `verifyDer` takes the DER
 `Ecdsa-Sig-Value` X.509 and WebAuthn carry, `verifyRaw` the `r ‖ s` form of
@@ -629,12 +632,65 @@ of Project Wycheproof's ECDSA P-256 and P-384 suites.
 | --- | --- |
 | `der.malformed` | `TomDerException`: bytes that are not the strict DER expected |
 | `ecdsa.invalid_point` | `TomDerException`: an EC point not on its curve, or of the wrong length |
-| `x509.malformed` | `TomX509Exception`: not a certificate (or extension) this reader understands |
-| `x509.unsupported_algorithm` | a signature algorithm or curve `isSignedBy` does not check |
+| `x509.malformed` | `TomX509Exception`: not a certificate, revocation list, extension or RSASSA-PSS parameters this reader understands |
+| `x509.unsupported_algorithm` | a signature algorithm, curve or RSASSA-PSS parameter (SHA-1, another mask, a trailer other than 1) `isSignedBy` does not check |
 | `x509.chain.untrusted` | no path to a trusted certificate |
 | `x509.chain.not_valid_at` | a certificate of the path not valid at the time checked |
 | `x509.chain.not_ca` | an issuer that may not issue certificates, or its path length exceeded |
 | `x509.chain.critical_extension` | a critical extension the check does not process |
+
+### RSA-PSS and Revocation Lists
+
+An RSASSA-PSS signature (`id-RSASSA-PSS`, `TomX509Oid.rsassaPss`) carries its
+parameters in the AlgorithmIdentifier: the hash, MGF1's hash and the salt
+length. A certificate and a revocation list keep them as
+`signatureAlgorithmParameters` (DER), and `isSignedBy` reads them with
+`TomRsaPssParameters.fromDer`. SHA-224, SHA-256, SHA-384 and SHA-512 are
+offered, as the hash and as MGF1's, in any pair; SHA-1 is not — neither when
+named nor as RFC 4055's default of fields left out (so parameters naming no
+hash at all are refused too) — and throws `x509.unsupported_algorithm` with the
+role and the hash in its parameters, as does a mask other than MGF1 or a
+trailer field other than 1. The key may be an `rsaEncryption` key or one
+restricted to RSA-PSS (`id-RSASSA-PSS`, `publicKey.isRsaPss`), which checks no
+PKCS #1 v1.5 signature. AMD's SEV-SNP chain is signed so: the ARK and the ASK
+with RSA 4096, SHA-384, MGF1 SHA-384 and a 48-byte salt, the ASK signing the
+processor's VCEK.
+
+```dart
+final ark = ...; final ask = ...; // AMD's cert_chain: ASK, then ARK
+final vcek = TomX509Certificate.fromDer(vcekDer);
+TomRsaPssParameters.fromDer(vcek.signatureAlgorithmParameters);
+// RSASSA-PSS(sha384, MGF1 sha384, salt 48)
+TomX509Chain.verify(leaf: vcek, intermediates: [ask], trusted: [ark], at: now);
+```
+
+`tomVerifyRsaPss(key, message, signature, parameters)` verifies one on its own
+(RFC 8017 § 8.1.2: the signature exactly as long as the modulus, then
+EMSA-PSS-VERIFY); it answers false for any signature that does not hold and
+passes every vector of Project Wycheproof's RSA-PSS suites it is run against
+(2048 to 4096 bits, every hash pair, salts 0 to 64).
+
+`TomX509Crl` reads a certificate revocation list (RFC 5280 § 5, version 1 or
+2) as strictly as a certificate, from DER or an `X509 CRL` PEM block: its
+`issuer`, `thisUpdate`, `nextUpdate` (null when it names none), the `revoked`
+entries — each a `TomX509RevokedCertificate` with its serial number,
+revocation date, entry extensions and `reasonCode` — its extensions and
+`crlNumber`.
+
+```dart
+final crl = TomX509Crl.fromDer(crlDer);
+crl.isSignedBy(ark);            // the issuer's signature, any algorithm above
+crl.isCurrentAt(now);           // thisUpdate <= now <= nextUpdate
+crl.revokes(certificate);       // its issuer's certificate, by serial number
+crl.revocationOf(certificate);  // the entry: date, reason; or null
+```
+
+`isSignedBy` checks the signature only; that the issuer certificate's subject
+is the list's `issuer` is the caller's to check, as a chain links names.
+`revokes` answers true only for a certificate whose issuer name is the list's
+and whose serial number it lists. The list's extensions are read, not
+processed: a delta list, an issuing distribution point or an indirect list is
+the caller's to judge.
 
 ---
 
@@ -855,7 +911,8 @@ crypto/
 ├── key_files.dart         # encrypted PKCS #8 and PKCS #12 files opened in memory
 ├── der.dart               # a strict DER reader, PEM blocks
 ├── ecdsa.dart             # ECDSA verification over P-256 and P-384
-├── x509.dart              # X.509 certificates, signatures and chains
+├── rsa_pss.dart           # RSASSA-PSS verification and its X.509 parameters
+├── x509.dart              # X.509 certificates, CRLs, signatures and chains
 └── tree_head.dart         # signed tree heads, the split-view book
 ```
 
