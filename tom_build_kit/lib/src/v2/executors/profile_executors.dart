@@ -720,6 +720,8 @@ class _LineSink implements StringSink {
 /// `buildkit.yaml`), run in the project folder; else the workspace's. The
 /// same steps and options as `buildkit <name>`; a `d4rt` step runs on the
 /// process's one warm interpreter.
+/// The words after `--` are the pipeline's arguments (`%{args}`), passed on
+/// in [CliArgs.passthroughArgs].
 class PipelineExecutor extends CommandExecutor {
   PipelineExecutor({this.out});
 
@@ -742,7 +744,7 @@ class PipelineExecutor extends CommandExecutor {
         args.positionalArgs;
     if (positional.isEmpty) {
       return const ToolResult.failure(
-        'usage: buildkit :pipeline <name>',
+        'usage: buildkit :pipeline <name> [-- <args>...]',
         exitCode: 2,
       );
     }

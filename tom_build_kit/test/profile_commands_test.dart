@@ -611,6 +611,69 @@ pipelines:
     });
   });
 
+  group('pipeline arguments', () {
+    setUp(() {
+      write('ws/app/tool/steps/args.dart', r'''
+import 'package:tom_aibuild_base/scripting.dart';
+
+Future<void> step(StepContext c) async {
+  c.write('out/d4rt_args.txt', c.args.join('|'));
+}
+''');
+      buildkitYaml(r'''
+pipelines:
+  args:
+    defaultArgs: [':all']
+    core:
+      - commands:
+          - print got %{args.count}
+          - shell printf '%s\n' %{args} > shell_args.txt
+          - d4rt tool/steps/args.dart %{args}
+''');
+    });
+
+    List<String> lines(String name) =>
+        File(p.join(app, name)).readAsLinesSync();
+
+    test('BK-PRF-15: the words after -- reach shell and d4rt steps one each; '
+        'without them the defaults; also through `buildkit <name>` and -p '
+        '[2026-12-31]', () async {
+      final (code, text) = await buildkit([':pipeline', 'args']);
+      expect(code, 0, reason: text);
+      expect(text, contains('got 1'));
+      expect(lines('shell_args.txt'), [':all']);
+      expect(lines('out/d4rt_args.txt'), [':all']);
+
+      final (given, said) = await buildkit([
+        ':pipeline',
+        'args',
+        '--',
+        ':test',
+        'two words',
+        "it's",
+      ]);
+      expect(given, 0, reason: said);
+      expect(lines('shell_args.txt'), [':test', 'two words', "it's"]);
+      expect(lines('out/d4rt_args.txt'), [":test|two words|it's"]);
+
+      final (byName, named) = await buildkit(['args', '--', ':licences']);
+      expect(byName, 0, reason: named);
+      expect(lines('shell_args.txt'), [':licences']);
+
+      Directory.current = ws;
+      final (withP, viaP) = await buildkit([
+        '-p',
+        'APP',
+        ':pipeline',
+        'args',
+        '--',
+        'a b',
+      ]);
+      expect(withP, 0, reason: viaP);
+      expect(lines('shell_args.txt'), ['a b']);
+    }, testOn: '!windows');
+  });
+
   test('BK-PRF-14: :runner no longer answers to `run`; :run is the run '
       'profile command [2026-12-25]', () async {
     final (_, text) = await buildkit([':run', '--help']);

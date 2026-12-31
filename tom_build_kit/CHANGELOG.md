@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.119.0
+
+### Added
+
+- Pipeline arguments (tom_build_base ^2.84.0, tom_aibuild_base ^0.54.0):
+  `buildkit :pipeline <name> -- <args>...` and `buildkit <name> -- <args>...`
+  (also with `-p`) pass the words after `--` to the pipeline; its steps name
+  them as `%{args}`, `%{args.<n>}` and `%{args.count}`, else the pipeline's
+  `defaultArgs:` are used. Each reaches a `shell` step quoted for bash (`cmd`
+  on Windows), a `buildkit` step as it is, a `d4rt` step as one of `c.args`.
+  The `:pipeline` details, `buildkit help pipelines` and the user guide's
+  Pipelines section describe them. BK-PRF-15.
+
 ## 1.118.0
 
 ### Added
