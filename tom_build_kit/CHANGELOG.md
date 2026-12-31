@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.120.5
+
+### Added
+
+- `:md-links` (the inline links to local files of Markdown files and
+  folders, each with the verdict `links.dead` / `links.anchor` give it;
+  `--dead`, `--json`) and `:md-relink` (links rewritten to moved or copied
+  documents by `--map` mappings; `--dry-run`), on tom_aibuild_base ^0.59.0's
+  `markdown_links.dart`. From tom_specs_clitool's `:md-links` and
+  `:md-relink` (tom_specs checksplit9).
+
 ## 1.120.4
 
 ### Changed

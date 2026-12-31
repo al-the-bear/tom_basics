@@ -42,6 +42,7 @@ import 'executors/package_release_executors.dart';
 import 'executors/profile_executors.dart';
 import 'executors/regenerate_executor.dart';
 import 'executors/tool_executor.dart';
+import 'executors/md_links_executor.dart';
 import 'executors/mdformat_executor.dart';
 import 'executors/stats_executor.dart';
 import 'executors/docsite_executor.dart';
@@ -424,6 +425,8 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     'apireference': ApireferenceExecutor(),
     'doccheck': DoccheckExecutor(),
     'mdformat': MdformatExecutor(),
+    mdLinksCommandName: MdLinksExecutor(),
+    mdRelinkCommandName: MdRelinkExecutor(),
     configSchemasCommandName: ConfigSchemasExecutor(),
     statsCommandName: StatsExecutor(),
     checkCommandName: CheckExecutor(),

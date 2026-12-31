@@ -358,6 +358,32 @@ const mdformatOptions = <OptionDefinition>[
   ),
 ];
 
+/// Options for the md-links command.
+const mdLinksOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'dead',
+    description:
+        'List only the links that open nothing (exit 1 when there are)',
+  ),
+  OptionDefinition.flag(name: 'json', description: 'Print the links as JSON'),
+];
+
+/// Options for the md-relink command.
+const mdRelinkOptions = <OptionDefinition>[
+  OptionDefinition.multi(
+    name: 'map',
+    description:
+        '<name>=<location> or <old-location>/<name>=<location>; repeatable. '
+        'Both locations are paths read from the working directory, not from '
+        'the file being relinked',
+    valueName: 'mapping',
+  ),
+  OptionDefinition.flag(
+    name: 'dry-run',
+    description: 'Report what would change, write nothing',
+  ),
+];
+
 /// Options for the config-schemas command.
 const configSchemasOptions = <OptionDefinition>[
   OptionDefinition.flag(
@@ -1843,6 +1869,75 @@ on the command line is formatted wherever it is, unless it is generated.
     'buildkit :mdformat doc/user_guide.md README.md',
     'buildkit :mdformat tom_ai/ai_build/tom_core_codespecs/doc',
     'buildkit :mdformat --check .',
+  ],
+);
+
+const mdLinksCommand = CommandDefinition(
+  name: 'md-links',
+  description:
+      'List the links of Markdown files, the ones that open nothing marked',
+  details: '''
+`buildkit :md-links <file.md|folder>... [--dead] [--json]` lists the inline
+links to local files of the Markdown files given (a folder: its `*.md` files
+below it): `[text](target)`, not a URL, not a bare `#anchor`, not inside
+fenced code or a code span. A link whose target is not on disk is `noFile`
+and one whose fragment names no heading, HTML id or DocSpecs heading id of
+the Markdown file it opens is `noAnchor` — the verdicts `links.dead` and
+`links.anchor` of `buildkit :check` report, so the two agree; a target in a
+repository `repos.yaml` lists but this host has not cloned is `notCloned`
+(SKIP), which `links.dead` leaves unjudged. Use it to plan a move before
+`:md-relink`.
+''',
+  exitCodes: {
+    0: 'listed (with --dead: no link opens nothing)',
+    1: 'with --dead: a link opens nothing',
+    2: 'no path, or a path that does not exist',
+  },
+  options: mdLinksOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :md-links tom_ai/ai_build/tom_specs_model/doc',
+    'buildkit :md-links --dead --json README.md doc',
+  ],
+);
+
+const mdRelinkCommand = CommandDefinition(
+  name: 'md-relink',
+  description:
+      'Rewrite the links to moved or copied Markdown documents by mappings',
+  details: '''
+`buildkit :md-relink --map <mapping>... <file.md|folder>... [--dry-run]`
+rewrites the inline links of the Markdown files given (a folder: its `*.md`
+files below it) so a moved or copied document links again:
+
+* `<name>=<location>` — every link to a file named `<name>`, wherever it
+  points now, goes to `<location>`;
+* `<old-location>/<name>=<location>` — only the links that resolve to the
+  file `<old-location>/<name>` go to `<location>`, so two versions of one
+  document (the copy of a round, the document of record) are moved apart.
+
+Locations are paths as given on the command line (relative to the working
+directory, or absolute); each rewritten link is written relative to the file
+that holds it, its anchor kept, its spelling of spaces (`%20`) and a trailing
+`/` kept. Fenced code is not touched.
+''',
+  exitCodes: {
+    0: 'relinked (with --dry-run: reported, nothing written)',
+    2:
+        'no mapping or path, a mapping that is no <name>=<location>, or a path '
+        'that does not exist',
+  },
+  options: mdRelinkOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :md-relink --map acme.sbp.tomspecs.md=tom_uam/tom_specs/documents/acme.sbp.tomspecs.md step/02',
+    'buildkit :md-relink --dry-run --map old/guide.md=doc/guide.md README.md',
   ],
 );
 
@@ -4225,6 +4320,8 @@ final buildkitTool = ToolDefinition(
     apireferenceCommand,
     doccheckCommand,
     mdformatCommand,
+    mdLinksCommand,
+    mdRelinkCommand,
     configSchemasCommand,
     statsCommand,
     checkCommand,

@@ -205,6 +205,8 @@ Options:
 | `:execute` | Execute a shell command in each traversed folder. |
 | `:unreferenced` | Audit the exported symbols no `lib/` or `bin/` file names, per the project's `unreferenced:` section. |
 | `:mdformat` | Format Markdown in the layout the workspace's markdownlint configuration accepts (`--check`: list what is not formatted, exit 1). |
+| `:md-links` | List the inline links to local files of Markdown files and folders, each with the verdict `links.dead` and `links.anchor` of `:check` give it (`noFile`, `noAnchor`; `notCloned` for a repository this host has not cloned); `--dead` lists only those that open nothing and exits 1 when there are, `--json` prints them as JSON. |
+| `:md-relink` | Rewrite the links of Markdown files and folders to moved or copied documents by `--map` mappings — `<name>=<location>` (every link to that file name) or `<old-location>/<name>=<location>` (only the links resolving to that file), locations read from the working directory; each link written relative to its file, its anchor, `%20` spelling and trailing `/` kept, fenced code untouched; `--dry-run` reports and writes nothing. |
 
 ### Unreferenced-export audit
 
