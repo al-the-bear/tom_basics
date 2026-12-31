@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.119.1
+
+### Fixed
+
+- On tom_build_base ^2.84.1: a `shell` step, a pipeline argument or any
+  shell command holding a double quote works on Windows (Dart's escaping
+  of a quote is no longer handed to `cmd`).
+
+### Added
+
+- On tom_aibuild_base ^0.55.0: `buildkit :check` carries the release-set
+  rules `release.closure`, `release.drift` and `release.archive-ignores`
+  (opt-in per repository through their setting `manifest`).
+
 ## 1.119.0
 
 ### Added
