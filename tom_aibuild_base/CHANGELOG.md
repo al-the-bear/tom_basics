@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.62.0
+
+### Added
+
+- An apt `release:` entry takes `key-name:` (the base name of the exported
+  public key files, `<key-name>.gpg` and `.asc`; default the origin), and its
+  `description:` may carry `{suite}`, replaced per suite
+  (`ReleaseEntry.keyName`, `ReleaseEntry.suiteDescription`; the
+  `buildkit_master.yaml` schema knows both). AIBBAS-PKR-3.
+
 ## 0.61.0
 
 ### Added
