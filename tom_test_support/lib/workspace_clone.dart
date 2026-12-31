@@ -48,7 +48,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:tom_build_base/tom_build_base_v2.dart' show RepoSet;
+import 'package:tom_build_base/tom_build_base_v2.dart' show RepoKind, RepoSet;
 
 import 'roots.dart';
 
@@ -115,12 +115,24 @@ void tomRequireWorkspaceClone(Directory dir, {String operation = 'change'}) {
 /// the root itself) and, for a submodule, its name in the parent. A nested
 /// repository without a parent is an independent clone (`repos.yaml`).
 class _Repo {
-  const _Repo(this.path, {this.parent, this.name, this.pathInParent});
+  const _Repo(
+    this.path, {
+    this.parent,
+    this.name,
+    this.pathInParent,
+    this.latestOnly = false,
+  });
 
   final String path;
   final String? parent;
   final String? name;
   final String? pathInParent;
+
+  /// tom_binaries (the `kind: binaries` entry): only the checked-out commit
+  /// is kept (al_the_bear diskcare3: its history is gigabytes of old
+  /// binaries). It is cloned and fetched at depth 1 from a `file://` URL -
+  /// git ignores `--depth` for a plain local path - and pruned after a move.
+  final bool latestOnly;
 
   bool get isSubmodule => parent != null;
 }
@@ -283,6 +295,7 @@ class TomWorkspaceClone {
       if (_fresh.contains(repo.path)) {
         await _checkout(cloneDir, head);
         moved++;
+        if (repo.latestOnly) await _keepLatestOnly(cloneDir, head);
       } else if (await _headOf(cloneDir) != head.sha) {
         // No submodule recursion: every submodule is updated from its own
         // live repository in this loop. git's on-demand recursion would ask
@@ -292,11 +305,13 @@ class TomWorkspaceClone {
           'fetch',
           '--quiet',
           '--no-recurse-submodules',
-          live.path,
+          if (repo.latestOnly) ...['--depth', '1'],
+          repo.latestOnly ? Uri.directory(live.path).toString() : live.path,
           'HEAD',
         ]);
         await _checkout(cloneDir, head);
         moved++;
+        if (repo.latestOnly) await _keepLatestOnly(cloneDir, head);
       } else if (await _branchOf(cloneDir) != head.branch) {
         await _checkout(cloneDir, head);
       }
@@ -327,7 +342,10 @@ class TomWorkspaceClone {
       const _Repo(''),
       for (final m in set.members)
         if (m.inGitSet && m.onDisk && p.isWithin(liveRoot.path, m.path))
-          _Repo(p.relative(m.path, from: liveRoot.path)),
+          _Repo(
+            p.relative(m.path, from: liveRoot.path),
+            latestOnly: m.entry?.kind == RepoKind.binaries,
+          ),
     ];
   }
 
@@ -447,13 +465,67 @@ class TomWorkspaceClone {
       );
     }
     worktree.parent.createSync(recursive: true);
+    final live = p.join(liveRoot.path, repo.path);
     await _git(worktree.parent, [
       'clone',
       '--quiet',
       '--no-checkout',
-      p.join(liveRoot.path, repo.path),
+      if (repo.latestOnly) ...['--depth', '1'],
+      repo.latestOnly ? Uri.directory(live).toString() : live,
       worktree.path,
     ]);
+  }
+
+  /// A latest-only repository ([_Repo.latestOnly]) keeps the checked-out
+  /// commit and nothing older: the refs a full clone brought (remote-tracking
+  /// branches, tags) go, the history is shortened to that commit, the reflog
+  /// expires and the old objects are pruned. A full clone from before is
+  /// converted the first time it moves.
+  Future<void> _keepLatestOnly(Directory dir, _Head head) async {
+    final refs = await _git(dir, [
+      'for-each-ref',
+      '--format=%(refname)',
+      'refs/remotes',
+      'refs/tags',
+    ]);
+    for (final ref in LineSplitter.split(refs)) {
+      if (ref.trim().isEmpty) continue;
+      // --no-deref: refs/remotes/origin/HEAD is a symbolic ref; without it
+      // git deletes what it points to and leaves it dangling.
+      await _git(dir, ['update-ref', '--no-deref', '-d', ref.trim()]);
+    }
+    for (final ref in LineSplitter.split(
+      await _git(dir, ['for-each-ref', '--format=%(refname)', 'refs/heads']),
+    )) {
+      final name = ref.trim();
+      if (name.isEmpty || name == 'refs/heads/${head.branch}') continue;
+      await _git(dir, ['update-ref', '--no-deref', '-d', name]);
+    }
+    // Its upstream at the checked-out commit, so `@{u}` resolves as in a
+    // clone that has just pulled.
+    if (head.branch != null) {
+      await _git(dir, [
+        'update-ref',
+        'refs/remotes/origin/${head.branch}',
+        head.sha,
+      ]);
+    }
+    // The shallow boundary at the checked-out commit: its parents go.
+    File(
+      p.join(dir.path, '.git', 'shallow'),
+    ).writeAsStringSync('${head.sha}\n');
+    await _git(dir, ['reflog', 'expire', '--expire=now', '--all']);
+    await _git(dir, ['gc', '--quiet', '--prune=now']);
+    // A commit-graph left from before would name the pruned commits; the
+    // fleet keeps it off and removes leftovers (al_the_bear repo_setup.md).
+    final info = Directory(p.join(dir.path, '.git', 'objects', 'info'));
+    if (info.existsSync()) {
+      for (final e in info.listSync()) {
+        if (p.basename(e.path).startsWith('commit-graph')) {
+          e.deleteSync(recursive: true);
+        }
+      }
+    }
   }
 
   /// The parent's submodule entry as the live parent has it.

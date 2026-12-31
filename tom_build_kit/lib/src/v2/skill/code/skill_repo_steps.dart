@@ -27,6 +27,7 @@ import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import 'package:tom_build_kit_base/commands.dart';
+
 import '../../merge_drivers/merge_driver_probe.dart';
 import '../../merge_drivers/merge_l1.dart';
 import '../skill_fleet.dart';
@@ -481,6 +482,23 @@ class SkillRepoSteps {
         '--detach',
         '${row.pin}',
       ]);
+    }
+    if (row.kind == 'binaries') {
+      // Only the newest binaries (diskcare3): depth 1, from a file:// URL
+      // when origin is a local path; origin stays the url repos.yaml names.
+      if (!await _clone([
+        'clone',
+        '--quiet',
+        '--depth',
+        '$binariesCloneDepth',
+        '--branch',
+        '${row.branch}',
+        binariesDepthUrl(row.url),
+        row.abs,
+      ])) {
+        return false;
+      }
+      return git.tomRun(row.abs, ['remote', 'set-url', 'origin', row.url]);
     }
     return _clone([
       'clone',

@@ -687,7 +687,7 @@ packages:
       path: "../tom_aibuild_base"
       relative: true
     source: path
-    version: "0.52.1"
+    version: "0.52.2"
   tom_build_base:
     dependency: "direct main"
     description:
@@ -738,25 +738,25 @@ packages:
     dependency: transitive
     description:
       name: tom_som_dart_runtime
-      sha256: b0fa96c25febfd6f7e1b0e3643c0e618530f3d57c29c1706e781e361c3c4bbce
+      sha256: "7d8be82af2ed39b6e5b1aa11b8312dcdfff25e910841c5cb06364d094fbe21ef"
       url: "https://pub.dev"
     source: hosted
-    version: "1.38.0"
+    version: "1.39.0"
   tom_test_support:
     dependency: "direct dev"
     description:
       path: "../tom_test_support"
       relative: true
     source: path
-    version: "0.10.0"
+    version: "0.10.1"
   tom_todo_model:
     dependency: transitive
     description:
       name: tom_todo_model
-      sha256: "81764fef5377013680bc325c6f7dddf0ebf228a975e09585eb9dd9c1db2685c4"
+      sha256: "770ce14fd3a4bb2d007f9d91634cada28106445fe80009eb1ae6b6529e7719ca"
       url: "https://pub.dev"
     source: hosted
-    version: "8.2.0"
+    version: "8.3.0"
   typed_data:
     dependency: transitive
     description:

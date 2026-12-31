@@ -13,6 +13,7 @@
 //       tools/b/            an entry its parent does not ignore
 //       up/                 kind upstream: skipped
 //       um/                 under unmanaged: skipped
+//       bin/                kind binaries: cloned with its newest commit only
 //       unk/                a clone that is no entry: skipped
 //
 // and the clone beside `top/`.
@@ -61,6 +62,8 @@ void main() {
           'kind: code, branch: main}\n'
           '  - {path: container/up, url: git@example.com:al/up.git, '
           'kind: upstream, pin: $upSha}\n'
+          '  - {path: container/bin, url: git@example.com:al/bin.git, '
+          'kind: binaries, branch: main}\n'
           '  - {path: other, url: git@example.com:al/other.git, '
           'kind: code, branch: main}\n'
           'unmanaged:\n'
@@ -72,7 +75,7 @@ void main() {
     await commit(
       live,
       '.gitignore',
-      '/pkgs/a/\n/up/\n/um/\n/unk/\n.dart_tool/\n',
+      '/pkgs/a/\n/up/\n/um/\n/unk/\n/bin/\n.dart_tool/\n',
     );
 
     final a = livePath('pkgs/a');
@@ -87,6 +90,11 @@ void main() {
 
     await initRepo(livePath('tools/b'), 'git@example.com:al/b.git');
     await commit(livePath('tools/b'), 'lib/b.dart', 'b 1');
+
+    await initRepo(livePath('bin'), 'git@example.com:al/bin.git');
+    for (final v in ['1', '2', '3']) {
+      await commit(livePath('bin'), 'tom/darwin-arm64/tool', 'tool $v');
+    }
 
     for (final rel in ['up', 'um', 'unk']) {
       await initRepo(livePath(rel), 'git@example.com:al/$rel.git');
@@ -202,5 +210,62 @@ void main() {
     addTearDown(clone.release);
     expect(File(clonePath('pkgs/a/lib/a.dart')).readAsStringSync(), 'a 2');
     expect(await head(clonePath('pkgs/a')), await head(livePath('pkgs/a')));
+  });
+
+  test('WC-R4: tom_binaries (kind binaries) holds only the live commit, '
+      'shallow, also after the live clone moved on; a full clone from before '
+      'is converted (al_the_bear diskcare3) [2026-12-30]', () async {
+    Future<void> expectLatestOnly() async {
+      expect(await head(clonePath('bin')), await head(livePath('bin')));
+      expect(
+        (await git(clonePath('bin'), ['rev-list', '--count', 'HEAD'])).trim(),
+        '1',
+      );
+      expect(
+        (await git(clonePath('bin'), [
+          'rev-parse',
+          '--is-shallow-repository',
+        ])).trim(),
+        'true',
+      );
+      expect(
+        (await git(clonePath('bin'), [
+          'fsck',
+          '--unreachable',
+          '--no-reflogs',
+        ])).trim(),
+        isNot(contains('unreachable')),
+      );
+      expect(
+        (await git(clonePath('bin'), ['rev-parse', '@{u}'])).trim(),
+        await head(livePath('bin')),
+      );
+    }
+
+    var clone = await acquire();
+    await expectLatestOnly();
+    await clone.release();
+
+    await commit(livePath('bin'), 'tom/darwin-arm64/tool', 'tool 4');
+    clone = await acquire();
+    await expectLatestOnly();
+    expect(
+      File(clonePath('bin/tom/darwin-arm64/tool')).readAsStringSync(),
+      'tool 4',
+    );
+    await clone.release();
+
+    // A full clone from before this change: converted at its next move.
+    Directory(clonePath('bin')).deleteSync(recursive: true);
+    await git(cloneDir.path, [
+      'clone',
+      '-q',
+      livePath('bin'),
+      clonePath('bin'),
+    ]);
+    await commit(livePath('bin'), 'tom/darwin-arm64/tool', 'tool 5');
+    clone = await acquire();
+    addTearDown(clone.release);
+    await expectLatestOnly();
   });
 }

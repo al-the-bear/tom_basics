@@ -477,6 +477,8 @@ dependency_overrides:
       w('tpl_template/bin/t.dart', '');
       w('tom_build_base/pubspec.yaml', 'name: tom_build_base\n');
       w('tom_build_base/bin/tom_attention.dart', '');
+      w('webwork_kit/pubspec.yaml', 'name: tom_webwork_testkit\n');
+      w('webwork_kit/bin/webwork_coverage.dart', '');
       w('untracked_cli/pubspec.yaml', 'name: untracked_cli\n');
       Process.runSync('git', ['init', '-q', repo]);
       git(repo, ['add', '--', '.', ':!untracked_cli']);
@@ -490,8 +492,13 @@ dependency_overrides:
         [for (final a in apps) (a.path, a.tool)],
         [('app', 'flutter'), ('tool', 'dart')],
       );
-      expect(skipped.single.name, 'tom_build_base');
-      expect(skipped.single.reason, contains('convenience CLI'));
+      expect([for (final x in skipped) x.name], [
+        'tom_build_base',
+        'tom_webwork_testkit',
+      ]);
+      for (final x in skipped) {
+        expect(x.reason, contains('convenience CLI'));
+      }
       expect(isXternalFork('tom_ai/xternal/fk/pkg'), isTrue);
       expect(isXternalFork('tom_ai/xternalish'), isFalse);
     });

@@ -3,8 +3,9 @@
 /// "latest wins" — fetched, then reset hard to its origin's default branch.
 /// Refused when the clone's history is unrelated to origin's (origin was
 /// recreated) and when it holds commits origin lacks (a build whose push
-/// failed: pushed with `tom_push_binaries`, never reset away). A missing
-/// clone is skipped.
+/// failed: pushed with `tom_push_binaries`, never reset away). Afterwards
+/// only that commit is kept on disk ([binariesTrim]: a full clone becomes a
+/// depth-1 one, the old objects are pruned). A missing clone is skipped.
 library;
 
 import 'dart:io';
@@ -84,6 +85,7 @@ class SkillPullBinaries {
       log.error('tom_pull_binaries: $name: reset --hard failed');
       return false;
     }
+    await paths.binariesTrimLogged(skillPullBinariesName, binaries, branch);
     final short = await g.run(['rev-parse', '--short', 'HEAD']);
     log.info(
       'tom_pull_binaries: $name at '

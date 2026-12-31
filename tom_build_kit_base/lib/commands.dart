@@ -16,6 +16,7 @@ export 'src/unreferenced/exported_symbol.dart';
 export 'src/unreferenced/unreferenced_config.dart';
 export 'src/unreferenced/unreferenced_exports.dart';
 export 'src/v2/binaries/binaries_build.dart';
+export 'src/v2/binaries/binaries_depth.dart';
 export 'src/v2/binaries/binaries_messages.dart';
 export 'src/v2/binaries/release_set.dart';
 export 'src/v2/buildkit_commands.dart';

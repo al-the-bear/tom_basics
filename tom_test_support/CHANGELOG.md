@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.1
+
+- **`TomWorkspaceClone` keeps tom_binaries at its latest commit** (al_the_bear
+  diskcare3): the `kind: binaries` entry is cloned and fetched at depth 1 from
+  a `file://` URL (git ignores `--depth` for a local path); after each move its
+  remote-tracking refs and tags are dropped (its upstream set to the
+  checked-out commit), the reflog expired and old objects pruned, leftover
+  commit-graph files removed. A full clone from before is converted at its next
+  move. The test clone's copy was 8.8 GB of git data, its newest commit 0.5 GB.
+  WC-R4.
+
 ## 0.10.0
 
 - **The Docker check** (`docker.dart`): `tomDockerStatus` /
