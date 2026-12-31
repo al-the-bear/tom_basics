@@ -65,6 +65,11 @@ class ConceptSpec {
     this.open = false,
     this.rules = const [],
     this.anyPresent = const [],
+    this.onePresent = const [],
+    this.dependentRequired = const [],
+    this.listBounds = const [],
+    this.minProperties,
+    this.mapRoot = false,
   });
 
   /// The model name, on the model's root class (`@ObjectModel`).
@@ -104,8 +109,59 @@ class ConceptSpec {
   /// repeatable): each set the fields' Dart names, in declaration order.
   final List<List<String>> anyPresent;
 
+  /// The key sets of which exactly one key is present (`@OnePresent`,
+  /// repeatable): each set the fields' Dart names, in declaration order.
+  final List<List<String>> onePresent;
+
+  /// The dependent keys (`@DependentRequired`, repeatable), in declaration
+  /// order.
+  final List<DependentSpec> dependentRequired;
+
+  /// The conditional list bounds (`@ListBound`, repeatable), in declaration
+  /// order.
+  final List<ListBoundSpec> listBounds;
+
+  /// The fewest keys of the object (`@MinProperties`); null for no bound.
+  final int? minProperties;
+
+  /// Whether the class's file is a map at its top level (`@MapRoot`).
+  final bool mapRoot;
+
   /// Whether the concept gets [target].
   bool generates(LanguageTarget target) => targets.contains(target);
+}
+
+/// A dependent key, as read (`@DependentRequired`): [field] present requires
+/// [requires].
+class DependentSpec {
+  /// [field] (a Dart name) requires [requires] (Dart names).
+  const DependentSpec(this.field, this.requires);
+
+  /// The field whose presence requires the others.
+  final String field;
+
+  /// The fields it requires.
+  final List<String> requires;
+}
+
+/// A conditional list bound, as read (`@ListBound`): the list [field] holds
+/// [minItems] elements or more unless [unlessPresent] is present.
+class ListBoundSpec {
+  /// The bound on [field].
+  const ListBoundSpec(
+    this.field, {
+    required this.minItems,
+    required this.unlessPresent,
+  });
+
+  /// The list field (Dart name).
+  final String field;
+
+  /// The fewest elements when the bound applies.
+  final int minItems;
+
+  /// The field whose presence lifts the bound (Dart name).
+  final String unlessPresent;
 }
 
 /// A reference a field holds (the read `@RefersTo`).
@@ -163,6 +219,15 @@ class FieldSpec {
     this.keyPattern,
     this.constValue,
     this.mediaType,
+    this.integerValues,
+    this.valuesMixed = false,
+    this.unique = false,
+    this.notConst,
+    this.itemMinimum,
+    this.itemMaximum,
+    this.nullable = false,
+    this.minProperties,
+    this.patternKeys,
   });
 
   /// The key in the file.
@@ -182,6 +247,13 @@ class FieldSpec {
 
   /// The allowed string values, when not a Dart enum.
   final List<String>? values;
+
+  /// The allowed whole-number values of an `int` field (an integer enum).
+  final List<int>? integerValues;
+
+  /// Whether `@Field(values:)` mixes strings and numbers (neither [values]
+  /// nor [integerValues] is then set).
+  final bool valuesMixed;
 
   /// The documentation overriding the doc comment.
   final String? doc;
@@ -242,6 +314,31 @@ class FieldSpec {
 
   /// The media type of a string field's content.
   final String? mediaType;
+
+  /// Whether a list field's elements are unique.
+  final bool unique;
+
+  /// A value a string field (each element of a list of strings) never holds.
+  final Object? notConst;
+
+  /// The smallest value of each element of a list of numbers.
+  final num? itemMinimum;
+
+  /// The largest value of each element of a list of numbers.
+  final num? itemMaximum;
+
+  /// Whether a required field may be null (present, possibly null).
+  final bool nullable;
+
+  /// The fewest entries of a map field.
+  final int? minProperties;
+
+  /// The pattern of the enclosing object's own keys a map field's entries
+  /// are (`@PatternKeys`); null for an ordinary field.
+  final String? patternKeys;
+
+  /// The value domain as the file holds it: [values] or [integerValues].
+  List<Object>? get domain => values ?? integerValues;
 
   /// [constValue] as the file holds it: an enum constant by its bare name.
   Object? get constName {
@@ -304,13 +401,33 @@ class ObjectModelRules extends ModelRules {
         schemaVersion: identity?['version'] as String?,
         open: args.containsKey('Open'),
         rules: [for (final w in all['When'] ?? const []) WhenSpec.read(w)],
-        anyPresent: [
-          for (final a in all['AnyPresent'] ?? const [])
-            [for (final f in a['fields'] as List? ?? const []) '$f'],
+        anyPresent: _sets(all['AnyPresent']),
+        onePresent: _sets(all['OnePresent']),
+        dependentRequired: [
+          for (final d in all['DependentRequired'] ?? const [])
+            DependentSpec('${d['field']}', [
+              for (final f in d['requires'] as List? ?? const []) '$f',
+            ]),
         ],
+        listBounds: [
+          for (final b in all['ListBound'] ?? const [])
+            ListBoundSpec(
+              '${b['field']}',
+              minItems: b['minItems'] as int,
+              unlessPresent: '${b['unlessPresent']}',
+            ),
+        ],
+        minProperties: args['MinProperties']?['count'] as int?,
+        mapRoot: args.containsKey('MapRoot'),
       ),
     };
   }
+
+  /// The key sets of repeated `@AnyPresent` / `@OnePresent` annotations.
+  static List<List<String>> _sets(List<Map<String, Object?>>? all) => [
+    for (final a in all ?? const <Map<String, Object?>>[])
+      [for (final f in a['fields'] as List? ?? const []) '$f'],
+  ];
 
   @override
   Map<String, Object?> fieldExtras(FieldContext context) {
@@ -322,6 +439,13 @@ class ObjectModelRules extends ModelRules {
     final anyOf = args['AnyOf'];
     final unionOf = args['UnionOf'];
     final when = args['When'];
+    final rawValues = field['values'] as List?;
+    final stringValues =
+        rawValues != null && rawValues.every((v) => v is String);
+    final intValues =
+        rawValues != null &&
+        rawValues.isNotEmpty &&
+        rawValues.every((v) => v is int);
     return {
       fieldKey: FieldSpec(
         key: field['key'] as String? ?? context.name,
@@ -329,7 +453,16 @@ class ObjectModelRules extends ModelRules {
         type: field['type'] as String?,
         pattern: field['pattern'] as String?,
         defaultValue: field['defaultValue'],
-        values: (field['values'] as List?)?.cast<String>(),
+        values: stringValues ? rawValues.cast<String>() : null,
+        integerValues: intValues ? rawValues.cast<int>() : null,
+        valuesMixed: rawValues != null && !stringValues && !intValues,
+        unique: field['unique'] as bool? ?? false,
+        notConst: field['notConst'],
+        itemMinimum: field['itemMinimum'] as num?,
+        itemMaximum: field['itemMaximum'] as num?,
+        nullable: field['nullable'] as bool? ?? false,
+        minProperties: field['minProperties'] as int?,
+        patternKeys: args['PatternKeys']?['pattern'] as String?,
         doc: field['doc'] as String?,
         minimum: field['minimum'] as num?,
         maximum: field['maximum'] as num?,
@@ -469,7 +602,14 @@ class ObjectModelFinding {
   /// `keyPatternNotMap`, `constOutsideType`, `mediaTypeNotString`,
   /// `mediaTypeInvalid`, `locationNameTwice`, `locationFormatsDiffer`,
   /// `anyPresentTooFew`, `anyPresentUnknownField`, `anyPresentRequired`,
-  /// `listConditionIncomplete`, `listTooDeep`.
+  /// `listConditionIncomplete`, `listTooDeep`, `valuesMixed`, `valuesEmpty`,
+  /// `valuesOutsideType`, `nullableNotRequired`, `nullableTypeNotNullable`,
+  /// `minPropertiesNegative`, `minPropertiesUnreachable`, `onePresentTooFew`,
+  /// `onePresentUnknownField`, `onePresentRequired`, `dependentEmpty`,
+  /// `dependentUnknownField`, `dependentSelf`, `listBoundUnknownField`,
+  /// `listBoundNotList`, `listBoundNeverApplies`, `patternKeysNotMap`,
+  /// `patternKeysRequired`, `patternKeysWithKeyPattern`, `patternKeysOverlap`,
+  /// `patternKeysTwice`, `mapRootShape`.
   final String code;
 
   /// The class, or class and field.
@@ -504,7 +644,16 @@ class ObjectModelFinding {
 /// together (or whose element bounds are crossed, or constants no scalar),
 /// a type test (`@When.present(ofType:)`) the tested field can never meet,
 /// an inner-list count (`itemMinItems`) on a field that is no list of
-/// lists, and a list nested deeper than a list of lists. Empty when the
+/// lists, a list nested deeper than a list of lists, values that are empty,
+/// mix strings and numbers or do not fit the field (strings on a string
+/// field, whole numbers on an `int` one), `unique`, `notConst`,
+/// `itemMinimum` / `itemMaximum` and `minProperties` on a field they do not
+/// apply to, `nullable` on an optional or non-nullable field, an
+/// `@OnePresent` set like an `@AnyPresent` one, dependent keys naming
+/// nothing, nothing or themselves, list bounds on no list or never applying,
+/// a negative or unreachable `minProperties`, `@PatternKeys` on no map, on a
+/// required field, beside a key pattern, matching a fixed key or given
+/// twice, and a `@MapRoot` class that is not one map field. Empty when the
 /// definition is consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
@@ -533,8 +682,12 @@ List<ObjectModelFinding> validateObjectModel(
       _checkClassWhen(rule, cls, classes, enums, find);
     }
     for (final set in concept.anyPresent) {
-      _checkAnyPresent(set, cls, find);
+      _checkKeySet(set, cls, 'AnyPresent', 'anyPresent', find);
     }
+    for (final set in concept.onePresent) {
+      _checkKeySet(set, cls, 'OnePresent', 'onePresent', find);
+    }
+    _checkClassKeys(cls, find);
     final keys = <String>{};
     for (final field in cls.fields) {
       final at = '${cls.name}.${field.name}';
@@ -573,9 +726,11 @@ List<ObjectModelFinding> validateObjectModel(
           );
         }
       }
-      if (spec.values != null && (field.isEnum || field.listElementIsEnum)) {
+      if (spec.domain != null && (field.isEnum || field.listElementIsEnum)) {
         find('valuesOnEnum', at, 'a values list on a field typed by an enum');
       }
+      _checkValues(field, spec, at, find);
+      _checkPatternKeys(field, spec, cls, at, find);
       _checkValueKeywords(field, spec, at, find);
       _checkListDepth(field, at, find);
       _checkMapConstMedia(field, spec, at, find);
@@ -584,7 +739,9 @@ List<ObjectModelFinding> validateObjectModel(
       for (final s in spec.alternatives?.shapes ?? const <ShapeSpec>[]) {
         _checkShape(s, at, find);
       }
-      final domain = spec.values ?? (field.isEnum ? field.enumValues : null);
+      final domain =
+          spec.domain?.map((v) => '$v').toList() ??
+          (field.isEnum ? field.enumValues : null);
       final dflt = spec.defaultValue;
       if (dflt != null && domain != null) {
         final name = dflt is String ? dflt.split('.').last : '$dflt';
@@ -665,6 +822,47 @@ void _checkValueKeywords(
     'a list of lists',
   );
 
+  final isNumberList = field.isList && _numberTypes.contains(element);
+  final isMap = field.isMap;
+  applies('unique', spec.unique ? true : null, field.isList, 'a list field');
+  applies(
+    'notConst',
+    spec.notConst,
+    isString || isStringList,
+    'a string field or a list of strings',
+  );
+  applies('itemMinimum', spec.itemMinimum, isNumberList, 'a list of numbers');
+  applies('itemMaximum', spec.itemMaximum, isNumberList, 'a list of numbers');
+  applies('minProperties', spec.minProperties, isMap, 'a map field');
+  final notConst = spec.notConst;
+  if (notConst != null &&
+      notConst is! String &&
+      notConst is! num &&
+      notConst is! bool) {
+    find(
+      'constOutsideType',
+      at,
+      '`notConst` is $notConst, not a string, number or boolean',
+    );
+  }
+  if (spec.minProperties != null && spec.minProperties! < 0) {
+    find('minPropertiesNegative', at, 'a negative `minProperties`');
+  }
+  if (spec.nullable && !spec.required) {
+    find(
+      'nullableNotRequired',
+      at,
+      '`nullable` on an optional field, which admits null already',
+    );
+  }
+  if (spec.nullable && !field.isNullable) {
+    find(
+      'nullableTypeNotNullable',
+      at,
+      'a nullable field typed ${field.typeName}: make the Dart type nullable',
+    );
+  }
+
   void ordered(String name, num? min, num? max) {
     if (min != null && max != null && min > max) {
       find(
@@ -680,6 +878,197 @@ void _checkValueKeywords(
   ordered('the elements', spec.minItems, spec.maxItems);
   ordered('the element length', spec.itemMinLength, spec.itemMaxLength);
   ordered('the inner lists', spec.itemMinItems, spec.itemMaxItems);
+  ordered('the element value', spec.itemMinimum, spec.itemMaximum);
+}
+
+/// The values of [spec] against [field]: not empty, not strings and numbers
+/// mixed, strings on a string field (each element, value), whole numbers on
+/// an `int` one; an `Object` field takes either.
+void _checkValues(
+  ModelField field,
+  FieldSpec spec,
+  String at,
+  void Function(String code, String location, String message) find,
+) {
+  if (spec.valuesMixed) {
+    find(
+      'valuesMixed',
+      at,
+      'values mixing strings and other values: strings or whole numbers',
+    );
+    return;
+  }
+  final domain = spec.domain;
+  if (domain == null) return;
+  if (domain.isEmpty) {
+    find('valuesEmpty', at, 'a values list that lists nothing');
+    return;
+  }
+  if (field.isEnum || field.listElementIsEnum) return; // valuesOnEnum
+  final holder = stripNullable(
+    field.isList
+        ? field.innerElementTypeName ?? field.listElementTypeName ?? ''
+        : field.isMap
+        ? field.mapValueTypeName ?? ''
+        : field.typeName,
+  );
+  final fits = switch (holder) {
+    'Object' || 'dynamic' => true,
+    'String' => spec.values != null,
+    'int' => spec.integerValues != null,
+    _ => false,
+  };
+  if (!fits) {
+    find(
+      'valuesOutsideType',
+      at,
+      '${spec.values != null ? 'string' : 'whole-number'} values on '
+          '${field.typeName}',
+    );
+  }
+}
+
+/// A `@PatternKeys` field: a map, not required, its pattern compiling, no
+/// key pattern of its own beside it, no fixed key of the class matching it,
+/// and no other pattern field of the class with the same pattern.
+void _checkPatternKeys(
+  ModelField field,
+  FieldSpec spec,
+  ModelClass cls,
+  String at,
+  void Function(String code, String location, String message) find,
+) {
+  final pattern = spec.patternKeys;
+  if (pattern == null) return;
+  if (!field.isMap) {
+    find('patternKeysNotMap', at, '@PatternKeys on ${field.typeName}');
+  }
+  if (spec.required) {
+    find(
+      'patternKeysRequired',
+      at,
+      'pattern keys are the object\'s own keys: none is required',
+    );
+  }
+  if (spec.keyPattern != null) {
+    find(
+      'patternKeysWithKeyPattern',
+      at,
+      'a key pattern beside @PatternKeys, which is the keys\' pattern',
+    );
+  }
+  final RegExp regExp;
+  try {
+    regExp = RegExp(pattern);
+  } on FormatException catch (e) {
+    find(
+      'patternInvalid',
+      at,
+      'the key pattern does not compile: ${e.message}',
+    );
+    return;
+  }
+  for (final other in cls.fields) {
+    if (identical(other, field)) continue;
+    final o = other.spec;
+    if (o.patternKeys == null && regExp.hasMatch(o.key)) {
+      find(
+        'patternKeysOverlap',
+        at,
+        'the fixed key "${o.key}" matches the pattern $pattern',
+      );
+    }
+    if (o.patternKeys == pattern &&
+        cls.fields.indexOf(other) < cls.fields.indexOf(field)) {
+      find('patternKeysTwice', at, 'the pattern $pattern twice in the class');
+    }
+  }
+}
+
+/// The class-level key rules of [cls]: dependent keys naming its fields
+/// (not themselves, at least one each), list bounds on its list fields that
+/// can apply, a `minProperties` that is not negative and a closed class can
+/// meet, and a map root holding exactly one map field.
+void _checkClassKeys(
+  ModelClass cls,
+  void Function(String code, String location, String message) find,
+) {
+  final concept = cls.concept;
+  ModelField? fieldOf(String name) =>
+      cls.fields.where((f) => f.name == name).firstOrNull;
+  for (final d in concept.dependentRequired) {
+    final at = '${cls.name}.@DependentRequired(${d.field})';
+    if (d.requires.isEmpty) {
+      find('dependentEmpty', at, '${d.field} requires nothing');
+    }
+    for (final name in [d.field, ...d.requires]) {
+      if (fieldOf(name) == null) {
+        find(
+          'dependentUnknownField',
+          at,
+          'names $name, which ${cls.name} lacks',
+        );
+      }
+    }
+    if (d.requires.contains(d.field)) {
+      find('dependentSelf', at, '${d.field} requires itself');
+    }
+  }
+  for (final b in concept.listBounds) {
+    final at = '${cls.name}.@ListBound(${b.field})';
+    final list = fieldOf(b.field);
+    final unless = fieldOf(b.unlessPresent);
+    if (list == null) {
+      find(
+        'listBoundUnknownField',
+        at,
+        'names ${b.field}, which ${cls.name} lacks',
+      );
+    } else if (!list.isList) {
+      find('listBoundNotList', at, '${b.field} is ${list.typeName}, no list');
+    }
+    if (unless == null) {
+      find(
+        'listBoundUnknownField',
+        at,
+        'names ${b.unlessPresent}, which ${cls.name} lacks',
+      );
+    } else if (unless.spec.required) {
+      find(
+        'listBoundNeverApplies',
+        at,
+        '${b.unlessPresent} is required, so the bound never applies',
+      );
+    }
+    if (b.minItems < 0) {
+      find('minPropertiesNegative', at, 'a negative `minItems`');
+    }
+  }
+  final min = concept.minProperties;
+  if (min != null) {
+    final at = '${cls.name}.@MinProperties($min)';
+    if (min < 0) {
+      find('minPropertiesNegative', at, 'a negative `minProperties`');
+    } else if (!concept.open &&
+        !cls.fields.any((f) => f.spec.patternKeys != null) &&
+        min > cls.fields.length) {
+      find(
+        'minPropertiesUnreachable',
+        at,
+        'a closed class of ${cls.fields.length} fields never holds $min keys',
+      );
+    }
+  }
+  if (concept.mapRoot) {
+    final only = cls.fields.length == 1 ? cls.fields.single : null;
+    if (only == null || !only.isMap || only.spec.patternKeys != null) {
+      find(
+        'mapRootShape',
+        '${cls.name}.@MapRoot',
+        'a map root holds exactly one field, a map (not pattern keys)',
+      );
+    }
+  }
 }
 
 /// A list nested more than two levels deep (`List<List<List<T>>>`): the
@@ -734,38 +1123,46 @@ void _checkShape(
       );
     }
   }
+  if (s.values != null && s.values!.isEmpty) {
+    find('valuesEmpty', at, '${s.label}: a values list that lists nothing');
+  }
+  final notConst = s.notConst;
+  if (notConst != null &&
+      notConst is! String &&
+      notConst is! num &&
+      notConst is! bool) {
+    find(
+      'constOutsideType',
+      at,
+      '${s.label}: `notConst` is $notConst, not a string, number or boolean',
+    );
+  }
   if (s.element != null) _checkShape(s.element!, at, find);
 }
 
-/// An `@AnyPresent` set of [cls]: two fields or more, each a field of the
-/// class and none required (a required one would make the rule always
-/// hold).
-void _checkAnyPresent(
+/// An `@AnyPresent` or `@OnePresent` set of [cls] ([annotation], its codes
+/// starting with [code]): two fields or more, each a field of the class and
+/// none required (a required one would decide the rule alone).
+void _checkKeySet(
   List<String> set,
   ModelClass cls,
+  String annotation,
+  String code,
   void Function(String code, String location, String message) find,
 ) {
-  final at = '${cls.name}.@AnyPresent(${set.join(', ')})';
+  final at = '${cls.name}.@$annotation(${set.join(', ')})';
   if (set.length < 2) {
-    find(
-      'anyPresentTooFew',
-      at,
-      'a key set of ${set.length}: name two or more',
-    );
+    find('${code}TooFew', at, 'a key set of ${set.length}: name two or more');
   }
   for (final name in set) {
     final field = cls.fields.where((f) => f.name == name).firstOrNull;
     if (field == null) {
-      find(
-        'anyPresentUnknownField',
-        at,
-        'names $name, which ${cls.name} lacks',
-      );
+      find('${code}UnknownField', at, 'names $name, which ${cls.name} lacks');
     } else if (field.spec.required) {
       find(
-        'anyPresentRequired',
+        '${code}Required',
         at,
-        '$name is required, so the set is always met',
+        '$name is required, so it decides the set alone',
       );
     }
   }
@@ -801,6 +1198,8 @@ class ShapeSpec {
     this.notContains,
     this.whenContains,
     this.maxItemsWhenContains,
+    this.values,
+    this.notConst,
   });
 
   /// A class or enum alternative, by its name.
@@ -818,7 +1217,9 @@ class ShapeSpec {
       unique = false,
       notContains = null,
       whenContains = null,
-      maxItemsWhenContains = null;
+      maxItemsWhenContains = null,
+      values = null,
+      notConst = null;
 
   /// [raw] as the reader serialized it: a class or enum name (a `Type`
   /// argument) or the JSON object of a [Shape].
@@ -842,6 +1243,8 @@ class ShapeSpec {
       notContains: raw['notContains'],
       whenContains: raw['whenContains'],
       maxItemsWhenContains: raw['maxItemsWhenContains'] as int?,
+      values: (raw['values'] as List?)?.map((v) => '$v').toList(),
+      notConst: raw['notConst'],
     );
   }
 
@@ -890,6 +1293,12 @@ class ShapeSpec {
 
   /// The most elements of a list alternative holding [whenContains].
   final int? maxItemsWhenContains;
+
+  /// The values a string alternative takes.
+  final List<String>? values;
+
+  /// A value a string alternative never takes.
+  final Object? notConst;
 
   /// A short name for messages: the class, `list of …`, `integer`, `"last"`.
   String get label => switch (kind) {
@@ -959,7 +1368,8 @@ class AlternativeDiscriminator {
 /// How a reader tells the alternatives of [spec] apart, one discriminator per
 /// alternative in order: the JSON type first; alternatives sharing one are
 /// told apart by a constant's value (a constant beside a non-constant of its
-/// type is tried first) or, for classes, by a required key the others lack.
+/// type is tried first), two strings by value lists sharing no value, or,
+/// for classes, by a required key the others lack.
 /// A number and an integer, two non-constant strings (patterns cannot be
 /// compared), two enums, or classes without a key of their own are not
 /// distinct. A generator emits its typed reader from these.
@@ -1024,6 +1434,12 @@ List<AlternativeDiscriminator> discriminate(
             continue;
           }
           if (isClass && o.kind == ShapeKind.type && unique.isNotEmpty) {
+            continue;
+          }
+          // Two strings of value lists that share no value.
+          if (s.values != null &&
+              o.values != null &&
+              !s.values!.any(o.values!.contains)) {
             continue;
           }
           distinct = false;
@@ -1260,8 +1676,10 @@ bool isOfJsonType(Object? v, JsonType type) => switch (type) {
 /// generated validator follows): for each rule whose consequences do not
 /// hold, one message naming the field — a required field missing, a field
 /// that must be absent, a pattern not matched, the object refused — and for
-/// each `@AnyPresent` set none of whose keys is present, one message naming
-/// them.
+/// each `@AnyPresent` set none of whose keys is present, each `@OnePresent`
+/// set not holding exactly one key, each `@DependentRequired` key present
+/// without the keys it requires, each `@ListBound` list too short, and a
+/// `@MinProperties` object with too few keys, one message naming them.
 /// Alternatives consequences are left to the alternatives' readers.
 List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
   String keyOf(String field) =>
@@ -1298,6 +1716,36 @@ List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
     if (!keys.any((k) => json[k] != null)) {
       out.add('one of ${keys.join(', ')} is required');
     }
+  }
+  final concept = cls.concept;
+  for (final set in concept.onePresent) {
+    final keys = [for (final f in set) keyOf(f)];
+    final present = keys.where((k) => json[k] != null).length;
+    if (present != 1) {
+      out.add('exactly one of ${keys.join(', ')} is required');
+    }
+  }
+  for (final d in concept.dependentRequired) {
+    if (json[keyOf(d.field)] == null) continue;
+    for (final r in d.requires) {
+      if (json[keyOf(r)] == null) {
+        out.add('${keyOf(r)} is required with ${keyOf(d.field)}');
+      }
+    }
+  }
+  for (final b in concept.listBounds) {
+    if (json[keyOf(b.unlessPresent)] != null) continue;
+    final list = json[keyOf(b.field)];
+    if (list is List && list.length < b.minItems) {
+      out.add(
+        '${keyOf(b.field)} needs ${b.minItems} elements without '
+        '${keyOf(b.unlessPresent)}',
+      );
+    }
+  }
+  final min = concept.minProperties;
+  if (min != null && json.length < min) {
+    out.add('at least $min keys are required');
   }
   return out;
 }

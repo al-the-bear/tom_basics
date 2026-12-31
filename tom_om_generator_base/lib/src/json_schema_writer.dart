@@ -75,7 +75,8 @@ class SchemaHooks {
 /// The schema of a root class describes its object at the top; every other
 /// class it reaches is a `$defs` entry referenced by `$ref`, enums too.
 /// Optional means omitted or null: an optional field admits `null` beside its
-/// own type, a required one is in `required` and refuses null.
+/// own type, a required one is in `required` and refuses null (a nullable
+/// one, `@Field(nullable: true)`, admits it).
 ///
 /// Deterministic: the same model and hooks give the same text — properties
 /// and `required` in field declaration order, `$defs` sorted by name, keys in
@@ -155,10 +156,29 @@ class JsonSchemaWriter {
     Map<String, Map<String, Object?>> defs,
     List<String> pending,
   ) {
+    final concept = cls.concept;
+    // A map root is its one map field's schema: no fixed properties.
+    if (concept.mapRoot && cls.fields.length == 1 && cls.fields.single.isMap) {
+      final map = _property(cls.fields.single, true, pending)
+        ..remove('description');
+      return hooks.classKeywords(cls, {
+        if (cls.docComment.isNotEmpty) 'description': cls.docComment,
+        ...map,
+      });
+    }
     final properties = <String, Object?>{};
+    final patternProperties = <String, Object?>{};
     final required = <String>[];
     for (final field in cls.fields) {
       if (!hooks.includeField(cls, field)) continue;
+      // Pattern keys are the object's own keys: their values' schema under
+      // the pattern, the field's name never a key.
+      final patternKeys = field.spec.patternKeys;
+      if (patternKeys != null) {
+        final map = _property(field, true, pending);
+        patternProperties[patternKeys] = map['additionalProperties'] ?? {};
+        continue;
+      }
       final key = hooks.propertyKey(cls, field);
       final isRequired = hooks.isRequired(cls, field);
       if (isRequired) required.add(key);
@@ -168,7 +188,7 @@ class JsonSchemaWriter {
         _property(field, isRequired, pending),
       );
     }
-    final rules = cls.concept.rules;
+    final rules = concept.rules;
     String keyOf(String name) =>
         [
           for (final f in cls.fields)
@@ -183,21 +203,57 @@ class JsonSchemaWriter {
           'required': [keyOf(f)],
         },
     ];
-    final sets = cls.concept.anyPresent;
+    final sets = concept.anyPresent;
+    // Exactly one key of each `@OnePresent` set, written as `@AnyPresent`'s.
+    final oneSets = concept.onePresent;
+    // Each `@ListBound`: the first as the object's `if` / `then`, any
+    // further one as an `allOf` entry.
+    final bounds = [for (final b in concept.listBounds) _listBound(b, keyOf)];
     final allOf = [
       for (final r in rules) _rule(r, keyOf, pending),
       for (final set in sets.skip(1)) {'anyOf': anyOf(set)},
+      for (final set in oneSets.skip(1)) {'oneOf': anyOf(set)},
+      ...bounds.skip(1),
     ];
+    final dependent = <String, List<String>>{};
+    for (final d in concept.dependentRequired) {
+      (dependent[keyOf(d.field)] ??= []).addAll([
+        for (final r in d.requires) keyOf(r),
+      ]);
+    }
     return hooks.classKeywords(cls, {
       if (cls.docComment.isNotEmpty) 'description': cls.docComment,
       'type': 'object',
       'properties': properties,
+      if (patternProperties.isNotEmpty) 'patternProperties': patternProperties,
       if (required.isNotEmpty) 'required': required,
+      if (dependent.isNotEmpty) 'dependentRequired': dependent,
+      'minProperties': ?concept.minProperties,
       'additionalProperties': hooks.isOpen(cls),
       if (sets.isNotEmpty) 'anyOf': anyOf(sets.first),
+      if (oneSets.isNotEmpty) 'oneOf': anyOf(oneSets.first),
+      if (bounds.isNotEmpty) ...bounds.first,
       if (allOf.isNotEmpty) 'allOf': allOf,
     });
   }
+
+  /// A `@ListBound` as the hand-kept schemas write it: `if: {not: {required:
+  /// [unless]}}, then: {properties: {list: {minItems}}}`.
+  static Map<String, Object?> _listBound(
+    ListBoundSpec bound,
+    String Function(String field) keyOf,
+  ) => {
+    'if': {
+      'not': {
+        'required': [keyOf(bound.unlessPresent)],
+      },
+    },
+    'then': {
+      'properties': {
+        keyOf(bound.field): {'minItems': bound.minItems},
+      },
+    },
+  };
 
   /// A class rule as `if` / `then` / `else`: the condition on the tested
   /// key, the consequences (`required`, a key refused as `false`, a pattern,
@@ -363,15 +419,23 @@ class JsonSchemaWriter {
         pending: pending,
       );
     }
-    // A list's values and pattern are its string elements' (a list of
-    // lists: its innermost strings').
-    if (spec.values != null || spec.pattern != null) {
+    // A list's values, pattern and refused constant are its elements' (a
+    // list of lists: its innermost ones'), a map's are its values'.
+    final domain = spec.domain;
+    if (domain != null || spec.pattern != null || spec.notConst != null) {
       void put(Map<String, Object?> on) {
-        if (spec.values != null) on['enum'] = [...spec.values!];
+        if (domain != null) on['enum'] = [...domain];
         if (spec.pattern != null) on['pattern'] = spec.pattern;
+        if (spec.notConst != null) on['not'] = {'const': spec.notConst};
       }
 
-      if (field.isList && value['items'] is Map) {
+      if (field.isMap && value['additionalProperties'] is Map) {
+        final values = {
+          ...value['additionalProperties'] as Map<String, Object?>,
+        };
+        put(values);
+        value['additionalProperties'] = values;
+      } else if (field.isList && value['items'] is Map) {
         final items = {...value['items'] as Map<String, Object?>};
         if (field.listElementIsList && items['items'] is Map) {
           final inner = {...items['items'] as Map<String, Object?>};
@@ -388,9 +452,20 @@ class JsonSchemaWriter {
     _valueKeywords(spec, value);
     if (spec.constValue != null) value['const'] = spec.constName;
     if (spec.mediaType != null) value['contentMediaType'] = spec.mediaType;
+    // A map of nullable values (`Map<String, T?>`) admits null per value.
+    final mapValue = stripNullable(field.mapValueTypeName ?? '');
+    if (field.isMap &&
+        (field.mapValueTypeName ?? '').endsWith('?') &&
+        mapValue != 'Object' &&
+        mapValue != 'dynamic' &&
+        value['additionalProperties'] is Map) {
+      value['additionalProperties'] = _nullable(
+        value['additionalProperties'] as Map<String, Object?>,
+      );
+    }
     final schema = <String, Object?>{
       if (doc.isNotEmpty) 'description': doc,
-      ...(isRequired ? value : _nullable(value)),
+      ...(isRequired && !spec.nullable ? value : _nullable(value)),
     };
     if (spec.defaultValue != null) {
       schema['default'] = _defaultOf(spec.defaultValue, field);
@@ -402,15 +477,18 @@ class JsonSchemaWriter {
   /// [pending]), an array of its element with its list keywords
   /// (`minItems`, `maxItems`, `not: {contains}` for a value it never holds,
   /// `if: {contains}` / `then: {maxItems}`, `uniqueItems`), a typed value
-  /// with its bounds, or a `const`.
+  /// with its values (`enum`), bounds and refused constant (`not: {const}`),
+  /// or a `const`.
   Map<String, Object?> _shape(ShapeSpec s, List<String> pending) {
     Map<String, Object?> typed(String type) => {
       'type': type,
+      if (s.values != null) 'enum': [...s.values!],
       'pattern': ?s.pattern,
       'minLength': ?s.minLength,
       'maxLength': ?s.maxLength,
       'minimum': ?s.minimum,
       'maximum': ?s.maximum,
+      if (s.notConst != null) 'not': {'const': s.notConst},
     };
     return switch (s.kind) {
       ShapeKind.type => () {
@@ -443,8 +521,9 @@ class JsonSchemaWriter {
   }
 
   /// The value keywords of [spec] on [value]: `minimum` / `maximum`,
-  /// `minLength` / `maxLength`, `minItems` / `maxItems`, and the element
-  /// lengths on a list's `items`.
+  /// `minLength` / `maxLength`, `minItems` / `maxItems`, `uniqueItems`,
+  /// `minProperties`, and the element lengths and bounds on a list's
+  /// `items`.
   static void _valueKeywords(FieldSpec spec, Map<String, Object?> value) {
     void put(Map<String, Object?> on, String keyword, Object? v) {
       if (v != null) on[keyword] = v;
@@ -456,10 +535,17 @@ class JsonSchemaWriter {
     put(value, 'maxLength', spec.maxLength);
     put(value, 'minItems', spec.minItems);
     put(value, 'maxItems', spec.maxItems);
-    if (spec.itemMinLength != null || spec.itemMaxLength != null) {
+    if (spec.unique) value['uniqueItems'] = true;
+    put(value, 'minProperties', spec.minProperties);
+    if (spec.itemMinLength != null ||
+        spec.itemMaxLength != null ||
+        spec.itemMinimum != null ||
+        spec.itemMaximum != null) {
       final items = {...value['items'] as Map<String, Object?>? ?? const {}};
       put(items, 'minLength', spec.itemMinLength);
       put(items, 'maxLength', spec.itemMaxLength);
+      put(items, 'minimum', spec.itemMinimum);
+      put(items, 'maximum', spec.itemMaximum);
       value['items'] = items;
     }
   }

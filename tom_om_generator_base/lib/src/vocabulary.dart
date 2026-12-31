@@ -181,6 +181,86 @@ class AnyPresent {
   final List<String> fields;
 }
 
+/// Exactly one of [fields] is present on the object (repeatable, one set per
+/// annotation): a process position's documents entry names a `path`, `paths`
+/// or `fromVariable`. Written `oneOf: [{required: [a]}, {required: [b]},
+/// ...]`.
+class OnePresent {
+  /// Exactly one of [fields] (Dart names, two or more) present.
+  const OnePresent(this.fields);
+
+  /// The fields (Dart names), exactly one of which is present.
+  final List<String> fields;
+}
+
+/// When [field] is present, [requires] are present too (repeatable): a
+/// phase's `postGate` needs its `gate`. Written `dependentRequired: {field:
+/// [requires]}`.
+class DependentRequired {
+  /// [field] (a Dart name) present requires [requires] (Dart names).
+  const DependentRequired(this.field, this.requires);
+
+  /// The field whose presence requires the others.
+  final String field;
+
+  /// The fields it requires.
+  final List<String> requires;
+}
+
+/// The list [field] holds at least [minItems] elements when [unlessPresent]
+/// is absent (repeatable): a phase without a gate needs a step. Written
+/// `if: {not: {required: [unlessPresent]}}, then: {properties: {field:
+/// {minItems}}}`.
+class ListBound {
+  /// [field] (a list field's Dart name) holds [minItems] elements or more
+  /// unless [unlessPresent] (a Dart name) is present.
+  const ListBound(
+    this.field, {
+    required this.minItems,
+    required this.unlessPresent,
+  });
+
+  /// The list field bounded.
+  final String field;
+
+  /// The fewest elements it holds when the bound applies.
+  final int minItems;
+
+  /// The field whose presence lifts the bound.
+  final String unlessPresent;
+}
+
+/// The object holds at least [count] keys (`minProperties`): a buildkit
+/// runner's `applies` names at least one condition.
+class MinProperties {
+  /// At least [count] keys present.
+  const MinProperties(this.count);
+
+  /// The fewest keys.
+  final int count;
+}
+
+/// The class's file is a map at its top level (`package_types.yaml`: type
+/// name → type): the class has exactly one field, a `Map<String, T>`, and
+/// its schema is that map's — `propertyNames` (the field's `keyPattern`)
+/// and `additionalProperties` at the root, no fixed properties.
+class MapRoot {
+  /// Marks the class a map-valued root.
+  const MapRoot();
+}
+
+/// The entries of a map field (`Map<String, T>`) are keys of the enclosing
+/// object itself, beside its fixed fields, matching [pattern] (buildkit's
+/// `<name>-defines` keys): written `patternProperties: {pattern: T}` next to
+/// `properties`, the field's own name never a key.
+class PatternKeys {
+  /// The map's entries are the object's keys matching [pattern].
+  const PatternKeys(this.pattern);
+
+  /// The pattern the keys match.
+  final String pattern;
+}
+
 /// The rules of one field beyond its Dart type. Every argument is optional:
 /// a field without `@Field` is optional — omitted or null — and named by its
 /// Dart name.
@@ -207,13 +287,19 @@ class Field {
     this.keyPattern,
     this.constValue,
     this.mediaType,
+    this.unique = false,
+    this.notConst,
+    this.itemMinimum,
+    this.itemMaximum,
+    this.nullable = false,
+    this.minProperties,
   });
 
   /// The key in the file when it differs from the Dart name (`blocked_by`).
   final String? key;
 
-  /// Whether the field must be present and not null. Optional fields may be
-  /// omitted or null.
+  /// Whether the field must be present and not null (with [nullable]:
+  /// present, possibly null). Optional fields may be omitted or null.
   final bool required;
 
   /// A refined type for the schema where the Dart type says too little
@@ -226,9 +312,11 @@ class Field {
   /// The value an absent field reads as; null for none.
   final Object? defaultValue;
 
-  /// The allowed values of a string field whose domain is not a Dart enum;
-  /// a Dart enum type gives its own constants.
-  final List<String>? values;
+  /// The allowed values of a field whose domain is not a Dart enum: strings
+  /// for a string field, whole numbers for an `int` field (`[0, 1, 3]`); a
+  /// list field's elements and a map field's values take them. A Dart enum
+  /// type gives its own constants.
+  final List<Object>? values;
 
   /// The documentation when it differs from the doc comment (the doc comment
   /// becomes the schema's `description` and the generated doc comments).
@@ -274,6 +362,27 @@ class Field {
 
   /// The media type of a string field's content (`text/markdown`).
   final String? mediaType;
+
+  /// Whether a list field's elements are unique (`uniqueItems`).
+  final bool unique;
+
+  /// A value a string field (each element, for a list of strings) never
+  /// holds (`not: {const: remove}`).
+  final Object? notConst;
+
+  /// The smallest value of each element of a list of numbers.
+  final num? itemMinimum;
+
+  /// The largest value of each element of a list of numbers.
+  final num? itemMaximum;
+
+  /// With [required]: the key is always present, its value possibly null
+  /// (written in `required` with `type: [T, "null"]`); the Dart type is
+  /// nullable.
+  final bool nullable;
+
+  /// The fewest entries of a map field (`minProperties`).
+  final int? minProperties;
 }
 
 /// The field holds references to records of [target]: ids, or
@@ -371,7 +480,9 @@ class Shape {
       unique = false,
       notContains = null,
       whenContains = null,
-      maxItemsWhenContains = null;
+      maxItemsWhenContains = null,
+      values = null,
+      notConst = null;
 
   /// A list whose elements are [element]: a class or enum (a `Type`) or a
   /// [Shape]; [minItems] to [maxItems] elements, [unique] ones only, never
@@ -393,11 +504,19 @@ class Shape {
        pattern = null,
        minLength = null,
        maxLength = null,
-       value = null;
+       value = null,
+       values = null,
+       notConst = null;
 
-  /// A string matching [pattern], [minLength] to [maxLength] characters.
-  const Shape.string({this.pattern, this.minLength, this.maxLength})
-    : kind = ShapeKind.string,
+  /// A string matching [pattern], [minLength] to [maxLength] characters,
+  /// one of [values] when given (`enum`), never [notConst].
+  const Shape.string({
+    this.pattern,
+    this.minLength,
+    this.maxLength,
+    this.values,
+    this.notConst,
+  }) : kind = ShapeKind.string,
       of = null,
       element = null,
       minimum = null,
@@ -424,7 +543,9 @@ class Shape {
       unique = false,
       notContains = null,
       whenContains = null,
-      maxItemsWhenContains = null;
+      maxItemsWhenContains = null,
+      values = null,
+      notConst = null;
 
   /// A number from [minimum] to [maximum].
   const Shape.number({this.minimum, this.maximum})
@@ -440,7 +561,9 @@ class Shape {
       unique = false,
       notContains = null,
       whenContains = null,
-      maxItemsWhenContains = null;
+      maxItemsWhenContains = null,
+      values = null,
+      notConst = null;
 
   /// `true` or `false`.
   const Shape.boolean()
@@ -458,7 +581,9 @@ class Shape {
       unique = false,
       notContains = null,
       whenContains = null,
-      maxItemsWhenContains = null;
+      maxItemsWhenContains = null,
+      values = null,
+      notConst = null;
 
   /// Exactly [value]: a string, number or boolean (`'last'`).
   const Shape.constant(Object this.value)
@@ -475,7 +600,9 @@ class Shape {
       unique = false,
       notContains = null,
       whenContains = null,
-      maxItemsWhenContains = null;
+      maxItemsWhenContains = null,
+      values = null,
+      notConst = null;
 
   /// What the shape is.
   final ShapeKind kind;
@@ -522,6 +649,12 @@ class Shape {
 
   /// The most elements of a list shape holding [whenContains].
   final int? maxItemsWhenContains;
+
+  /// The values a string shape takes (`enum`).
+  final List<String>? values;
+
+  /// A value a string shape never takes (`not: {const: ...}`).
+  final Object? notConst;
 }
 
 /// The value of the field — each element, for a list field — is exactly one
