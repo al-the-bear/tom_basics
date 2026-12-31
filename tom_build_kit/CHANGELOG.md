@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.120.7
+
+- On tom_aibuild_base ^0.61.0: the rule `release.bundled-copies` (tom_specs
+  checksplit11).
+
 ## 1.120.6
 
 - On tom_aibuild_base ^0.60.0: `locks.current` takes the settings
