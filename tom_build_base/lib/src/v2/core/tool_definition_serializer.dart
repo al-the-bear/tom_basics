@@ -57,7 +57,8 @@ class ToolDefinitionSerializer {
       tool.worksWithNatures,
       tool.worksWithNatureNames,
     );
-    if (toolWorksWith != null) buf.writeln('works_with_natures: $toolWorksWith');
+    if (toolWorksWith != null)
+      buf.writeln('works_with_natures: $toolWorksWith');
     if (tool.natureDeclarations.isNotEmpty) {
       // JSON is YAML: the declarations in one line, read back as they are.
       buf.writeln(
@@ -453,19 +454,38 @@ class ToolDefinitionSerializer {
   /// Escape a string for YAML output.
   ///
   /// Wraps in quotes if the string contains special YAML characters.
+  /// [value] as a YAML scalar that reads back as exactly [value], in block
+  /// and in flow context alike (option descriptions are written inside
+  /// `{ ... }`): plain when nothing in it means something to YAML, else
+  /// double-quoted with backslash, quote and control characters escaped.
   static String _yamlString(String value) {
-    if (value.contains(':') ||
-        value.contains('#') ||
-        value.contains('"') ||
-        value.contains("'") ||
-        value.contains('\n') ||
-        value.startsWith(' ') ||
-        value.endsWith(' ') ||
-        value.startsWith('{') ||
-        value.startsWith('[')) {
-      // Use double quotes with escape sequences
-      return '"${value.replaceAll('"', r'\"').replaceAll('\n', r'\n')}"';
-    }
-    return value;
+    if (_isPlainSafe(value)) return value;
+    final escaped = value
+        .replaceAll('\\', r'\\')
+        .replaceAll('"', r'\"')
+        .replaceAll('\n', r'\n')
+        .replaceAll('\r', r'\r')
+        .replaceAll('\t', r'\t');
+    return '"$escaped"';
   }
+
+  /// Characters that end or change a plain scalar somewhere: flow
+  /// indicators, comment and mapping markers, quotes, escapes, line breaks.
+  static final _unsafeChars = RegExp(r'''[:#,\[\]{}"'\\\n\r\t]''');
+
+  /// Characters that start something other than a plain scalar.
+  static final _unsafeStart = RegExp(r'^[-?:&*!|>%@`\s]');
+
+  /// Plain scalars YAML reads as another type.
+  static final _reserved = RegExp(
+    r'^(?:true|false|yes|no|on|off|null|~|[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$',
+    caseSensitive: false,
+  );
+
+  static bool _isPlainSafe(String value) =>
+      value.isNotEmpty &&
+      !value.endsWith(' ') &&
+      !_unsafeChars.hasMatch(value) &&
+      !_unsafeStart.hasMatch(value) &&
+      !_reserved.hasMatch(value);
 }
