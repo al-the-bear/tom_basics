@@ -8,7 +8,9 @@
 /// to the repository the rule runs on); without it the rule does nothing, so
 /// the rules are opt-in per repository. The manifest's format is
 /// `doc/check_runner.md` § The release-set manifest; the members' directories
-/// in it are relative to the workspace root.
+/// in it are relative to the workspace folder holding the repository (the
+/// nearest folder above it with a `buildkit_master.yaml`, else the Tom
+/// root).
 ///
 /// The rules came from tom_specs_clitool's gates `:gate-release-closure`,
 /// `:gate-release-drift` and its archive-ignore test (tom_specs checksplit5);
@@ -18,6 +20,8 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_build_base/tom_build_base_v2.dart'
+    show findWorkspaceRootOrNull;
 import 'package:yaml/yaml.dart';
 
 import '../../config/typed_config.dart' show ConfigOrigin;
@@ -35,7 +39,7 @@ const _manifestParameter = RuleParameter(
   description:
       'The release-set manifest, relative to the repository (unset: the rule '
       'does nothing). Its members\' directories are relative to the workspace '
-      'root.',
+      'folder (the nearest buildkit_master.yaml above the repository).',
 );
 
 /// The manifest at the repository's setting, or null when unset.
@@ -44,6 +48,13 @@ String? _manifestPath(RuleContext context) {
   if (m is! String || m.isEmpty) return null;
   return p.join(context.snapshot.absolute(context.scope.path), m);
 }
+
+/// The folder the manifest's member directories are relative to: the
+/// workspace folder holding the repository (its nearest
+/// `buildkit_master.yaml`), else the Tom root.
+String _workspaceRoot(RuleContext context) =>
+    findWorkspaceRootOrNull(context.snapshot.absolute(context.scope.path)) ??
+    context.snapshot.tomRoot;
 
 /// The manifest file as the findings name it (workspace-relative).
 String _manifestFile(RuleContext context) {
@@ -111,7 +122,7 @@ class ReleaseClosureRule extends CheckRule {
     }
     final report = checkReleaseClosure(
       manifest: manifest,
-      workspaceRoot: context.snapshot.tomRoot,
+      workspaceRoot: _workspaceRoot(context),
     );
     return [
       for (final v in report.violations)
@@ -169,7 +180,7 @@ class ReleaseDriftRule extends CheckRule {
     final ReleaseDriftReport report;
     try {
       report = computeReleaseDrift(
-        workspaceRoot: context.snapshot.tomRoot,
+        workspaceRoot: _workspaceRoot(context),
         manifestPath: path,
       );
     } on FormatException catch (e) {
@@ -262,7 +273,7 @@ class ReleaseArchiveIgnoresRule extends CheckRule {
     } on FormatException catch (e) {
       return [_unreadable(id, context, e.message)];
     }
-    final root = context.snapshot.tomRoot;
+    final root = _workspaceRoot(context);
     final dart = '${context.parameters['dart'] ?? 'dart'}';
     final out = <RuleFinding>[];
     for (final MapEntry(key: name, value: dir) in manifest.releaseSet.entries) {

@@ -5,7 +5,7 @@
 /// version commit and not acknowledged, a tracked file a `.gitignore` drops
 /// from the archive; and the clean cases beside each (tom_specs checksplit5).
 ///
-/// Test IDs: AIBBAS-RSR-1..9.
+/// Test IDs: AIBBAS-RSR-1..10.
 library;
 
 import 'dart:io';
@@ -112,6 +112,38 @@ $extra''');
         'release.closure.manifest',
       ]);
     });
+
+    test('AIBBAS-RSR-10: the members\' directories are relative to the '
+        'workspace folder holding the repository (its buildkit_master.yaml), '
+        'not the Tom root [2026-12-31]', () async {
+      write('ws/buildkit_master.yaml', 'name: ws\n');
+      write(
+        'ws/repo/a/pubspec.yaml',
+        'name: a\nversion: 1.0.0\ndependencies:\n  tom_brain_memory: ^1.0.0\n',
+      );
+      write('ws/repo/release_set.yaml', '''
+release_set:
+  a: repo/a
+source_only: []
+allow: {}
+forbid:
+  - tom_brain*
+workspace_prefixes:
+  - tom_
+''');
+      final findings = await const ReleaseClosureRule().check(
+        RuleContext(
+          scope: const RuleScope(RuleRunClass.repository, 'ws/repo'),
+          parameters: {'manifest': 'release_set.yaml'},
+          snapshot: ScopeSnapshot(
+            tomRoot: root,
+            scopePath: 'ws/repo',
+            files: listScopeFiles(root, p.join(root, 'ws/repo')),
+          ),
+        ),
+      );
+      expect([for (final f in findings) f.code], ['release.closure.forbidden']);
+    });
   });
 
   group('release.drift', () {
@@ -216,12 +248,25 @@ workspace_prefixes: []
       write('repo/a/.gitignore', 'doc/api/\n');
       git(['add', 'repo/a/.gitignore']);
       git(['commit', '-q', '-m', 'ignore']);
-      expect(
-        await run(
-          const ReleaseArchiveIgnoresRule(),
-          manifest: 'release_set.yaml',
+      final findings = await const ReleaseArchiveIgnoresRule().check(
+        RuleContext(
+          scope: const RuleScope(RuleRunClass.repository, 'repo'),
+          parameters: {'manifest': 'release_set.yaml', 'dart': 'dart'},
+          snapshot: ScopeSnapshot(
+            tomRoot: root,
+            scopePath: 'repo',
+            files: listScopeFiles(root, p.join(root, 'repo')),
+          ),
         ),
-        ['release.archive-ignores.dropped'],
+      );
+      expect(
+        [for (final f in findings) (f.code, f.file)],
+        [
+          (
+            'release.archive-ignores.dropped',
+            'repo/a/doc/api/api_summary_a.md',
+          ),
+        ],
       );
     }, timeout: const Timeout(Duration(minutes: 3)));
   });

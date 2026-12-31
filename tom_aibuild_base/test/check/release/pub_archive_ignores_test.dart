@@ -34,6 +34,26 @@ Package has 1 warning.
       expect(parseCheckedInIgnored(output), ['doc/api/api_summary_a.md']);
     });
 
+    test('reads the form with an explanation and blank lines before the '
+        'list (pub of Dart 3.14) [2026-12-31]', () {
+      const output = '''
+Package validation found the following potential issue:
+* 1 checked-in file is ignored by a `.gitignore`.
+  Previous versions of Pub would include those in the published package.
+  
+  Consider adjusting your `.gitignore` files to not ignore those files, and if you do not wish to
+  publish these files use `.pubignore`. See also dart.dev/go/pubignore
+  
+  Files that are checked in while gitignored:
+  
+  doc/api/api_summary_c.md
+  
+  
+The server may enforce additional checks.
+''';
+      expect(parseCheckedInIgnored(output), ['doc/api/api_summary_c.md']);
+    });
+
     test('a clean run names nothing', () {
       expect(parseCheckedInIgnored('Package has 0 warnings.\n'), isEmpty);
     });

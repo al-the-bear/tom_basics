@@ -46,15 +46,28 @@ const _listHeader = 'Files that are checked in while gitignored:';
 /// Extracts the checked-in-but-gitignored paths from the [output] of
 /// `dart pub publish --dry-run`.
 ///
-/// pub prints a warning line, a header, and one indented path per line; the
-/// list ends at the first line that is not an indented path.
+/// pub prints a warning line, then, inside the warning's indented block, a
+/// header (`Files that are checked in while gitignored:`) and one indented
+/// path per line; pub releases put an explanation and blank lines between the
+/// warning and the header and between the header and the list. The list ends
+/// at the first blank or unindented line after a path.
 List<String> parseCheckedInIgnored(String output) {
   final lines = output.split('\n');
   final found = <String>[];
   for (var i = 0; i < lines.length; i++) {
     if (!_warning.hasMatch(lines[i])) continue;
     var j = i + 1;
-    if (j < lines.length && lines[j].trim() == _listHeader) j++;
+    // The header, inside the warning's block (indented or blank lines).
+    while (j < lines.length &&
+        lines[j].trim() != _listHeader &&
+        (lines[j].startsWith('  ') || lines[j].trim().isEmpty)) {
+      j++;
+    }
+    if (j >= lines.length || lines[j].trim() != _listHeader) continue;
+    j++;
+    while (j < lines.length && lines[j].trim().isEmpty) {
+      j++;
+    }
     for (; j < lines.length; j++) {
       final line = lines[j];
       if (!line.startsWith('  ') || line.trim().isEmpty) break;

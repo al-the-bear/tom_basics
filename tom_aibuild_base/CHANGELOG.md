@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.55.1
+
+### Fixed
+
+- The release-set rules read the manifest's member directories against the
+  workspace folder holding the repository (its nearest
+  `buildkit_master.yaml`), not the Tom root: in a workspace folder below the
+  root every member was reported missing.
+- `release.archive-ignores` reads the dry run of current pub, which puts an
+  explanation and blank lines between the warning and the file list: it
+  named the explanation's first line instead of the file.
+
 ## 0.55.0
 
 ### Added
