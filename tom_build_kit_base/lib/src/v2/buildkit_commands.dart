@@ -439,6 +439,13 @@ const configEditOptions = <OptionDefinition>[
 /// Options for the publish command.
 const publishOptions = <OptionDefinition>[
   OptionDefinition.flag(
+    name: 'no-raise',
+    description:
+        'Step 7: leave a consumer whose own constraint excludes the release '
+        'held (by default it is raised to ^<version> and kept when analyze '
+        'passes)',
+  ),
+  OptionDefinition.flag(
     name: 'scan',
     description:
         'Only say whether each package is on pub.dev as it is here '
@@ -575,6 +582,13 @@ const locksOptions = <OptionDefinition>[
   OptionDefinition.flag(
     name: 'test',
     description: 'With --consumers-of: testkit in every upgraded package',
+  ),
+  OptionDefinition.flag(
+    name: 'no-raise',
+    description:
+        'With --consumers-of: leave a consumer whose own constraint excludes '
+        'the release held (by default it is raised to ^<version> and kept '
+        'when analyze passes)',
   ),
   OptionDefinition.flag(
     name: 'upgrade',
@@ -1973,9 +1987,15 @@ package:
    the pub cache's version listing of the package is dropped, every lock
    that resolves an older hosted version moves onto the release, and
    `LOCK <repository> TAB <lock>` names each tracked lock it changed, to
-   commit by path once `dart analyze` passes. A held or failed consumer
-   fails the package (exit 1; file it in its quest), but the release is out
-   and the run goes on with the next package.
+   commit by path once `dart analyze` passes. A consumer whose own
+   constraint excludes the release is raised to `^<version>` when analyze
+   then passes (`RAISED <repository> TAB <pubspec>`; `--no-raise` leaves it
+   held). A lock that takes the package
+   by path (a path dependency or a `pubspec_overrides.yaml`) at the version
+   it had gets `pub get` (`refreshed`; a test, example or template folder
+   and the forks are left as they are), its LOCK line too. A held or failed
+   consumer fails the package (exit 1; file it in its quest), but the
+   release is out and the run goes on with the next package.
 
 A package with `publish_to: none` is left out. `--dry-run` stops after step 5;
 a package already on pub.dev (step 1) moves no consumers.
@@ -2169,6 +2189,9 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
 
 - `--check` (the default): every application tracks its lock (FAIL), and no
   tracked lock is stale (STALE); `--all` judges every lock below the walk.
+  A tracked application lock that records a package taken by path at a
+  version its pubspec no longer declares is STALE too (`(path; repair:
+  ...)`, judged without pub.dev): `pub get --enforce-lockfile` refuses it.
   Offline the currency is NOT MEASURED (exit 2 when nothing else failed).
 - `--apply`: the anchored re-include in each application's `.gitignore`.
 - `--enforce` / `--refresh`: `pub get --enforce-lockfile` in each application
@@ -2182,7 +2205,17 @@ not resolve holds it (HELD, with the constraint), and is no finding. The rules
   after dropping the pub cache's version listing of the package (not with
   `--dry-run`); `upgraded`, `held` (tried twice) or `failed` per package,
   then LOCK lines as above for the upgraded tracked locks; `--test` runs
-  testkit in each upgraded one. `:publish` runs it after each upload.
+  testkit in each upgraded one. A consumer held by its own constraint on
+  the package (`^0.9.0` against 0.10.1, `^1.4.0` against 2.0.0: on 0.x every
+  minor is breaking, on 1.x every major) is raised: the constraint
+  rewritten to `^<version>` (format kept), `pub upgrade --unlock-transitive
+  <package>`, `dart|flutter analyze --no-fatal-warnings`; kept when analyze
+  reports no error (`raised`, `RAISED <repository> TAB <pubspec>` to commit,
+  `needs release` for a published consumer), else put back and held with
+  the first error. `--no-raise` leaves such a consumer held. A lock that takes the package by path at a
+  version its pubspec no longer declares gets `pub get` (`refreshed`, its
+  LOCK line too); a test, example or template folder and the forks are
+  left as they are (a frozen fixture). `:publish` runs it after each upload.
 - `--upgrade`: the repair of a stale lock: `pub upgrade --unlock-transitive
   <the stale tom_* packages>` in every lock with one (never a plain
   `pub upgrade`, so no third-party package moves), then the packages that

@@ -168,6 +168,45 @@ void main() {
       expect(i.findings.single.message, contains('^1.0.0'));
     });
 
+    test('AIBBAS-LCK-22: locks.path names a package a tracked application '
+        'lock takes by path at a version its pubspec no longer declares, '
+        'with the repair; passes once the lock records it; an untracked lock '
+        'is not judged [2026-12-31]', () async {
+      f.write(
+        'wa/pkg/two/pubspec.yaml',
+        'name: tom_two\nversion: 2.1.0\nenvironment:\n  sdk: ^3.0.0\n',
+      );
+      String withPath(String version) => consumerLock.replaceFirst(
+        'packages:\n',
+        'packages:\n'
+            '  tom_two:\n'
+            '    dependency: "direct overridden"\n'
+            '    description:\n'
+            '      path: "../two"\n'
+            '      relative: true\n'
+            '    source: path\n'
+            '    version: "$version"\n',
+      );
+      f.write('wa/pkg/one/pubspec.lock', withPath('2.0.0'));
+      var run = await check(const [LocksPathRule()]);
+      expect(codes(item(run, 'locks.path')), isEmpty);
+      f.write('wa/pkg/one/.gitignore', '!/pubspec.lock\n');
+      git(f.abs('wa/pkg/one'), ['add', '-A']);
+      run = await check(const [LocksPathRule()]);
+      final i = item(run, 'locks.path');
+      expect(i.status, ResultStatus.fail);
+      expect(codes(i), ['locks.path.stale tom_two']);
+      expect(i.findings.single.message, contains('2.0.0'));
+      expect(i.findings.single.message, contains('2.1.0'));
+      expect(
+        i.findings.single.repeat,
+        contains('buildkit :locks --upgrade --path'),
+      );
+      f.write('wa/pkg/one/pubspec.lock', withPath('2.1.0'));
+      run = await check(const [LocksPathRule()]);
+      expect(item(run, 'locks.path').status, ResultStatus.pass);
+    });
+
     test('AIBBAS-LCK-17: locks.sdk names an SDK minimum below the tracked '
         'lock\'s and passes once the pubspec is raised; an untracked lock '
         'is not judged [2026-12-25]', () async {

@@ -98,23 +98,58 @@ class BuildFileSchemaRule extends CheckRule {
   RuleRunClass get runClass => RuleRunClass.project;
 
   @override
-  RuleInputs get inputs => const RuleInputs(globs: ['buildkit.yaml']);
+  RuleInputs get inputs =>
+      const RuleInputs(globs: ['buildkit.yaml', '**/buildkit.yaml']);
 
   /// The schema is part of the rule.
   @override
   String get fingerprint => '${buildkitSchema.toJson()}'.hashCode.toString();
 
   @override
-  Future<List<RuleFinding>> check(RuleContext context) async =>
-      buildFileFindings(
-        context.snapshot,
-        context.scope.path.isEmpty
-            ? 'buildkit.yaml'
-            : '${context.scope.path}/buildkit.yaml',
-        buildkitSchema,
-        id,
-      );
+  List<RuleParameter> get parameters => const [
+    RuleParameter(
+      'exclude',
+      defaultValue: defaultNestedBuildFileExcludes,
+      description:
+          'Globs (relative to the project) of nested build files not judged: '
+          'by default those of test fixtures, which may be wrong on purpose.',
+    ),
+  ];
+
+  /// The project's own `buildkit.yaml`, and those of the projects nested in
+  /// its folder (an `example/`, a sub-package): the project traversal never
+  /// visits a project inside another, so this item is the only one that
+  /// sees them (build_tom projectids).
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async {
+    final s = context.snapshot;
+    final prefix = context.scope.path.isEmpty ? '' : '${context.scope.path}/';
+    final excludes = [
+      for (final g
+          in (context.parameters['exclude'] as List?) ??
+              defaultNestedBuildFileExcludes)
+        Glob('$g', context: p.posix),
+    ];
+    return [
+      ...buildFileFindings(s, '${prefix}buildkit.yaml', buildkitSchema, id),
+      for (final file in s.glob('**/buildkit.yaml'))
+        if (file != '${prefix}buildkit.yaml' &&
+            !excludes.any((g) => g.matches(file.substring(prefix.length))))
+          ...buildFileFindings(s, file, buildkitSchema, id),
+    ];
+  }
 }
+
+/// The nested build files `buildfile.schema` leaves out by default: test
+/// fixtures (a `test` or `fixtures` folder, a `zom_` project).
+const defaultNestedBuildFileExcludes = [
+  '**/test/**',
+  '**/fixtures/**',
+  '**/zom_*/**',
+  'zom_*/**',
+  'test/**',
+  'fixtures/**',
+];
 
 /// `buildfile.master-schema`.
 class BuildMasterSchemaRule extends CheckRule {

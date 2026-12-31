@@ -15,8 +15,10 @@ A breaking change: it is published as the next minor above `main`'s version at t
   `findModelRoot`, `TomRoot`, `Repository`, `Project`, `ConfigFile`,
   `DiscoveryProblem`, `ModelPaths`), the application locks and the tool cache
   (`ToolCache`). Import `package:tom_build_kit_base/tom_build_kit_base.dart`
-  for them. The rules `locks.current` and `locks.sdk` stay with the check
-  engine (tests in `test/check/lock_rules_test.dart`).
+  for them. The rules `locks.current`, `locks.sdk` and `locks.path` stay with
+  the check engine (tests in `test/check/lock_rules_test.dart`); 0.53.0's
+  `stalePathEntries`, `pathPackageVersion` and the path-entry pass of
+  `repairLocks` are in `tom_build_kit_base` with the other locks.
 - `WorkspaceModel` moved to `tom_build_kit_base` too, without its `ai`
   field: there is one workspace model, buildkit's. The AI state is read from
   a model with `AiState.of(model)`, and `model.ai` keeps working through the
@@ -79,6 +81,35 @@ A breaking change: it is published as the next minor above `main`'s version at t
   is no `$defs/todo`, the issue and dependency change id patterns in the
   record's `allOf` rules when they have no definition of their own, and an
   optional field admitting null through an `anyOf` with a `null` branch.
+
+## 0.53.1
+
+### Fixed
+
+- `buildfile.schema` also judges the `buildkit.yaml` of the projects nested
+  in the project's folder (an `example/`, a sub-package such as a Java
+  client's `serverless/`): the project traversal visits no project inside
+  another, so six project ids longer than the schema's eight characters and
+  a stale schema line went unreported. Nested test fixtures (`test/`,
+  `fixtures/`, `zom_*`) are left out by the new parameter `exclude`.
+  AIBBAS-REP-14 (build_tom projectids).
+
+## 0.53.0
+
+### Added
+
+- `locks.path`: every package an application's tracked lock takes by path
+  (a path dependency or a `pubspec_overrides.yaml`) is recorded at the
+  version its `pubspec.yaml` declares; `.stale` names the package, both
+  versions and the repair (`buildkit :locks --upgrade --path <package>`, or
+  `pub get` there). After a release of the path package
+  `pub get --enforce-lockfile` refuses such a lock (the fleet builds of
+  2026-12-29). `stalePathEntries` and `pathPackageVersion` read it.
+  AIBBAS-LCK-22.
+- `repairLocks` (and so `buildkit :locks --upgrade` and the `:pubget`
+  pre-step) runs `pub get` in a lock with a stale path entry, after the
+  hosted pass, and lists the entries that moved as
+  `<name> <old> -> <new> (path)`. AIBBAS-LRP-9 (build_tom pathlocks1).
 
 ## 0.52.2
 

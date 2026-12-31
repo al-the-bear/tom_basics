@@ -3,7 +3,7 @@
 /// check_build_tool_test_roots.py's and check_build_cleanup_references.py's
 /// tests ported.
 ///
-/// Test IDs: AIBBAS-REP-1..13.
+/// Test IDs: AIBBAS-REP-1..14.
 library;
 
 import 'dart:io';
@@ -74,6 +74,40 @@ void main() {
         'buildfile.schema.schema-line ws/pkg/buildkit.yaml:1',
         'buildfile.schema.invalid ws/pkg/buildkit.yaml',
       ]);
+    });
+
+    test('AIBBAS-REP-14: the build files of projects nested in the project '
+        '(an example, a sub-package), which no project item visits, are '
+        'judged too; test fixtures (`test/`, `fixtures/`, `zom_*`) are left '
+        'out unless `exclude` says otherwise [2026-12-31]', () async {
+      String valid(String rel, String id) =>
+          '${schemaLine(rel, buildkitSchema)}\nproject_id: $id\n';
+      write('ws/pkg/buildkit.yaml', valid('ws/pkg/buildkit.yaml', 'PKG'));
+      write(
+        'ws/pkg/example/buildkit.yaml',
+        valid('ws/pkg/example/buildkit.yaml', 'FORGESHAREDUIEX'),
+      );
+      write(
+        'ws/pkg/serverless/buildkit.yaml',
+        valid('ws/pkg/serverless/buildkit.yaml', 'PKGSL'),
+      );
+      write('ws/pkg/test/fixture/buildkit.yaml', 'project_id: TOOLONGID9\n');
+      write('ws/pkg/zom_tool/buildkit.yaml', 'project_id: TOOLONGID9\n');
+      expect(await run(const BuildFileSchemaRule(), 'ws/pkg'), [
+        'buildfile.schema.invalid ws/pkg/example/buildkit.yaml',
+      ]);
+      expect(
+        await run(
+          const BuildFileSchemaRule(),
+          'ws/pkg',
+          settings: {'exclude': <String>['zom_*/**']},
+        ),
+        [
+          'buildfile.schema.invalid ws/pkg/example/buildkit.yaml',
+          'buildfile.schema.schema-line ws/pkg/test/fixture/buildkit.yaml:1',
+          'buildfile.schema.invalid ws/pkg/test/fixture/buildkit.yaml',
+        ],
+      );
     });
 
     test('AIBBAS-REP-3: every master file of the workspace listing, minus '

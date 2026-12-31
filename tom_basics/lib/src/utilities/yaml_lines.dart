@@ -93,7 +93,13 @@ void _value(StringBuffer out, Object? value, int indent, String nl) {
     case null:
       out.write(' null$nl');
     case String() when _literalBlock(value):
-      final chomp = value.endsWith('\n') ? '' : '-';
+      // Strip (`|-`) without a final line break, clip (`|`) with one, keep
+      // (`|+`) with blank lines after it.
+      final chomp = value.endsWith('\n\n')
+          ? '+'
+          : value.endsWith('\n')
+          ? ''
+          : '-';
       final body = value.endsWith('\n')
           ? value.substring(0, value.length - 1)
           : value;

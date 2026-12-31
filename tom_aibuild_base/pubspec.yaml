@@ -3,7 +3,7 @@ description: >-
   The workspace model of the Tom build tools: the root, workspace folders,
   repositories, projects and AI state of a Tom workspace, discovered in one
   pass on tom_build_base.
-version: 0.52.2
+version: 0.53.1
 repository: https://github.com/al-the-bear/tom_basics
 # Not published from the basics_api_migration branch: it depends on
 # tom_build_kit_base by path (MIGRATION_PATH_DEPS.md); the merge removes this.

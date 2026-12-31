@@ -274,6 +274,7 @@ export 'src/check/rules/todo_rules.dart'
 export 'src/check/rules/lock_rules.dart'
     show
         LocksCurrentRule,
+        LocksPathRule,
         LocksSdkRule,
         LocksTrackedRule,
         SdkLockFinding,

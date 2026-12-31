@@ -54,6 +54,7 @@ committed JSON schemas of the build files and of the model's JSON
 | `VanishedNamesRule` | `dartdoc.vanished-names` | [The link and reference rules](#the-link-and-reference-rules) |
 | `LocksTrackedRule` | `locks.tracked` | [The lock policy](#the-lock-policy) |
 | `LocksCurrentRule` | `locks.current` | [The lock policy](#the-lock-policy) |
+| `LocksPathRule` | `locks.path` | [The lock policy](#the-lock-policy) |
 | `LocksSdkRule` | `locks.sdk` | [The lock policy](#the-lock-policy) |
 | `ConfigReferenceRule` | `docs.config-reference` | [The document rules](#the-document-rules) |
 | `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
@@ -212,6 +213,7 @@ until its count is lowered.
 | `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
 | `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
 | `locks.sdk` | `project` | an application's SDK minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not below what its tracked lock needs (`sdks:`): `.below`, fixed by raising the constraint to the lock's range — below it, `pub get --enforce-lockfile` fails on SDKs the package claims to support |
+| `locks.path` | `project` | every package an application's tracked lock takes by path (a path dependency or a `pubspec_overrides.yaml`) is recorded at the version that package's `pubspec.yaml` declares: `.stale` names the package, the recorded and the declared version and the repair — after a release of the path package `pub get --enforce-lockfile` refuses the lock. A path package without a pubspec or a version is not judged; a frozen fixture is exempt by its place (test and example folders are no applications) or by a `checks:` exception |
 
 Which packages are applications is derived from the tracked files, so the set
 follows the packages; `zom_` fixtures, templates, packages in a test or example
@@ -235,7 +237,7 @@ package and its locked dependencies, transitively) that excludes every version
 that would do; when a `tom_*` dependency's every allowed version is held in
 turn; or when another locked `tom_*` package excludes it with no published
 version admitting it. A third-party dependency nothing else keeps moves with the
-package, so the resolution is stale and `buildkit :locks --upgrade` moves it. The three rules read git's index and
+package, so the resolution is stale and `buildkit :locks --upgrade` moves it. The four rules read git's index and
 are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.
@@ -252,7 +254,12 @@ never a plain `pub upgrade` (it would move third-party dependencies too), never
 `path:` (a fixture below its host) follows with the moved names it locks. Each
 package's result is `moved`, `held` (a held resolution is reported and not
 tried; a stale one pub left behind is held too) or `failed` (pub's last line);
-the report's one summary line is `locks: <n> moved, <m> held`. Library locks
+the report's one summary line is `locks: <n> moved, <m> held`. A lock with a
+path entry recorded at a version other than its path package's pubspec (what
+`locks.path` reports) gets `dart|flutter pub get`, which writes the current
+version and moves nothing else; a lock the hosted pass upgraded is read again
+first, since `pub upgrade` refreshes path entries too. The entries that moved
+are listed as `<name> <old> -> <new> (path)`. Library locks
 (untracked) by default; a tracked application lock only with `includeTracked`,
 since moving one means a commit. Offline nothing runs and the report says the
 locks were not measured. `buildkit :locks --upgrade` and the `:pubget` pre-step
@@ -604,7 +611,7 @@ dependency has an entry too, cloned on demand (`hosts: []`).
 
 | Rule | Run class | What it checks |
 | --- | --- | --- |
-| `buildfile.schema` | `project` | the project's `buildkit.yaml` names its schema on its first line (`# yaml-language-server: $schema=<relative path>`, `.schema-line`) and validates against the Dart declaration the schema is written from (`.invalid`, `.parse`) |
+| `buildfile.schema` | `project` | the project's `buildkit.yaml`, and those of the projects nested in its folder (an `example/`, a sub-package: the project traversal visits no project inside another, so this item is the only one that sees them), name their schema on the first line (`# yaml-language-server: $schema=<relative path>`, `.schema-line`) and validate against the Dart declaration the schema is written from (`.invalid`, `.parse`); nested test fixtures (`test/`, `fixtures/`, `zom_*`) are left out by `exclude` |
 | `buildfile.master-schema` | `workspace` | the same for every `buildkit_master.yaml` of the workspace listing (`exclude` globs) |
 | `tests.clone-root` | `project` | a test of the build-tool packages (`packages`) takes the workspace clone (tom_test_support `TomWorkspaceClone`), never the live tree: no test-local walk to a live root (`.walker`), no root finder from the current directory (`.finder`), no climb out of the package (`.climb`), no `ToolContext.load()` without a workspace path (`.context`), no live root without the clone (`.live`); comments and fixture projects below `test/` are left out, `live-root: ok -- <reason>` on the line or above lifts one, `exclude` names whole files |
 | `retired.build-references` | `repository` | no tracked file names a build file or tool of the retired stack, and none is one (one code per family: `.metadata-files`, `.build-state`, `.analyzer`, `.tom-cli`, `.tom-build-package`, `.code-workspace`, `.build-folder-natures`, `.groups`); `include` and `exclude` choose the files (the root's own repository reads `.claude/` and its top-level documents, `_ai` the documents of the current state); never cached |

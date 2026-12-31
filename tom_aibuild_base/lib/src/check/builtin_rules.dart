@@ -91,6 +91,7 @@ const List<CheckRule> builtinRules = [
   LocksTrackedRule(),
   LocksCurrentRule(),
   LocksSdkRule(),
+  LocksPathRule(),
   ConfigReferenceRule(),
   ApiNamesRule(),
   ApiSummaryRule(),

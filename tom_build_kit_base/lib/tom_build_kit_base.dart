@@ -133,6 +133,7 @@ export 'src/config/typed_config.dart'
 export 'src/locks/applications.dart';
 export 'src/locks/lock_currency.dart';
 export 'src/locks/lock_repair.dart';
+export 'src/locks/path_entries.dart';
 export 'src/locks/pub_dev.dart';
 export 'src/locks/pub_lock.dart';
 export 'src/model/config_file.dart'

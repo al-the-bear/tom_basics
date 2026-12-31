@@ -13,6 +13,34 @@
   `package:tom_build_kit/unreferenced_exports.dart` is gone: the audit is in
   `package:tom_build_kit_base/commands.dart`.
 
+## 1.118.0
+
+### Added
+
+- On tom_aibuild_base ^0.53.0 (build_tom pathlocks2): `buildkit :check` has
+  the rule `locks.path`, and `:locks --upgrade` (and the `:pubget`
+  pre-step) runs `pub get` in a lock with a stale path entry.
+- `:locks --check` reports each package a tracked application lock takes by
+  path at a version its pubspec no longer declares as STALE, with the repair
+  (`buildkit :locks --upgrade --path <package>`, or `pub get` there), judged
+  without pub.dev: `pub get --enforce-lockfile` refuses such a lock.
+  BK-LCK-21.
+- `:locks --consumers-of` and so `:publish` step 7 also refresh the locks
+  that take the released package by path (`pub get`, `refreshed`, a LOCK line
+  for a tracked one); a test, example or template folder, a `zom_` fixture
+  and a fork are left as they are. BK-PUB-46.
+- `:locks --consumers-of` and so `:publish` step 7 raise a consumer held by
+  its own constraint on the released package (`^0.9.0` against 0.10.1: on
+  0.x every minor is breaking, on 1.x every major): the constraint is
+  rewritten to `^<version>` (format kept), `pub upgrade --unlock-transitive
+  <package>` and `dart|flutter analyze --no-fatal-warnings` run, and the
+  raise is kept when analyze reports no error (`raised`,
+  `RAISED <repository> TAB <pubspec>`, `needs release` for a published
+  consumer), else pubspec and lock are put back and the consumer stays
+  held with the first error. `--no-raise` (both commands) leaves it held;
+  `--dry-run` prints `would raise`. BK-LCK-22 (build_tom lockraise1, done
+  in pathlocks2).
+
 ## 1.117.1
 
 ### Changed

@@ -4,7 +4,7 @@
 /// tracked lock only on request; offline nothing runs. pub is a stub that
 /// rewrites the lock as pub would.
 ///
-/// Test IDs: AIBBAS-LRP-1..8.
+/// Test IDs: AIBBAS-LRP-1..9.
 library;
 
 import 'dart:io';
@@ -82,6 +82,7 @@ class _Offline implements PubDevIndex {
 
 void main() {
   late Directory tmp;
+  final calls = <(String, List<String>)>[];
   setUp(() => tmp = Directory.systemTemp.createTempSync('lock_repair_'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
@@ -269,5 +270,124 @@ void main() {
     expect(report.results, isEmpty);
     expect(pub.calls, isEmpty);
     expect(File(p.join(dir.path, 'pubspec.lock')).existsSync(), isFalse);
+  });
+
+  test('AIBBAS-LRP-9: a path entry recorded at a version the path package '
+      'no longer declares gets pub get, and is reported as moved; a dry run '
+      'plans it; a current entry, a path package without a pubspec, an '
+      'absolute path and a tracked lock without includeTracked are handled '
+      '[2026-12-31]', () async {
+    Directory(p.join(tmp.path, 'two')).createSync();
+    File(
+      p.join(tmp.path, 'two', 'pubspec.yaml'),
+    ).writeAsStringSync('name: tom_two\nversion: 2.1.0\n');
+    String pathEntry(
+      String name,
+      String path,
+      String version, {
+      bool relative = true,
+    }) =>
+        '  $name:\n    dependency: "direct overridden"\n    description:\n'
+        '      path: "$path"\n      relative: $relative\n'
+        '    source: path\n    version: "$version"\n';
+    String lockWith(String entries) => lock({
+      'tom_ok': ('hosted', '2.0.0'),
+    }).replaceFirst('packages:\n', 'packages:\n$entries');
+    final stale = package(tmp.path, 'a', const {});
+    File(p.join(stale, 'pubspec.lock')).writeAsStringSync(
+      lockWith(
+        pathEntry('tom_two', '../two', '2.0.0') +
+            pathEntry('tom_gone', '../nowhere', '0.1.0'),
+      ),
+    );
+    final current = package(tmp.path, 'b', const {});
+    File(p.join(current, 'pubspec.lock')).writeAsStringSync(
+      lockWith(
+        pathEntry('tom_two', p.join(tmp.path, 'two'), '2.1.0', relative: false),
+      ),
+    );
+    final absolute = package(tmp.path, 'c', const {});
+    File(p.join(absolute, 'pubspec.lock')).writeAsStringSync(
+      lockWith(
+        pathEntry('tom_two', p.join(tmp.path, 'two'), '2.0.0', relative: false),
+      ),
+    );
+    expect(
+      [
+        for (final e in stalePathEntries(
+          stale,
+          File(p.join(stale, 'pubspec.lock')).readAsStringSync(),
+        ))
+          '$e',
+      ],
+      ['tom_two 2.0.0 -> 2.1.0 (path)'],
+    );
+
+    // pub get writes the path package's version into the lock.
+    Future<(int, String)> pubGet(List<String> command, String cwd) async {
+      calls.add((cwd, command));
+      final f = File(p.join(cwd, 'pubspec.lock'));
+      f.writeAsStringSync(
+        f.readAsStringSync().replaceAllMapped(
+          RegExp(
+            r'(  tom_two:\n(?:    .*\n|      .*\n)*?    version: )"[^"]*"',
+          ),
+          (m) => '${m[1]}"2.1.0"',
+        ),
+      );
+      return (0, 'Got dependencies!');
+    }
+
+    calls.clear();
+    var report = await repairLocks(
+      packages: [stale, current, absolute],
+      index: MapPubDevIndex(index()),
+      runner: pubGet,
+      dryRun: true,
+    );
+    expect(calls, isEmpty);
+    expect(
+      [for (final r in report.results) p.basename(r.directory)],
+      ['a', 'c'],
+    );
+    expect(report.results.first.outcome, LockRepairOutcome.wouldMove);
+    expect(report.results.first.command, ['dart', 'pub', 'get']);
+    expect(report.results.first.reason, 'tom_two 2.0.0 -> 2.1.0 (path)');
+
+    report = await repairLocks(
+      packages: [stale, current, absolute],
+      index: MapPubDevIndex(index()),
+      runner: pubGet,
+    );
+    expect([for (final c in calls) p.basename(c.$1)], ['a', 'c']);
+    for (final r in report.results) {
+      expect(r.outcome, LockRepairOutcome.moved);
+      expect(r.moved, ['tom_two 2.0.0 -> 2.1.0 (path)']);
+      expect(r.lockChanged, isTrue);
+    }
+    expect(report.summary, 'locks: 2 moved, 0 held');
+
+    // A tracked lock is left alone unless asked for.
+    final tracked = package(tmp.path, 't', const {});
+    File(
+      p.join(tracked, 'pubspec.lock'),
+    ).writeAsStringSync(lockWith(pathEntry('tom_two', '../two', '2.0.0')));
+    calls.clear();
+    report = await repairLocks(
+      packages: [tracked],
+      index: MapPubDevIndex(index()),
+      runner: pubGet,
+      isTracked: (_) => true,
+    );
+    expect(calls, isEmpty);
+    expect(report.results, isEmpty);
+    report = await repairLocks(
+      packages: [tracked],
+      index: MapPubDevIndex(index()),
+      runner: pubGet,
+      includeTracked: true,
+      isTracked: (_) => true,
+    );
+    expect(report.results.single.moved, ['tom_two 2.0.0 -> 2.1.0 (path)']);
   });
 }

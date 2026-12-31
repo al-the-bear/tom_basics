@@ -1,3 +1,10 @@
+## 3.8.1
+
+- **Fixed: a text's trailing blank lines survive the hand-edited YAML
+  style.** `tomYamlEntry` / `tomYamlListItem` write a multi-line text that ends
+  in a blank line as a keep block (`|+`); it was written as `|`, which reads
+  back with one line break only (ai_runtime 04a_agkit15).
+
 ## 3.8.0
 
 - **Changed: a production environment wins over `TOM_DEV_MODE`.** When the

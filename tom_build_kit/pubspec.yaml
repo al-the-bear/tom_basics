@@ -1,6 +1,6 @@
 name: tom_build_kit
 description: Build orchestration tool with pipelines that integrates Tom build tools.
-version: 1.117.1
+version: 1.118.0
 repository: https://github.com/al-the-bear/tom_basics
 # Not published from the basics_api_migration branch: it depends on
 # tom_aibuild_base and tom_build_kit_base by path (MIGRATION_PATH_DEPS.md);

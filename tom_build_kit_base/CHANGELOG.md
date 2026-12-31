@@ -20,3 +20,9 @@
   tool definition and version, the D4rt engine, the analyzer checks, the
   quests' issue keys, the fleet setup) comes through `BuildKitHooks`, which
   the application installs.
+- From `main` (tom_aibuild_base 0.53.0, tom_build_kit 1.118.0, build_tom
+  pathlocks1 / pathlocks2): the path entries of a lock (`stalePathEntries`,
+  `pathPackageVersion`), the path-entry pass of `repairLocks`, `:locks
+  --check` reporting a stale path entry, `:locks --consumers-of` and
+  `:publish` step 7 refreshing path consumers and raising a consumer held by
+  its own constraint (`--no-raise`).

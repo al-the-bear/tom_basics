@@ -56,20 +56,24 @@ typedef PublishSleeper = Future<void> Function(Duration d);
 /// Moves the consumers of [name] [version] onto the release after its
 /// upload; [dir] is the package. Writes its report to [sink]; exit 0, 1
 /// when a consumer is held or failed, 2 when nothing could be moved.
+/// [raise]: a consumer whose own constraint excludes the release is raised
+/// to it when its analyze then passes (`--no-raise` turns it off).
 typedef ConsumersMove = Future<int> Function(
   String dir,
   String name,
   String version,
-  StringSink sink,
-);
+  StringSink sink, {
+  bool raise,
+});
 
 /// [moveConsumers] over the Tom root above [dir].
 Future<int> moveConsumersOfRelease(
   String dir,
   String name,
   String version,
-  StringSink sink,
-) async {
+  StringSink sink, {
+  bool raise = true,
+}) async {
   final tomRoot = findTomRoot(dir);
   if (tomRoot == null) {
     sink.writeln('no Tom root (.tom/tom_root.yaml) above $dir');
@@ -80,6 +84,7 @@ Future<int> moveConsumersOfRelease(
     name: name,
     version: version,
     sink: sink,
+    raise: raise,
   );
 }
 
@@ -433,7 +438,13 @@ class PublishExecutor extends CommandExecutor {
       '--target-version $version',
     );
     final indented = _IndentedSink(_sink, '   ');
-    final moved = await consumersMove(dir, name, version, indented);
+    final moved = await consumersMove(
+      dir,
+      name,
+      version,
+      indented,
+      raise: o['no-raise'] != true,
+    );
     indented.flush();
     if (moved != 0) {
       final why = moved == 1
