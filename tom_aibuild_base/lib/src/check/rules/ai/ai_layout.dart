@@ -33,7 +33,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 /// The first segments a tracked path of `_ai` may have (`quests.yaml`, the
 /// former quest list, is retired: the quests are the folders).

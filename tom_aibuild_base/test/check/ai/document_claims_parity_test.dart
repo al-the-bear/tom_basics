@@ -12,7 +12,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/ai_layout.dart';
-import 'package:tom_aibuild_base/src/check/rules/ai/corpus.dart';
+import 'package:tom_aibuild_base/src/check/rules/ai/ai_support.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/document_claims.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/quest_records.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_artefacts.dart';

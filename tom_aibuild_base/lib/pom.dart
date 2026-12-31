@@ -29,6 +29,8 @@ export 'src/pom/corpus_walk.dart'
         isCorpusFileEntry,
         isLinkedWorktree,
         skippedCorpusFolder;
+export 'src/pom/guard_corpus.dart'
+    show AiCorpus, corpusOnDisk, forgetCorpusOnDisk;
 export 'src/pom/pom.dart'
     show Pom, PomFileChange, PomTodoCorpus, PomTodoHit, PomWriteResult;
 export 'src/pom/todo_edit.dart'
@@ -46,3 +48,5 @@ export 'src/pom/todo_file_name.dart'
     show PomTodoFileKind, PomTodoFileName, PomTodoSibling, kTodoFileSuffix;
 export 'src/pom/todo_file_read.dart'
     show PomProblem, PomSeverity, PomTodoFile, refusedTodoField;
+export 'src/pom/todo_text_read.dart'
+    show TodoParseError, decodeTodoBytes, parseTodoYaml, plainYaml, todosOf;

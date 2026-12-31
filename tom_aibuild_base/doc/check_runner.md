@@ -648,8 +648,10 @@ the commit. The corpus is every
 `*.todo.yaml` under the Tom root (the workspace todo files included; a link is listed and read once, by its real path),
 without the build and tool folders, the test fixture folders (`fixtures/`, `test/`) and the linked worktrees beside a
 main clone (`<clone>@<branch>`, its `.git` a file into `.git/worktrees/`; a session folder `default@default` stays),
-read once per run and shared by the rules of the batch (`lib/src/check/rules/ai/`,
-`corpus.dart`): strictly UTF-8, YAML 1.1's plain booleans read as booleans, a duplicate mapping key refused. The
+read once per run and shared by the rules of the batch, through the POM (`lib/src/pom/`: its corpus walk, its tolerant
+load and `AiCorpus` in `guard_corpus.dart`): strictly UTF-8, YAML 1.1's plain booleans read as booleans, a duplicate
+mapping key refused, a file torn mid-write read once more. The rules' shared helpers (findings, documents, code roots,
+trails) are in `lib/src/check/rules/ai/ai_support.dart`. The
 documents are the Markdown files under the Tom root without the trails and histories; the code roots the folders that
 hold `tom_ai/core` (the build-tool tests' workspace clone left out). The rules that read beyond `_ai` (the corpus, the
 documents, the code roots, git, the queue) are never cached. Advisory passes report warnings.

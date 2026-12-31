@@ -36,7 +36,7 @@ import 'package:collection/collection.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 // --- Python string semantics ------------------------------------------------
 

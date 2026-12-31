@@ -28,6 +28,25 @@ A breaking change: it is published as the next minor above `main`'s version at t
   the rules `project.id` and `project.id-unique`, `questKeys`,
   `exportedSymbolsOf` and `checkApiSummary` stay here. `yamlMapOf` moved with
   the model.
+- The `_ai` check rules read the todo corpus through the POM, and the rules'
+  own reader `lib/src/check/rules/ai/corpus.dart` is gone. `AiCorpus` (its
+  `onDisk` built from the POM's walk and `PomTodoFile` loads, `fromTexts`
+  through `PomTodoFile.parse`) and the strict text read (`TodoParseError`, now
+  with the YAML error's `line`, `parseTodoYaml`, `plainYaml`,
+  `decodeTodoBytes`, `todosOf`) are the POM's (`guard_corpus.dart`,
+  `todo_text_read.dart`, exported from `pom.dart`); the findings, the
+  documents, the code roots and the trails are in
+  `lib/src/check/rules/ai/ai_support.dart`. A `src/` import of `corpus.dart`
+  imports `ai_support.dart` (which re-exports the POM's names) or `pom.dart`.
+  `todos.blocks` and `quests.records` read their todo files through the POM
+  too (the raw todo mappings of its YAML document); a todo archive that does
+  not read is `quests.records`' `RuleCannotRun`. The findings are unchanged:
+  `buildkit :check --scope _ai --json` gives the same list as before.
+- `PomTodoFile.read` decodes strictly: a file that is not UTF-8 is the
+  problem `encoding` (`not UTF-8 (...)`), a file that cannot be read `read`
+  with the system's message. New views of a loaded file for the rules:
+  `textRead`, `plain` (YAML 1.1's booleans), `rawTodos`, `parseError` (the
+  guard reader's `TodoParseError`, `<path>: <message>`, with the line).
 
 ### Added
 
@@ -51,7 +70,7 @@ A breaking change: it is published as the next minor above `main`'s version at t
   (`lib/src/pom/corpus_walk.dart`: `findCorpusFiles`, `corpusSkippedFolders`,
   `corpusFixtureFolders`, `isLinkedWorktree`), the one definition:
   `Pom.corpusFiles()` / `Pom.readCorpus()` and the `_ai` rules'
-  `AiCorpus.onDisk` use it; `corpus.dart` re-exports the names.
+  `AiCorpus.onDisk` use it.
 
 ### Changed
 

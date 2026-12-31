@@ -37,7 +37,7 @@ export 'src/check/rule.dart'
         StagedUse;
 export 'src/check/rules/ai/ai_layout.dart' show AiLayoutRule;
 export 'src/check/rules/ai/commit_scope.dart' show AiCommitScopeRule;
-export 'src/check/rules/ai/corpus.dart'
+export 'src/check/rules/ai/ai_support.dart'
     show AiCorpus, AiFinding, TodoParseError, parseTodoYaml, todosOf;
 export 'src/check/rules/ai/document_claims.dart' show AiQuotationsRule;
 export 'src/check/rules/ai/quest_records.dart' show AiQuestRecordsRule;

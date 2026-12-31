@@ -36,7 +36,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 /// The members of a quest's file family; a suggested todo's edges name the
 /// quest's todos, so the suggestion files belong to it.

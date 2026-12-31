@@ -17,7 +17,7 @@ import 'package:json_schema/json_schema.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/json_schema.dart' show JsonSchemaReferenceError;
-import 'package:tom_aibuild_base/src/check/rules/ai/corpus.dart';
+import 'package:tom_aibuild_base/src/check/rules/ai/ai_support.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_shape.dart';
 
 String _tomRoot() {

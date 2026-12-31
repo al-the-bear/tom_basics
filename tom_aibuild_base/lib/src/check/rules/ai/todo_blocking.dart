@@ -31,7 +31,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 /// Whether [path] is a terminal sibling (`-archived`, `-deleted`) or a
 /// suggestion file (`todos-suggested.<quest>`, no todo of the quest until

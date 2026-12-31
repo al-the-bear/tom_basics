@@ -29,7 +29,7 @@ import 'dart:io';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 import 'todo_schema_guard.dart'
     show commitRepo, stagedPaths, stagedRunDirectory;
 

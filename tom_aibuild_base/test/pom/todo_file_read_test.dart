@@ -1,7 +1,7 @@
 /// The POM's todo file names and its tolerant read of one file
 /// (decision DP-part-dart-models-2).
 ///
-/// Test IDs: AIBBAS-PTN-1..4, AIBBAS-PRD-1..10.
+/// Test IDs: AIBBAS-PTN-1..4, AIBBAS-PRD-1..16.
 library;
 
 import 'dart:io';
@@ -190,6 +190,122 @@ todos:
       expect(f.ok, isTrue);
       expect(f.text, contains('\r\n'));
       expect(f.todos.single.headline, 'One');
+    });
+
+    test('AIBBAS-PRD-11: a file that is not UTF-8 is an encoding problem, '
+        'never a document with replacement characters', () {
+      final dir = Directory.systemTemp.createTempSync('pom_prd11_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = p.join(dir.path, 'todos.q1.todo.yaml');
+      File(path).writeAsBytesSync([
+        ...'todos:\n  - id: a\n    title: '.codeUnits,
+        0xff,
+        0xfe,
+        10,
+      ]);
+      final f = PomTodoFile.read(path);
+      expect(f.problems.single.code, 'encoding');
+      expect(f.problems.single.message, startsWith('not UTF-8 ('));
+      expect(f.textRead, isFalse);
+      expect(f.parseError!.message, '$path: ${f.problems.single.message}');
+      expect(f.parseError!.duplicateKey, isFalse);
+    });
+
+    test('AIBBAS-PRD-12: parseError says it as the guard\'s strict reader '
+        'does: <path>: <message>, the line, a duplicate key marked', () {
+      final bad = PomTodoFile.parse(
+        'todos:\n  - id: a\n   bad: [\n',
+        path: 'q/x.todo.yaml',
+      );
+      final error = bad.parseError!;
+      expect(error.message, startsWith('q/x.todo.yaml: '));
+      expect(error.line, bad.problems.single.line);
+      expect(error.duplicateKey, isFalse);
+      final dup = PomTodoFile.parse(
+        'todos:\n  - id: a\n    title: x\n    title: y\n',
+        path: 'd.todo.yaml',
+      );
+      expect(dup.parseError!.duplicateKey, isTrue);
+      expect(dup.parseError!.line, 4);
+      expect(
+        PomTodoFile.parse('todos: nope\n', path: 'x').parseError,
+        isNull,
+        reason: 'a shape problem is no parse error: the schema reports it',
+      );
+    });
+
+    test('AIBBAS-PRD-13: the parse error equals what parseTodoYaml throws', () {
+      const text = 'todos:\n  - id: a\n   bad: [\n';
+      try {
+        parseTodoYaml(text, origin: 'o.todo.yaml');
+        fail('parses');
+      } on TodoParseError catch (e) {
+        final mine = PomTodoFile.parse(text, path: 'o.todo.yaml').parseError!;
+        expect(mine.message, e.message);
+        expect(mine.line, e.line);
+      }
+    });
+
+    test('AIBBAS-PRD-14: plain reads YAML 1.1\'s boolean words as the guard '
+        'does; rawTodos keeps what package:yaml gives', () {
+      final f = PomTodoFile.parse(
+        'todos:\n  - id: a\n    title: x\n    user_action: yes\n  - plain\n',
+        path: 'x',
+      );
+      final plain = f.plain! as Map;
+      expect((plain['todos'] as List).first['user_action'], isTrue);
+      expect(f.rawTodos.single['user_action'], 'yes');
+      expect(f.rawTodos, hasLength(1), reason: 'only the map entries');
+      expect(PomTodoFile.parse('- a\n', path: 'x').rawTodos, isEmpty);
+      expect(PomTodoFile.parse('todos: [\n', path: 'x').plain, isNull);
+    });
+
+    test('AIBBAS-PRD-15: AiCorpus.fromTexts reads through the POM: data, and '
+        'parse errors keyed by path', () {
+      final corpus = AiCorpus.fromTexts('/r', {
+        'q/b.todo.yaml': 'todos:\n  - id: b\n    title: B\n    done: on\n',
+        'q/a.todo.yaml': 'todos: [\n',
+      });
+      expect(corpus.files, ['q/a.todo.yaml', 'q/b.todo.yaml']);
+      expect(corpus.parseErrors.keys, ['q/a.todo.yaml']);
+      expect(
+        corpus.parseErrors['q/a.todo.yaml']!.message,
+        startsWith('q/a.todo.yaml: '),
+      );
+      expect(todosOf(corpus.data['q/b.todo.yaml']).single['done'], isTrue);
+    });
+
+    test('AIBBAS-PRD-16: AiCorpus.onDisk walks with the POM and keeps the text '
+        'of a file that does not parse, not of one that is not UTF-8', () {
+      final root = Directory.systemTemp
+          .createTempSync('pom_prd16_')
+          .resolveSymbolicLinksSync();
+      addTearDown(() => Directory(root).deleteSync(recursive: true));
+      void write(String rel, List<int> bytes) => File(p.join(root, rel))
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(bytes);
+      write(
+        '_ai/quests/q/todos.q.todo.yaml',
+        'todos:\n  - id: a\n    title: A\n'.codeUnits,
+      );
+      write('_ai/quests/q/broken.todo.yaml', 'todos: [\n'.codeUnits);
+      write('_ai/quests/q/bytes.todo.yaml', [0xff, 10]);
+      write('code/pkg/test/fixture.todo.yaml', 'todos: [\n'.codeUnits);
+      final corpus = AiCorpus.onDisk(root);
+      expect(corpus.files, [
+        '_ai/quests/q/broken.todo.yaml',
+        '_ai/quests/q/bytes.todo.yaml',
+        '_ai/quests/q/todos.q.todo.yaml',
+      ]);
+      expect(corpus.parseErrors.keys.toSet(), {
+        '_ai/quests/q/broken.todo.yaml',
+        '_ai/quests/q/bytes.todo.yaml',
+      });
+      expect(corpus.texts.keys.toSet(), {
+        '_ai/quests/q/broken.todo.yaml',
+        '_ai/quests/q/todos.q.todo.yaml',
+      });
+      expect(corpus.data.keys, ['_ai/quests/q/todos.q.todo.yaml']);
     });
   });
 }

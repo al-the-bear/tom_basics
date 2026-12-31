@@ -42,7 +42,7 @@ import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 /// The kinds the guard reports and never counts.
 const releaseWarningKinds = {

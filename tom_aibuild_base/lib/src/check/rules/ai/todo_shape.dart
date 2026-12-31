@@ -39,13 +39,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../../json_schema/json_schema_validator.dart';
 import '../../../json_schema/python_semantics.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 export '../../../json_schema/python_semantics.dart'
     show pyRepr, pyStr, pythonRegExp, pyWhitespaceClass;
@@ -196,18 +195,6 @@ class ShapeResult {
   String? get hint => sharedClassification(reasons);
 }
 
-/// The 1-based line of the YAML error in [text], or null.
-int? _parseErrorLine(String? text) {
-  if (text == null) return null;
-  try {
-    loadYamlNode(text);
-  } on YamlException catch (e) {
-    final span = e.span;
-    return span == null ? null : span.start.line + 1;
-  }
-  return null;
-}
-
 String? _todoIdAt(Object? data, List<Object> path) {
   if (path.length < 2 || path[0] != 'todos' || path[1] is! int) return null;
   final todos = data is Map ? data['todos'] : null;
@@ -234,7 +221,7 @@ ShapeResult checkShape(AiCorpus corpus, TodoSchemaValidator validator) {
     if (parse != null) {
       perFile[rel] = ['PARSE: $parse'];
       reasons['parse-error'] = (reasons['parse-error'] ?? 0) + 1;
-      final line = _parseErrorLine(corpus.texts[rel]);
+      final line = parse.line;
       findings.add(
         AiFinding(
           'parse-error',

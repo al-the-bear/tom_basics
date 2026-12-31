@@ -5,6 +5,7 @@
 /// kept for the raw-shape rules that look at what the model cannot read.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -12,6 +13,7 @@ import 'package:tom_todo_model/tom_todo_model.dart';
 import 'package:yaml/yaml.dart';
 
 import 'todo_file_name.dart';
+import 'todo_text_read.dart';
 
 /// Whether a problem leaves its todo (or the file) unread.
 enum PomSeverity {
@@ -41,7 +43,8 @@ class PomProblem {
   /// The 1-based line, or null when it cannot be placed.
   final int? line;
 
-  /// What kind of problem: `read` (the file cannot be read), `parse` (no
+  /// What kind of problem: `read` (the file cannot be read), `encoding`
+  /// (it is not UTF-8), `parse` (no
   /// YAML), `typeMismatch` (no mapping, or a `todos` that is no list),
   /// `required` (a todo without an id), `invalid` (a todo the item model
   /// refuses at [pointer]).
@@ -112,28 +115,81 @@ class PomTodoFile {
       if (e.item != null) e.item!,
   ];
 
+  /// Whether the text was read: no `read` or `encoding` problem.
+  bool get textRead =>
+      !problems.any((x) => x.code == 'read' || x.code == 'encoding');
+
+  /// The file as plain JSON values (YAML 1.1's plain boolean words read as
+  /// booleans, as the guard reads them), or null when it does not parse.
+  Object? get plain => document == null ? null : plainYaml(document!);
+
+  /// The raw todo mappings of the YAML document as `package:yaml` gives
+  /// them (no YAML 1.1 words), every map entry of its `todos` list; empty
+  /// when the file does not parse or is no mapping with a `todos` list.
+  /// What the raw-shape rules read.
+  List<Map<Object?, Object?>> get rawTodos {
+    final doc = document;
+    if (doc is! YamlMap) return const [];
+    final todos = doc['todos'];
+    return [
+      if (todos is List)
+        for (final t in todos)
+          if (t is Map) t.cast<Object?, Object?>(),
+    ];
+  }
+
+  /// Why the file is no YAML document, as the guard's strict reader says it
+  /// (`<path>: <message>`): it cannot be read, is not UTF-8, or does not
+  /// parse (a duplicate mapping key is [TodoParseError.duplicateKey]); null
+  /// when it parses.
+  TodoParseError? get parseError {
+    for (final x in problems) {
+      if (x.code == 'read' || x.code == 'encoding') {
+        return TodoParseError('$path: ${x.message}');
+      }
+    }
+    if (document != null) return null;
+    for (final x in problems) {
+      if (x.code == 'parse') {
+        return TodoParseError(
+          '$path: ${x.message}',
+          duplicateKey: x.message.contains('Duplicate mapping key'),
+          line: x.line,
+        );
+      }
+    }
+    return null;
+  }
+
   /// The entry with [id], or null.
   TomTodoFileEntry? entryFor(String id) => file?.entryFor(id);
 
   /// Reads the file at [path]; [questFolder] is the quest whose folder holds
   /// it, when the caller knows (else taken from the path).
   static PomTodoFile read(String path, {String? questFolder}) {
+    PomTodoFile unread(String code, String message) => PomTodoFile._(
+      path: path,
+      name: PomTodoFileName.of(path),
+      text: '',
+      document: null,
+      file: null,
+      problems: [PomProblem(path: path, code: code, message: message)],
+      quest:
+          PomTodoFileName.of(path).quest ?? questFolder ?? _questOfPath(path),
+    );
+    final List<int> bytes;
+    try {
+      bytes = File(path).readAsBytesSync();
+    } on FileSystemException catch (e) {
+      return unread('read', e.message);
+    }
+    // Strictly UTF-8: a file that is none is a problem, never a document
+    // with replacement characters.
     final String text;
     try {
-      text = File(path).readAsStringSync();
-    } on Object catch (e) {
-      return PomTodoFile._(
-        path: path,
-        name: PomTodoFileName.of(path),
-        text: '',
-        document: null,
-        file: null,
-        problems: [
-          PomProblem(path: path, code: 'read', message: 'cannot be read: $e'),
-        ],
-        quest:
-            PomTodoFileName.of(path).quest ?? questFolder ?? _questOfPath(path),
-      );
+      text = utf8.decode(bytes);
+    } on FormatException catch (e) {
+      return unread('encoding', 'not UTF-8 (${e.message})');
     }
     return parse(text, path: path, questFolder: questFolder);
   }

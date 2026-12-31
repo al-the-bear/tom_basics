@@ -56,7 +56,7 @@ import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
 import 'ai_layout.dart';
 import 'commit_scope.dart' show gitPaths, readIndexSource;
-import 'corpus.dart';
+import 'ai_support.dart';
 import 'todo_artefacts.dart' show artefactsGround, checkArtefacts;
 import 'todo_references.dart';
 import 'todo_scope.dart' show checkScope;

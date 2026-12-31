@@ -27,6 +27,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart' show ReposManifest;
 import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
+import '../../pom/todo_file_read.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 
@@ -263,12 +264,13 @@ class QuestRecordsRule extends CheckRule {
           'documentation-update record',
         );
       }
-      final doc = loadYaml(texts[0]!);
-      final archive = [
-        if (doc is Map)
-          for (final t in (doc['todos'] as List?) ?? const [])
-            if (t is Map) t.cast<Object?, Object?>(),
-      ];
+      // The archive through the POM's load: its raw todo mappings.
+      final archived = PomTodoFile.parse(texts[0]!, path: archiveFile);
+      final unreadable = archived.parseError;
+      if (unreadable != null) {
+        throw RuleCannotRun('$archiveFile does not read: $unreadable');
+      }
+      final archive = archived.rawTodos;
       for (final (code, message) in questRecordGaps(
         archive,
         texts[1]!,

@@ -69,6 +69,16 @@ The `-archived` / `-deleted` suffix sits on the first dot-segment, so every kind
 
 A session folder such as `sessions/default@default` has the `@` but no `.git` file, and stays. `findCorpusFiles` in `lib/src/pom/corpus_walk.dart` is the one definition of the walk: the check rules' `AiCorpus.onDisk` uses it through the POM. The TypeScript API's `findCorpusFiles` follows the same rules, and the conformance case `todo_corpus_walk` holds the two to the same file list.
 
+## The corpus as the `_ai` check rules read it
+
+`AiCorpus` is the corpus the `_ai` scope's rules judge. `AiCorpus.onDisk(root)` walks with `Pom.corpusFiles()` and loads every file with `PomTodoFile.read`; a file that is no YAML document but could be read is read once more, in case it was torn mid-write. `AiCorpus.fromTexts` does the same for texts read from the git index. It holds, by root-relative path:
+
+- `texts`: the text of every file that could be read;
+- `data`: the plain data of every file that parses (`PomTodoFile.plain`), YAML 1.1's plain boolean words read as booleans, as the Python guard reads them;
+- `parseErrors`: why a file does not parse (`PomTodoFile.parseError`, a `TodoParseError` `<path>: <message>` with its line, a duplicate mapping key marked).
+
+The strict text read behind it is the POM's too: `decodeTodoBytes` (UTF-8, strictly), `parseTodoYaml` and `plainYaml` (`todo_text_read.dart`). A rule that looks at what the model cannot read takes the file's YAML document (`document`) or its raw todo mappings (`rawTodos`) from the same load.
+
 ## Writing
 
 Every write is a splice into the file's own text: comments, key order and unknown keys stay as written, and only the changed keys' lines differ. A write:

@@ -23,7 +23,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_aibuild_base/src/check/rule.dart';
-import 'package:tom_aibuild_base/src/check/rules/ai/corpus.dart';
+import 'package:tom_aibuild_base/src/check/rules/ai/ai_support.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_references.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_schema_guard.dart';
 import 'package:tom_aibuild_base/src/check/rules/ai/todo_shape.dart';

@@ -29,7 +29,7 @@ import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 /// Queue statuses under which a run can still be running (the enum of
 /// `_ai/schemas/yaml/queue-entry.schema.json`). A status in neither set is

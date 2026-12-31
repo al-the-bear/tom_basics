@@ -28,9 +28,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
+import '../../pom/todo_file_read.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 
@@ -444,18 +444,14 @@ bool _sibling(String file) {
       first.contains('-suggested');
 }
 
+/// The raw todo mappings of a todo file's [text] (those with an id), read
+/// through the POM's load; none when it is no YAML document.
 List<Map<Object?, Object?>> _todos(String? text) {
   if (text == null) return const [];
-  try {
-    final doc = loadYaml(text);
-    if (doc is! Map) return const [];
-    return [
-      for (final t in (doc['todos'] as List?) ?? const [])
-        if (t is Map && t['id'] != null) t.cast<Object?, Object?>(),
-    ];
-  } on YamlException {
-    return const [];
-  }
+  return [
+    for (final t in PomTodoFile.parse(text).rawTodos)
+      if (t['id'] != null) t,
+  ];
 }
 
 /// The newest stable, unretracted version of [package] (else the newest);

@@ -29,7 +29,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import '../../rule.dart';
-import 'corpus.dart';
+import 'ai_support.dart';
 
 /// The one todo file name owned outside `_ai`.
 const ownedTodoName = 'workspace.todo.yaml';
