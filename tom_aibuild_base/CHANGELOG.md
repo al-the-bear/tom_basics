@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.56.0
+
+### Added
+
+- The rule `code.duplicated-doc-lines` (project): the doc-comment lines two
+  or more sources state alike (`files`, files or folders relative to the
+  project) are held to a committed `baseline` that may shrink and never
+  grow; a new shared line is `.new`, a baseline line no longer shared
+  `.stale-baseline`, which `--fix` drops. From tom_specs_clitool's
+  `:gate-spec-tree-duplication` (tom_specs checksplit6).
+
+### Documentation
+
+- `platform:` profiles with `closure: true`: the schema descriptions of
+  `closure`, `mounts` and `prepare`, `PlatformTarget`'s documentation and
+  `doc/test_families.md` describe the closure copied in as an archive
+  (testkit 1.39.0): nothing mounted, the files git does not ignore with
+  the repository and workspace markers in `/packages.tar`, unpacked at
+  `/src` before the command, the run's folder and the mounts copied in,
+  `/check` copied back (build_tom platfcopy1).
+
 ## 0.55.2
 
 ### Documentation

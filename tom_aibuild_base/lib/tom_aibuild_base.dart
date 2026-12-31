@@ -156,6 +156,12 @@ export 'src/check/rules/shipped_paths_rule.dart'
         defaultShippedScriptDirs,
         findEscapingPathLiterals,
         notAPathMarker;
+export 'src/check/rules/duplicated_doc_lines_rule.dart'
+    show
+        DuplicatedDocLinesRule,
+        docCommentLines,
+        docLineMinLength,
+        readDocLineBaseline;
 export 'src/check/rules/release_set_rules.dart'
     show ReleaseArchiveIgnoresRule, ReleaseClosureRule, ReleaseDriftRule;
 export 'src/check/release/release_closure.dart';

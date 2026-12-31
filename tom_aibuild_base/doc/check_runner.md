@@ -114,6 +114,7 @@ committed JSON schemas of the build files and of the model's JSON
 | `ForbiddenPatternsRule` | `code.forbidden-patterns` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `AnalyzerExcludesRule` | `code.analyzer-excludes` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `GeneratorSkewRule` | `code.generator-skew` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `DuplicatedDocLinesRule` | `code.duplicated-doc-lines` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `AiShapeRule` | `ai.shape` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
 | `AiReferencesRule` | `ai.references` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
 | `AiClaimsRule` | `ai.claims` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
@@ -688,6 +689,7 @@ file's folder.
 | `code.forbidden-patterns` | `project` (`code`, `workspace`) | a configured code shape is used only by its owners (`.<name>` per pattern): `patterns` of `{name, regex (one or a list), files?, exclude?, owners?, exempt?, message}`, read on the code with comments and strings blanked (`.dart`), group 1 the name reported, `owners` the package folders that may use it, `exempt` the note on the line or above that lifts one (default `<name>: ok`); never cached |
 | `code.analyzer-excludes` | `project` (Dart) | an `analyzer: exclude:` entry of `analysis_options.yaml` that hides a `.dart` file of the package's own `lib/` carries a `hides:` note in the comment block above it or its trailing comment (`.unannotated`); measuring what an entry hides stays a manual run (lift it, analyze, count) |
 | `code.generator-skew` | `workspace` (warning) | every package holding generated bridges (`*.b.dart`) resolves the newest bridge generator any of them resolves (`.behind`, from its `.dart_tool/package_config.json`); with `mixedWriters: true` also a package whose bridges carry more than one generator's stamp (`.mixed-writers`: the generator leaves unchanged files untouched, so mixed stamps are normal); never cached |
+| `code.duplicated-doc-lines` | `project` | the doc-comment lines every source of `files` states alike (two or more files or folders relative to the project, a folder meaning its `.dart` files; each `///` line over 45 characters, its text without the marker and indentation) are held to the committed `baseline` (relative to the project; one line per record, blank lines and `#` comments ignored), a ratchet that may shrink and never grow: a shared line the baseline lacks is `.new` (a new fork: move what it explains to one place both cite, or add the line to the baseline by hand when the shared wording is meant), a baseline line no longer shared is `.stale-baseline`, which `--fix` drops; a source holding no doc line, fewer than two sources or no baseline file is `.bad-setting`; unset, nothing is read; never cached |
 
 ## The `_ai` scope: the todo corpus
 

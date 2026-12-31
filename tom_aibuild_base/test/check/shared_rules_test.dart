@@ -135,6 +135,7 @@ void main() {
       'release.closure',
       'release.drift',
       'release.archive-ignores',
+      'code.duplicated-doc-lines',
       'dart.downstream',
       'docs.figures',
       'docs.index',

@@ -137,6 +137,7 @@ checks:
       'release.closure': 'repository',
       'release.drift': 'repository',
       'release.archive-ignores': 'repository',
+      'code.duplicated-doc-lines': 'project',
       'dart.downstream': 'workspace',
       'docs.figures': 'repository',
       'docs.index': 'repository',
