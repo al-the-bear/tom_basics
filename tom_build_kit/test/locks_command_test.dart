@@ -1052,6 +1052,143 @@ repos:
     expect(text, isNot(contains('LOCK ')));
   });
 
+  /// A lock entry for [name] taken by path from [path] at [version].
+  String pathEntry(String name, String path, String version) =>
+      '  $name:\n    dependency: "direct overridden"\n    description:\n'
+      '      path: "$path"\n      relative: true\n    source: path\n'
+      '    version: "$version"\n';
+
+  test('BK-LCK-21: --check reports a stale path entry of a tracked '
+      'application lock as STALE with its repair, without pub.dev; '
+      '--upgrade repairs it with pub get and lists the lock for the commit '
+      '[2026-12-31]', () async {
+    trackLocks();
+    write('code/sub/tom_p/pubspec.yaml', 'name: tom_p\nversion: 1.1.0\n');
+    final stale = lock({'path': ('hosted', '1.9.0')}).replaceFirst(
+      'packages:\n',
+      'packages:\n${pathEntry('tom_p', '../tom_p', '1.0.0')}',
+    );
+    write('code/sub/tool/pubspec.lock', stale);
+    var (code, text) = await locks(['--check']);
+    expect(code, 1, reason: text);
+    expect(
+      text,
+      contains(
+        'STALE code/sub/tool: tom_p 1.0.0 -> 1.1.0 (path; repair: buildkit '
+        ':locks --upgrade --path code/sub/tool, or pub get there)',
+      ),
+    );
+    expect(text, contains('1 stale'));
+    // A library's lock, an untracked one, is not judged by --check.
+    write('code/sub/lib_only/pubspec.lock', stale);
+    (code, text) = await locks(['--check']);
+    expect(text, isNot(contains('STALE code/sub/lib_only')));
+
+    Future<(int, String)> pubGet(List<String> command, String cwd) async {
+      if (command.join(' ') == 'dart pub get') {
+        final f = File(p.join(cwd, 'pubspec.lock'));
+        f.writeAsStringSync(
+          f.readAsStringSync().replaceFirst(
+            'version: "1.0.0"',
+            'version: "1.1.0"',
+          ),
+        );
+      }
+      return (0, 'ok');
+    }
+
+    (code, text) = await locks(
+      ['--upgrade', '--path', 'code/sub/tool'],
+      index: MapPubDevIndex(const []),
+      runner: pubGet,
+    );
+    expect(code, 0, reason: text);
+    expect(calls, ['code/sub/tool dart pub get']);
+    expect(
+      text,
+      contains('upgraded  code/sub/tool  (tom_p 1.0.0 -> 1.1.0 (path))'),
+    );
+    expect(text, contains('LOCK code/sub\ttool/pubspec.lock'));
+    (code, text) = await locks(['--check']);
+    expect(text, isNot(contains('STALE code/sub/tool')));
+  });
+
+  test('BK-PUB-46: the publish step moves the path consumers of the '
+      'released package: a tracked application taking it by path gets a '
+      'real `dart pub get`, is listed for the commit, and passes `pub get '
+      '--enforce-lockfile` afterwards; a frozen fixture in a test folder is '
+      'left as it is [2026-12-31]', () async {
+    trackLocks();
+    // A package with no hosted dependencies, so pub runs offline.
+    write(
+      'code/sub/tom_p/pubspec.yaml',
+      'name: tom_p\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+    );
+    write('code/sub/tom_p/lib/tom_p.dart', '');
+    write(
+      'code/sub/tool/pubspec.yaml',
+      'name: tool\nenvironment:\n  sdk: ^3.0.0\ndependencies:\n'
+          '  tom_p:\n    path: ../tom_p\n',
+    );
+    write(
+      'code/sub/tool/test/frozen/pubspec.yaml',
+      'name: frozen\nenvironment:\n  sdk: ^3.0.0\ndependencies:\n'
+          '  tom_p:\n    path: ../../../tom_p\n',
+    );
+    for (final dir in ['code/sub/tool', 'code/sub/tool/test/frozen']) {
+      // The tree's stand-in lock is no lock pub can read.
+      final old = File(abs('$dir/pubspec.lock'));
+      if (old.existsSync()) old.deleteSync();
+      final r = Process.runSync('dart', [
+        'pub',
+        'get',
+        '--offline',
+      ], workingDirectory: abs(dir));
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+    }
+    git('code/sub', ['add', '-f', 'tool/pubspec.lock', 'tool/pubspec.yaml']);
+    git('code/sub', ['commit', '-q', '-m', 'path consumer']);
+    // The release: tom_p's pubspec moves on; the locks still say 1.0.0.
+    write(
+      'code/sub/tom_p/pubspec.yaml',
+      'name: tom_p\nversion: 1.1.0\nenvironment:\n  sdk: ^3.0.0\n',
+    );
+    Future<(int, String)> enforce(String dir) async {
+      final r = await Process.run('dart', [
+        'pub',
+        'get',
+        '--offline',
+        '--enforce-lockfile',
+      ], workingDirectory: abs(dir));
+      return (r.exitCode, '${r.stdout}${r.stderr}');
+    }
+
+    expect((await enforce('code/sub/tool')).$1, isNot(0));
+    final out = StringBuffer();
+    final code = await moveConsumers(
+      tomRoot: root,
+      name: 'tom_p',
+      version: '1.1.0',
+      sink: out,
+      index: MapPubDevIndex(const []),
+      environment: {'PUB_CACHE': pubCache()},
+      runner: (command, cwd) => runLocksProcess([...command, '--offline'], cwd),
+    );
+    expect(code, 0, reason: '$out');
+    expect('$out', contains('refreshed code/sub/tool: 1.0.0 -> 1.1.0'));
+    expect(
+      [
+        for (final l in '$out'.split('\n'))
+          if (l.trim().startsWith('LOCK ')) l.trim(),
+      ],
+      ['LOCK code/sub\ttool/pubspec.lock'],
+    );
+    final (after, why) = await enforce('code/sub/tool');
+    expect(after, 0, reason: why);
+    expect(read('code/sub/tool/test/frozen/pubspec.lock'), contains('1.0.0'));
+    expect('$out', isNot(contains('frozen')));
+  });
+
   test('BK-LCK-11: --commit-dirty commits a modified tracked application '
       'lock that resolves, by path, as `Locks: refresh (<host>)`; one that '
       'does not resolve stays and is named; --dry-run commits nothing '

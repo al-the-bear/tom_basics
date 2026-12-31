@@ -68,7 +68,8 @@ class LockConsumer {
   final String before;
   String? after;
 
-  /// `upgraded`, `held` or `failed`.
+  /// `upgraded`, `held` or `failed`; a path consumer `refreshed` or
+  /// `failed`.
   String outcome = 'pending';
   String detail = '';
 
@@ -380,6 +381,23 @@ class _LocksRun {
       }
     }
     var stale = 0, held = 0;
+    // A path entry recorded at a version its path package no longer
+    // declares makes `pub get --enforce-lockfile` refuse a tracked lock
+    // (build_tom pathlocks1). Judged for the tracked application locks only,
+    // with or without --all, and without pub.dev.
+    for (final a in apps) {
+      if (isIgnored(a.repository, a.lockPath) || !_tracked(a)) continue;
+      final lockText = _read(p.join(a.directory, 'pubspec.lock'));
+      if (lockText == null) continue;
+      for (final e in stalePathEntries(a.directory, lockText)) {
+        stale++;
+        final label = rel(a.directory);
+        sink.writeln(
+          'STALE $label: ${e.name} ${e.locked} -> ${e.current} (path; '
+          'repair: buildkit :locks --upgrade --path $label, or pub get there)',
+        );
+      }
+    }
     String? notMeasured;
     for (final dir in locks) {
       final lockText = _read(p.join(dir, 'pubspec.lock'));
@@ -730,18 +748,35 @@ class _LocksRun {
     sink.writeln(
       '$level lock(s) already at the target, ${consumers.length} behind',
     );
+    final pathConsumers = _pathConsumers(name);
+    if (pathConsumers.isNotEmpty) {
+      sink.writeln(
+        '${pathConsumers.length} lock(s) take $name by path at a version '
+        'its pubspec no longer declares',
+      );
+    }
     if (dryRun) {
       for (final c in consumers) {
         sink.writeln('    would upgrade ${rel(c.path)}: ${c.before}');
+      }
+      for (final (dir, e) in pathConsumers) {
+        sink.writeln(
+          '    would refresh ${rel(dir)}: ${e.locked} -> ${e.current} '
+          '(path; pub get)',
+        );
       }
       return 0;
     }
     dropVersionsCache(name);
     await upgradeConsumers(consumers, name, target, withTests: withTests);
+    final refreshed = await _refreshPathConsumers(pathConsumers, name);
     writeLockLines([
       for (final c in consumers)
         if (c.outcome == 'upgraded') ?trackedLock(c.path),
+      for (final r in refreshed)
+        if (r.outcome == 'refreshed') ?trackedLock(r.path),
     ]);
+    consumers.addAll(refreshed);
     final counts = <String, int>{};
     for (final c in consumers) {
       counts[c.outcome] = (counts[c.outcome] ?? 0) + 1;
@@ -758,11 +793,78 @@ class _LocksRun {
     );
     final bad = consumers.where(
       (c) =>
-          c.outcome != 'upgraded' ||
+          (c.outcome != 'upgraded' && c.outcome != 'refreshed') ||
           c.tests.startsWith('failed') ||
           c.tests == 'unknown',
     );
     return bad.isEmpty ? 0 : 1;
+  }
+
+  /// The locks below the walk that take [name] by path (a path dependency
+  /// or a `pubspec_overrides.yaml`: the lock records it with `source:
+  /// path`) at a version its pubspec no longer declares (build_tom
+  /// pathlocks1): after a release `pub get --enforce-lockfile` refuses them.
+  ///
+  /// A frozen fixture is exempt by its place, as for the lock policy: a lock
+  /// in a test, example or template folder, a `zom_` fixture or a fork
+  /// under `tom_ai/xternal` is left as it is.
+  List<(String, StalePathEntry)> _pathConsumers(String name) => [
+    for (final dir in walkLocks(within ?? tomRoot).packages)
+      if (!_exemptPlace(dir))
+        for (final e in stalePathEntries(
+          dir,
+          _read(p.join(dir, 'pubspec.lock')) ?? '',
+        ))
+          if (e.name == name) (dir, e),
+  ];
+
+  bool _exemptPlace(String dir) {
+    final r = p.split(p.relative(dir, from: tomRoot)).join('/');
+    return isLockExcludedPath(r) || isXternalFork(r);
+  }
+
+  /// `pub get` in each of [found] (it writes the path package's version and
+  /// moves nothing else), one line per lock as `refreshed` or `failed`.
+  /// Returns the results as consumers: `refreshed` ones are listed for the
+  /// commit, failed ones make the run fail.
+  Future<List<LockConsumer>> _refreshPathConsumers(
+    List<(String, StalePathEntry)> found,
+    String name,
+  ) async {
+    final out = <LockConsumer>[];
+    for (final (dir, e) in found) {
+      final tool = isFlutterPubspec(_read(p.join(dir, 'pubspec.yaml')) ?? '')
+          ? 'flutter'
+          : 'dart';
+      final c = LockConsumer(dir, e.locked);
+      final (code, output) = await runner([tool, 'pub', 'get'], dir);
+      final left = stalePathEntries(
+        dir,
+        _read(p.join(dir, 'pubspec.lock')) ?? '',
+      ).where((x) => x.name == name);
+      if (code != 0) {
+        c
+          ..outcome = 'failed'
+          ..detail = lastLine(output, code);
+      } else if (left.isEmpty) {
+        c
+          ..outcome = 'refreshed'
+          ..after = e.current
+          ..detail = 'path';
+      } else {
+        c
+          ..outcome = 'failed'
+          ..detail = 'pub get left $name at ${left.first.locked}';
+      }
+      final line = StringBuffer(
+        '    ${c.outcome.padRight(8)} ${rel(dir)}: ${e.locked} -> '
+        '${c.after ?? e.current}',
+      );
+      line.write('  (${c.detail})');
+      sink.writeln(line);
+      out.add(c);
+    }
+    return out;
   }
 
   /// pub keeps a package's version listing in the pub cache for a while, so

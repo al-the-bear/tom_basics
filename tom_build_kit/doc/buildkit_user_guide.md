@@ -1466,12 +1466,12 @@ mode to the packages at or below a folder (relative to the current folder, else 
 
 | Mode | What it does |
 | --- | --- |
-| `--check` (default) | FAIL for an application whose lock is ignored or not tracked; STALE for each hosted `tom_*` resolution behind pub.dev, HELD for one whose newer versions need something the lock does not resolve (no failure). `--all` judges every lock below the walk. Offline: NOT MEASURED, exit 2 |
+| `--check` (default) | FAIL for an application whose lock is ignored or not tracked; STALE for each hosted `tom_*` resolution behind pub.dev, HELD for one whose newer versions need something the lock does not resolve (no failure); STALE also for a package a tracked application lock takes by path at a version its pubspec no longer declares (`(path; repair: buildkit :locks --upgrade --path <package>, or pub get there)`, judged without pub.dev), since `pub get --enforce-lockfile` refuses that lock. `--all` judges every lock below the walk. Offline: NOT MEASURED, exit 2 |
 | `--apply` | write the anchored `!/pubspec.lock` re-include into each application's `.gitignore`; commits nothing |
 | `--enforce`, `--refresh` | `pub get --enforce-lockfile` in each application with a tracked lock; `--refresh` runs `pub get` (never an upgrade) where it fails and names the lock it rewrote |
 | `--upgrade-for <package path>` | before a todo's checks: `pub upgrade` (never `--major-versions`) in the package and every application depending on it, then `LOCK <repository> TAB <lock>` per tracked lock it changed, for the todo's commit |
-| `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; it drops the pub cache's version listing `<cache>/hosted/pub.dev/.cache/<name>-versions.json` first (not with `--dry-run`) and prints LOCK lines for the upgraded tracked locks; `--test` runs testkit in each upgraded package; `:publish` runs it after each upload |
-| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held`. `--libraries-only` moves only the ignored (library) locks and leaves the tracked ones as committed (counted); a library lock HELD by a resolution of its own lock (not by the package's own constraint) then gets a plain `pub upgrade` and is assessed again |
+| `--consumers-of <package>` | after a release: `pub upgrade --unlock-transitive <package>` in every package whose lock resolves an older hosted version (target `--target-version`, else pub.dev's latest); `upgraded`, `held` (tried twice) or `failed`; it drops the pub cache's version listing `<cache>/hosted/pub.dev/.cache/<name>-versions.json` first (not with `--dry-run`) and prints LOCK lines for the upgraded tracked locks; `--test` runs testkit in each upgraded package; a lock that takes the package by path at a version its pubspec no longer declares gets `pub get` (`refreshed`, its LOCK line too), except in a test, example or template folder, a `zom_` fixture or a fork (a frozen fixture); `:publish` runs it after each upload |
+| `--upgrade` | the repair of a stale lock: `pub upgrade --unlock-transitive <the stale tom_* packages>` in every lock with one, never a plain `pub upgrade` (no third-party package moves); then the packages reaching a moved one by `path:`, with the moved names they lock; HELD for a resolution that cannot move; LOCK lines for tracked locks; the summary `locks: <n> moved, <m> held`. A lock with a path entry its path package's pubspec no longer declares gets `pub get` and lists `<name> <old> -> <new> (path)`. `--libraries-only` moves only the ignored (library) locks and leaves the tracked ones as committed (counted); a library lock HELD by a resolution of its own lock (not by the package's own constraint) then gets a plain `pub upgrade` and is assessed again |
 | `--commit-dirty` | commit each modified tracked application lock whose `pub get --enforce-lockfile` passes, by path, as `Locks: refresh (<host>)` (`--host`); LOCKCOMMIT / LOCKFAIL lines |
 
 `--dry-run` lists what a writing mode would do and runs nothing. Exit codes: 0 nothing to report, 1 a problem, a stale
@@ -1532,8 +1532,11 @@ did not go out. A package with `publish_to: none` is left out. Per package:
 7. The consumers' locks: `:locks --consumers-of <name> --target-version <version>` over the Tom root (the folder
    holding `.tom/tom_root.yaml`): the pub cache's version listing of the package is dropped, every lock that resolves
    an older hosted version moves onto the release, and `LOCK <repository> TAB <lock>` names each tracked lock it
-   changed, to commit by path once `dart analyze` passes. A held or failed consumer fails the package (exit 1; file it
-   in its quest), but the release is out and the run goes on with the next package.
+   changed, to commit by path once `dart analyze` passes. A lock that takes the package by path (a path dependency or a
+   `pubspec_overrides.yaml`) at the version it had gets `pub get` (`refreshed`), with its LOCK line too, so
+   `pub get --enforce-lockfile` keeps passing; a test, example or template folder, a `zom_` fixture and a fork are left
+   as they are. A held or failed consumer fails the package (exit 1; file it in its quest), but the release is out and
+   the run goes on with the next package.
 
 `--dry-run` stops after step 5; a package already on pub.dev moves no consumers. Exit codes: 0 every package
 published, passed or left out; 1 a package failed or was refused (nothing after it was published), or a consumer of a
