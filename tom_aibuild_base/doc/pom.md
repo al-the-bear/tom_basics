@@ -59,6 +59,16 @@ The `-archived` / `-deleted` suffix sits on the first dot-segment, so every kind
 - `lookup('<quest>/<id>')` finds a todo by its qualified name;
 - `resolve(hit)` follows a reference entry to its record, through chains, and gives null for a loop or a missing record.
 
+## The corpus below the Tom root
+
+`corpusFiles()` gives every `*.todo.yaml` below the Tom root (`corpusRoot`: the root given, else the folder holding `_ai`). The paths are relative with `/`, sorted, and each file is listed once: the walk follows no link and dedupes by real path. `readCorpus()` reads them all tolerantly. This is the corpus the `_ai` check rules judge. The walk leaves out:
+
+- the build and tool folders (`corpusSkippedFolders`: `.git`, `node_modules`, `build`, `.dart_tool`, `.venv`, `ztmp`);
+- test fixture folders (`corpusFixtureFolders`: any folder named `fixtures` or `test`): a todo file below one is a test's input;
+- linked worktrees beside a main clone (`isLinkedWorktree`): a `<clone>@<branch>` folder whose `.git` file points into `.git/worktrees/` is a branch's copy.
+
+A session folder such as `sessions/default@default` has the `@` but no `.git` file, and stays. `findCorpusFiles` in `lib/src/pom/corpus_walk.dart` is the one definition of the walk: the check rules' `AiCorpus.onDisk` uses it through the POM. The TypeScript API's `findCorpusFiles` follows the same rules, and the conformance case `todo_corpus_walk` holds the two to the same file list.
+
 ## Writing
 
 Every write is a splice into the file's own text: comments, key order and unknown keys stay as written, and only the changed keys' lines differ. A write:

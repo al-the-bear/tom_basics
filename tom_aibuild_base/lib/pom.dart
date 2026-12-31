@@ -19,6 +19,16 @@ export 'src/pom/blocking.dart'
         pomSameRefs,
         pomSyncBlockingAfterWrite,
         pomTodoScopeOf;
+export 'src/pom/corpus_walk.dart'
+    show
+        corpusFixtureFolders,
+        corpusRelativePath,
+        corpusSkippedFolders,
+        corpusSuffix,
+        findCorpusFiles,
+        isCorpusFileEntry,
+        isLinkedWorktree,
+        skippedCorpusFolder;
 export 'src/pom/pom.dart'
     show Pom, PomFileChange, PomTodoCorpus, PomTodoHit, PomWriteResult;
 export 'src/pom/todo_edit.dart'

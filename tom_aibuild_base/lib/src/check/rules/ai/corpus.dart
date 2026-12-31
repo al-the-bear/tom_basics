@@ -26,53 +26,18 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../../../pom/corpus_walk.dart';
+import '../../../pom/pom.dart';
 import '../../rule.dart';
 
-/// Folder names no corpus walk enters (`SKIP_DIRS` of the guard).
-const corpusSkippedFolders = {
-  '.git',
-  'node_modules',
-  'build',
-  '.dart_tool',
-  '.venv',
-  'ztmp',
-};
-
-/// Folders of test fixtures, never live todo files: a `*.todo.yaml` below
-/// one is a test's input (a conformance fixture, a test's corpus), wherever
-/// it is.
-const corpusFixtureFolders = {'fixtures', 'test'};
-
-/// Whether [dir] is a linked worktree beside a main clone
-/// (`<main clone>@<branch>`): a name holding `@` and a `.git` file pointing
-/// into the main clone's `.git/worktrees/`. Its files are a branch's copy,
-/// not the live corpus. A session folder (`sessions/default@default`) has
-/// the `@` but no such `.git` file, and stays.
-bool isLinkedWorktree(Directory dir) {
-  if (!p.basename(dir.path).contains('@')) return false;
-  final git = File(p.join(dir.path, '.git'));
-  if (!git.existsSync()) return false;
-  try {
-    final text = git.readAsStringSync();
-    return text.startsWith('gitdir:') &&
-        text.replaceAll(r'\', '/').contains('/worktrees/');
-  } on FileSystemException {
-    return false;
-  }
-}
-
-/// Whether the corpus walk leaves folder [dir] out: the build and tool
-/// folders ([corpusSkippedFolders]), test fixture folders
-/// ([corpusFixtureFolders]) and linked worktrees ([isLinkedWorktree]).
-bool skippedCorpusFolder(Directory dir) {
-  final name = p.basename(dir.path);
-  return corpusSkippedFolders.contains(name) ||
-      corpusFixtureFolders.contains(name) ||
-      isLinkedWorktree(dir);
-}
-
-/// The suffix of a todo file.
-const corpusSuffix = '.todo.yaml';
+export '../../../pom/corpus_walk.dart'
+    show
+        corpusFixtureFolders,
+        corpusSkippedFolders,
+        corpusSuffix,
+        findCorpusFiles,
+        isLinkedWorktree,
+        skippedCorpusFolder;
 
 /// The marker of the build-tool tests' workspace clone
 /// (`.git/tom_workspace_clone.json`): it mirrors committed state and is no
@@ -170,50 +135,6 @@ List<Map<String, Object?>> todosOf(Object? data) {
   ];
 }
 
-/// Every physical `*.todo.yaml` under [root], relative to it with `/`,
-/// sorted, each exactly once: the walk follows no link, dedupes by real
-/// path, and leaves out the folders [skippedCorpusFolder] names (test
-/// fixtures and linked worktrees hold no live todo file).
-List<String> findCorpusFiles(String root) {
-  final seen = <String, String>{};
-  void walk(Directory dir) {
-    final List<FileSystemEntity> entries;
-    try {
-      entries = dir.listSync(followLinks: false);
-    } on FileSystemException {
-      return;
-    }
-    for (final e in entries) {
-      final name = p.basename(e.path);
-      if (e is Directory) {
-        if (!skippedCorpusFolder(e)) walk(e);
-      } else if (name.endsWith(corpusSuffix) && _isFileEntry(e)) {
-        String real;
-        try {
-          real = e.resolveSymbolicLinksSync();
-        } on FileSystemException {
-          real = e.path;
-        }
-        seen.putIfAbsent(real, () => _rel(root, e.path));
-      }
-    }
-  }
-
-  walk(Directory(root));
-  return seen.values.toList()..sort();
-}
-
-/// Whether a walked entry is a file as `os.walk` lists one: a file, or a
-/// link that resolves to a file (a linked folder is listed but never
-/// entered).
-bool _isFileEntry(FileSystemEntity e) =>
-    e is File ||
-    (e is Link &&
-        FileSystemEntity.typeSync(e.path) == FileSystemEntityType.file);
-
-String _rel(String root, String path) =>
-    p.split(p.relative(path, from: root)).join('/');
-
 /// Every Markdown document under [root] that could carry a qualified todo
 /// reference, relative to it: the trails and histories left out
 /// (`collect_documents` of the guard).
@@ -230,8 +151,8 @@ List<String> findDocuments(String root) {
       final name = p.basename(e.path);
       if (e is Directory) {
         if (!corpusSkippedFolders.contains(name)) walk(e);
-      } else if (name.endsWith('.md') && _isFileEntry(e)) {
-        final rel = _rel(root, e.path);
+      } else if (name.endsWith('.md') && isCorpusFileEntry(e)) {
+        final rel = corpusRelativePath(root, e.path);
         if (!isTrail('/$rel')) out.add(rel);
       }
     }
@@ -264,7 +185,7 @@ List<String> codeRoots(String root, {int depth = 6}) {
         continue;
       }
       if (Directory(p.join(e.path, 'tom_ai', 'core')).existsSync()) {
-        found.add(_rel(root, e.path));
+        found.add(corpusRelativePath(root, e.path));
         continue;
       }
       frontier.add((e.path, level + 1));
@@ -313,7 +234,8 @@ class AiCorpus {
     final texts = <String, String>{};
     final errors = <String, TodoParseError>{};
     final data = <String, Object?>{};
-    final files = findCorpusFiles(root);
+    // The POM's corpus walk: the one definition of which files are live.
+    final files = Pom(aiFolder: p.join(root, '_ai'), root: root).corpusFiles();
     for (final rel in files) {
       final abs = p.joinAll([root, ...rel.split('/')]);
       for (var attempt = 0; attempt < 2; attempt++) {

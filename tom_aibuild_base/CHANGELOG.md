@@ -47,6 +47,11 @@ A breaking change: it is published as the next minor above `main`'s version at t
   API's rules). The edits are also pure functions on a file's text
   (`pomTodoTextWith`, `pomNoteChange`, `pomBlockedByChange`,
   `pomProcessPositionChange`, `pomPlanRelocation`).
+- The corpus walk below the Tom root moved into the POM
+  (`lib/src/pom/corpus_walk.dart`: `findCorpusFiles`, `corpusSkippedFolders`,
+  `corpusFixtureFolders`, `isLinkedWorktree`), the one definition:
+  `Pom.corpusFiles()` / `Pom.readCorpus()` and the `_ai` rules'
+  `AiCorpus.onDisk` use it; `corpus.dart` re-exports the names.
 
 ### Changed
 

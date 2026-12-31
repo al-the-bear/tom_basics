@@ -17,6 +17,7 @@ import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 import 'package:tom_todo_model/tom_todo_model.dart';
 
 import 'blocking.dart';
+import 'corpus_walk.dart';
 import 'todo_edit.dart';
 import 'todo_file_name.dart';
 import 'todo_file_read.dart';
@@ -373,6 +374,27 @@ class Pom {
         : p.join(root!, workspaceFolder);
     return PomTodoFile.read(p.join(folder, 'workspace.todo.yaml'));
   }
+
+  /// The Tom root the whole-tree corpus walk starts at: [root], else the
+  /// folder holding the `_ai` folder.
+  String get corpusRoot => root ?? p.dirname(aiFolder);
+
+  /// Every `*.todo.yaml` below the Tom root ([corpusRoot]), relative to it
+  /// with `/`, sorted, each once (by real path; no link followed): the
+  /// corpus the `_ai` check rules judge. It leaves out the build and tool
+  /// folders, test fixture folders (`fixtures/`, `test/`) and linked
+  /// worktrees beside a main clone, as [findCorpusFiles] defines them; a
+  /// session folder such as `sessions/default@default` stays.
+  List<String> corpusFiles() => findCorpusFiles(corpusRoot);
+
+  /// Every file of [corpusFiles], read tolerantly.
+  PomTodoCorpus readCorpus() => PomTodoCorpus([
+    for (final rel in corpusFiles())
+      _readCorpusFile(p.joinAll([corpusRoot, ...rel.split('/')])),
+  ]);
+
+  PomTodoFile _readCorpusFile(String path) =>
+      PomTodoFile.read(path, questFolder: pomTodoScopeOf(aiFolder, path).quest);
 
   // --- writing -------------------------------------------------------------
 
