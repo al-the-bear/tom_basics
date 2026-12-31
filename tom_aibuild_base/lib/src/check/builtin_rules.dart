@@ -25,6 +25,7 @@ import 'rules/dart_compiles_rule.dart';
 import 'rules/shipped_imports_rule.dart';
 import 'rules/shipped_paths_rule.dart';
 import 'rules/dartdoc_coverage_rule.dart';
+import 'rules/citation_rules.dart';
 import 'rules/cli_options_rule.dart';
 import 'rules/duplicated_doc_lines_rule.dart';
 import 'rules/release_set_rules.dart';
@@ -127,6 +128,8 @@ const List<CheckRule> builtinRules = [
   ReleaseArchiveIgnoresRule(),
   DuplicatedDocLinesRule(),
   CliOptionsRule(),
+  TodoCitationsRule(),
+  RegisterIdsRule(),
   DownstreamRule(),
   DocsFiguresRule(),
   DocsIndexRule(),

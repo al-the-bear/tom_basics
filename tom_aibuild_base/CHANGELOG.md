@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.58.0
+
+### Added
+
+- The rules `docs.todo-citations` (a quest-todo id a document set cites names
+  exactly one open todo of the configured quests: `.closed`, `.ambiguous`,
+  `.unresolved`, the inline `todo-cite` exemptions, a token vocabulary) and
+  `docs.register-ids` (an id of a family, `prefix`, cited under `roots` has a
+  row of its register table, `register: {file, section}`: `.undefined`,
+  `.duplicate`, `.no-register`), both repository rules configured per
+  documentation set, paths relative to the workspace folder.
+- `docs.section-refs` takes `convention` (a name or a list; `default`, the
+  questions it always asked, and `index-md`): a documentation set whose
+  `index.md` owns its citation convention, configured in `indexMd` (`index`,
+  `corpusDocuments`, `readmes`, `docFolders`, `sources`, `shortNames`, and the
+  corpus closure `closure` / `coveredFolders`): `.no-such-section`,
+  `.stale-exhibit`, `.uncovered`.
+- The libraries behind them (`citation_coverage.dart`, `register_ids.dart`,
+  `section_citations.dart`, `todo_citations.dart`), exported. From
+  tom_specs_clitool's citation gates (tom_specs checksplit8).
+
 ## 0.57.0
 
 ### Added

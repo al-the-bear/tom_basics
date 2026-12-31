@@ -139,6 +139,8 @@ checks:
       'release.archive-ignores': 'repository',
       'code.duplicated-doc-lines': 'project',
       'docs.cli-options': 'project',
+      'docs.todo-citations': 'repository',
+      'docs.register-ids': 'repository',
       'dart.downstream': 'workspace',
       'docs.figures': 'repository',
       'docs.index': 'repository',

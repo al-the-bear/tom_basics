@@ -137,6 +137,8 @@ void main() {
       'release.archive-ignores',
       'code.duplicated-doc-lines',
       'docs.cli-options',
+      'docs.todo-citations',
+      'docs.register-ids',
       'dart.downstream',
       'docs.figures',
       'docs.index',

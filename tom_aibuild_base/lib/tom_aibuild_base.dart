@@ -156,6 +156,12 @@ export 'src/check/rules/shipped_paths_rule.dart'
         defaultShippedScriptDirs,
         findEscapingPathLiterals,
         notAPathMarker;
+export 'src/check/citations/citation_coverage.dart';
+export 'src/check/citations/register_ids.dart';
+export 'src/check/citations/section_citations.dart';
+export 'src/check/citations/todo_citations.dart';
+export 'src/check/rules/citation_rules.dart'
+    show RegisterIdsRule, TodoCitationsRule;
 export 'src/check/rules/cli_options_rule.dart'
     show CliOptionsRule, cliTableRows, declaredCliCommands;
 export 'src/check/rules/duplicated_doc_lines_rule.dart'

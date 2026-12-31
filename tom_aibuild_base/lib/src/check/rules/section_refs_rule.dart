@@ -78,6 +78,7 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 
 import '../rule.dart';
+import 'section_refs_index_md.dart';
 import '../snapshot.dart';
 import 'package_docs.dart' show stringList;
 
@@ -846,7 +847,7 @@ class SectionRefsRule extends CheckRule {
   String get id => 'docs.section-refs';
 
   @override
-  int get version => 2;
+  int get version => 3;
 
   @override
   String get title =>
@@ -878,6 +879,29 @@ class SectionRefsRule extends CheckRule {
 
   @override
   List<RuleParameter> get parameters => const [
+    RuleParameter(
+      'convention',
+      defaultValue: 'default',
+      description:
+          'The convention, or a list of them: `default` (the three questions '
+          'over the repository\'s tracked files) and `index-md` (a '
+          'documentation set whose `index.md` owns its citation convention, '
+          'configured in `indexMd`).',
+    ),
+    RuleParameter(
+      'indexMd',
+      defaultValue: null,
+      description:
+          'The `index-md` convention\'s documentation set, paths relative to '
+          'the workspace folder: `index` (the folder whose `index.md` owns '
+          'the convention; its `*.md` are the set), `corpusDocuments` (set '
+          'documents elsewhere), `readmes`, `docFolders` (Markdown read '
+          'recursively), `sources` (source trees whose comments are read), '
+          '`shortNames` (a short name -> the document it stands for, e.g. '
+          '`SOM: som_multiplatform_spec_model.md`), `closure` (package '
+          'folders whose citing files must be reached) and `coveredFolders` '
+          '(folders counted as reached).',
+    ),
     RuleParameter(
       'codeFolders',
       defaultValue: defaultSectionCodeFolders,
@@ -984,6 +1008,33 @@ class SectionRefsRule extends CheckRule {
 
   @override
   Future<List<RuleFinding>> check(RuleContext context) async {
+    final setting = context.parameters['convention'];
+    final conventions = setting is String
+        ? [setting]
+        : stringList(setting, const ['default']);
+    final unknown = [
+      for (final c in conventions)
+        if (c != 'default' && c != 'index-md') c,
+    ];
+    if (unknown.isNotEmpty) {
+      return [
+        RuleFinding(
+          'docs.section-refs.bad-setting',
+          '`convention` names ${unknown.join(', ')}: the conventions are '
+              '`default` and `index-md`',
+        ),
+      ];
+    }
+    return [
+      if (conventions.contains('default')) ...await _checkDefault(context),
+      if (conventions.contains('index-md'))
+        ...checkIndexMdConvention(context, context.parameters['indexMd']),
+    ];
+  }
+
+  /// The default convention: the three questions of the library
+  /// documentation over the repository's tracked files.
+  Future<List<RuleFinding>> _checkDefault(RuleContext context) async {
     final s = context.snapshot;
     final params = context.parameters;
     List<String> list(String name, List<String> fallback) =>
