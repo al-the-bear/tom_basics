@@ -54,6 +54,7 @@ committed JSON schemas of the build files and of the model's JSON
 | `VanishedNamesRule` | `dartdoc.vanished-names` | [The link and reference rules](#the-link-and-reference-rules) |
 | `LocksTrackedRule` | `locks.tracked` | [The lock policy](#the-lock-policy) |
 | `LocksCurrentRule` | `locks.current` | [The lock policy](#the-lock-policy) |
+| `LocksPathRule` | `locks.path` | [The lock policy](#the-lock-policy) |
 | `LocksSdkRule` | `locks.sdk` | [The lock policy](#the-lock-policy) |
 | `ConfigReferenceRule` | `docs.config-reference` | [The document rules](#the-document-rules) |
 | `ApiNamesRule` | `docs.api-names` | [The document rules](#the-document-rules) |
@@ -212,6 +213,7 @@ until its count is lowered.
 | `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
 | `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
 | `locks.sdk` | `project` | an application's SDK minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not below what its tracked lock needs (`sdks:`): `.below`, fixed by raising the constraint to the lock's range — below it, `pub get --enforce-lockfile` fails on SDKs the package claims to support |
+| `locks.path` | `project` | every package an application's tracked lock takes by path (a path dependency or a `pubspec_overrides.yaml`) is recorded at the version that package's `pubspec.yaml` declares: `.stale` names the package, the recorded and the declared version and the repair — after a release of the path package `pub get --enforce-lockfile` refuses the lock. A path package without a pubspec or a version is not judged; a frozen fixture is exempt by its place (test and example folders are no applications) or by a `checks:` exception |
 
 Which packages are applications is derived from the tracked files, so the set
 follows the packages; `zom_` fixtures, templates, packages in a test or example
@@ -235,7 +237,7 @@ package and its locked dependencies, transitively) that excludes every version
 that would do; when a `tom_*` dependency's every allowed version is held in
 turn; or when another locked `tom_*` package excludes it with no published
 version admitting it. A third-party dependency nothing else keeps moves with the
-package, so the resolution is stale and `buildkit :locks --upgrade` moves it. The three rules read git's index and
+package, so the resolution is stale and `buildkit :locks --upgrade` moves it. The four rules read git's index and
 are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.
@@ -252,7 +254,12 @@ never a plain `pub upgrade` (it would move third-party dependencies too), never
 `path:` (a fixture below its host) follows with the moved names it locks. Each
 package's result is `moved`, `held` (a held resolution is reported and not
 tried; a stale one pub left behind is held too) or `failed` (pub's last line);
-the report's one summary line is `locks: <n> moved, <m> held`. Library locks
+the report's one summary line is `locks: <n> moved, <m> held`. A lock with a
+path entry recorded at a version other than its path package's pubspec (what
+`locks.path` reports) gets `dart|flutter pub get`, which writes the current
+version and moves nothing else; a lock the hosted pass upgraded is read again
+first, since `pub upgrade` refreshes path entries too. The entries that moved
+are listed as `<name> <old> -> <new> (path)`. Library locks
 (untracked) by default; a tracked application lock only with `includeTracked`,
 since moving one means a commit. Offline nothing runs and the report says the
 locks were not measured. `buildkit :locks --upgrade` and the `:pubget` pre-step

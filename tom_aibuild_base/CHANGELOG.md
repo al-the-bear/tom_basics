@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.53.0
+
+### Added
+
+- `locks.path`: every package an application's tracked lock takes by path
+  (a path dependency or a `pubspec_overrides.yaml`) is recorded at the
+  version its `pubspec.yaml` declares; `.stale` names the package, both
+  versions and the repair (`buildkit :locks --upgrade --path <package>`, or
+  `pub get` there). After a release of the path package
+  `pub get --enforce-lockfile` refuses such a lock (the fleet builds of
+  2026-12-29). `stalePathEntries` and `pathPackageVersion` read it.
+  AIBBAS-LCK-22.
+- `repairLocks` (and so `buildkit :locks --upgrade` and the `:pubget`
+  pre-step) runs `pub get` in a lock with a stale path entry, after the
+  hosted pass, and lists the entries that moved as
+  `<name> <old> -> <new> (path)`. AIBBAS-LRP-9 (build_tom pathlocks1).
+
 ## 0.52.2
 
 ### Changed

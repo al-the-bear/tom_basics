@@ -4,13 +4,15 @@
 /// application's tracked lock is not behind the newest pub.dev version of a
 /// `tom_*` package that its constraint allows — and `locks.sdk` — an
 /// application's `pubspec.yaml` SDK minimum is not below what its tracked lock
-/// needs.
+/// needs — and `locks.path` — a package an application's tracked lock takes
+/// by path is recorded at the version its pubspec declares.
 library;
 
 import 'dart:io';
 
 import '../../locks/applications.dart';
 import '../../locks/lock_currency.dart';
+import '../../locks/path_entries.dart';
 import '../../locks/pub_dev.dart';
 import '../rule.dart';
 import 'rule_process.dart';
@@ -179,6 +181,72 @@ class LocksCurrentRule extends CheckRule {
             evidence: r.name,
             repeat: 'buildkit :locks --upgrade --path ${context.scope.path}',
           ),
+    ];
+  }
+}
+
+/// `locks.path`: every package an application's tracked lock takes by path
+/// (a path dependency, a `pubspec_overrides.yaml`) is recorded at the
+/// version that package's `pubspec.yaml` declares. A release of the path
+/// package leaves the lock at the old version, and `pub get
+/// --enforce-lockfile` then refuses it on every host (build_tom pathlocks1).
+/// A frozen fixture is exempt by its place (test and example folders are no
+/// applications) or by a `checks:` exception.
+class LocksPathRule extends CheckRule {
+  const LocksPathRule();
+
+  @override
+  String get id => 'locks.path';
+
+  @override
+  int get version => 1;
+
+  @override
+  String get title =>
+      'An application\'s lock records its path packages at their version';
+
+  @override
+  String get rationale =>
+      'build_tom pathlocks1: the fleet binaries build of 2026-12-29 failed '
+      '`pub get --enforce-lockfile` where a tracked lock still named the '
+      'version a path package had before its release';
+
+  @override
+  RuleRunClass get runClass => RuleRunClass.project;
+
+  @override
+  RuleTarget get target => const RuleTarget(natures: dartNatures);
+
+  /// It reads the path packages' pubspecs, outside the project: never
+  /// cached.
+  @override
+  RuleInputs get inputs => const RuleInputs(
+    globs: ['pubspec.yaml', 'pubspec.lock'],
+    tools: ['git'],
+    deterministic: false,
+  );
+
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async {
+    final dir = context.snapshot.absolute(context.scope.path);
+    final tracked = trackedFiles(dir);
+    final app = _applicationOf(context, tracked);
+    if (app == null || !tracked.contains('pubspec.lock')) return const [];
+    final lock = '${context.scope.path}/pubspec.lock';
+    final lockText = context.snapshot.text(lock);
+    if (lockText == null) return const [];
+    return [
+      for (final e in stalePathEntries(dir, lockText))
+        RuleFinding(
+          'locks.path.stale',
+          '${e.name} is recorded at ${e.locked}, but its path package '
+              'declares ${e.current}: `pub get --enforce-lockfile` refuses '
+              'the lock',
+          file: lock,
+          evidence: e.name,
+          repeat: 'buildkit :locks --upgrade --path ${context.scope.path} '
+              '(or `pub get` there), then commit the lock',
+        ),
     ];
   }
 }

@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import 'applications.dart';
 import 'lock_currency.dart';
+import 'path_entries.dart';
 import 'pub_dev.dart';
 import 'pub_lock.dart';
 
@@ -247,7 +248,90 @@ Future<LockRepairReport> repairLocks({
           : LockRepairOutcome.unchanged;
     }
   }
+  await _repairPathEntries(
+    report,
+    packages: packages,
+    runner: runner,
+    includeTracked: includeTracked,
+    dryRun: dryRun,
+    isTracked: isTracked,
+  );
   return report;
+}
+
+/// The path entries of every lock of [packages] (build_tom pathlocks1): an
+/// entry whose recorded version is not the path package's pubspec version
+/// gets `pub get` (it writes the current version and moves nothing else).
+/// A lock the hosted pass already upgraded is read again first: `pub
+/// upgrade` refreshes the path entries too. The entries that moved are
+/// listed as `<name> <old> -> <new> (path)`; a run that leaves one behind
+/// is held with the entry named.
+Future<void> _repairPathEntries(
+  LockRepairReport report, {
+  required List<String> packages,
+  required LockRepairRunner runner,
+  required bool includeTracked,
+  required bool dryRun,
+  required bool Function(String dir) isTracked,
+}) async {
+  final byDir = {for (final r in report.results) p.normalize(r.directory): r};
+  for (final dir in packages) {
+    final lockPath = p.join(dir, 'pubspec.lock');
+    final before = _read(lockPath);
+    if (before == null) continue;
+    final stale = stalePathEntries(dir, before);
+    if (stale.isEmpty) continue;
+    final tracked = isTracked(dir);
+    if (tracked && !includeTracked) continue;
+    final existing = byDir[p.normalize(dir)];
+    final result = existing ?? LockRepairResult(dir, tracked: tracked);
+    final note = stale.join(', ');
+    result.reason = result.reason.isEmpty ? note : '${result.reason}; $note';
+    final command = [
+      isFlutterPubspec(_read(p.join(dir, 'pubspec.yaml')) ?? '')
+          ? 'flutter'
+          : 'dart',
+      'pub',
+      'get',
+    ];
+    if (existing == null) report.results.add(result);
+    if (dryRun) {
+      if (existing == null || existing.command.isEmpty) {
+        result
+          ..command = command
+          ..outcome = LockRepairOutcome.wouldMove;
+      }
+      continue;
+    }
+    if (existing != null && existing.outcome == LockRepairOutcome.failed) {
+      continue;
+    }
+    final (code, output) = await runner(command, dir);
+    if (existing == null || existing.command.isEmpty) result.command = command;
+    final after = _read(lockPath);
+    if (after != before) result.lockChanged = true;
+    if (code != 0) {
+      result
+        ..outcome = LockRepairOutcome.failed
+        ..detail = _lastLine(output, code);
+      continue;
+    }
+    final left = stalePathEntries(dir, after ?? '');
+    final leftNames = {for (final e in left) e.name};
+    for (final e in stale) {
+      if (!leftNames.contains(e.name)) result.moved.add('$e');
+    }
+    for (final e in left) {
+      result.held.add('$e did not move');
+    }
+    // A hosted resolution the earlier pass held stays held; otherwise the
+    // path repair decides.
+    final hostedHeld =
+        existing != null && existing.outcome == LockRepairOutcome.held;
+    result.outcome = left.isNotEmpty || hostedHeld
+        ? LockRepairOutcome.held
+        : LockRepairOutcome.moved;
+  }
 }
 
 /// [repairLocks] over every package with a lock below [scope] (a package or

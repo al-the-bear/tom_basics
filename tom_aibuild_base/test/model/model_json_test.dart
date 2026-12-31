@@ -106,6 +106,7 @@ checks:
       'locks.tracked': 'project',
       'locks.current': 'project',
       'locks.sdk': 'project',
+      'locks.path': 'project',
       'docs.config-reference': 'project',
       'docs.api-names': 'project',
       'docs.api-summary': 'project',

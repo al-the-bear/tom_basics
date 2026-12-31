@@ -104,6 +104,7 @@ void main() {
       'locks.tracked',
       'locks.current',
       'locks.sdk',
+      'locks.path',
       'docs.config-reference',
       'docs.api-names',
       'docs.api-summary',
