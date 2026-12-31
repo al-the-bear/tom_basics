@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.120.2
+
+### Changed
+
+- On tom_aibuild_base ^0.56.0: `buildkit :check` carries the rule
+  `code.duplicated-doc-lines` (the doc lines forked sources state alike,
+  held to a committed baseline that may shrink and never grow).
+
 ## 1.120.1
 
 ### Fixed
