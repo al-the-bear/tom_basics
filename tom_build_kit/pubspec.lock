@@ -685,10 +685,10 @@ packages:
     dependency: "direct main"
     description:
       name: tom_aibuild_base
-      sha256: ae2418b19d1fffb40dd1fbcae6991d8d3a1f8770d5ad01e6c73d181788bd938d
+      sha256: "53dc682cd9bf0f6fc97ef4c60bdcdd427af7698da483d3c7a5ec84192034f688"
       url: "https://pub.dev"
     source: hosted
-    version: "0.56.0"
+    version: "0.57.0"
   tom_build_base:
     dependency: "direct main"
     description:

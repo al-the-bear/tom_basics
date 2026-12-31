@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.120.3
+
+### Changed
+
+- On tom_aibuild_base ^0.57.0 and tom_build_base 2.84.2: `buildkit :check`
+  carries the rule `docs.cli-options` (a tool's README command table
+  against its `--dump-definitions`), and `--dump-definitions` writes valid
+  YAML.
+
 ## 1.120.2
 
 ### Changed
