@@ -68,8 +68,8 @@ class LockConsumer {
   final String before;
   String? after;
 
-  /// `upgraded`, `held` or `failed`; a path consumer `refreshed` or
-  /// `failed`.
+  /// `upgraded`, `raised` (its constraint raised to the release), `held`
+  /// or `failed`; a path consumer `refreshed` or `failed`.
   String outcome = 'pending';
   String detail = '';
 
@@ -162,6 +162,7 @@ class LocksExecutor extends CommandExecutor {
         _value(o['consumers-of'])!,
         targetVersion: _value(o['target-version']),
         withTests: o['test'] == true,
+        raise: o['no-raise'] != true,
       ),
       _ => await run.check(everyLock: o['all'] == true),
     };
@@ -234,6 +235,7 @@ Future<int> moveConsumers({
   LocksProcessRunner runner = runLocksProcess,
   PubDevIndex? index,
   Map<String, String>? environment,
+  bool raise = true,
 }) async {
   final model = await LocksExecutor._discover(p.normalize(p.absolute(tomRoot)));
   return _LocksRun(
@@ -243,7 +245,7 @@ Future<int> moveConsumers({
     index: index ?? HttpPubDevIndex(),
     dryRun: false,
     environment: environment,
-  ).consumersOf(name, targetVersion: version, withTests: false);
+  ).consumersOf(name, targetVersion: version, withTests: false, raise: raise);
 }
 
 class _LocksRun {
@@ -562,6 +564,23 @@ class _LocksRun {
   /// manifest does not list included), else the deepest repository of the
   /// model holding it. Null for an ignored or untracked lock.
   (String, String)? trackedLock(String dir) {
+    final at = repositoryFile(dir, 'pubspec.lock');
+    if (at == null) return null;
+    final (repoName, lockRel, repoAbs) = at;
+    final tracked = Process.runSync('git', [
+      '-C',
+      repoAbs,
+      'ls-files',
+      '--',
+      lockRel,
+    ]).stdout.toString().trim();
+    return tracked.isEmpty ? null : (repoName, lockRel);
+  }
+
+  /// The repository holding [file] of the package at [dir]: its name (the
+  /// root-relative path, `.` the root), [file]'s path in it with `/`, and
+  /// its folder; null outside every repository of the walk.
+  (String, String, String)? repositoryFile(String dir, String file) {
     final real = _realPath(dir);
     final realRoot = _realPath(tomRoot);
     String? top;
@@ -586,17 +605,8 @@ class _LocksRun {
       repoAbs = _realPath(repo.absolutePath);
       repoName = repo.path.isEmpty ? '.' : repo.path;
     }
-    final lockRel = p
-        .split(p.relative(p.join(real, 'pubspec.lock'), from: repoAbs))
-        .join('/');
-    final tracked = Process.runSync('git', [
-      '-C',
-      repoAbs,
-      'ls-files',
-      '--',
-      lockRel,
-    ]).stdout.toString().trim();
-    return tracked.isEmpty ? null : (repoName, lockRel);
+    final rel = p.split(p.relative(p.join(real, file), from: repoAbs)).join('/');
+    return (repoName, rel, repoAbs);
   }
 
   /// `LOCK <repository> TAB <lock>` per entry of [locks], each once.
@@ -714,6 +724,7 @@ class _LocksRun {
     String name, {
     String? targetVersion,
     required bool withTests,
+    bool raise = true,
   }) async {
     var target = targetVersion;
     var source = '--target-version';
@@ -757,7 +768,14 @@ class _LocksRun {
     }
     if (dryRun) {
       for (final c in consumers) {
-        sink.writeln('    would upgrade ${rel(c.path)}: ${c.before}');
+        final own = raise ? _excludingConstraint(c.path, name, target) : null;
+        sink.writeln(
+          own == null
+              ? '    would upgrade ${rel(c.path)}: ${c.before}'
+              : '    would raise ${rel(c.path)}: $name $own -> ^$target '
+                    '(its constraint excludes the release; kept if analyze '
+                    'passes)',
+        );
       }
       for (final (dir, e) in pathConsumers) {
         sink.writeln(
@@ -769,10 +787,21 @@ class _LocksRun {
     }
     dropVersionsCache(name);
     await upgradeConsumers(consumers, name, target, withTests: withTests);
+    if (raise) {
+      final raised = <(String, String)>[];
+      for (final c in consumers.where((c) => c.outcome == 'held')) {
+        final line = await _raiseConsumer(c, name, target);
+        if (line != null) raised.add(line);
+      }
+      for (final (repo, pubspec) in {...raised}) {
+        sink.writeln('RAISED $repo\t$pubspec');
+      }
+    }
     final refreshed = await _refreshPathConsumers(pathConsumers, name);
     writeLockLines([
       for (final c in consumers)
-        if (c.outcome == 'upgraded') ?trackedLock(c.path),
+        if (c.outcome == 'upgraded' || c.outcome == 'raised')
+          ?trackedLock(c.path),
       for (final r in refreshed)
         if (r.outcome == 'refreshed') ?trackedLock(r.path),
     ]);
@@ -793,11 +822,123 @@ class _LocksRun {
     );
     final bad = consumers.where(
       (c) =>
-          (c.outcome != 'upgraded' && c.outcome != 'refreshed') ||
+          !const {'upgraded', 'refreshed', 'raised'}.contains(c.outcome) ||
           c.tests.startsWith('failed') ||
           c.tests == 'unknown',
     );
     return bad.isEmpty ? 0 : 1;
+  }
+
+  /// The consumer's own constraint on [name] when it excludes [target]
+  /// (`^0.9.0` against 0.10.1, `^1.4.0` against 2.0.0), else null: such a
+  /// consumer is held by its own constraint, and only a raise moves it.
+  String? _excludingConstraint(String dir, String name, String target) {
+    final own = directConstraints(
+      _read(p.join(dir, 'pubspec.yaml')) ?? '',
+    )[name];
+    return own != null && !allows(own, target) ? own : null;
+  }
+
+  /// A dependency line of [name] with its constraint on the same line
+  /// (`  tom_x: ^0.9.0`, quoted or not, a comment after it kept).
+  static RegExp _constraintLine(String name) => RegExp(
+    '^(\\s+${RegExp.escape(name)}:[ \\t]*)([\'"]?)([^\'"#\\n]+?)\\2([ \\t]*(?:#.*)?)\$',
+    multiLine: true,
+  );
+
+  /// Raises [c]'s constraint on [name] to `^<target>` when it is held by
+  /// that constraint alone (build_tom pathlocks2, lockraise1): the pubspec
+  /// rewritten (format kept), `pub upgrade --unlock-transitive <name>`, then
+  /// `dart|flutter analyze --no-fatal-warnings`; the raise is kept when the
+  /// upgrade reaches [target] and analyze reports no error, else pubspec
+  /// and lock are put back and [c] stays held with the first failure. On a
+  /// 0.x package every minor is breaking by convention (on 1.x every major),
+  /// so a held consumer needs this to move at all. Returns the `RAISED`
+  /// entry (repository, pubspec) of a kept raise, else null.
+  Future<(String, String)?> _raiseConsumer(
+    LockConsumer c,
+    String name,
+    String target,
+  ) async {
+    final own = _excludingConstraint(c.path, name, target);
+    if (own == null) return null;
+    final pubspecPath = p.join(c.path, 'pubspec.yaml');
+    final lockPath = p.join(c.path, 'pubspec.lock');
+    final pubspecBefore = _read(pubspecPath) ?? '';
+    final lockBefore = _read(lockPath);
+    final re = _constraintLine(name);
+    final m = re.firstMatch(pubspecBefore);
+    if (m == null) {
+      c.detail =
+          'its constraint $own excludes $target and is not written on one '
+          'line; raise it by hand';
+      sink.writeln('    held     ${rel(c.path)}: ${c.detail}');
+      return null;
+    }
+    final raisedTo = '^$target';
+    final pubspecAfter = pubspecBefore.replaceRange(
+      m.start,
+      m.end,
+      '${m[1]}${m[2]}$raisedTo${m[2]}${m[4]}',
+    );
+    File(pubspecPath).writeAsStringSync(pubspecAfter);
+    final flutter = isFlutterPubspec(pubspecBefore);
+    final tool = flutter ? 'flutter' : 'dart';
+    void putBack() {
+      File(pubspecPath).writeAsStringSync(pubspecBefore);
+      if (lockBefore != null) File(lockPath).writeAsStringSync(lockBefore);
+    }
+
+    var (code, output) = await runner([
+      tool,
+      'pub',
+      'upgrade',
+      '--unlock-transitive',
+      name,
+    ], c.path);
+    final after = parseLock(_read(lockPath) ?? '')[name]?.version;
+    String? why;
+    if (code != 0) {
+      why = 'pub upgrade failed: ${lastLine(output, code)}';
+    } else if (after == null || comparePubVersions(after, target) < 0) {
+      why = 'pub upgrade left $name at $after';
+    } else {
+      (code, output) = await runner([
+        tool,
+        'analyze',
+        '--no-fatal-warnings',
+      ], c.path);
+      if (code != 0) {
+        final error = output
+            .split('\n')
+            .map((l) => l.trim())
+            .firstWhere(
+              (l) => l.startsWith('error') || l.contains(' error - '),
+              orElse: () => lastLine(output, code),
+            );
+        why = 'analyze failed: $error';
+      }
+    }
+    if (why != null) {
+      putBack();
+      c.detail = 'raised to $raisedTo, but $why; put back';
+      sink.writeln('    held     ${rel(c.path)}: ${c.detail}');
+      return null;
+    }
+    c
+      ..after = after
+      ..outcome = 'raised'
+      ..detail = '$name $own -> $raisedTo';
+    final published = !RegExp(
+      r'^publish_to:\s*["\x27]?none',
+      multiLine: true,
+    ).hasMatch(pubspecBefore);
+    sink.writeln(
+      '    raised   ${rel(c.path)}: ${c.before} -> $after  ($own -> $raisedTo'
+      '${published ? '; needs release' : ''})',
+    );
+    final at = repositoryFile(c.path, 'pubspec.yaml');
+    return at == null ? null : (at.$1, at.$2);
   }
 
   /// The locks below the walk that take [name] by path (a path dependency

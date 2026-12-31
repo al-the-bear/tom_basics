@@ -1189,6 +1189,85 @@ repos:
     expect('$out', isNot(contains('frozen')));
   });
 
+  test('BK-LCK-22: --consumers-of raises a consumer held by its own '
+      'constraint (^0.9.0 against 0.10.1): the pubspec rewritten, pub '
+      'upgrade, analyze; kept when analyze passes (RAISED, LOCK), put back '
+      'with the first error when it fails; --dry-run plans it; --no-raise '
+      'leaves both held [2026-12-31]', () async {
+    trackLocks();
+    for (final n in ['cons_ok', 'cons_bad']) {
+      write('code/sub/$n/pubspec.yaml', '''
+name: $n
+publish_to: none
+dependencies:
+  tom_x: ^0.9.0 # the kit
+''');
+      write('code/sub/$n/bin/$n.dart', 'void main() {}\n');
+      write('code/sub/$n/.gitignore', '!/pubspec.lock\n');
+      write('code/sub/$n/pubspec.lock', lock({'tom_x': ('hosted', '0.9.0')}));
+    }
+    git('code/sub', ['add', '-A']);
+    git('code/sub', ['commit', '-q', '-m', 'consumers']);
+    Future<(int, String)> pub(List<String> command, String cwd) async {
+      final name = p.basename(cwd);
+      if (command.contains('upgrade')) {
+        final raised = File(
+          p.join(cwd, 'pubspec.yaml'),
+        ).readAsStringSync().contains('^0.10.1');
+        if (raised) {
+          File(p.join(cwd, 'pubspec.lock'))
+              .writeAsStringSync(lock({'tom_x': ('hosted', '0.10.1')}));
+        }
+        return (0, 'ok');
+      }
+      if (command.contains('analyze')) {
+        return name == 'cons_bad'
+            ? (3, "  error - lib/a.dart:1:1 - Undefined name 'kit'.\n1 issue found.")
+            : (0, 'No issues found!');
+      }
+      return (0, 'ok');
+    }
+
+    final args = ['--consumers-of', 'tom_x', '--target-version', '0.10.1'];
+    var (code, text) = await locks([...args, '--dry-run'], runner: pub);
+    expect(calls, isEmpty);
+    expect(
+      text,
+      contains('would raise code/sub/cons_ok: tom_x ^0.9.0 -> ^0.10.1'),
+    );
+
+    (code, text) = await locks([...args, '--no-raise'], runner: pub);
+    expect(code, 1, reason: text);
+    expect(text, isNot(contains('raised')));
+    expect(read('code/sub/cons_ok/pubspec.yaml'), contains('^0.9.0'));
+
+    (code, text) = await locks(args, runner: pub);
+    expect(code, 1, reason: text);
+    expect(
+      text,
+      contains(
+        'raised   code/sub/cons_ok: 0.9.0 -> 0.10.1  (^0.9.0 -> ^0.10.1)',
+      ),
+    );
+    expect(
+      read('code/sub/cons_ok/pubspec.yaml'),
+      contains('  tom_x: ^0.10.1 # the kit\n'),
+    );
+    expect(text, contains('RAISED code/sub\tcons_ok/pubspec.yaml'));
+    expect(text, contains('LOCK code/sub\tcons_ok/pubspec.lock'));
+    expect(
+      text,
+      contains(
+        'held     code/sub/cons_bad: raised to ^0.10.1, but analyze failed: '
+        "error - lib/a.dart:1:1 - Undefined name 'kit'.; put back",
+      ),
+    );
+    expect(read('code/sub/cons_bad/pubspec.yaml'), contains('^0.9.0 # the kit'));
+    expect(read('code/sub/cons_bad/pubspec.lock'), contains('0.9.0'));
+    expect(text, isNot(contains('RAISED code/sub\tcons_bad')));
+    expect(text, isNot(contains('needs release')));
+  });
+
   test('BK-LCK-11: --commit-dirty commits a modified tracked application '
       'lock that resolves, by path, as `Locks: refresh (<host>)`; one that '
       'does not resolve stays and is named; --dry-run commits nothing '

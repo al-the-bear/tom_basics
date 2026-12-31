@@ -459,8 +459,9 @@ void main() => test('runs', () => expect(script, isNotEmpty));
       String dir,
       String name,
       String version,
-      StringSink sink,
-    ) async {
+      StringSink sink, {
+      bool raise = true,
+    }) async {
       moves.add('${p.basename(dir)} $name $version');
       sink
         ..writeln('$name: target $version (--target-version)')
