@@ -33,6 +33,7 @@ import 'executors/config_schemas_executor.dart';
 import 'executors/check_executor.dart';
 import 'executors/locks_executor.dart';
 import 'workspace_commands/doc_index.dart';
+import 'workspace_commands/diskcare/diskcare.dart';
 import 'workspace_commands/doctor.dart';
 import 'workspace_commands/licenses.dart';
 import 'workspace_commands/publish/publish_executor.dart';
@@ -431,6 +432,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     docIndexCommandName: DocIndexExecutor(),
     licensesCommandName: LicensesExecutor(),
     doctorCommandName: DoctorExecutor(),
+    diskcareCommandName: DiskcareExecutor(),
     modelCommandName: ModelExecutor(),
     toolCommandName: ToolExecutor(),
     regenerateCommandName: RegenerateExecutor(),

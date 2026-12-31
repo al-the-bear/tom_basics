@@ -618,6 +618,18 @@ const licensesOptions = <OptionDefinition>[
   OptionDefinition.flag(name: 'quiet', description: 'Only the findings'),
 ];
 
+/// Options for the diskcare command.
+const diskcareOptions = <OptionDefinition>[
+  OptionDefinition.flag(
+    name: 'dry-run',
+    description: 'Measure and report what would be deleted; delete nothing',
+  ),
+  OptionDefinition.flag(
+    name: 'json',
+    description: 'The report as JSON (for the extension)',
+  ),
+];
+
 /// Options for the doctor command.
 const doctorOptions = <OptionDefinition>[
   OptionDefinition.option(
@@ -2329,6 +2341,53 @@ package is replaced, never linked.
     'buildkit :licenses --offline --quiet',
     'buildkit :licenses --write ztmp/licences.md',
   ],
+);
+
+const diskcareCommand = CommandDefinition(
+  name: 'diskcare',
+  description:
+      'Measure disk use, compare it with the day before, delete by its rules '
+      'only what nothing uses, and report',
+  details: '''
+`buildkit :diskcare [--dry-run] [--json]`
+
+Run once a day on a machine whose disk fills up. It walks the Tom root above
+the current folder and:
+
+- measures a fixed list of places: every ztmp, the build, .dart_tool and Rust
+  target folders, the Go build cache, Docker (images, build cache, volumes,
+  Docker.raw), the tom_binaries .git, ~/Backups/bigbeast and the free space;
+  each day is kept in ~/.tom/diskcare/history.json and compared with the day
+  before;
+- deletes, only what no process holds (lsof, checked again just before) and
+  git does not track:
+  - the publish probes and old published_tests copies in the root's ztmp;
+  - ztmp entries by the ztmp rule (tracked, open, named by an open todo or by
+    a tracked file: kept; tool-named and a day old, or named by the rule and
+    3 days old: deleted; anything else: listed for you);
+  - Rust target folders above 10 GB (no cargo or rustc running);
+  - the Go build cache above 10 GB (`go clean -cache`, no go command running);
+  - build and .dart_tool folders of Dart projects whose sources did not
+    change for 2 days;
+  - Docker images no container used for 7 days, by name and tag (an untagged
+    build leftover by id) - never a prune, never -f, never an image pulled by
+    digest - and build cache older than 7 days;
+- reports the free space, what grew most, what it deleted and what needs you
+  (unexplained growth, Docker volumes or backups growing, entries it cannot
+  judge), as text or JSON; below 100 GB free it posts a Needs-attention
+  warning.
+
+It never deletes source code, uncommitted or unpushed work, backups, Docker
+volumes or containers, the Trash, /Library, ~/.omlx, or anything not on its
+list. `--dry-run` deletes nothing and records nothing.
+''',
+  exitCodes: {0: 'done', 1: 'a deletion failed'},
+  options: diskcareOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: ['buildkit :diskcare --dry-run', 'buildkit :diskcare --json'],
 );
 
 const doctorCommand = CommandDefinition(
@@ -4174,6 +4233,7 @@ final buildkitTool = ToolDefinition(
     docIndexCommand,
     licensesCommand,
     doctorCommand,
+    diskcareCommand,
     modelCommand,
     toolCommand,
     regenerateCommand,

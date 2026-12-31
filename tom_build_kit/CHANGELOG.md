@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.120.0
+
+### Added
+
+- `buildkit :diskcare [--dry-run] [--json]` keeps a machine's disk from
+  filling up; it is meant to run once a day (al_the_bear diskcare8).
+  - It measures every ztmp, the build, `.dart_tool` and Rust target folders,
+    the Go build cache, Docker (images, build cache, volumes, Docker.raw),
+    the tom_binaries `.git`, `~/Backups/bigbeast` and the free space, and
+    compares them with the day before (`~/.tom/diskcare/history.json`).
+  - It deletes, by its rules, only what no process holds and git does not
+    track: the publish probes, ztmp entries by the ztmp rule, Rust targets
+    above 10 GB, the Go cache above 10 GB, `build/` and `.dart_tool/` of
+    projects whose sources did not change for 2 days, and Docker images no
+    container used for 7 days (by name and tag, never a prune), plus build
+    cache older than 7 days.
+  - It reports what grew, what it deleted and what needs the user, as text
+    or JSON. Below 100 GB free it posts a Needs-attention warning.
+  - It never deletes source code, uncommitted work, backups, Docker volumes
+    or containers, the Trash, `/Library`, `~/.omlx`, or anything not on its
+    list.
+
 ## 1.119.1
 
 ### Fixed
