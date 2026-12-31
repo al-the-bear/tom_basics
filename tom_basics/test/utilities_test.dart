@@ -223,6 +223,20 @@ void main() {
       expect(tomYamlListItem(false, 2, '\n'), '  - false\n');
     });
 
+    test('UTIL-Y3c: a multi-line text keeps its end: no line break (`|-`), '
+        'one (`|`), blank lines after it (`|+`)', () {
+      for (final (text, header) in [
+        ('a\nb', '|-'),
+        ('a\nb\n', '|'),
+        ('a\nb\n\n', '|+'),
+        ('a\n\nb\n\n\n', '|+'),
+      ]) {
+        final entry = tomYamlEntry('notes', text, 0, '\n');
+        expect(entry, startsWith('notes: $header\n'), reason: text);
+        expect((loadYaml('${entry}next: x\n') as YamlMap)['notes'], text);
+      }
+    });
+
     test('UTIL-Y4: ordering primitives — known keys first, the rest sorted, '
         'items by id stably', () {
       expect(
