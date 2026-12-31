@@ -135,6 +135,7 @@ void main() {
       'release.closure',
       'release.drift',
       'release.archive-ignores',
+      'release.bundled-copies',
       'code.duplicated-doc-lines',
       'docs.cli-options',
       'docs.todo-citations',

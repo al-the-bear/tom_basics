@@ -29,6 +29,7 @@ import 'rules/citation_rules.dart';
 import 'rules/cli_options_rule.dart';
 import 'rules/duplicated_doc_lines_rule.dart';
 import 'rules/release_set_rules.dart';
+import 'rules/bundled_copies_rule.dart';
 import 'rules/downstream_rule.dart';
 import 'rules/section_refs_rule.dart';
 import 'rules/source_paths_rule.dart';
@@ -126,6 +127,7 @@ const List<CheckRule> builtinRules = [
   ReleaseClosureRule(),
   ReleaseDriftRule(),
   ReleaseArchiveIgnoresRule(),
+  BundledCopiesRule(),
   DuplicatedDocLinesRule(),
   CliOptionsRule(),
   TodoCitationsRule(),

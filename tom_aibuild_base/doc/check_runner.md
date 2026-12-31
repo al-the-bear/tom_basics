@@ -87,6 +87,7 @@ committed JSON schemas of the build files and of the model's JSON
 | `ReleaseClosureRule` | `release.closure` | [The release-set rules](#the-release-set-rules) |
 | `ReleaseDriftRule` | `release.drift` | [The release-set rules](#the-release-set-rules) |
 | `ReleaseArchiveIgnoresRule` | `release.archive-ignores` | [The release-set rules](#the-release-set-rules) |
+| `BundledCopiesRule` | `release.bundled-copies` | [Bundled copies](#bundled-copies) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -640,6 +641,37 @@ dependency has an entry too, cloned on demand (`hosts: []`).
 | --- | --- | --- |
 | `forks.pins` | `workspace` | every consumer an entry lists exists (`.missing-consumer`), pins the fork at the recorded ref (`.not-pinned`, `.ref-mismatch`) or takes its package (`.not-consumed`), at the branch the fork follows (`.branch-mismatch`); every tracked pubspec of the workspace's repositories that takes a fork — git, path or version — is listed (`.unrecorded`), and a git dependency on the forks' owner names a fork entry (`.unknown-fork`); never cached |
 | `forks.names` | `workspace` | GitHub answers each fork's recorded `owner/name` with itself: a rename leaves a redirect behind (`.renamed`), a name answering nothing is `.missing`; a token in `GITHUB_TEST_TOKEN` or `GITHUB_TOKEN` buys rate limit; unreachable is `cannotRun`, never a pass |
+
+## Bundled copies
+
+`release.bundled-copies` (run class `project`) holds the copies a project
+bundles of another repository's files — packed packages, copied resources, a
+compiled binary — to that repository's committed HEAD, and names the command
+that repacks each. Its settings, in the project's `buildkit.yaml`: `source`,
+the source repository (a git checkout, relative to the project), and `copies`,
+one entry per copy with `name`, `kind` and `repack`; without them the rule does
+nothing.
+
+- **`kind: commit`** — `record` (a JSON file of the project; one `*` segment
+  makes one copy per match, named by the matched folder) names the source commit
+  the copy was taken at (`commit`, a dotted key) and whether it held uncommitted
+  changes (`dirty`). It is `.stale` when a file under `sources` (git pathspecs
+  relative to the source repository, `:(glob)` and `:(exclude)` magic included)
+  changed between that commit and HEAD, when the copy was dirty, or when a
+  recorded value differs from a JSON file's field at HEAD (`values: [{record,
+  file, field}]`); `overrides` names a `pubspec_overrides.yaml` whose path
+  siblings add their `lib/**.dart` and `pubspec.yaml`. A record without a
+  commit, or with one the source lacks, is `.unmeasured`; no record is
+  `.missing`.
+- **`kind: file`** — `files` maps each copy in the project to its source file,
+  compared byte for byte with the source at HEAD (`.stale`, `.missing`,
+  `.unmeasured` when the source is not at HEAD).
+
+HEAD is the reference because a repack takes the committed state: another
+session's working-tree edit is not reported as a due repack. A setting the rule
+cannot read is `.bad-setting`; the rule is never cached. The VS Code extension
+configures its copies of ai_build this way (the SOM TypeScript packages, the
+CodeSpecs resources, the `tomspecs` binary).
 
 ## The release-set rules
 

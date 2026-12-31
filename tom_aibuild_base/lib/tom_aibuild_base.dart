@@ -172,6 +172,7 @@ export 'src/check/rules/duplicated_doc_lines_rule.dart'
         docCommentLines,
         docLineMinLength,
         readDocLineBaseline;
+export 'src/check/rules/bundled_copies_rule.dart' show BundledCopiesRule;
 export 'src/check/rules/release_set_rules.dart'
     show ReleaseArchiveIgnoresRule, ReleaseClosureRule, ReleaseDriftRule;
 export 'src/check/release/release_closure.dart';

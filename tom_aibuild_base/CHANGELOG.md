@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.61.0
+
+### Added
+
+- `release.bundled-copies`: the copies a project bundles of another
+  repository's files (a packed package with a commit record, copied files, a
+  per-platform binary) against that repository's committed HEAD, each named
+  with its repack command (`.stale`, `.unmeasured`, `.missing`), configured in
+  the project's `buildkit.yaml`. From tom_specs_clitool's
+  `tomspecs :gate-extension-bundles` (tom_specs checksplit11).
+
 ## 0.60.0
 
 ### Added

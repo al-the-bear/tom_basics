@@ -137,6 +137,7 @@ checks:
       'release.closure': 'repository',
       'release.drift': 'repository',
       'release.archive-ignores': 'repository',
+      'release.bundled-copies': 'project',
       'code.duplicated-doc-lines': 'project',
       'docs.cli-options': 'project',
       'docs.todo-citations': 'repository',
