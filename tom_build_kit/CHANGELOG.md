@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.120.6
+
+- On tom_aibuild_base ^0.60.0: `locks.current` takes the settings
+  `everyLock`, `undeclaredPaths` and `floors` (tom_specs checksplit10).
+
 ## 1.120.5
 
 ### Added
