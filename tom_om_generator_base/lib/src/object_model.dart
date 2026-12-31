@@ -70,6 +70,7 @@ class ConceptSpec {
     this.listBounds = const [],
     this.minProperties,
     this.mapRoot = false,
+    this.refuses = const [],
   });
 
   /// The model name, on the model's root class (`@ObjectModel`).
@@ -127,6 +128,10 @@ class ConceptSpec {
   /// Whether the class's file is a map at its top level (`@MapRoot`).
   final bool mapRoot;
 
+  /// The refused key combinations (`@Refuses`, repeatable), in declaration
+  /// order: each the key sets that together are refused.
+  final List<List<KeySetSpec>> refuses;
+
   /// Whether the concept gets [target].
   bool generates(LanguageTarget target) => targets.contains(target);
 }
@@ -142,6 +147,39 @@ class DependentSpec {
 
   /// The fields it requires.
   final List<String> requires;
+}
+
+/// A key set of a refused combination, as read (`KeySet`).
+class KeySetSpec {
+  /// [kind] of [fields] (Dart names).
+  const KeySetSpec(this.kind, this.fields);
+
+  /// A serialized `KeySet` [raw].
+  factory KeySetSpec.read(Object? raw) {
+    final map = raw is Map ? raw : const {};
+    return KeySetSpec(
+      ObjectModelRules._enum(KeySetKind.values, map['kind']) ?? KeySetKind.any,
+      [for (final f in map['fields'] as List? ?? const []) '$f'],
+    );
+  }
+
+  /// What it asks.
+  final KeySetKind kind;
+
+  /// The fields (Dart names).
+  final List<String> fields;
+
+  /// Whether it holds for the present keys [present] (keys mapped by
+  /// [keyOf]).
+  bool holds(bool Function(String field) present) => switch (kind) {
+    KeySetKind.none => !fields.any(present),
+    KeySetKind.any => fields.any(present),
+    KeySetKind.all => fields.every(present),
+  };
+
+  /// `none of a, b`, `any of a, b`, `all of a, b` with [keyOf] keys.
+  String describe(String Function(String field) keyOf) =>
+      '${kind.name} of ${fields.map(keyOf).join(', ')}';
 }
 
 /// A conditional list bound, as read (`@ListBound`): the list [field] holds
@@ -419,6 +457,13 @@ class ObjectModelRules extends ModelRules {
         ],
         minProperties: args['MinProperties']?['count'] as int?,
         mapRoot: args.containsKey('MapRoot'),
+        refuses: [
+          for (final r in all['Refuses'] ?? const [])
+            [
+              for (final s in r['sets'] as List? ?? const [])
+                KeySetSpec.read(s),
+            ],
+        ],
       ),
     };
   }
@@ -609,7 +654,7 @@ class ObjectModelFinding {
   /// `dependentUnknownField`, `dependentSelf`, `listBoundUnknownField`,
   /// `listBoundNotList`, `listBoundNeverApplies`, `patternKeysNotMap`,
   /// `patternKeysRequired`, `patternKeysWithKeyPattern`, `patternKeysOverlap`,
-  /// `patternKeysTwice`, `mapRootShape`.
+  /// `patternKeysTwice`, `mapRootShape`, `refusesEmpty`, `refusesUnknownField`.
   final String code;
 
   /// The class, or class and field.
@@ -651,7 +696,9 @@ class ObjectModelFinding {
 /// apply to, `nullable` on an optional or non-nullable field, an
 /// `@OnePresent` set like an `@AnyPresent` one, dependent keys naming
 /// nothing, nothing or themselves, list bounds on no list or never applying,
-/// a negative or unreachable `minProperties`, `@PatternKeys` on no map, on a
+/// a negative or unreachable `minProperties`, a refused combination
+/// (`@Refuses`) that is empty, holds an empty key set or names a field the
+/// class lacks, `@PatternKeys` on no map, on a
 /// required field, beside a key pattern, matching a fixed key or given
 /// twice, and a `@MapRoot` class that is not one map field. Empty when the
 /// definition is consistent.
@@ -988,7 +1035,8 @@ void _checkPatternKeys(
 /// The class-level key rules of [cls]: dependent keys naming its fields
 /// (not themselves, at least one each), list bounds on its list fields that
 /// can apply, a `minProperties` that is not negative and a closed class can
-/// meet, and a map root holding exactly one map field.
+/// meet, refused combinations of key sets naming its fields (none empty),
+/// and a map root holding exactly one map field.
 void _checkClassKeys(
   ModelClass cls,
   void Function(String code, String location, String message) find,
@@ -1057,6 +1105,27 @@ void _checkClassKeys(
         at,
         'a closed class of ${cls.fields.length} fields never holds $min keys',
       );
+    }
+  }
+  for (final combination in concept.refuses) {
+    final at =
+        '${cls.name}.@Refuses(${[for (final s in combination) s.describe((f) => f)].join('; ')})';
+    if (combination.isEmpty) {
+      find('refusesEmpty', at, 'a refused combination of no key sets');
+    }
+    for (final s in combination) {
+      if (s.fields.isEmpty) {
+        find('refusesEmpty', at, 'a ${s.kind.name}-set of no keys');
+      }
+      for (final name in s.fields) {
+        if (fieldOf(name) == null) {
+          find(
+            'refusesUnknownField',
+            at,
+            'names $name, which ${cls.name} lacks',
+          );
+        }
+      }
     }
   }
   if (concept.mapRoot) {
@@ -1678,8 +1747,9 @@ bool isOfJsonType(Object? v, JsonType type) => switch (type) {
 /// that must be absent, a pattern not matched, the object refused — and for
 /// each `@AnyPresent` set none of whose keys is present, each `@OnePresent`
 /// set not holding exactly one key, each `@DependentRequired` key present
-/// without the keys it requires, each `@ListBound` list too short, and a
-/// `@MinProperties` object with too few keys, one message naming them.
+/// without the keys it requires, each `@ListBound` list too short, each
+/// `@Refuses` combination that holds, and a `@MinProperties` object with too
+/// few keys, one message naming them.
 /// Alternatives consequences are left to the alternatives' readers.
 List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
   String keyOf(String field) =>
@@ -1740,6 +1810,14 @@ List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
       out.add(
         '${keyOf(b.field)} needs ${b.minItems} elements without '
         '${keyOf(b.unlessPresent)}',
+      );
+    }
+  }
+  for (final combination in concept.refuses) {
+    bool present(String f) => json[keyOf(f)] != null;
+    if (combination.isNotEmpty && combination.every((s) => s.holds(present))) {
+      out.add(
+        'refused: ${[for (final s in combination) s.describe(keyOf)].join(' with ')}',
       );
     }
   }

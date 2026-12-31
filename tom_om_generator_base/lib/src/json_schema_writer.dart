@@ -233,9 +233,50 @@ class JsonSchemaWriter {
       if (sets.isNotEmpty) 'anyOf': anyOf(sets.first),
       if (oneSets.isNotEmpty) 'oneOf': anyOf(oneSets.first),
       if (bounds.isNotEmpty) ...bounds.first,
+      if (concept.refuses.isNotEmpty)
+        'not': {
+          'anyOf': [for (final c in concept.refuses) _refused(c, keyOf)],
+        },
       if (allOf.isNotEmpty) 'allOf': allOf,
     });
   }
+
+  /// A `@Refuses` combination as the hand-kept schemas write it: `allOf` of
+  /// `not: {required: [k]}` per key of a none-set, `anyOf` of `required` for
+  /// an any-set, `required` for an all-set.
+  static Map<String, Object?> _refused(
+    List<KeySetSpec> combination,
+    String Function(String field) keyOf,
+  ) => {
+    'allOf': [
+      for (final s in combination)
+        ...switch (s.kind) {
+          KeySetKind.none => [
+            for (final f in s.fields)
+              {
+                'not': {
+                  'required': [keyOf(f)],
+                },
+              },
+          ],
+          KeySetKind.any => [
+            {
+              'anyOf': [
+                for (final f in s.fields)
+                  {
+                    'required': [keyOf(f)],
+                  },
+              ],
+            },
+          ],
+          KeySetKind.all => [
+            {
+              'required': [for (final f in s.fields) keyOf(f)],
+            },
+          ],
+        },
+    ],
+  };
 
   /// A `@ListBound` as the hand-kept schemas write it: `if: {not: {required:
   /// [unless]}}, then: {properties: {list: {minItems}}}`.

@@ -202,6 +202,53 @@ class OnePresent {
   final List<String> fields;
 }
 
+/// What a [KeySet] asks of its keys.
+enum KeySetKind {
+  /// None of the keys is present.
+  none,
+
+  /// At least one of the keys is present.
+  any,
+
+  /// Every key is present.
+  all,
+}
+
+/// A set of keys in a [Refuses] combination: none of them present
+/// ([KeySet.none]), at least one ([KeySet.any]), or all ([KeySet.all]).
+class KeySet {
+  /// None of [fields] (Dart names) is present.
+  const KeySet.none(this.fields) : kind = KeySetKind.none;
+
+  /// At least one of [fields] (Dart names) is present.
+  const KeySet.any(this.fields) : kind = KeySetKind.any;
+
+  /// Every one of [fields] (Dart names) is present.
+  const KeySet.all(this.fields) : kind = KeySetKind.all;
+
+  /// What it asks.
+  final KeySetKind kind;
+
+  /// The fields (Dart names).
+  final List<String> fields;
+}
+
+/// The object is refused when every one of [sets] holds (repeatable, one
+/// refused combination per annotation): buildkit's testkit section refuses
+/// `each` together with any of `runner`, `command`, ...
+/// (`@Refuses([KeySet.all(['each']), KeySet.any(['runner', 'command'])])`),
+/// and none of `runner` / `command` / `each` while any of `report`, ... is
+/// present. Written, all of a class's combinations together, `not: {anyOf:
+/// [{allOf: [...]}, ...]}`: a none-set as `not: {required: [k]}` per key, an
+/// any-set as `anyOf` of `required`, an all-set as `required`.
+class Refuses {
+  /// Refused when all of [sets] hold.
+  const Refuses(this.sets);
+
+  /// The key sets that together are refused.
+  final List<KeySet> sets;
+}
+
 /// When [field] is present, [requires] are present too (repeatable): a
 /// phase's `postGate` needs its `gate`. Written `dependentRequired: {field:
 /// [requires]}`.
@@ -526,17 +573,17 @@ class Shape {
     this.values,
     this.notConst,
   }) : kind = ShapeKind.string,
-      of = null,
-      element = null,
-      minimum = null,
-      maximum = null,
-      value = null,
-      minItems = null,
-      maxItems = null,
-      unique = false,
-      notContains = null,
-      whenContains = null,
-      maxItemsWhenContains = null;
+       of = null,
+       element = null,
+       minimum = null,
+       maximum = null,
+       value = null,
+       minItems = null,
+       maxItems = null,
+       unique = false,
+       notContains = null,
+       whenContains = null,
+       maxItemsWhenContains = null;
 
   /// A whole number from [minimum] to [maximum].
   const Shape.integer({this.minimum, this.maximum})
