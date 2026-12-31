@@ -10,6 +10,8 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'console_encoding.dart';
+import 'v2/core/pipeline_arguments.dart'
+    show tomCmdArguments, tomCmdEnvironment;
 
 /// Global verbose flag accessor.
 ///
@@ -150,7 +152,7 @@ class ProcessRunner {
   }) async {
     final isWindows = Platform.isWindows;
     final executable = isWindows ? 'cmd' : 'sh';
-    final args = isWindows ? ['/c', command] : ['-c', command];
+    final args = isWindows ? tomCmdArguments(command) : ['-c', command];
 
     // Log full shell command if verbose
     if (ToolLogger.isVerbose) {
@@ -167,7 +169,7 @@ class ProcessRunner {
       executable,
       args,
       workingDirectory: workingDirectory,
-      environment: environment,
+      environment: isWindows ? tomCmdEnvironment(environment) : environment,
       stdoutEncoding: null,
       stderrEncoding: null,
     );

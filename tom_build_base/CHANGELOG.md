@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.84.1
+
+### Fixed
+
+- A `shell`, `shell-scan` or `stdin` pipeline step and `ProcessRunner.runShell`
+  on Windows: a command holding a double quote (a quoted path, a quoted
+  pipeline argument) failed, since Dart escapes a quote inside a process
+  argument as `\"`, which `cmd` does not read. The command now reaches
+  `cmd /s /c` with each quote written as `%TOM_CMD_QUOTE%`, which `cmd`
+  expands in the same pass as the command's own variables
+  (`tomCmdArguments`, `tomCmdEnvironment`). BLDBAS-PARG-8 runs its quoted
+  arguments on Windows too; BLDBAS-PARG-11.
+
 ## 2.84.0
 
 ### Added
