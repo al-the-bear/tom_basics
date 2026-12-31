@@ -279,15 +279,14 @@ todos:
     expect(system.ran, contains('go clean -cache'));
   });
 
-  test(
-    'BK-DC-7: Docker images unused for 7 days are removed by name with a '
-    'fake docker on the PATH; never a prune or -f; images a container '
-    'uses, recent ones and ones pulled by digest stay [2026-12-31]',
-    () async {
-      final bin = Directory(p.join(tmp.path, 'bin'))..createSync();
-      final log = p.join(tmp.path, 'docker.log');
-      File(p.join(bin.path, 'docker'))
-        ..writeAsStringSync('''#!/bin/bash
+  test('BK-DC-7: Docker images unused for 7 days are removed by name with a '
+      'fake docker on the PATH; never a prune or -f; images a container '
+      'uses, recent ones, ones pulled by digest and ones seen for the first '
+      'time stay [2026-12-31]', () async {
+    final bin = Directory(p.join(tmp.path, 'bin'))..createSync();
+    final log = p.join(tmp.path, 'docker.log');
+    File(p.join(bin.path, 'docker'))
+      ..writeAsStringSync('''#!/bin/bash
 echo "\$*" >> "$log"
 case "\$1 \$2" in
   "info --format") echo id ;;
@@ -298,46 +297,58 @@ case "\$1 \$2" in
     'sha256:used\tused/app\t2.0\t2026-11-01 10:00:00 +0100 CET' \\
     'sha256:new\tnew/app\t3.0\t2026-12-30 10:00:00 +0100 CET' \\
     'sha256:dig\tkindest/node\t<none>\t2026-08-01 10:00:00 +0100 CET' \\
-    'sha256:dangling\t<none>\t<none>\t2026-11-01 10:00:00 +0100 CET' ;;
+    'sha256:dangling\t<none>\t<none>\t2026-11-01 10:00:00 +0100 CET' \\
+    'sha256:first\tfirst/app\t1.0\t2026-11-01 10:00:00 +0100 CET' ;;
 esac
 exit 0
 ''')
-        ..createSync();
-      Process.runSync('chmod', ['+x', p.join(bin.path, 'docker')]);
-      // Only the fake docker and the system's own tools: the real docker,
-      // in /usr/local/bin or /opt/homebrew/bin, is out of reach.
-      final local = LocalDiskcareSystem(
-        environment: {
-          'HOME': tmp.path,
-          'PATH': '${bin.path}:/usr/bin:/bin:/usr/sbin:/sbin',
-        },
-      );
-      expect(
-        (await local.run('docker', ['info', '--format', '{{.ID}}'])).stdout,
-        'id\n',
-        reason: 'the fake docker answers, not a real one',
-      );
-      File(log).deleteSync();
-      final run = Diskcare(
-        root: root,
-        system: _Clocked(local, now),
-        historyFile: p.join(tmp.path, 'history.json'),
-      );
-      await run.run(dryRun: false);
-      final calls = File(log).readAsLinesSync();
-      final rmi = calls.where((c) => c.startsWith('rmi')).toList()..sort();
-      expect(rmi, ['rmi old/app:1.0', 'rmi sha256:dangling']);
-      expect(calls.where((c) => c.contains('image prune')), isEmpty);
-      expect(calls.where((c) => c.contains('system prune')), isEmpty);
-      expect(
-        calls.where((c) => c.split(' ').contains('-f') && c.startsWith('rmi')),
-        isEmpty,
-      );
-      expect(calls, contains('builder prune -f --filter until=168h'));
-      final history = DiskcareHistory.load(p.join(tmp.path, 'history.json'));
-      expect(history.dockerSeen['sha256:used'], '2026-12-31');
-    },
-  );
+      ..createSync();
+    Process.runSync('chmod', ['+x', p.join(bin.path, 'docker')]);
+    // Only the fake docker and the system's own tools: the real docker,
+    // in /usr/local/bin or /opt/homebrew/bin, is out of reach.
+    final local = LocalDiskcareSystem(
+      environment: {
+        'HOME': tmp.path,
+        'PATH': '${bin.path}:/usr/bin:/bin:/usr/sbin:/sbin',
+      },
+    );
+    expect(
+      (await local.run('docker', ['info', '--format', '{{.ID}}'])).stdout,
+      'id\n',
+      reason: 'the fake docker answers, not a real one',
+    );
+    File(log).deleteSync();
+    // The history saw these two weeks ago; first/app it has never seen.
+    DiskcareHistory(
+      dockerSeen: {
+        'sha256:old': '2026-12-01',
+        'sha256:dangling': '2026-12-01',
+        'sha256:used': '2026-12-01',
+        'sha256:new': '2026-12-01',
+        'sha256:dig': '2026-12-01',
+      },
+    ).save(p.join(tmp.path, 'history.json'));
+    final run = Diskcare(
+      root: root,
+      system: _Clocked(local, now),
+      historyFile: p.join(tmp.path, 'history.json'),
+    );
+    await run.run(dryRun: false);
+    final calls = File(log).readAsLinesSync();
+    final rmi = calls.where((c) => c.startsWith('rmi')).toList()..sort();
+    expect(rmi, ['rmi old/app:1.0', 'rmi sha256:dangling']);
+    expect(calls.where((c) => c.contains('image prune')), isEmpty);
+    expect(calls.where((c) => c.contains('system prune')), isEmpty);
+    expect(
+      calls.where((c) => c.split(' ').contains('-f') && c.startsWith('rmi')),
+      isEmpty,
+    );
+    expect(calls, contains('builder prune -f --filter until=168h'));
+    final history = DiskcareHistory.load(p.join(tmp.path, 'history.json'));
+    expect(history.dockerSeen['sha256:used'], '2026-12-31');
+    // An image seen for the first time starts its 7 days today.
+    expect(history.dockerSeen['sha256:first'], '2026-12-31');
+  });
 
   test(
     'BK-DC-8: the day-over-day comparison: growth per place, the '

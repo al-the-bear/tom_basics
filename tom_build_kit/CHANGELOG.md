@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.120.1
+
+### Fixed
+
+- `:diskcare` starts a Docker image's 7 days when its history first sees
+  the image, not at the image's build date. A pulled image is built
+  upstream, often weeks before it comes here, so the first run would have
+  removed images pulled or used in the last week.
+
 ## 1.120.0
 
 ### Added

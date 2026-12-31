@@ -387,7 +387,7 @@ class DockerImage {
 }
 
 /// Docker images no container used for [DiskcareLimits.dockerUnusedDays]
-/// days, removed by name and tag (an untagged build leftover by id); never
+/// days since the history first saw them, removed by name and tag (an untagged build leftover by id); never
 /// a prune, never -f, never an image pulled by digest, never one a
 /// container (running or stopped) uses. Also records today's use in the
 /// history and ages the build cache.
@@ -446,10 +446,18 @@ Future<List<DiskcareAction>> dockerRule(DiskcareContext c) async {
       actions.add(_keep('docker-image', label, 'pulled by digest'));
       continue;
     }
+    // An image's build date says nothing about when it came here or was
+    // last used (a pulled image is built upstream, often weeks before): an
+    // image the history has not seen yet starts its 7 days today.
     final seen = c.history.dockerSeen[img.id];
+    if (seen == null) {
+      c.history.dockerSeen[img.id] = today;
+      actions.add(_keep('docker-image', label, 'first seen today'));
+      continue;
+    }
     final recent =
         (img.created != null && img.created!.isAfter(cutoff)) ||
-        (seen != null && seen.compareTo(cutoffDate) > 0);
+        seen.compareTo(cutoffDate) > 0;
     if (recent) {
       actions.add(
         _keep(
