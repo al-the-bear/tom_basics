@@ -383,7 +383,7 @@ packages:
       path: "../../tom_build_base"
       relative: true
     source: path
-    version: "2.84.1"
+    version: "2.84.2"
   tom_dcli:
     dependency: transitive
     description:
