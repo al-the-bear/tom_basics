@@ -82,6 +82,12 @@ Each system is independent and uses its own syntax.
     %{current-arch}        Architecture (x64, arm64, armhf)
     %{current-platform}    Combined (darwin-arm64, linux-x64, etc.)
 
+  <cyan>Pipeline Argument Placeholders</cyan> (pipeline steps only)
+
+    %{args}                The words after --, else the pipeline's defaultArgs
+    %{args.0}, %{args.1}   One argument (empty when there is none)
+    %{args.count}          The number of arguments
+
   <cyan>Compiler Placeholders</cyan> (buildkit :compiler only)
 
     %{file}                Source file path
@@ -526,6 +532,7 @@ const _pipelinesContent = r'''
         executable: true          # can be invoked directly (default: true)
         runBefore: [other-pipe]   # pipelines to run first
         runAfter:  [other-pipe]   # pipelines to run after
+        defaultArgs: [':all']     # %{args} when no words follow --
         global-options:           # default option values
           output: build/
         precore:                  # setup/validation steps
@@ -553,6 +560,7 @@ const _pipelinesContent = r'''
   Each command string starts with a prefix that determines execution:
 
     shell <cmd>          Run a shell command via /bin/bash -lc
+                         (cmd /c on Windows)
     shell-scan <cmd>     Run in each scanned project folder
     {TOOL} <cmd>         Run a {TOOL} command (e.g. "{TOOL} :build")
     stdin <cmd>          Run with multi-line stdin input
@@ -605,6 +613,10 @@ const _pipelinesContent = r'''
     %{current-arch}       Architecture (x64, arm64)
     %{current-platform}   Platform string (darwin-arm64, linux-x64, etc.)
 
+    %{args}               The pipeline's arguments (see Pipeline Arguments)
+    %{args.<n>}           One argument, empty when there is none
+    %{args.count}         The number of arguments
+
   Shell-scan commands additionally have access to nature-specific
   placeholders (e.g. %{dart.name}, %{dart.version}, %{git.branch})
   since they run in per-project traversal context.
@@ -620,6 +632,31 @@ const _pipelinesContent = r'''
 
   Pipelines are invoked by their name as a positional argument
   (without the : prefix used for commands).
+
+<green>**Pipeline Arguments**</green>
+
+    {TOOL} <pipeline-name> -- <args>...   Pass arguments to its steps
+    {TOOL} :pipeline <name> -- <args>...  The same through :pipeline
+
+  The words after -- are the pipeline's arguments (also with -p); a step
+  names them as %{args}, %{args.<n>} and %{args.count}. Without them the
+  pipeline's defaultArgs: (a list, or one string of words) are used:
+
+    pipelines:
+      ci:
+        defaultArgs: [':all']
+        core:
+          - commands:
+              - "shell dart run bin/tool.dart %{args}"
+
+    {TOOL} ci                          runs: dart run bin/tool.dart :all
+    {TOOL} ci -- :test 'two words'     runs it with :test and "two words"
+
+  Each argument arrives as one argument: shell, shell-scan and stdin
+  steps quote it for bash (cmd on Windows), a {TOOL} step puts it into
+  its argument list as it is, a d4rt step gets it as a script argument.
+  runBefore/runAfter pipelines see the same words after --, else their
+  own defaultArgs.
 
 <green>**Pipeline Dependencies**</green>
 

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../execute_placeholder.dart';
+import 'pipeline_arguments.dart';
 import '../folder/fs_folder.dart';
 import '../traversal/build_base.dart';
 import '../traversal/command_context.dart';
@@ -122,6 +123,10 @@ class ToolPipelineExecutor {
         if (cliArgs.verbose) '--verbose',
         if (cliArgs.dryRun) '--dry-run',
         pipelineName,
+        if (cliArgs.passthroughArgs.isNotEmpty) ...[
+          '--',
+          ...cliArgs.passthroughArgs,
+        ],
       ];
 
       if (cliArgs.dryRun || verbose) {
@@ -189,6 +194,10 @@ class ToolPipelineExecutor {
       }
 
       final invocationOptions = _invocationOptions(cliArgs);
+      // The words after `--`, else the pipeline's own defaults.
+      final args = cliArgs.passthroughArgs.isNotEmpty
+          ? cliArgs.passthroughArgs
+          : definition.defaultArgs;
 
       final sections = <List<PipelineStepConfig>>[
         definition.precore,
@@ -211,6 +220,7 @@ class ToolPipelineExecutor {
                 cliArgs: cliArgs,
                 pipelineOptions: definition.globalOptions,
                 invocationOptions: invocationOptions,
+                args: args,
               );
               timings.add((_firstLine(command.raw), watch.elapsed, ok));
               if (!cliArgs.dryRun) {
@@ -262,19 +272,29 @@ class ToolPipelineExecutor {
     required CliArgs cliArgs,
     required Map<String, String> pipelineOptions,
     required Map<String, String> invocationOptions,
+    List<String> args = const [],
   }) async {
+    // A shell step's arguments quoted for the shell it runs in.
+    String forShell(String body) => tomExpandPipelineArgs(
+      body,
+      args,
+      quote: Platform.isWindows ? tomCmdQuote : tomPosixShellQuote,
+    );
     if (command.handler != null) {
-      return _runHandler(command, workspaceDir, cliArgs);
+      return _runHandler(command, workspaceDir, cliArgs, args);
     }
     switch (command.prefix) {
       case PipelineCommandPrefix.shell:
-        return _runShell(command.body, workspaceDir, cliArgs.dryRun);
+        return _runShell(forShell(command.body), workspaceDir, cliArgs.dryRun);
       case PipelineCommandPrefix.shellScan:
-        return _runShellScan(command.body, workspaceDir, cliArgs);
+        return _runShellScan(forShell(command.body), workspaceDir, cliArgs);
       case PipelineCommandPrefix.stdin:
-        return _runStdin(command.body, workspaceDir, cliArgs.dryRun);
+        return _runStdin(forShell(command.body), workspaceDir, cliArgs.dryRun);
       case PipelineCommandPrefix.print:
-        return _runPrint(command.body, workspaceDir);
+        return _runPrint(
+          tomExpandPipelineArgs(command.body, args, quote: (a) => a),
+          workspaceDir,
+        );
       case PipelineCommandPrefix.tool:
         return _runToolCommand(
           command.body,
@@ -282,6 +302,7 @@ class ToolPipelineExecutor {
           cliArgs,
           pipelineOptions,
           invocationOptions,
+          args,
         );
     }
   }
@@ -474,9 +495,11 @@ class ToolPipelineExecutor {
     String workspaceDir,
     CliArgs cliArgs,
     Map<String, String> pipelineOptions,
-    Map<String, String> invocationOptions,
-  ) async {
-    final tokens = _tokenize(body);
+    Map<String, String> invocationOptions, [
+    List<String> args = const [],
+  ]) async {
+    // Each argument one token, as given: no shell reads it.
+    final tokens = tomExpandPipelineArgTokens(_tokenize(body), args);
     if (tokens.isEmpty) {
       output.writeln('Invalid empty tool-prefixed pipeline command.');
       return false;
@@ -507,24 +530,32 @@ class ToolPipelineExecutor {
   Future<bool> _runHandler(
     PipelineCommandSpec command,
     String workspaceDir,
-    CliArgs cliArgs,
-  ) async {
+    CliArgs cliArgs, [
+    List<String> args = const [],
+  ]) async {
     final handler = stepHandlers[command.handler];
     if (handler == null) {
       output.writeln('No step handler for "${command.handler}".');
       return false;
     }
+    // Quoted as tomSplitCommandWords reads the body back into words.
+    final body = tomExpandPipelineArgs(
+      command.body,
+      args,
+      quote: tomPosixShellQuote,
+    );
     if (cliArgs.dryRun || verbose) {
       final prefix = cliArgs.dryRun ? '[DRY RUN] ' : '';
-      output.writeln('$prefix[PIPELINE:${command.handler}] ${command.body}');
+      output.writeln('$prefix[PIPELINE:${command.handler}] $body');
     }
     if (cliArgs.dryRun) return true;
     return handler(
       PipelineStepRequest(
-        body: command.body,
+        body: body,
         workspaceDir: workspaceDir,
         verbose: verbose,
         output: output,
+        arguments: args,
       ),
     );
   }
@@ -720,9 +751,17 @@ class PipelineStepRequest {
     required this.workspaceDir,
     required this.verbose,
     required this.output,
+    this.arguments = const [],
   });
 
+  /// The command's text after its prefix, the pipeline arguments it names
+  /// (`%{args}`) written in, each quoted as [tomSplitCommandWords] reads it
+  /// back.
   final String body;
+
+  /// The pipeline's arguments (the words after `--`, else its
+  /// `defaultArgs:`), whether the command names them or not.
+  final List<String> arguments;
   final String workspaceDir;
   final bool verbose;
   final StringSink output;
