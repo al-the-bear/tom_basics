@@ -296,7 +296,9 @@ const platformSchema = SchemaNode(
     ),
     'build-args': SchemaNode(
       description:
-          'Build arguments; `{dart-version}` is this host\'s Dart version.',
+          'Build arguments; `{dart-version}` is this host\'s Dart version, '
+          '`{flutter-version}` its Flutter version (read only when used; a '
+          'profile using it is skipped on a host without flutter).',
       type: 'object',
       additionalProperties: SchemaNode(type: 'string'),
     ),
@@ -307,7 +309,7 @@ const platformSchema = SchemaNode(
     ),
     'prepare': SchemaNode(
       description:
-          'Commands run on this machine first, in the project; `{out}` is the run\'s folder, mounted at `/check`.',
+          'Commands run on this machine first, in the project; `{out}` is the run\'s folder, mounted at `/check`; `{dart-version}` and `{flutter-version}` are filled as in `build-args`.',
       type: 'array',
       items: SchemaNode(type: 'string'),
     ),

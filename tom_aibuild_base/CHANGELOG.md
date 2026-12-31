@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.55.2
+
+### Documentation
+
+- `platform:` profiles: the schema descriptions of `build-args` and
+  `prepare` and `doc/test_families.md` name `{flutter-version}`, this
+  host's Flutter version (from `flutter --version --machine`), which
+  testkit 1.38.0 fills beside `{dart-version}`. It is read only when the
+  profile uses it; a profile using it is skipped on a host without flutter.
+
 ## 0.55.1
 
 ### Fixed
