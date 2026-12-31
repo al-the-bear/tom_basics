@@ -156,6 +156,11 @@ export 'src/check/rules/shipped_paths_rule.dart'
         defaultShippedScriptDirs,
         findEscapingPathLiterals,
         notAPathMarker;
+export 'src/check/rules/release_set_rules.dart'
+    show ReleaseArchiveIgnoresRule, ReleaseClosureRule, ReleaseDriftRule;
+export 'src/check/release/release_closure.dart';
+export 'src/check/release/release_drift.dart';
+export 'src/check/release/pub_archive_ignores.dart';
 export 'src/check/rules/downstream_rule.dart' show DownstreamRule;
 export 'src/check/rules/dart_blocks_rule.dart' show DartBlocksRule;
 export 'src/check/rules/dart_samples_rule.dart' show DartSamplesRule;

@@ -84,6 +84,9 @@ committed JSON schemas of the build files and of the model's JSON
 | `ShippedImportsRule` | `dart.shipped-imports` | [The shared validations](#the-shared-validations) |
 | `ShippedPathsRule` | `dart.shipped-paths` | [The shared validations](#the-shared-validations) |
 | `DownstreamRule` | `dart.downstream` | [The shared validations](#the-shared-validations) |
+| `ReleaseClosureRule` | `release.closure` | [The release-set rules](#the-release-set-rules) |
+| `ReleaseDriftRule` | `release.drift` | [The release-set rules](#the-release-set-rules) |
+| `ReleaseArchiveIgnoresRule` | `release.archive-ignores` | [The release-set rules](#the-release-set-rules) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -606,6 +609,48 @@ dependency has an entry too, cloned on demand (`hosts: []`).
 | --- | --- | --- |
 | `forks.pins` | `workspace` | every consumer an entry lists exists (`.missing-consumer`), pins the fork at the recorded ref (`.not-pinned`, `.ref-mismatch`) or takes its package (`.not-consumed`), at the branch the fork follows (`.branch-mismatch`); every tracked pubspec of the workspace's repositories that takes a fork — git, path or version — is listed (`.unrecorded`), and a git dependency on the forks' owner names a fork entry (`.unknown-fork`); never cached |
 | `forks.names` | `workspace` | GitHub answers each fork's recorded `owner/name` with itself: a rename leaves a redirect behind (`.renamed`), a name answering nothing is `.missing`; a token in `GITHUB_TEST_TOKEN` or `GITHUB_TOKEN` buys rate limit; unreachable is `cannotRun`, never a pass |
+
+## The release-set rules
+
+A release set is a fixed set of packages released together; its
+**release-set manifest** names them. The three rules run on a repository
+whose settings name the manifest (`manifest`, a path relative to the
+repository); without it they do nothing.
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `release.closure` | `repository` | the members' dependency closure: no edge — `dependencies` (recursed), `dev_dependencies` and overrides (`pubspec.yaml`, `pubspec_overrides.yaml`) of a member, `dependencies` of an approved crossing with local source — lands on a name a `forbid` pattern matches (`.forbidden`, allowlisted or not); an edge to a workspace-authored name (`workspace_prefixes`) is a member or an approved crossing (`.unapproved-workspace`); a `path:` dependency resolves to the member's directory (`.path-mismatch`); the manifest agrees with itself and the tree (`.manifest`: a member or crossing matching a forbid pattern, a missing pubspec, a `name:` other than its key, a missing `source_only` directory, a manifest that does not read). Third-party names are permitted; never cached |
+| `release.drift` | `repository` | every Dart member is at the tree of the commit its version was published from: the earliest commit that set its current `version:` (`git log -S` over its `pubspec.yaml`), or the `published_from:` record for that version when the commit is in `HEAD`'s history; files changed since (`git diff <commit> HEAD` over the member, hidden paths and `.pubignore`d paths not counted) are `.unacknowledged` unless `unpublished_drift:` names the member with a reason; a version no commit set is `.no-version-commit`; an `unpublished_drift:` entry naming no member is `.unknown-acknowledgement`. Each member's history is read in the repository that holds it; never cached |
+| `release.archive-ignores` | `repository` | `dart pub publish --dry-run` in every publishable Dart member names no file git tracks that a `.gitignore` drops from the archive (`.dropped` at the file); a dry run that does not list the archive is `.not-run`. A file meant to stay out belongs in the `.pubignore`, which pub reports nothing about; `dart` is the executable (default `dart`); never cached |
+
+**The release-set manifest** (YAML; the members' directories relative to the
+workspace root):
+
+```yaml
+release_set:                 # the Dart members: name -> directory
+  tom_specs_core: tom_ai/ai_build/tom_specs_core
+source_only:                 # non-Dart members, held to existence
+  - tom_ai/ai_build/tom_som_c_runtime
+allow:                       # approved crossings: published to pub.dev
+  tom_build_base:
+    path: tom_ai/basics/tom_build_base   # local source: walked through
+    reason: The CLI base; published, consumed hosted.
+forbid:                      # never reachable, exact or prefix*
+  - tom_brain_*
+workspace_prefixes:          # names that are workspace-authored
+  - tom_
+unpublished_drift:           # member -> why it is behind pub.dev
+  tom_doc_specs: >-
+    A buildkit.yaml change only; published with the next release.
+published_from:              # member -> the commit a version was published from
+  tom_code_specs: {version: '0.20.1', commit: 'becaec52'}
+```
+
+`release_set`, `source_only`, `allow`, `forbid` and `workspace_prefixes` are
+required (an empty list says "none"); every `allow` entry needs its `reason`.
+The rules came from tom_specs_clitool's gates (`tom_specs` checksplit5); its
+`tool/release_set.yaml` is the first manifest, named for `tom_ai/ai_build` in
+the workspace's `buildkit_master.yaml`.
 
 ## Build files, stamps and test roots
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.55.0
+
+### Added
+
+- The release-set rules (repository, opt-in through the setting `manifest`,
+  a release-set manifest relative to the repository): `release.closure` (the
+  members' dependency closure: forbidden names, unapproved workspace
+  crossings, path mismatches, the manifest against the tree),
+  `release.drift` (every member at the tree of the commit its version was
+  published from, or acknowledged under `unpublished_drift:`) and
+  `release.archive-ignores` (no tracked file dropped from a member's archive
+  by a `.gitignore`, asked of `dart pub publish --dry-run`). The libraries
+  behind them (`ReleaseManifest`, `checkReleaseClosure`,
+  `computeReleaseDrift`, `checkPubArchiveIgnores`) moved here from
+  tom_specs_clitool's gates (tom_specs checksplit5). `doc/check_runner.md`
+  § The release-set rules documents them and the manifest.
+
 ## 0.54.0
 
 ### Added
