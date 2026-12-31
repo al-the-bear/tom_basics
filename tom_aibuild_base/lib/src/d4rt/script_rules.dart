@@ -9,7 +9,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart'
-    show PipelineStepHandler, PipelineStepRequest;
+    show PipelineStepHandler, PipelineStepRequest, tomSplitCommandWords;
 
 import '../check/check_runner.dart' show ConditionEvaluator;
 import '../check/rule.dart';
@@ -143,11 +143,14 @@ ConditionEvaluator scriptConditions(WorkspaceModel model) =>
 
 /// The pipeline step handler of `d4rt <script> [args...]`: runs the
 /// script's `step(StepContext c)` on this process's engine; the script's
-/// path is relative to the workspace folder the pipeline runs in.
+/// path is relative to the workspace folder the pipeline runs in. The
+/// arguments are the body's words as a shell splits them, so a pipeline's
+/// `%{args}` reach the script as `c.args`, one each.
 PipelineStepHandler d4rtStepHandler(
   Future<WorkspaceModel> Function(String workspaceDir) modelOf,
 ) => (PipelineStepRequest request) async {
-  final words = request.body.trim().split(RegExp(r'\s+'));
+  // Quoted words (a pipeline's %{args} arrive quoted) stay one argument.
+  final words = tomSplitCommandWords(request.body);
   if (words.isEmpty || words.first.isEmpty) {
     request.output.writeln('d4rt: no script named');
     return false;

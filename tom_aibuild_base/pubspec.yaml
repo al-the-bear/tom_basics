@@ -3,7 +3,7 @@ description: >-
   The workspace model of the Tom build tools: the root, workspace folders,
   repositories, projects and AI state of a Tom workspace, discovered in one
   pass on tom_build_base.
-version: 0.53.1
+version: 0.54.0
 repository: https://github.com/al-the-bear/tom_basics
 # Not published from the basics_api_migration branch: it depends on
 # tom_build_kit_base by path (MIGRATION_PATH_DEPS.md); the merge removes this.
@@ -30,7 +30,7 @@ dependencies:
   path: ^1.9.0
   # The command-line framework, the traversal and the repos.yaml readers the
   # model is discovered with; pipeline step handlers (the D4rt step).
-  tom_build_base: ^2.76.0
+  tom_build_base: ^2.84.0
   # The BKOM the WSOM extends: the root, repositories and projects as buildkit
   # discovers them, the typed build-file configuration, the locks and the tool
   # cache. By path on the basics_api_migration branch (MIGRATION_PATH_DEPS.md);

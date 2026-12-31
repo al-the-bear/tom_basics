@@ -26,3 +26,6 @@
   --check` reporting a stale path entry, `:locks --consumers-of` and
   `:publish` step 7 refreshing path consumers and raising a consumer held by
   its own constraint (`--no-raise`).
+- From `main` (tom_build_base 2.84.0, tom_aibuild_base 0.54.0, tom_build_kit
+  1.119.0): pipeline arguments — the pipeline schema knows `defaultArgs:`,
+  `:pipeline <name> -- <args>...` passes them on; on tom_build_base ^2.84.0.

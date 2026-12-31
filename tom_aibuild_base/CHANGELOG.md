@@ -18,7 +18,8 @@ A breaking change: it is published as the next minor above `main`'s version at t
   for them. The rules `locks.current`, `locks.sdk` and `locks.path` stay with
   the check engine (tests in `test/check/lock_rules_test.dart`); 0.53.0's
   `stalePathEntries`, `pathPackageVersion` and the path-entry pass of
-  `repairLocks` are in `tom_build_kit_base` with the other locks.
+  `repairLocks` are in `tom_build_kit_base` with the other locks; so is 0.54.0's
+  pipeline schema (`defaultArgs:`).
 - `WorkspaceModel` moved to `tom_build_kit_base` too, without its `ai`
   field: there is one workspace model, buildkit's. The AI state is read from
   a model with `AiState.of(model)`, and `model.ai` keeps working through the
@@ -81,6 +82,22 @@ A breaking change: it is published as the next minor above `main`'s version at t
   is no `$defs/todo`, the issue and dependency change id patterns in the
   record's `allOf` rules when they have no definition of their own, and an
   optional field admitting null through an `anyOf` with a `null` branch.
+
+## 0.54.0
+
+### Added
+
+- The pipeline schema (`buildfile.schema`, `buildkit :config-schemas`)
+  knows a pipeline's `defaultArgs:` (a list, or one string of words), the
+  arguments `%{args}` names when no words follow `--` (tom_build_base
+  2.84.0).
+
+### Changed
+
+- `d4rt <script> [args...]` splits its arguments as a shell does
+  (`tomSplitCommandWords`): a quoted word, such as a pipeline argument
+  `%{args}` holding a space, reaches the script as one of `c.args`.
+  AIBBAS-D4R-9. Requires tom_build_base ^2.84.0.
 
 ## 0.53.1
 

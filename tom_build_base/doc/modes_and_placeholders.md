@@ -16,7 +16,7 @@ This document specifies the mode support system and placeholder resolution for T
 ## Terminology
 
 | Term | Definition | Examples |
-|------|------------|----------|
+| --- | --- | --- |
 | **Tool** | Top-level CLI application | `buildkit`, `testkit`, `issuekit`, `linkkit` |
 | **Command** | Subcommand within a tool | `:compiler`, `:versioner`, `:cleanup`, `:gitcommit` |
 | **Configuration files** | Named after the tool | `buildkit.yaml` / `buildkit_master.yaml`, `testkit.yaml` / `testkit_master.yaml` |
@@ -28,7 +28,7 @@ This document specifies the mode support system and placeholder resolution for T
 There are five distinct placeholder types, resolved at different times:
 
 | Syntax | Name | Source | Resolution Time |
-|--------|------|--------|-----------------|
+| --- | --- | --- | --- |
 | `@[...]` | **Define placeholders** | `{tool}_master.yaml` and `{tool}.yaml` `defines:` section | At YAML load time, before merge |
 | `@{...}` | **Tool placeholders** | Tool-level values (project path, tool version, etc.) | After mode processing, before commands |
 | `%{...}` | **Pipeline placeholders** | Pipeline execution context (folder, platform, etc.) | During pipeline step execution |
@@ -59,6 +59,7 @@ compiler:
 ```
 
 **Notes:**
+
 - `@[...]` placeholders can contain `${...}` placeholders inside their resolved values
 - Resolution is recursive (max depth: 10) — a define value can reference other defines
 
@@ -78,13 +79,14 @@ compiler:
 **Example tool placeholders:**
 
 | Placeholder | Description |
-|-------------|-------------|
+| --- | --- |
 | `@{project-path}` | Absolute path to current project |
 | `@{project-name}` | Name of current project |
 | `@{tool-version}` | Version of the tool |
 | `@{workspace-root}` | Root path of the workspace |
 
 **Notes:**
+
 - Tool placeholders are resolved once per project, before any commands execute
 - Tools register their placeholders for help output generation
 - The same placeholder resolution utility is used (recursive, max depth 10)
@@ -96,7 +98,7 @@ Command placeholders are resolved by specific commands during execution. Each co
 **Example placeholders from the `:compiler` command:**
 
 | Placeholder | Description |
-|-------------|-------------|
+| --- | --- |
 | `${file}` | Source file path |
 | `${file.name}` | File name without extension |
 | `${file.basename}` | File name with extension |
@@ -118,13 +120,29 @@ Pipeline placeholders are resolved during pipeline step execution by the `ToolPi
 **Available pipeline placeholders:**
 
 | Placeholder | Description |
-|-------------|-------------|
+| --- | --- |
 | `%{folder}` | Absolute path to the current folder being processed |
 | `%{folder.name}` | Name of the current folder |
 | `%{current-os}` | Current operating system |
 | `%{current-arch}` | Current architecture |
 | `%{current-platform}` | Current platform (Dart target format, e.g., `macos-arm64`) |
 | `%{current-platform-vs}` | Current platform (VS Code format, e.g., `darwin-arm64`) |
+| `%{args}` | The pipeline's arguments: the words after `--` (`<tool> :pipeline ci -- :test :licences`, `<tool> ci -- :test`), else the pipeline's `defaultArgs:` |
+| `%{args.0}`, `%{args.1}`, ... | One argument; empty when there is none |
+| `%{args.count}` | The number of arguments |
+
+**Pipeline arguments.** Each argument arrives as one argument, however it is written: a `shell`, `shell-scan` or `stdin` step quotes it for the shell the step runs in (bash on macOS and Linux, `cmd` on Windows, by the C runtime's rules), a tool step puts it into its argument list as it is (a token that is exactly `%{args}` becomes the arguments themselves), and a step handler (`d4rt`) gets it quoted in its body and as `PipelineStepRequest.arguments`. With no words after `--`, the pipeline's `defaultArgs:` are used, a list or one string of words:
+
+```yaml
+pipelines:
+  ci:
+    defaultArgs: [':all']
+    core:
+      - commands:
+          - shell dart run bin/tool.dart %{args}
+```
+
+`<tool> :pipeline ci` runs `dart run bin/tool.dart :all`; `<tool> :pipeline ci -- :test 'two words'` runs it with `:test` and `two words`. On Windows, `cmd` still expands `%NAME%` inside quotes, so an argument holding one reaches the program expanded.
 
 **Example usage in pipeline steps:**
 
@@ -142,6 +160,7 @@ buildkit:
 ```
 
 **Notes:**
+
 - `%{...}` placeholders are distinct from `@[...]` define placeholders and `${...}` command placeholders
 - They are resolved by `ToolPipelineExecutor` before passing the command to the shell or tool
 - `@[...]` define placeholders are also resolved per folder during pipeline traversal
@@ -152,7 +171,7 @@ buildkit:
 Environment variables from the shell environment. Two syntaxes are supported:
 
 | Syntax | Use case |
-|--------|----------|
+| --- | --- |
 | `$VAR` | When followed by non-word characters (e.g., `$HOME/.tom`) |
 | `$[VAR]` | When more characters follow the variable name (e.g., `$[HOME]path`) |
 
@@ -173,7 +192,7 @@ compiler:
 Modes represent **workspace-wide configuration dimensions** that can be changed independently. They allow switching all configurations across all projects between different environments.
 
 | Dimension | Values | Purpose |
-|-----------|--------|---------|
+| --- | --- | --- |
 | Environment | `DEV`, `TEST`, `PROD` | Development vs production settings |
 | Deployment | `LOCAL`, `DOCKER`, `CLOUD` | Where the code runs |
 | CI | `CI` | Continuous integration specific overrides |
@@ -208,13 +227,14 @@ versioner:
 For dimensions with multiple modes (like `DEV`, `TEST`, `PROD`), there's always an implicit fourth state: **none of them active**. This means the base configuration is used — which typically represents production/default behavior.
 
 | Active Mode | Configuration Used |
-|-------------|-------------------|
+| --- | --- |
 | (none) | Base keys only (production defaults) |
 | `DEV` | Base + `DEV-` overrides |
 | `TEST` | Base + `TEST-` overrides |
 | `PROD` | Base + `PROD-` overrides |
 
 **Example:**
+
 ```yaml
 compiler:
   target-restriction: [darwin-arm64, linux-x64, linux-arm64]  # Default: all platforms
@@ -292,6 +312,7 @@ buildkit:
 3. Merge `CLOUD-defines:` → `{ binaryPath: $TOM_BINARY_PATH/dev, cloudProvider: GCP }`
 
 **Final result:**
+
 ```yaml
 defines:
   binaryPath: $TOM_BINARY_PATH/dev   # from DEV-defines
@@ -304,7 +325,7 @@ defines:
 
 Modes are **global** for all tools — YAML files are processed once per project, not per command.
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │ 1. Determine active modes                                       │
 │    - the CLI --modes option (none without it)                   │
@@ -380,11 +401,13 @@ compiler:
 ```
 
 **With modes `DEV, LOCAL`:**
+
 - `@[binaryPath]` → `$TOM_BINARY_PATH/dev`
 - `target-restriction` → `darwin-arm64`
 - Only `darwin-arm64` compiled
 
 **With modes `DOCKER`:**
+
 - `@[binaryPath]` → `/app/bin`
 - No target restriction
 - All 3 platforms compiled
@@ -396,7 +419,7 @@ compiler:
 ### Components
 
 | Component | Purpose |
-|-----------|---------|
+| --- | --- |
 | **Mode processor** | Merges mode-prefixed sections based on active modes |
 | **Define resolver** | Resolves `@[...]` placeholders from defines |
 | **Tool placeholder resolver** | Resolves `@{...}` placeholders from tool-provided values |
@@ -426,12 +449,14 @@ String resolvePlaceholders(
 ```
 
 **Behavior:**
+
 - Recursively resolves placeholders (a resolved value may contain new placeholders)
 - Maximum recursion depth of 10 to prevent infinite loops
 - Optional environment variable resolution via `resolveEnvVars` parameter
 - Unresolved placeholders remain unchanged (no error, enables later resolution)
 
 **Example:**
+
 ```dart
 final values = {
   'binaryPath': '\$TOM_BINARY_PATH',
@@ -463,6 +488,7 @@ commandRegistry.register('target-platform-vs', 'Target platform (VS Code format)
 ```
 
 Used for:
+
 - Help output generation (`<tool> help parameters`, `<tool> help :compiler parameters`)
 - Documentation generation
 - Could validate configs (unresolved placeholders = warning), but not required initially
@@ -499,6 +525,7 @@ compiler --modes=CI
 A command can be exposed both as a subcommand of the parent tool (e.g., `buildkit :deploy`) and as a standalone executable (e.g., `deployer`). **Standalone tools inherit configuration from the parent tool's config file**, not their own separate config file.
 
 **Key principle:** The standalone tool knows it's logically part of the parent tool, so it reads from:
+
 - `{parent-basename}_master.yaml` — for workspace configuration
 - `{parent-basename}.yaml` — for project configuration
 
@@ -540,10 +567,10 @@ class DeployerStandalone {
 ```
 
 This pattern ensures:
+
 - Consistent configuration between tool and standalone modes
 - Modes work the same way in both execution contexts
 - Skip files apply based on the parent tool's basename
-
 
 ---
 
@@ -561,7 +588,7 @@ compiler:
 ```
 
 | Project requests | DEV restriction | Actual targets (DEV) | Actual targets (no mode) |
-|------------------|-----------------|----------------------|--------------------------|
+| --- | --- | --- | --- |
 | `[darwin-arm64, linux-x64, linux-arm64]` | `darwin-arm64` | `[darwin-arm64]` | `[darwin-arm64, linux-x64, linux-arm64]` |
 | `[darwin-arm64, linux-x64]` | `linux-x64` | `[linux-x64]` | `[darwin-arm64, linux-x64]` |
 | `[win32-x64]` | `darwin-arm64` | `[]` (none) | `[win32-x64]` |
@@ -575,7 +602,7 @@ compiler:
 Each tool specifies a **basename** that determines its configuration file names:
 
 | Basename | Master file | Project file | Skip file |
-|----------|-------------|--------------|-----------|
+| --- | --- | --- | --- |
 | `buildkit` | `buildkit_master.yaml` | `buildkit.yaml` | `buildkit_skip.yaml` |
 | `testkit` | `testkit_master.yaml` | `testkit.yaml` | `testkit_skip.yaml` |
 | `issuekit` | `issuekit_master.yaml` | `issuekit.yaml` | `issuekit_skip.yaml` |
@@ -593,7 +620,7 @@ final tool = ToolConfig(
 ### Configuration File Locations
 
 | File | Location | Purpose |
-|------|----------|---------|
+| --- | --- | --- |
 | `{basename}_master.yaml` | Workspace root | Workspace-wide settings, defines, pipelines |
 | `{basename}.yaml` | Project root | Project-specific configuration |
 | `{basename}_skip.yaml` | Any directory | Skip this directory for this tool |
@@ -702,6 +729,7 @@ class CommandContext {
 **To use new features:**
 
 1. **Register tool placeholders** (optional):
+
    ```dart
    toolPlaceholders: {
      'project-path': PlaceholderDefinition(
@@ -713,6 +741,7 @@ class CommandContext {
    ```
 
 2. **Register command placeholders** (optional, for help output):
+
    ```dart
    commandPlaceholders: {
      'file': PlaceholderDefinition(

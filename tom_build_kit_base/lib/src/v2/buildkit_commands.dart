@@ -1330,6 +1330,15 @@ of that name. `buildkit <name>` in the project runs the same; inside the
 project its pipeline wins over the workspace's of the same name. A `d4rt`
 step runs in the process's one D4rt interpreter, created on first use and
 kept for the whole run; a chained tool is a `buildkit :<tool>` step.
+
+`buildkit :pipeline <name> -- <args>...` (and `buildkit <name> -- <args>...`)
+passes the words after `--` to the pipeline; a step names them as `%{args}`,
+`%{args.0}`, `%{args.1}`, ... and `%{args.count}`. Without them the
+pipeline's `defaultArgs:` (a list, or one string of words) are used. Each
+argument reaches the step as one argument: a `shell`, `shell-scan` or `stdin`
+step gets it quoted for bash (cmd on Windows), a `buildkit` step in its
+argument list as it is, a `d4rt` step as one of its script's `c.args`
+(`buildkit help pipelines`).
 ''',
   exitCodes: {
     0: 'every step passed',
@@ -1344,6 +1353,8 @@ kept for the whole run; a chained tool is a `buildkit :<tool>` step.
     'buildkit :pipeline bundle',
     'buildkit -p tom_brain :pipeline release',
     'buildkit bundle',
+    'buildkit :pipeline ci -- :test :licences',
+    'buildkit ci -- :test',
   ],
 );
 

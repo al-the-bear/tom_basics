@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.84.0
+
+### Added
+
+- Pipeline arguments: the words after `--` (`<tool> :pipeline ci -- :test`,
+  `<tool> ci -- :test`, also with `-p`) are the pipeline's arguments; with
+  none, its `defaultArgs:` (a list, or one string of words). A step names
+  them as `%{args}`, `%{args.<n>}` and `%{args.count}`: `shell`,
+  `shell-scan` and `stdin` steps get each quoted for bash (`cmd` on
+  Windows, the C runtime's rules), a tool step gets them in its argument
+  list as they are, a step handler gets them quoted in its body and as
+  `PipelineStepRequest.arguments`. Nested-workspace delegation passes them
+  on. `tomSplitCommandWords`, `tomPosixShellQuote`, `tomCmdQuote` and the
+  expansion functions are exported (`pipeline_arguments.dart`).
+  `help pipelines` and `help placeholders` describe them. BLDBAS-PARG-1..10.
+
 ## 2.83.0
 
 ### Fixed

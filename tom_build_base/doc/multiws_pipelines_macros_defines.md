@@ -105,11 +105,14 @@ buildkit:
 | `runBefore` | String/List | — | Pipeline(s) to run before this one |
 | `runAfter` | String/List | — | Pipeline(s) to run after this one |
 | `global-options` | String | — | Default options for all commands in the pipeline |
+| `defaultArgs` | String/List | — | The arguments `%{args}` names when no words follow `--` on the command line (a list, or one string of words) |
 | `precore` | List\<Step> | — | Steps to run before main work |
 | `core` | List\<Step> | — | Main pipeline steps |
 | `postcore` | List\<Step> | — | Steps to run after main work |
 
 Non-executable pipelines can still be called as dependencies via `runBefore`/`runAfter`.
+
+**Arguments.** `<tool> :pipeline <name> [-- <args>...]` and `<tool> <name> [-- <args>...]` (also with `-p`) pass the words after `--` to the pipeline; its steps name them as `%{args}`, `%{args.<n>}` and `%{args.count}`, each argument quoted for the step's shell (see `modes_and_placeholders.md`, Pipeline Placeholders). Without them the pipeline's `defaultArgs` are used. The pipelines run by `runBefore`/`runAfter` see the same words after `--`; without them, each its own `defaultArgs`.
 
 ### Pipeline Phases
 

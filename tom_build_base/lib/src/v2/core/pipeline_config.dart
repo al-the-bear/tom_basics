@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import '../workspace_utils.dart';
+import 'pipeline_arguments.dart';
 import 'tool_definition.dart';
 
 /// How a pipeline command runs: as the tool's own command, a shell command,
@@ -40,6 +41,10 @@ class PipelineStepConfig {
 
 class PipelineDefinition {
   final bool executable;
+
+  /// The arguments the pipeline's steps get (`%{args}`, pipeline_arguments)
+  /// when the command line gives none after `--` (`defaultArgs:`).
+  final List<String> defaultArgs;
   final List<String> runBefore;
   final List<String> runAfter;
   final Map<String, String> globalOptions;
@@ -49,6 +54,7 @@ class PipelineDefinition {
 
   const PipelineDefinition({
     this.executable = true,
+    this.defaultArgs = const [],
     this.runBefore = const [],
     this.runAfter = const [],
     this.globalOptions = const {},
@@ -287,6 +293,7 @@ class ToolPipelineConfigLoader {
   ) {
     return PipelineDefinition(
       executable: yaml['executable'] as bool? ?? true,
+      defaultArgs: _parseArgs(yaml['defaultArgs']),
       runBefore: _parseStringList(yaml['runBefore']),
       runAfter: _parseStringList(yaml['runAfter']),
       globalOptions: _parseStringMap(yaml['global-options']),
@@ -339,6 +346,14 @@ class ToolPipelineConfigLoader {
     }
 
     return steps;
+  }
+
+  /// `defaultArgs:`: a list of arguments as written, or one string split
+  /// into words as a shell splits them (`:test ':docs extra'`).
+  static List<String> _parseArgs(dynamic value) {
+    if (value is String) return tomSplitCommandWords(value);
+    if (value is YamlList) return [for (final e in value) '$e'];
+    return const [];
   }
 
   static List<String> _parseStringList(dynamic value) {

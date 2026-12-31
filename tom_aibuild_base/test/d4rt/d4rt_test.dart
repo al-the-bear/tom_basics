@@ -346,6 +346,20 @@ Future<void> step(StepContext c) async {
     expect(ok, isTrue, reason: '$output');
     expect(File(f.abs('wa/out/note.txt')).readAsStringSync(), 'a,b ONE,bad-id');
     expect('$output', contains('noted'));
+    // A quoted word (a pipeline's %{args} arrive quoted) is one argument.
+    final quoted = await handler(
+      PipelineStepRequest(
+        body: "tool/steps/note.dart a 'b c' \"d e\"",
+        workspaceDir: f.abs('wa'),
+        verbose: false,
+        output: output,
+      ),
+    );
+    expect(quoted, isTrue, reason: '$output');
+    expect(
+      File(f.abs('wa/out/note.txt')).readAsStringSync(),
+      'a,b c,d e ONE,bad-id',
+    );
     final missing = await handler(
       PipelineStepRequest(
         body: 'tool/steps/none.dart',

@@ -516,6 +516,34 @@ pipelines:
           - d4rt tool/steps/package.dart
 ```
 
+#### Pipeline arguments
+
+The words after `--` are the pipeline's arguments, with `buildkit <name>` and `buildkit :pipeline <name>` alike (also
+with `-p`); a step names them as `%{args}` (all of them), `%{args.0}`, `%{args.1}`, ... (one, empty when there is none)
+and `%{args.count}`. Without words after `--` the pipeline's `defaultArgs:` are used (a list, or one string of words):
+
+```yaml
+# buildkit.yaml of a project with a CI tool
+pipelines:
+  ci:
+    defaultArgs: [':all']
+    core:
+      - commands:
+          - shell dart run bin/tool.dart %{args}
+```
+
+```bash
+buildkit :pipeline ci                         # dart run bin/tool.dart :all
+buildkit :pipeline ci -- :test :licences      # dart run bin/tool.dart :test :licences
+buildkit ci -- :test 'two words'              # "two words" reaches the tool as one argument
+```
+
+Each argument reaches the step as one argument, however it is written: a `shell`, `shell-scan` or `stdin` step gets it
+quoted for bash (`cmd` on Windows), a `buildkit` step in its argument list as it is, a `d4rt` step as one of its
+script's `c.args`. The pipelines `runBefore` / `runAfter` name see the same words after `--`, else their own
+`defaultArgs:`. On Windows, `cmd` still expands `%NAME%` inside quotes. `buildkit help pipelines` and the
+[pipeline placeholders](../../tom_build_base/doc/modes_and_placeholders.md) describe them.
+
 ### Direct Commands
 
 Tool commands are invoked with a `:` prefix, bypassing pipeline configuration:

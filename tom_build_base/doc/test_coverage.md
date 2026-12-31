@@ -99,7 +99,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 84 | [Nested Invocation Folder](#84-nested-invocation-folder) | 4 | 4✅ | `v2/core/nested_invocation_folder_test.dart` | [→](#84-nested-invocation-folder) |
 | 85 | [Command Usage Exit Code](#85-command-usage-exit-code) | 2 | 2✅ | `v2/core/command_usage_exit_code_test.dart` | [→](#85-command-usage-exit-code) |
 | 86 | [Repeated Commands](#86-repeated-commands) | 5 | 5✅ | `v2/core/repeated_command_test.dart` | [→](#86-repeated-commands) |
-| — | **Total** | **1359** | **1359✅** | | |
+| 87 | [Pipeline Arguments](#87-pipeline-arguments) | 10 | 10✅ | `v2/core/pipeline_arguments_test.dart` | [→](#87-pipeline-arguments) |
+| — | **Total** | **1369** | **1369✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1727,6 +1728,25 @@ over quietly, as one without the command's natures is.
 
 ---
 
+## 87. Pipeline Arguments
+
+**Test file:** `test/v2/core/pipeline_arguments_test.dart`
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-PARG-1 | POSIX quoting | ✅ | An argument quoted for bash reads back as one word (spaces, quotes, `$`, backticks, empty). |
+| BLDBAS-PARG-2 | Windows cmd quoting | ✅ | Arguments quoted by the C runtime's rules (quotes, trailing backslashes, `&`, empty). |
+| BLDBAS-PARG-3 | Splitting words | ✅ | `tomSplitCommandWords` reads double quotes, escapes and empty words. |
+| BLDBAS-PARG-4 | Expansion | ✅ | `%{args}`, `%{args.<n>}` (empty past the end) and `%{args.count}`. |
+| BLDBAS-PARG-5 | Tool-step tokens | ✅ | A token that is exactly `%{args}` becomes the arguments themselves. |
+| BLDBAS-PARG-6 | `defaultArgs:` | ✅ | Read as a list or as one string of words; none without it. |
+| BLDBAS-PARG-7 | The words after `--` | ✅ | `:pipeline ci -- :test 'two words'` gives them as passthrough arguments. |
+| BLDBAS-PARG-8 | A real shell step | ✅ | Each argument reaches the program as one argument; without any, the defaults. |
+| BLDBAS-PARG-9 | A handler step | ✅ | Gets the arguments quoted in its body and as `PipelineStepRequest.arguments`. |
+| BLDBAS-PARG-10 | Tool and print steps | ✅ | The dry-run preview shows the arguments as given. |
+
+---
+
 ## Test Gaps & Potential Additions
 
 The current test suite is comprehensive. Areas where additional tests could be valuable:
@@ -1739,4 +1759,4 @@ The current test suite is comprehensive. Areas where additional tests could be v
 | `--dump-definitions` output format | Tested in ToolRunner | Validate complete YAML structure | Low |
 | ConfigLoader with nested `@{...}` in `@[...]` | ✅ Recursive test exists | Additional nesting depth scenarios | Low |
 
-Overall coverage assessment: **Excellent — 1359 tests covering all features.**
+Overall coverage assessment: **Excellent — 1369 tests covering all features.**

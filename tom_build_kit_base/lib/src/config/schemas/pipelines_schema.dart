@@ -31,6 +31,12 @@ const pipelinesSchema = SchemaNode(
         type: 'object',
         additionalProperties: SchemaNode(type: ['string', 'number', 'boolean']),
       ),
+      'defaultArgs': SchemaNode(
+        description:
+            'The arguments %{args} names when no words follow -- on the '
+            'command line: a list, or one string of words.',
+        ref: '#/definitions/stringOrList',
+      ),
       'precore': SchemaNode(ref: '#/definitions/pipelineSteps'),
       'core': SchemaNode(ref: '#/definitions/pipelineSteps'),
       'postcore': SchemaNode(ref: '#/definitions/pipelineSteps'),
