@@ -177,7 +177,7 @@ final Map<String, List<String>> _missingRepositories = {};
 /// The root-relative paths of the repositories `repos.yaml` lists that are
 /// not cloned on this host: a link into one is resolved through the
 /// manifest and cannot be judged here.
-List<String> _notCloned(String tomRoot) =>
+List<String> notClonedRepositories(String tomRoot) =>
     _missingRepositories.putIfAbsent(tomRoot, () {
       try {
         return [
@@ -224,7 +224,7 @@ List<String> trackedMarkdown(ScopeSnapshot snapshot) {
 
 List<LinkFault> _scan(ScopeSnapshot snapshot) {
   final faults = <LinkFault>[];
-  final notCloned = _notCloned(snapshot.tomRoot);
+  final notCloned = notClonedRepositories(snapshot.tomRoot);
   final anchors = <String, Set<String>?>{};
   Set<String>? anchorsOf(String abs) => anchors.putIfAbsent(abs, () {
     try {

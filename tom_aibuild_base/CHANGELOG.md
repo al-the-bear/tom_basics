@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.59.0
+
+### Added
+
+- `markdown_links.dart`: the links of Markdown files listed with their
+  verdicts (`readMdLinks`, `MdLink`, `markdownFiles`) — a missing target
+  `noFile` exactly as `links.dead` reports it (`notCloned` for a repository
+  this host has not cloned), a fragment no heading, HTML id or DocSpecs id
+  defines `noAnchor` exactly as `links.anchor` reports it — and moved by
+  mappings (`MdRelinkMapping`, `relinkMarkdown`, `MdRelinked`): the library
+  behind `buildkit :md-links` and `:md-relink`. From tom_specs_clitool's
+  `md_links_cli.dart` (tom_specs checksplit9).
+- `notClonedRepositories` (the link rules' list of repositories `repos.yaml`
+  lists and this host has not cloned) and `findModelRoot` are exported.
+
 ## 0.58.0
 
 ### Added

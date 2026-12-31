@@ -97,7 +97,9 @@ export 'src/check/rules/link_rules.dart'
         defaultLinkExcludes,
         documentAnchors,
         linkRules,
-        markdownLinks;
+        markdownLinks,
+        notClonedRepositories;
+export 'src/check/markdown_links.dart';
 export 'src/check/rules/api_name_claims.dart'
     show
         DeniedClaim,
@@ -490,7 +492,8 @@ export 'src/model/config_file.dart'
         kMasterConfigFile,
         kProjectConfigFile,
         schemaRefOf;
-export 'src/model/discovery.dart' show kProjectFileNames, kTomRootFile;
+export 'src/model/discovery.dart'
+    show ModelRoot, findModelRoot, kProjectFileNames, kTomRootFile;
 export 'src/model/discovery_problem.dart'
     show DiscoveryProblem, DiscoveryProblemCode;
 export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;

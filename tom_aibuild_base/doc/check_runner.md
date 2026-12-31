@@ -178,6 +178,12 @@ pinned. Node is needed on every host for Markdown.
 
 ## The link and reference rules
 
+`buildkit :md-links` lists the links of Markdown files with the same verdicts
+(`lib/src/check/markdown_links.dart`: a missing target `noFile` as `links.dead`
+reports it, a fragment no heading or id defines `noAnchor` as `links.anchor`
+reports it), and `buildkit :md-relink` rewrites links to moved documents by
+mappings, on the same library.
+
 | Rule | Run class | What it checks |
 | --- | --- | --- |
 | `links.dead` | `repository` | a relative link whose target is not on disk; a link into a repository `repos.yaml` lists but this host has not cloned is not judged |
