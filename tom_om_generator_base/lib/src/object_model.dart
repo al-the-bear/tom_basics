@@ -64,6 +64,7 @@ class ConceptSpec {
     this.schemaVersion,
     this.open = false,
     this.rules = const [],
+    this.anyPresent = const [],
   });
 
   /// The model name, on the model's root class (`@ObjectModel`).
@@ -98,6 +99,10 @@ class ConceptSpec {
   /// The conditional rules on the class's fields (`@When`), in declaration
   /// order.
   final List<WhenSpec> rules;
+
+  /// The key sets of which at least one key is present (`@AnyPresent`,
+  /// repeatable): each set the fields' Dart names, in declaration order.
+  final List<List<String>> anyPresent;
 
   /// Whether the concept gets [target].
   bool generates(LanguageTarget target) => targets.contains(target);
@@ -150,6 +155,8 @@ class FieldSpec {
     this.maxItems,
     this.itemMinLength,
     this.itemMaxLength,
+    this.itemMinItems,
+    this.itemMaxItems,
     this.alternatives,
     this.unionTypes,
     this.when,
@@ -208,6 +215,12 @@ class FieldSpec {
 
   /// The most characters of each element of a list of strings.
   final int? itemMaxLength;
+
+  /// The fewest elements of each inner list of a list of lists.
+  final int? itemMinItems;
+
+  /// The most elements of each inner list of a list of lists.
+  final int? itemMaxItems;
 
   /// The alternatives of the value (each element, for a list field):
   /// `@OneOf` or `@AnyOf`.
@@ -291,6 +304,10 @@ class ObjectModelRules extends ModelRules {
         schemaVersion: identity?['version'] as String?,
         open: args.containsKey('Open'),
         rules: [for (final w in all['When'] ?? const []) WhenSpec.read(w)],
+        anyPresent: [
+          for (final a in all['AnyPresent'] ?? const [])
+            [for (final f in a['fields'] as List? ?? const []) '$f'],
+        ],
       ),
     };
   }
@@ -322,6 +339,8 @@ class ObjectModelRules extends ModelRules {
         maxItems: field['maxItems'] as int?,
         itemMinLength: field['itemMinLength'] as int?,
         itemMaxLength: field['itemMaxLength'] as int?,
+        itemMinItems: field['itemMinItems'] as int?,
+        itemMaxItems: field['itemMaxItems'] as int?,
         alternatives: oneOf != null
             ? AlternativesSpec.read(
                 AlternativeKind.oneOf,
@@ -446,9 +465,11 @@ class ObjectModelFinding {
   /// `alternativesTwice`, `alternativeUnknown`, `alternativesIndistinct`,
   /// `unionEmpty`, `unionNotObject`, `unionWithAlternatives`,
   /// `whenUnknownField`, `whenEmpty`, `whenContainsNotList`,
-  /// `whenTypeUnknown`, `mapKeyNotString`, `keyPatternNotMap`,
-  /// `constOutsideType`, `mediaTypeNotString`, `mediaTypeInvalid`,
-  /// `locationNameTwice`, `locationFormatsDiffer`.
+  /// `whenTypeUnknown`, `whenOfTypeImpossible`, `mapKeyNotString`,
+  /// `keyPatternNotMap`, `constOutsideType`, `mediaTypeNotString`,
+  /// `mediaTypeInvalid`, `locationNameTwice`, `locationFormatsDiffer`,
+  /// `anyPresentTooFew`, `anyPresentUnknownField`, `anyPresentRequired`,
+  /// `listConditionIncomplete`, `listTooDeep`.
   final String code;
 
   /// The class, or class and field.
@@ -477,7 +498,14 @@ class ObjectModelFinding {
 /// field that is no map, a constant outside its field's type, and a media
 /// type on a field that is no string or not of the form `type/subtype`, and
 /// a concept with two locations of one name (unnamed counts as one name) or
-/// locations of different formats. Empty when the definition is consistent.
+/// locations of different formats, an `@AnyPresent` set of fewer than two
+/// fields, naming a field the class lacks or a required one, a list
+/// alternative whose `whenContains` and `maxItemsWhenContains` do not come
+/// together (or whose element bounds are crossed, or constants no scalar),
+/// a type test (`@When.present(ofType:)`) the tested field can never meet,
+/// an inner-list count (`itemMinItems`) on a field that is no list of
+/// lists, and a list nested deeper than a list of lists. Empty when the
+/// definition is consistent.
 List<ObjectModelFinding> validateObjectModel(
   Map<String, ModelClass> classes,
   Map<String, ModelEnum> enums,
@@ -503,6 +531,9 @@ List<ObjectModelFinding> validateObjectModel(
     }
     for (final rule in concept.rules) {
       _checkClassWhen(rule, cls, classes, enums, find);
+    }
+    for (final set in concept.anyPresent) {
+      _checkAnyPresent(set, cls, find);
     }
     final keys = <String>{};
     for (final field in cls.fields) {
@@ -546,9 +577,13 @@ List<ObjectModelFinding> validateObjectModel(
         find('valuesOnEnum', at, 'a values list on a field typed by an enum');
       }
       _checkValueKeywords(field, spec, at, find);
+      _checkListDepth(field, at, find);
       _checkMapConstMedia(field, spec, at, find);
       _checkAlternatives(field, spec, at, classes, enums, find);
       if (spec.when != null) _checkFieldWhen(spec.when!, at, classes, find);
+      for (final s in spec.alternatives?.shapes ?? const <ShapeSpec>[]) {
+        _checkShape(s, at, find);
+      }
       final domain = spec.values ?? (field.isEnum ? field.enumValues : null);
       final dflt = spec.defaultValue;
       if (dflt != null && domain != null) {
@@ -617,6 +652,18 @@ void _checkValueKeywords(
     isStringList,
     'a list of strings',
   );
+  applies(
+    'itemMinItems',
+    spec.itemMinItems,
+    field.listElementIsList,
+    'a list of lists',
+  );
+  applies(
+    'itemMaxItems',
+    spec.itemMaxItems,
+    field.listElementIsList,
+    'a list of lists',
+  );
 
   void ordered(String name, num? min, num? max) {
     if (min != null && max != null && min > max) {
@@ -632,6 +679,96 @@ void _checkValueKeywords(
   ordered('the length', spec.minLength, spec.maxLength);
   ordered('the elements', spec.minItems, spec.maxItems);
   ordered('the element length', spec.itemMinLength, spec.itemMaxLength);
+  ordered('the inner lists', spec.itemMinItems, spec.itemMaxItems);
+}
+
+/// A list nested more than two levels deep (`List<List<List<T>>>`): the
+/// schema writer and the emitters type a list of lists, no deeper.
+void _checkListDepth(
+  ModelField field,
+  String at,
+  void Function(String code, String location, String message) find,
+) {
+  if (field.listDepth > 2) {
+    find(
+      'listTooDeep',
+      at,
+      '${field.typeName} nests ${field.listDepth} lists; a list of lists is '
+          'the deepest',
+    );
+  }
+}
+
+/// A list alternative's keywords (and its element's, recursively): no
+/// minimum above its maximum, `whenContains` and `maxItemsWhenContains`
+/// together, and its constants a string, number or boolean.
+void _checkShape(
+  ShapeSpec s,
+  String at,
+  void Function(String code, String location, String message) find,
+) {
+  if (s.minItems != null && s.maxItems != null && s.minItems! > s.maxItems!) {
+    find(
+      'minimumAboveMaximum',
+      at,
+      'the minimum ${s.minItems} of the elements of ${s.label} is above its '
+          'maximum ${s.maxItems}',
+    );
+  }
+  if ((s.whenContains == null) != (s.maxItemsWhenContains == null)) {
+    find(
+      'listConditionIncomplete',
+      at,
+      '${s.label}: `whenContains` and `maxItemsWhenContains` go together',
+    );
+  }
+  for (final (name, c) in [
+    ('notContains', s.notContains),
+    ('whenContains', s.whenContains),
+  ]) {
+    if (c != null && c is! String && c is! num && c is! bool) {
+      find(
+        'constOutsideType',
+        at,
+        '${s.label}: `$name` is $c, not a string, number or boolean',
+      );
+    }
+  }
+  if (s.element != null) _checkShape(s.element!, at, find);
+}
+
+/// An `@AnyPresent` set of [cls]: two fields or more, each a field of the
+/// class and none required (a required one would make the rule always
+/// hold).
+void _checkAnyPresent(
+  List<String> set,
+  ModelClass cls,
+  void Function(String code, String location, String message) find,
+) {
+  final at = '${cls.name}.@AnyPresent(${set.join(', ')})';
+  if (set.length < 2) {
+    find(
+      'anyPresentTooFew',
+      at,
+      'a key set of ${set.length}: name two or more',
+    );
+  }
+  for (final name in set) {
+    final field = cls.fields.where((f) => f.name == name).firstOrNull;
+    if (field == null) {
+      find(
+        'anyPresentUnknownField',
+        at,
+        'names $name, which ${cls.name} lacks',
+      );
+    } else if (field.spec.required) {
+      find(
+        'anyPresentRequired',
+        at,
+        '$name is required, so the set is always met',
+      );
+    }
+  }
 }
 
 /// Whether a field's alternatives are exclusive (`@OneOf`) or may overlap
@@ -658,6 +795,12 @@ class ShapeSpec {
     this.minLength,
     this.maxLength,
     this.value,
+    this.minItems,
+    this.maxItems,
+    this.unique = false,
+    this.notContains,
+    this.whenContains,
+    this.maxItemsWhenContains,
   });
 
   /// A class or enum alternative, by its name.
@@ -669,7 +812,13 @@ class ShapeSpec {
       pattern = null,
       minLength = null,
       maxLength = null,
-      value = null;
+      value = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// [raw] as the reader serialized it: a class or enum name (a `Type`
   /// argument) or the JSON object of a [Shape].
@@ -687,6 +836,12 @@ class ShapeSpec {
       minLength: raw['minLength'] as int?,
       maxLength: raw['maxLength'] as int?,
       value: raw['value'],
+      minItems: raw['minItems'] as int?,
+      maxItems: raw['maxItems'] as int?,
+      unique: raw['unique'] as bool? ?? false,
+      notContains: raw['notContains'],
+      whenContains: raw['whenContains'],
+      maxItemsWhenContains: raw['maxItemsWhenContains'] as int?,
     );
   }
 
@@ -716,6 +871,25 @@ class ShapeSpec {
 
   /// The constant of a [ShapeKind.constant] alternative.
   final Object? value;
+
+  /// The fewest elements of a list alternative.
+  final int? minItems;
+
+  /// The most elements of a list alternative.
+  final int? maxItems;
+
+  /// Whether a list alternative's elements are unique.
+  final bool unique;
+
+  /// A value a list alternative never holds.
+  final Object? notContains;
+
+  /// A value that limits a list alternative holding it to
+  /// [maxItemsWhenContains] elements.
+  final Object? whenContains;
+
+  /// The most elements of a list alternative holding [whenContains].
+  final int? maxItemsWhenContains;
 
   /// A short name for messages: the class, `list of …`, `integer`, `"last"`.
   String get label => switch (kind) {
@@ -987,6 +1161,7 @@ class WhenSpec {
     this.refuse = false,
     this.thenIs,
     this.elseIs,
+    this.ofType,
   });
 
   /// A serialized `@When` [raw].
@@ -1005,6 +1180,7 @@ class WhenSpec {
       refuse: raw['refuse'] as bool? ?? false,
       thenIs: raw['thenIs'] as String?,
       elseIs: raw['elseIs'] as String?,
+      ofType: ObjectModelRules._enum(JsonType.values, raw['ofType']),
     );
   }
 
@@ -1034,6 +1210,10 @@ class WhenSpec {
   /// On a field: the class of any other value.
   final String? elseIs;
 
+  /// The JSON type a present condition also tests the value for; null for
+  /// any value.
+  final JsonType? ofType;
+
   /// The values tested for, bare (an enum constant by its name): one for
   /// equals, one or more for contains, none for present.
   List<Object?> get values {
@@ -1058,16 +1238,30 @@ bool whenHolds(
 ) {
   final v = json[keyOf(rule.field)];
   return switch (rule.test) {
-    ConditionTest.present => v != null,
+    ConditionTest.present =>
+      v != null && (rule.ofType == null || isOfJsonType(v, rule.ofType!)),
     ConditionTest.equals => v != null && rule.values.contains(v),
     ConditionTest.contains => v is List && v.any(rule.values.contains),
   };
 }
 
+/// Whether the value [v] as read from a file (a map, list, string, number or
+/// boolean) is of the JSON type [type]; a whole number is a number too.
+bool isOfJsonType(Object? v, JsonType type) => switch (type) {
+  JsonType.object => v is Map,
+  JsonType.array => v is List,
+  JsonType.string => v is String,
+  JsonType.integer => v is int || (v is double && v == v.truncateToDouble()),
+  JsonType.number => v is num,
+  JsonType.boolean => v is bool,
+};
+
 /// What [json] breaks of the class rules [rules] of [cls] (the reference a
 /// generated validator follows): for each rule whose consequences do not
 /// hold, one message naming the field — a required field missing, a field
-/// that must be absent, a pattern not matched, the object refused.
+/// that must be absent, a pattern not matched, the object refused — and for
+/// each `@AnyPresent` set none of whose keys is present, one message naming
+/// them.
 /// Alternatives consequences are left to the alternatives' readers.
 List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
   String keyOf(String field) =>
@@ -1099,6 +1293,12 @@ List<String> whenViolations(ModelClass cls, Map<String, Object?> json) {
       }
     }
   }
+  for (final set in cls.concept.anyPresent) {
+    final keys = [for (final f in set) keyOf(f)];
+    if (!keys.any((k) => json[k] != null)) {
+      out.add('one of ${keys.join(', ')} is required');
+    }
+  }
   return out;
 }
 
@@ -1125,6 +1325,13 @@ void _checkClassWhen(
       at,
       'contains on ${rule.field}, which is no list',
     );
+  } else if (rule.ofType != null && !_admits(tested, rule.ofType!)) {
+    find(
+      'whenOfTypeImpossible',
+      at,
+      'tests ${rule.field} for a ${rule.ofType!.name}, which a '
+          '${tested.typeName} never holds',
+    );
   }
   if (rule.then.isEmpty && rule.otherwise.isEmpty && !rule.refuse) {
     find('whenEmpty', at, 'a rule without a consequence');
@@ -1149,6 +1356,7 @@ void _checkClassWhen(
       }
     }
     for (final s in r.alternatives?.shapes ?? const <ShapeSpec>[]) {
+      _checkShape(s, at, find);
       if (s.kind == ShapeKind.type &&
           !classes.containsKey(s.target) &&
           !enums.containsKey(s.target)) {
@@ -1160,6 +1368,23 @@ void _checkClassWhen(
       }
     }
   }
+}
+
+/// Whether [field] can hold a value of the JSON type [type]: an `Object`
+/// field any, a list an array, a map or a class an object, an enum or a
+/// string a string, a number field a number (an `int` an integer).
+bool _admits(ModelField field, JsonType type) {
+  if (field.isList) return type == JsonType.array;
+  if (field.isMap) return type == JsonType.object;
+  if (field.isEnum) return type == JsonType.string;
+  return switch (stripNullable(field.typeName)) {
+    'Object' || 'dynamic' => true,
+    'String' || 'DateTime' => type == JsonType.string,
+    'int' => type == JsonType.integer || type == JsonType.number,
+    'double' || 'num' => type == JsonType.number || type == JsonType.integer,
+    'bool' => type == JsonType.boolean,
+    _ => field.isComplex && type == JsonType.object,
+  };
 }
 
 void _checkFieldWhen(

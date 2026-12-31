@@ -114,6 +114,10 @@ class ModelField {
     this.listElementTypeName,
     this.listElementIsComplex = false,
     this.listElementIsEnum = false,
+    this.listDepth = 0,
+    this.innerElementTypeName,
+    this.innerElementIsComplex = false,
+    this.innerElementIsEnum = false,
     this.isMap = false,
     this.mapKeyTypeName,
     this.mapValueTypeName,
@@ -169,6 +173,25 @@ class ModelField {
 
   /// Whether a list's element type is an enum.
   final bool listElementIsEnum;
+
+  /// How many lists are nested in the declared type: 0 for no list, 1 for
+  /// `List<T>`, 2 for a list of lists `List<List<T>>` (whose
+  /// [listElementTypeName] is `List<T>`), and so on.
+  final int listDepth;
+
+  /// For a list of lists, the type name of the innermost element (`T` of
+  /// `List<List<T>>`); null otherwise.
+  final String? innerElementTypeName;
+
+  /// Whether the innermost element of a list of lists is a class to expand.
+  final bool innerElementIsComplex;
+
+  /// Whether the innermost element of a list of lists is an enum.
+  final bool innerElementIsEnum;
+
+  /// Whether the declared type is a list of lists (`List<List<T>>` or
+  /// deeper).
+  bool get listElementIsList => listDepth > 1;
 
   /// Whether the declared type is `Map<K, V>`: an object whose keys are data
   /// (tested before a list). The key and value types are in

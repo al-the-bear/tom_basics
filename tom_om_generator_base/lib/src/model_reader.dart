@@ -196,13 +196,23 @@ class ModelReader {
       );
     }
 
-    if (type is InterfaceType &&
-        type.element.name == 'List' &&
-        type.typeArguments.isNotEmpty) {
-      final inner = type.typeArguments.first;
-      final innerName = _typeDisplayName(inner);
-      final innerIsEnum = _enumElementOf(inner) != null;
-      final innerIsComplex = !innerIsEnum && _isClassToExpand(inner, innerName);
+    if (_isList(type)) {
+      final inner = (type as InterfaceType).typeArguments.first;
+      // A list of lists: the element is a list, never a class to expand; the
+      // innermost element is classified instead (nested at any depth; the
+      // validation refuses more than two levels).
+      var depth = 1;
+      var innermost = inner;
+      while (_isList(innermost)) {
+        depth++;
+        innermost = (innermost as InterfaceType).typeArguments.first;
+      }
+      final innerName = _listDisplayName(inner);
+      final innerIsEnum = depth == 1 && _enumElementOf(inner) != null;
+      final innerIsComplex =
+          depth == 1 && !innerIsEnum && _isClassToExpand(inner, innerName);
+      final deepName = _typeDisplayName(innermost);
+      final deepIsEnum = _enumElementOf(innermost) != null;
       return ModelField(
         name: name,
         typeName: 'List<$innerName>',
@@ -211,6 +221,11 @@ class ModelReader {
         listElementTypeName: innerName,
         listElementIsComplex: innerIsComplex,
         listElementIsEnum: innerIsEnum,
+        listDepth: depth,
+        innerElementTypeName: depth > 1 ? deepName : null,
+        innerElementIsEnum: depth > 1 && deepIsEnum,
+        innerElementIsComplex:
+            depth > 1 && !deepIsEnum && _isClassToExpand(innermost, deepName),
         annotations: annotations,
         docComment: docComment,
         extras: extras,
@@ -296,6 +311,23 @@ class ModelReader {
       cleaned.add(line.trimRight());
     }
     return cleaned.join('\n').trim();
+  }
+
+  static bool _isList(DartType type) =>
+      type is InterfaceType &&
+      type.element.name == 'List' &&
+      type.typeArguments.isNotEmpty;
+
+  /// The display name of [type] with a list's element kept
+  /// (`List<String>`, `List<List<int>?>`); any other type as
+  /// [_typeDisplayName] names it.
+  String _listDisplayName(DartType type) {
+    if (!_isList(type)) return _typeDisplayName(type);
+    final element = (type as InterfaceType).typeArguments.first;
+    final name = 'List<${_listDisplayName(element)}>';
+    return type.nullabilitySuffix == NullabilitySuffix.question
+        ? '$name?'
+        : name;
   }
 
   String _typeDisplayName(DartType type) {

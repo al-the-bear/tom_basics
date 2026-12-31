@@ -168,6 +168,19 @@ class Open {
   const Open();
 }
 
+/// At least one of [fields] is present on the object (repeatable, one set
+/// per annotation): a todo reference names a `path`, a `url` or a
+/// `description`. Written `anyOf: [{required: [a]}, {required: [b]}, ...]`.
+/// Exactly one of two keys is `@When.present(a, then: [Require.absent(b)],
+/// otherwise: [Require.present(b)])`.
+class AnyPresent {
+  /// At least one of [fields] (Dart names, two or more) present.
+  const AnyPresent(this.fields);
+
+  /// The fields (Dart names), at least one of which is present.
+  final List<String> fields;
+}
+
 /// The rules of one field beyond its Dart type. Every argument is optional:
 /// a field without `@Field` is optional — omitted or null — and named by its
 /// Dart name.
@@ -189,6 +202,8 @@ class Field {
     this.maxItems,
     this.itemMinLength,
     this.itemMaxLength,
+    this.itemMinItems,
+    this.itemMaxItems,
     this.keyPattern,
     this.constValue,
     this.mediaType,
@@ -242,6 +257,13 @@ class Field {
 
   /// The most characters of each element of a list of strings.
   final int? itemMaxLength;
+
+  /// The fewest elements of each inner list of a list of lists
+  /// (`List<List<T>>`: each phase a non-empty list).
+  final int? itemMinItems;
+
+  /// The most elements of each inner list of a list of lists.
+  final int? itemMaxItems;
 
   /// The pattern every key of a map field (`Map<String, T>`) matches.
   final String? keyPattern;
@@ -343,19 +365,35 @@ class Shape {
       pattern = null,
       minLength = null,
       maxLength = null,
-      value = null;
+      value = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// A list whose elements are [element]: a class or enum (a `Type`) or a
-  /// [Shape].
-  const Shape.listOf(Object this.element)
-    : kind = ShapeKind.list,
-      of = null,
-      minimum = null,
-      maximum = null,
-      pattern = null,
-      minLength = null,
-      maxLength = null,
-      value = null;
+  /// [Shape]; [minItems] to [maxItems] elements, [unique] ones only, never
+  /// holding [notContains], and at most [maxItemsWhenContains] elements when
+  /// it holds [whenContains] (`remove` stands alone). The constants are a
+  /// string, number or boolean each.
+  const Shape.listOf(
+    Object this.element, {
+    this.minItems,
+    this.maxItems,
+    this.unique = false,
+    this.notContains,
+    this.whenContains,
+    this.maxItemsWhenContains,
+  }) : kind = ShapeKind.list,
+       of = null,
+       minimum = null,
+       maximum = null,
+       pattern = null,
+       minLength = null,
+       maxLength = null,
+       value = null;
 
   /// A string matching [pattern], [minLength] to [maxLength] characters.
   const Shape.string({this.pattern, this.minLength, this.maxLength})
@@ -364,7 +402,13 @@ class Shape {
       element = null,
       minimum = null,
       maximum = null,
-      value = null;
+      value = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// A whole number from [minimum] to [maximum].
   const Shape.integer({this.minimum, this.maximum})
@@ -374,7 +418,13 @@ class Shape {
       pattern = null,
       minLength = null,
       maxLength = null,
-      value = null;
+      value = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// A number from [minimum] to [maximum].
   const Shape.number({this.minimum, this.maximum})
@@ -384,7 +434,13 @@ class Shape {
       pattern = null,
       minLength = null,
       maxLength = null,
-      value = null;
+      value = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// `true` or `false`.
   const Shape.boolean()
@@ -396,7 +452,13 @@ class Shape {
       pattern = null,
       minLength = null,
       maxLength = null,
-      value = null;
+      value = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// Exactly [value]: a string, number or boolean (`'last'`).
   const Shape.constant(Object this.value)
@@ -407,7 +469,13 @@ class Shape {
       maximum = null,
       pattern = null,
       minLength = null,
-      maxLength = null;
+      maxLength = null,
+      minItems = null,
+      maxItems = null,
+      unique = false,
+      notContains = null,
+      whenContains = null,
+      maxItemsWhenContains = null;
 
   /// What the shape is.
   final ShapeKind kind;
@@ -435,6 +503,25 @@ class Shape {
 
   /// The constant of a [ShapeKind.constant] shape.
   final Object? value;
+
+  /// The fewest elements of a list shape.
+  final int? minItems;
+
+  /// The most elements of a list shape.
+  final int? maxItems;
+
+  /// Whether a list shape's elements are unique (`uniqueItems`).
+  final bool unique;
+
+  /// A value a list shape never holds (`not: {contains: {const: ...}}`).
+  final Object? notContains;
+
+  /// A value that, when a list shape holds it, limits the list to
+  /// [maxItemsWhenContains] elements.
+  final Object? whenContains;
+
+  /// The most elements of a list shape holding [whenContains].
+  final int? maxItemsWhenContains;
 }
 
 /// The value of the field — each element, for a list field — is exactly one
@@ -555,9 +642,12 @@ class Require {
 /// entry with `ref` is a pointer entry, any other a full record; [field]
 /// then names a field of those classes.
 class When {
-  /// When [field] is present.
+  /// When [field] is present — and, with [ofType], holds a value of that
+  /// JSON type (`ref` refused only when it is a string: `ref: null`, or a
+  /// value of another type, leaves the condition false).
   const When.present(
     this.field, {
+    this.ofType,
     this.then = const [],
     this.otherwise = const [],
     this.refuse = false,
@@ -575,7 +665,8 @@ class When {
     this.refuse = false,
     this.thenIs,
     this.elseIs,
-  }) : test = ConditionTest.equals;
+  }) : test = ConditionTest.equals,
+       ofType = null;
 
   /// When the list [field] contains [value], or any of the values of a
   /// list [value].
@@ -587,7 +678,8 @@ class When {
     this.refuse = false,
     this.thenIs,
     this.elseIs,
-  }) : test = ConditionTest.contains;
+  }) : test = ConditionTest.contains,
+       ofType = null;
 
   /// What the condition tests.
   final ConditionTest test;
@@ -597,6 +689,10 @@ class When {
 
   /// The value an equals or contains condition tests for.
   final Object? value;
+
+  /// The JSON type a present condition also tests the value for; null for
+  /// any value.
+  final JsonType? ofType;
 
   /// What applies when the condition holds.
   final List<Require> then;

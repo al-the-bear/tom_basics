@@ -175,14 +175,27 @@ class JsonSchemaWriter {
             if (f.name == name) hooks.propertyKey(cls, f),
         ].firstOrNull ??
         name;
+    // At least one key of each `@AnyPresent` set: the first set as the
+    // object's `anyOf`, any further set as an `allOf` entry of its own.
+    List<Map<String, Object?>> anyOf(List<String> set) => [
+      for (final f in set)
+        {
+          'required': [keyOf(f)],
+        },
+    ];
+    final sets = cls.concept.anyPresent;
+    final allOf = [
+      for (final r in rules) _rule(r, keyOf, pending),
+      for (final set in sets.skip(1)) {'anyOf': anyOf(set)},
+    ];
     return hooks.classKeywords(cls, {
       if (cls.docComment.isNotEmpty) 'description': cls.docComment,
       'type': 'object',
       'properties': properties,
       if (required.isNotEmpty) 'required': required,
       'additionalProperties': hooks.isOpen(cls),
-      if (rules.isNotEmpty)
-        'allOf': [for (final r in rules) _rule(r, keyOf, pending)],
+      if (sets.isNotEmpty) 'anyOf': anyOf(sets.first),
+      if (allOf.isNotEmpty) 'allOf': allOf,
     });
   }
 
@@ -230,15 +243,19 @@ class JsonSchemaWriter {
     };
   }
 
-  /// The `if` of [rule] on [key]: the key required, and for equals its
-  /// `const` (`enum` for several values), for contains an array that
-  /// `contains` the value.
+  /// The `if` of [rule] on [key]: the key required, and for a present test
+  /// with a type its `type`, for equals its `const` (`enum` for several
+  /// values), for contains an array that `contains` the value.
   static Map<String, Object?> _condition(WhenSpec rule, String key) {
     final values = rule.values;
     Map<String, Object?> match() =>
         values.length == 1 ? {'const': values.single} : {'enum': values};
     return {
       'required': [key],
+      if (rule.test == ConditionTest.present && rule.ofType != null)
+        'properties': {
+          key: {'type': rule.ofType!.name},
+        },
       if (rule.test == ConditionTest.equals) 'properties': {key: match()},
       if (rule.test == ConditionTest.contains)
         'properties': {
@@ -300,6 +317,20 @@ class JsonSchemaWriter {
           for (final a in alternatives.shapes) _shape(a, pending),
         ],
       });
+    } else if (field.listElementIsList) {
+      // A list of lists: each element an array of the innermost type, with
+      // the inner lists' element count.
+      value = contained({
+        'type': 'array',
+        'minItems': ?spec.itemMinItems,
+        'maxItems': ?spec.itemMaxItems,
+        'items': _valueOf(
+          field.innerElementTypeName ?? '',
+          isEnum: field.innerElementIsEnum,
+          isComplex: field.innerElementIsComplex,
+          pending: pending,
+        ),
+      });
     } else if (field.isList) {
       value = contained(
         _valueOf(
@@ -332,13 +363,28 @@ class JsonSchemaWriter {
         pending: pending,
       );
     }
-    // A list's values and pattern are its string elements'.
-    final elements = field.isList && value['items'] is Map
-        ? {...value['items'] as Map<String, Object?>}
-        : value;
-    if (spec.values != null) elements['enum'] = [...spec.values!];
-    if (spec.pattern != null) elements['pattern'] = spec.pattern;
-    if (!identical(elements, value)) value['items'] = elements;
+    // A list's values and pattern are its string elements' (a list of
+    // lists: its innermost strings').
+    if (spec.values != null || spec.pattern != null) {
+      void put(Map<String, Object?> on) {
+        if (spec.values != null) on['enum'] = [...spec.values!];
+        if (spec.pattern != null) on['pattern'] = spec.pattern;
+      }
+
+      if (field.isList && value['items'] is Map) {
+        final items = {...value['items'] as Map<String, Object?>};
+        if (field.listElementIsList && items['items'] is Map) {
+          final inner = {...items['items'] as Map<String, Object?>};
+          put(inner);
+          items['items'] = inner;
+        } else {
+          put(items);
+        }
+        value['items'] = items;
+      } else {
+        put(value);
+      }
+    }
     _valueKeywords(spec, value);
     if (spec.constValue != null) value['const'] = spec.constName;
     if (spec.mediaType != null) value['contentMediaType'] = spec.mediaType;
@@ -353,8 +399,10 @@ class JsonSchemaWriter {
   }
 
   /// The schema of one alternative: a `$ref` for a class or enum (queued in
-  /// [pending]), an array of its element, a typed value with its bounds, or
-  /// a `const`.
+  /// [pending]), an array of its element with its list keywords
+  /// (`minItems`, `maxItems`, `not: {contains}` for a value it never holds,
+  /// `if: {contains}` / `then: {maxItems}`, `uniqueItems`), a typed value
+  /// with its bounds, or a `const`.
   Map<String, Object?> _shape(ShapeSpec s, List<String> pending) {
     Map<String, Object?> typed(String type) => {
       'type': type,
@@ -371,7 +419,20 @@ class JsonSchemaWriter {
       }(),
       ShapeKind.list => {
         'type': 'array',
+        'minItems': ?s.minItems,
+        'maxItems': ?s.maxItems,
         if (s.element != null) 'items': _shape(s.element!, pending),
+        if (s.notContains != null)
+          'not': {
+            'contains': {'const': s.notContains},
+          },
+        if (s.whenContains != null) ...{
+          'if': {
+            'contains': {'const': s.whenContains},
+          },
+          'then': {'maxItems': s.maxItemsWhenContains},
+        },
+        if (s.unique) 'uniqueItems': true,
       },
       ShapeKind.string => typed('string'),
       ShapeKind.integer => typed('integer'),
@@ -411,6 +472,8 @@ class JsonSchemaWriter {
     required List<String> pending,
   }) {
     final base = stripNullable(typeName);
+    // `Object` (or `dynamic`) holds any value: no class to reference.
+    if (base == 'Object' || base == 'dynamic') return <String, Object?>{};
     if (isEnum || isComplex) {
       pending.add(base);
       return {r'$ref': '#/\$defs/$base'};
