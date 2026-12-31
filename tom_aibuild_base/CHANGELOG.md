@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.60.0
+
+### Added
+
+- `locks.current` (version 2) takes three settings, off by default:
+  `everyLock` (every lock in the project's folder and below, libraries and
+  nested samples and fixtures, tracked or not), `undeclaredPaths` (a direct
+  `tom_*` dependency resolved from a path the pubspec does not declare,
+  `.undeclared-path`) and `floors` (`{packages, surfaces}`: a sample or example
+  declaring a listed package below its newest release on pub.dev, or with no
+  floor, `.floor`). They carry the questions of tom_specs_clitool's frozen-lock
+  guard (tom_specs checksplit10).
+- `walkPackages` (every package below a folder, with or without a lock, the
+  folders `walkLocks` skips skipped), `declaredPathDependencies` and
+  `constraintFloor`.
+
 ## 0.59.0
 
 ### Added

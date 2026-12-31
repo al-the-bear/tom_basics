@@ -224,7 +224,7 @@ until its count is lowered.
 | Rule | Run class | What it checks |
 | --- | --- | --- |
 | `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
-| `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
+| `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4); its settings `everyLock`, `undeclaredPaths` and `floors` (below) widen it (`.undeclared-path`, `.floor`) |
 | `locks.sdk` | `project` | an application's SDK minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not below what its tracked lock needs (`sdks:`): `.below`, fixed by raising the constraint to the lock's range — below it, `pub get --enforce-lockfile` fails on SDKs the package claims to support |
 | `locks.path` | `project` | every package an application's tracked lock takes by path (a path dependency or a `pubspec_overrides.yaml`) is recorded at the version that package's `pubspec.yaml` declares: `.stale` names the package, the recorded and the declared version and the repair — after a release of the path package `pub get --enforce-lockfile` refuses the lock. A path package without a pubspec or a version is not judged; a frozen fixture is exempt by its place (test and example folders are no applications) or by a `checks:` exception |
 
@@ -254,6 +254,25 @@ package, so the resolution is stale and `buildkit :locks --upgrade` moves it. Th
 are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.
+
+Three settings of `locks.current` widen it for a repository whose libraries,
+samples and fixtures run against their locks too; all three are off by default:
+
+- `everyLock: true` judges every lock in the project's folder and below — a
+  library's ignored lock, a nested sample or fixture (the walk of
+  `buildkit :locks --check --all`, skipping `tom_skip.yaml` folders and a lock
+  without a pubspec) — not only an application's tracked lock;
+- `undeclaredPaths: true` reports a direct `tom_*` dependency a judged lock
+  resolves from a path its pubspec does not declare (`.undeclared-path`; a
+  package with a `pubspec_overrides.yaml` declares there): the package tests
+  against a working tree while its pubspec names a release, and `pub get`
+  repairs it;
+- `floors: {packages: [...], surfaces: [...]}` reports a sample or example — a
+  package below a `surfaces` path (relative to the workspace folder) or in a
+  folder named `example` or `examples` — that declares one of `packages` with a
+  floor below its newest release on pub.dev, or with none (`.floor`, on the
+  `pubspec.yaml`): a sample is what a new project copies, so its floor names the
+  release it runs against.
 
 ### The repair
 

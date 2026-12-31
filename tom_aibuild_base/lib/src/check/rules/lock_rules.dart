@@ -10,10 +10,15 @@ library;
 
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+import 'package:tom_build_base/tom_build_base_v2.dart'
+    show findWorkspaceRootOrNull;
+
 import '../../locks/applications.dart';
 import '../../locks/lock_currency.dart';
 import '../../locks/path_entries.dart';
 import '../../locks/pub_dev.dart';
+import '../../locks/pub_lock.dart';
 import '../rule.dart';
 import 'rule_process.dart';
 
@@ -107,6 +112,21 @@ class LocksTrackedRule extends CheckRule {
 /// allows (DP-part-rules-4); a resolution every newer version of which
 /// needs something the lock does not resolve is held, not stale. pub.dev is
 /// read once per run and kept for the day; offline the rule cannot run.
+///
+/// Three settings widen it for a repository whose libraries, samples and
+/// fixtures are run against their locks too (tom_specs checksplit10, the
+/// questions of tom_specs_clitool's frozen-lock guard):
+///
+/// * `everyLock` — every lock in the project's folder and below (nested
+///   samples and fixtures, the walk of `buildkit :locks --check --all`),
+///   tracked or not, of an application or a library;
+/// * `undeclaredPaths` — a direct `tom_*` dependency the lock resolves from
+///   a path its pubspec does not declare (a package with a
+///   `pubspec_overrides.yaml` declares there);
+/// * `floors` — `{packages, surfaces}`: a sample or example (a package below
+///   a `surfaces` path, relative to the workspace folder, or in a folder
+///   named `example` / `examples`) declares each of `packages` with a floor
+///   that is the newest version on pub.dev.
 class LocksCurrentRule extends CheckRule {
   const LocksCurrentRule({this.indexFile});
 
@@ -118,7 +138,7 @@ class LocksCurrentRule extends CheckRule {
   String get id => 'locks.current';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>
@@ -147,41 +167,204 @@ class LocksCurrentRule extends CheckRule {
   );
 
   @override
+  List<RuleParameter> get parameters => const [
+    RuleParameter(
+      'everyLock',
+      defaultValue: false,
+      description:
+          'Judge every lock in the project\'s folder and below (libraries, '
+          'nested samples and fixtures), tracked or not, not only an '
+          'application\'s tracked lock.',
+    ),
+    RuleParameter(
+      'undeclaredPaths',
+      defaultValue: false,
+      description:
+          'Report a direct tom_* dependency a judged lock resolves from a '
+          'path its pubspec does not declare.',
+    ),
+    RuleParameter(
+      'floors',
+      defaultValue: null,
+      description:
+          '{packages: [...], surfaces: [...]}: a sample or example (below a '
+          'surfaces path, relative to the workspace folder, or in a folder '
+          'named example or examples) declares each of packages with the '
+          'newest version on pub.dev as its floor.',
+    ),
+  ];
+
+  @override
   Future<List<RuleFinding>> check(RuleContext context) async {
-    final dir = context.snapshot.absolute(context.scope.path);
-    final tracked = trackedFiles(dir);
-    final app = _applicationOf(context, tracked);
-    if (app == null || !tracked.contains('pubspec.lock')) return const [];
-    final lock = '${context.scope.path}/pubspec.lock';
-    final lockText = context.snapshot.text(lock);
-    if (lockText == null) return const [];
-    final List<LockResolution> found;
+    final projectDir = context.snapshot.absolute(context.scope.path);
+    final everyLock = context.parameters['everyLock'] == true;
+    final undeclaredPaths = context.parameters['undeclaredPaths'] == true;
+    final floors = context.parameters['floors'];
+
+    final List<String> judged;
+    if (everyLock) {
+      judged = walkLocks(projectDir).packages;
+    } else {
+      final tracked = trackedFiles(projectDir);
+      final app = _applicationOf(context, tracked);
+      judged = app == null || !tracked.contains('pubspec.lock')
+          ? const []
+          : [projectDir];
+    }
+
+    if (judged.isEmpty && floors is! Map) return const [];
+    final out = <RuleFinding>[];
     try {
       final PubDevIndex index = indexFile != null
           ? MapPubDevIndex.fromFile(indexFile!)
           : HttpPubDevIndex();
-      found = await assessLock(
-        lockText: lockText,
-        pubspecText: context.snapshot.text(
-          '${context.scope.path}/pubspec.yaml',
-        ),
-        index: index,
-      );
+      for (final dir in judged) {
+        final rel = _rootRelative(context, dir);
+        final lockText = _read(p.join(dir, 'pubspec.lock'));
+        if (lockText == null) continue;
+        final pubspecText = _read(p.join(dir, 'pubspec.yaml'));
+        if (undeclaredPaths) {
+          out.addAll(_undeclaredPaths(dir, rel, lockText, pubspecText));
+        }
+        for (final r in await assessLock(
+          lockText: lockText,
+          pubspecText: pubspecText,
+          index: index,
+        )) {
+          if (r.verdict != LockVerdict.stale) continue;
+          out.add(
+            RuleFinding(
+              'locks.current.stale',
+              '${r.name} ${r.locked} is behind ${r.newest} on pub.dev'
+                  '${r.constraint == null ? '' : ' (its constraint ${r.constraint} allows it)'}',
+              file: '$rel/pubspec.lock',
+              evidence: r.name,
+              repeat: 'buildkit :locks --upgrade --path $rel',
+            ),
+          );
+        }
+      }
+      if (floors is Map) {
+        out.addAll(await _floorFindings(context, projectDir, floors, index));
+      }
     } on PubDevUnavailable catch (e) {
       throw RuleCannotRun('$e; the lock is not judged');
     }
+    return out;
+  }
+
+  /// The direct `tom_*` dependencies of the lock in [dir] resolved from a
+  /// path its pubspec does not declare.
+  List<RuleFinding> _undeclaredPaths(
+    String dir,
+    String rel,
+    String lockText,
+    String? pubspecText,
+  ) {
+    // An overrides file is a declaration too.
+    if (File(p.join(dir, 'pubspec_overrides.yaml')).existsSync()) {
+      return const [];
+    }
+    final declared = declaredPathDependencies(pubspecText ?? '');
     return [
-      for (final r in found)
-        if (r.verdict == LockVerdict.stale)
+      for (final e in parseLock(lockText).values)
+        if (isOwnedPackage(e.name) &&
+            e.source == 'path' &&
+            (e.dependency ?? '').startsWith('direct') &&
+            !declared.contains(e.name))
           RuleFinding(
-            'locks.current.stale',
-            '${r.name} ${r.locked} is behind ${r.newest} on pub.dev'
-                '${r.constraint == null ? '' : ' (its constraint ${r.constraint} allows it)'}',
-            file: lock,
-            evidence: r.name,
-            repeat: 'buildkit :locks --upgrade --path ${context.scope.path}',
+            'locks.current.undeclared-path',
+            '${e.name} is resolved from a path (${e.version}), but the '
+                'pubspec declares no path dependency on it',
+            file: '$rel/pubspec.lock',
+            evidence: e.name,
+            repeat:
+                'pub get (in $rel): pub drops a path resolution the '
+                'pubspec no longer declares',
           ),
     ];
+  }
+
+  /// The samples and examples below [projectDir] that declare a package of
+  /// [floors]' `packages` with a floor below its newest version on pub.dev,
+  /// or with none.
+  Future<List<RuleFinding>> _floorFindings(
+    RuleContext context,
+    String projectDir,
+    Map<Object?, Object?> floors,
+    PubDevIndex index,
+  ) async {
+    List<String> strings(Object? v) => [
+      if (v is List)
+        for (final x in v) '$x',
+    ];
+    final packages = strings(floors['packages']).toSet();
+    final surfaces = [
+      for (final s in strings(floors['surfaces']))
+        s.replaceAll(RegExp(r'/+$'), ''),
+    ];
+    final workspace =
+        findWorkspaceRootOrNull(projectDir) ?? context.snapshot.tomRoot;
+    final out = <RuleFinding>[];
+    for (final dir in walkPackages(projectDir)) {
+      final inWorkspace = p.split(p.relative(dir, from: workspace)).join('/');
+      final isSurface =
+          surfaces.any(
+            (s) => inWorkspace == s || inWorkspace.startsWith('$s/'),
+          ) ||
+          inWorkspace.split('/').any((x) => x == 'example' || x == 'examples');
+      if (!isSurface) continue;
+      final rel = _rootRelative(context, dir);
+      final declared = directConstraints(
+        _read(p.join(dir, 'pubspec.yaml')) ?? '',
+      );
+      for (final name
+          in declared.keys.where(packages.contains).toList()..sort()) {
+        final constraint = declared[name]!;
+        final floor = constraintFloor(constraint);
+        final newest = _newestRelease(await index.package(name));
+        if (floor != null &&
+            (newest == null || comparePubVersions(floor, newest) >= 0)) {
+          continue;
+        }
+        out.add(
+          RuleFinding(
+            'locks.current.floor',
+            floor == null
+                ? 'declares $name "$constraint", which has no floor'
+                : 'declares $name "$constraint" while $newest is on '
+                      'pub.dev: a sample names the release it runs against',
+            file: '$rel/pubspec.yaml',
+            evidence: name,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+}
+
+/// The newest stable release of [package] that is not retracted.
+String? _newestRelease(PubPackage? package) {
+  String? newest;
+  for (final v in package?.versions ?? const <PubVersion>[]) {
+    if (v.retracted || isPreRelease(v.version)) continue;
+    if (newest == null || comparePubVersions(v.version, newest) > 0) {
+      newest = v.version;
+    }
+  }
+  return newest;
+}
+
+/// [dir] (absolute) relative to the Tom root, with `/`.
+String _rootRelative(RuleContext context, String dir) =>
+    p.split(p.relative(dir, from: context.snapshot.tomRoot)).join('/');
+
+String? _read(String path) {
+  try {
+    return File(path).readAsStringSync();
+  } on FileSystemException {
+    return null;
   }
 }
 
@@ -244,7 +427,8 @@ class LocksPathRule extends CheckRule {
               'the lock',
           file: lock,
           evidence: e.name,
-          repeat: 'buildkit :locks --upgrade --path ${context.scope.path} '
+          repeat:
+              'buildkit :locks --upgrade --path ${context.scope.path} '
               '(or `pub get` there), then commit the lock',
         ),
     ];
