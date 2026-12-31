@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.54.0
+
+### Added
+
+- The pipeline schema (`buildfile.schema`, `buildkit :config-schemas`)
+  knows a pipeline's `defaultArgs:` (a list, or one string of words), the
+  arguments `%{args}` names when no words follow `--` (tom_build_base
+  2.84.0).
+
+### Changed
+
+- `d4rt <script> [args...]` splits its arguments as a shell does
+  (`tomSplitCommandWords`): a quoted word, such as a pipeline argument
+  `%{args}` holding a space, reaches the script as one of `c.args`.
+  AIBBAS-D4R-9. Requires tom_build_base ^2.84.0.
+
 ## 0.53.1
 
 ### Fixed
