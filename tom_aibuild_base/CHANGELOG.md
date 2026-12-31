@@ -29,6 +29,25 @@ A breaking change: it is published as the next minor above `main`'s version at t
   `exportedSymbolsOf` and `checkApiSummary` stay here. `yamlMapOf` moved with
   the model.
 
+### Added
+
+- The POM's todo part, library `pom.dart` (also exported from
+  `tom_aibuild_base.dart`): `Pom` over a root's `_ai` folder (`Pom.load(model)`)
+  reads the todo corpus in every todo file kind (own, topic, archived,
+  deleted, suggested, session, candidates, issue items, workspace;
+  `PomTodoFileName`) tolerantly — `PomTodoFile` never throws: a file comes
+  back with its todos through `tom_todo_model` or with `PomProblem`s (path,
+  line, code, JSON Pointer), and its YAML document for the raw-shape rules.
+  `PomTodoCorpus` looks todos up by id and `<quest>/<id>` and resolves
+  reference entries. The writes (`updateTodo`, `addNote`, `addBlockedBy`,
+  `moveProcess`, `setFileKey`, `createTodo`, `archiveTodo`, `deleteTodo`)
+  splice through the codec, write atomically, read back to check, refuse a
+  todo that changed since it was read (`expected`), and keep `blocking` in
+  step across every quest (`pomSyncBlockingAfterWrite`, the TypeScript
+  API's rules). The edits are also pure functions on a file's text
+  (`pomTodoTextWith`, `pomNoteChange`, `pomBlockedByChange`,
+  `pomProcessPositionChange`, `pomPlanRelocation`).
+
 ### Changed
 
 - `todos.model-schema` also reads a generated todo schema (the Tom AI Object

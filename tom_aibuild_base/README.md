@@ -57,6 +57,13 @@ folder.
 - **AI state**, read on first use — quests, the fleet setup, the todo corpus,
   the Markdown documents with their DocSpecs header: `AiState.of(model)`, or
   `model.ai` (the extension `WorkspaceModelAi`), one per model.
+- **POM (todos)** — the todo corpus of the `_ai` folder in every todo file
+  kind, read tolerantly (a file comes back with its todos or with problems:
+  path, line, code, JSON Pointer; the YAML document kept for the raw-shape
+  rules) and written through `tom_todo_model`'s codec: atomic write, re-read
+  check, refused when the todo changed since it was read, the `blocking`
+  sync across quests, process positions inside the todo. `Pom.load(model)`,
+  library `pom.dart`; see [doc/pom.md](doc/pom.md).
 - **D4rt** — rules, conditions (eval callbacks) and pipeline steps as Dart
   scripts on the source-based interpreter with DCli and a scripting facade,
   kept warm per isolate, with its guards (a one-second limit for eval
@@ -70,10 +77,12 @@ folder.
   resolved offline through a `JsonSchemaRegistry` of vendored schemas, the
   Draft 7 and 2020-12 meta-schemas bundled; the rule `files.json-schema`
   validates every tracked file that names a schema.
-- **Three libraries** — `tom_aibuild_base.dart` (the AI state and the check
-  engine; no D4rt or DCli import), `d4rt.dart` (the D4rt part) and `json_schema.dart` (the
-  validator alone, for a package's tests); scripts import `scripting.dart`.
+- **Four libraries** — `tom_aibuild_base.dart` (the AI state, the check
+  engine and `pom.dart`; no D4rt or DCli import), `pom.dart` (the POM
+  alone), `d4rt.dart` (the D4rt part) and `json_schema.dart` (the validator
+  alone, for a package's tests); scripts import `scripting.dart`.
 
 ## Documentation
 
-See [doc/workspace_model.md](doc/workspace_model.md).
+See [doc/workspace_model.md](doc/workspace_model.md) and, for the todo part
+of the POM, [doc/pom.md](doc/pom.md).

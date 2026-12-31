@@ -331,3 +331,4 @@ export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
 export 'src/model/build_artefacts.dart';
 export 'src/model/generated_kinds.dart';
 export 'src/tools/tool_rules.dart' show ToolRule, toolRulesOf;
+export 'pom.dart';
