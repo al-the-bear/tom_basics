@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.120.4
+
+### Changed
+
+- On tom_aibuild_base ^0.58.0: `buildkit :check` carries the citation rules
+  `docs.todo-citations` and `docs.register-ids`, and `docs.section-refs`
+  takes the `index-md` convention.
+
 ## 1.120.3
 
 ### Changed
