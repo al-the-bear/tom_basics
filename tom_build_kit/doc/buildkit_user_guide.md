@@ -1965,8 +1965,13 @@ nothing.
   findings; a line matching `allow:` is let through. Nothing is pushed when the public tree is already the same. With
   `workspace:` it runs `buildkit :skill-release <workspace>`.
 - `apt`: the `debs:` included into each of the `suites:` of the APT repository `url:` with reprepro in an ubuntu:24.04
-  container, signed with `key:` from the keyring `gnupg:` (default `TSM_APT_GNUPGHOME`, else `~/.tom/apt/gnupg`), the
-  public key exported as `<origin>.gpg` and `.asc`, the `extra-files:` copied in, pushed as one orphan commit.
+  container, signed with `key:` from the keyring `gnupg:` (default `TSM_APT_GNUPGHOME`, else `~/.tom/apt/gnupg`; copied
+  in without an agent's sockets `S.*`), the public key exported as `<key-name>.gpg` and `.asc` (`key-name:`, default
+  the `origin:`), the `extra-files:` copied in, pushed as one orphan commit. `--suite <suite>[,<suite>]` includes the
+  packages into those suites only (each must be one of the entry's), so a release goes to `testing` first and to
+  `stable` later; `conf/distributions` always lists every suite of the entry, so the others keep what they hold. Each
+  suite's Origin and Label are `origin:` (default the repository's name from `url:`), its Description is
+  `description:` with `{suite}` replaced by the suite (default the origin).
 - `vsix`: the repository committed and pushed, then the `files:` uploaded to the GitHub release `tag:` of
   `repository:` (created when missing, else `--clobber`), and to `version-tag:` with the version of `version-file:`.
 - `website`: the `build:` and `test:` commands, then the built `dir:` synced into a clone of `url:` (the `clone:`
@@ -1981,6 +1986,18 @@ release:
     source: tom_uam
     url: https://github.com/al-the-bear/tom_uam_public.git
 scopes:
+  - scope: app_secrets_manager
+    release:
+      apt:
+        kind: apt
+        url: git@github.com:al-the-bear/tom_apt_repository.git
+        suites: [stable, testing]
+        origin: Tom Secrets Manager
+        description: 'Tom Secrets Manager ({suite}; in development)'
+        key: 4D2EAD973973FB5CC5C319D12B4FC47EC92DC5ED
+        key-name: tom-secrets-manager
+        debs: ['tom_secrets_build/release/*/deb/*.deb']
+        extra-files: [{from: tom_secrets_build/tool/apt_repository_index.html, to: index.html}]
   - scope: tom_ai/vscode
     release:
       extension:
@@ -1997,6 +2014,7 @@ bk -p tom_vscode_extension :package --reinstall-for-testing   # build, mark and 
 bk :package --only deb --platform arm64 --dry-run             # the steps of one Debian package
 bk :release --kind snapshot uam-public --dry-run              # every check, nothing pushed
 bk :release --kind vsix                                       # the entries of this repository
+bk :release --kind apt --suite testing --dry-run              # the APT packages into testing only
 ```
 
 ### Mdformat Command

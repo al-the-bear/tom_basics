@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.121.0
+
+### Added
+
+- `:release --kind apt --suite <suite>[,<suite>]` includes the packages into
+  the suites named only (each one of the entry's, else refused);
+  `conf/distributions` lists every suite of the entry, so the others keep
+  what they hold (a release to `testing` first, `stable` later). `--suite`
+  with another kind is refused (exit 2).
+- On tom_aibuild_base ^0.62.0: an apt entry's `key-name:` names the exported
+  public key files (`<key-name>.gpg`, `.asc`; default the origin, now quoted,
+  so an origin with spaces works), and `{suite}` in its `description:` is
+  each suite's Description.
+
+### Fixed
+
+- The apt release copies the keyring into its container without an agent's
+  sockets (`S.*`) and macOS `._` files (it used `cp -a`, which a live agent
+  socket breaks), owned by the container's root (`--no-same-owner`: gpg warned
+  of an unsafe home), and exports the key with `gpg --batch`.
+  BK-PKR-11, BK-PKR-17, BK-PKR-18.
+
 ## 1.120.7
 
 - On tom_aibuild_base ^0.61.0: the rule `release.bundled-copies` (tom_specs

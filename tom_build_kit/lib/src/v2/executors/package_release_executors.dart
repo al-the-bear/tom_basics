@@ -37,13 +37,12 @@ const String releaseCommandName = 'release';
 
 /// Runs [command] in [dir] with [env], its output to [out]; the exit code
 /// (127: the program is not on the PATH).
-typedef CommandRunner =
-    Future<int> Function(
-      List<String> command,
-      String dir,
-      Map<String, String> env,
-      StringSink out,
-    );
+typedef CommandRunner = Future<int> Function(
+  List<String> command,
+  String dir,
+  Map<String, String> env,
+  StringSink out,
+);
 
 /// The default [CommandRunner]: the program itself.
 Future<int> defaultCommandRunner(
@@ -352,9 +351,8 @@ class _PackageRun {
         final d = Directory(staging);
         if (d.existsSync()) d.deleteSync(recursive: true);
         Directory(p.join(staging, 'DEBIAN')).createSync(recursive: true);
-        File(
-          p.join(staging, 'DEBIAN', 'control'),
-        ).writeAsStringSync(debControl(deb, version, arch));
+        File(p.join(staging, 'DEBIAN', 'control'))
+            .writeAsStringSync(debControl(deb, version, arch));
       }
       for (final copy in deb.files) {
         final values = {'arch': arch, 'version': version, 'name': deb.name};
@@ -420,9 +418,8 @@ class _PackageRun {
       final d = Directory(staging);
       if (d.existsSync()) d.deleteSync(recursive: true);
       d.createSync(recursive: true);
-      File(
-        p.join(staging, 'AppxManifest.xml'),
-      ).writeAsStringSync(msixManifest(msix, version));
+      File(p.join(staging, 'AppxManifest.xml'))
+          .writeAsStringSync(msixManifest(msix, version));
     }
     for (final copy in msix.files) {
       out.writeln('  copy ${copy.from} -> ${copy.to}');
@@ -691,6 +688,13 @@ class ReleaseExecutor extends CommandExecutor {
         exitCode: 2,
       );
     }
+    final suites = aptSuitesOption(options['suite']);
+    if (suites != null && kind != 'apt') {
+      return const ToolResult.failure(
+        '--suite chooses the suites of an apt release',
+        exitCode: 2,
+      );
+    }
     final names =
         args.commandArgs[releaseCommandName]?.positionalArgs ??
         args.positionalArgs;
@@ -728,6 +732,7 @@ class ReleaseExecutor extends CommandExecutor {
         root: model.root.path,
         dryRun: args.dryRun,
         allowDirty: options['allow-dirty'] == true,
+        includeSuites: suites,
         out: sink,
         runner: runner,
         environment: environment,
@@ -784,6 +789,7 @@ class _ReleaseRun {
     required this.root,
     required this.dryRun,
     required this.allowDirty,
+    this.includeSuites,
     required this.out,
     required this.runner,
     required this.environment,
@@ -794,6 +800,10 @@ class _ReleaseRun {
   final String root;
   final bool dryRun;
   final bool allowDirty;
+
+  /// apt: the suites the packages go into (`--suite`); null: every suite
+  /// of the entry.
+  final List<String>? includeSuites;
   final StringSink out;
   final CommandRunner runner;
   final Map<String, String> environment;
@@ -1050,6 +1060,16 @@ class _ReleaseRun {
     if (!Directory(gnupg).existsSync()) {
       return 'the signing keyring $gnupg does not exist';
     }
+    final included = includeSuites ?? e.suites;
+    final unknown = [
+      for (final s in included)
+        if (!e.suites.contains(s)) s,
+    ];
+    if (unknown.isNotEmpty) {
+      return 'no suite ${unknown.join(', ')} in the entry (its suites: '
+          '${e.suites.join(', ')})';
+    }
+    out.writeln('  into ${included.join(', ')}');
     final origin = e.origin ?? p.basenameWithoutExtension(e.url!);
     final distributions = aptDistributions(e, origin);
     out.writeln('  conf/distributions:');
@@ -1069,9 +1089,8 @@ class _ReleaseRun {
         always: true,
       );
       Directory(p.join(clone, 'conf')).createSync(recursive: true);
-      File(
-        p.join(clone, 'conf', 'distributions'),
-      ).writeAsStringSync(distributions);
+      File(p.join(clone, 'conf', 'distributions'))
+          .writeAsStringSync(distributions);
       await _run(
         [
           'docker',
@@ -1086,10 +1105,10 @@ class _ReleaseRun {
           'ubuntu:24.04',
           'bash',
           '-c',
-          aptScript(e, origin),
+          aptScript(e, origin, suites: included),
         ],
         shown:
-            'docker run ubuntu:24.04 reprepro includedeb ${e.suites.join(' ')} ...',
+            'docker run ubuntu:24.04 reprepro includedeb ${included.join(' ')} ...',
       );
       for (final x in e.extraFiles) {
         out.writeln('  copy ${x.from} -> ${x.to}');
@@ -1099,7 +1118,7 @@ class _ReleaseRun {
       }
       if (!dryRun) File(p.join(clone, '.nojekyll')).writeAsStringSync('');
       final message =
-          'Publish ${e.suites.join(', ')} (${now().toIso8601String().substring(0, 10)})';
+          'Publish ${included.join(', ')} (${now().toIso8601String().substring(0, 10)})';
       await _run([
         'git',
         'checkout',
@@ -1339,7 +1358,23 @@ class _ReleaseRun {
   }
 }
 
-/// The reprepro `conf/distributions` of an APT release entry.
+/// The suites `--suite` names ([raw] comma-separated, repeated or a
+/// list); null when it was not given.
+List<String>? aptSuitesOption(Object? raw) {
+  if (raw == null) return null;
+  final parts = raw is List ? raw.map((x) => '$x') : ['$raw'];
+  final suites = [
+    for (final part in parts)
+      for (final s in part.split(','))
+        if (s.trim().isNotEmpty) s.trim(),
+  ];
+  return suites.isEmpty ? null : suites;
+}
+
+/// The reprepro `conf/distributions` of an APT release entry: every suite
+/// of the entry, whichever the packages go into, so `deleteunreferenced`
+/// never drops another suite's files; each suite's Description is the
+/// entry's with `{suite}` replaced (the origin without one).
 String aptDistributions(ReleaseEntry e, String origin) => [
   for (final suite in e.suites) ...[
     'Origin: $origin',
@@ -1348,29 +1383,31 @@ String aptDistributions(ReleaseEntry e, String origin) => [
     'Codename: $suite',
     'Architectures: ${e.architectures.join(' ')}',
     'Components: main',
-    'Description: ${e.description.isEmpty ? origin : e.description}',
+    'Description: ${e.suiteDescription(suite, fallback: origin)}',
     'SignWith: ${e.key}',
     '',
   ],
 ].join('\n');
 
 /// The script the APT release runs in its container: reprepro and gnupg
-/// installed, the keyring copied in, each package included per suite, the
-/// public key exported.
-String aptScript(ReleaseEntry e, String origin) => [
+/// installed, the keyring copied in (without an agent's sockets `S.*`, which
+/// do not work across a bind mount, and macOS `._` files), each package
+/// included into [suites] (default every suite of the entry), the public key
+/// exported as `<key-name>.gpg` / `.asc` (default the origin).
+String aptScript(ReleaseEntry e, String origin, {List<String>? suites}) => [
   'set -e',
   'export DEBIAN_FRONTEND=noninteractive',
   'apt-get update -qq',
   'apt-get install -y -qq reprepro gnupg >/dev/null',
   'mkdir -p /root/.gnupg',
-  'cp -a /gnupg-src/. /root/.gnupg/',
-  'chmod 700 /root/.gnupg',
-  for (final suite in e.suites)
+  "tar -C /gnupg-src --exclude='S.*' --exclude='._*' -cf - . | tar -C /root/.gnupg --no-same-owner -xf -",
+  'chmod -R go-rwx /root/.gnupg',
+  for (final suite in suites ?? e.suites)
     'reprepro -b /repo includedeb $suite /debs/*.deb',
   'reprepro -b /repo export',
   'reprepro -b /repo deleteunreferenced',
-  'gpg --export ${e.key} > /repo/$origin.gpg',
-  'gpg --armor --export ${e.key} > /repo/$origin.asc',
+  "gpg --batch --export ${e.key} > '/repo/${e.keyName ?? origin}.gpg'",
+  "gpg --batch --armor --export ${e.key} > '/repo/${e.keyName ?? origin}.asc'",
 ].join('\n');
 
 class _Refused implements Exception {
