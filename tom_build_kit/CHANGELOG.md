@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.122.0
+
+### Added
+
+- On tom_aibuild_base ^0.63.0: `{version}` in an apt entry's `debs:` is the
+  version of its `version-file:` (`pubspec.yaml`, `package.json`), so the
+  entry takes one release folder's packages
+  (`release/{version}/deb/*.deb`); `{version}` without `version-file:` fails
+  the entry. BK-PKR-19.
+
 ## 1.121.0
 
 ### Added

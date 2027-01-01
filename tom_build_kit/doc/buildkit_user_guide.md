@@ -1971,7 +1971,8 @@ nothing.
   packages into those suites only (each must be one of the entry's), so a release goes to `testing` first and to
   `stable` later; `conf/distributions` always lists every suite of the entry, so the others keep what they hold. Each
   suite's Origin and Label are `origin:` (default the repository's name from `url:`), its Description is
-  `description:` with `{suite}` replaced by the suite (default the origin).
+  `description:` with `{suite}` replaced by the suite (default the origin). `{version}` in `debs:` is the version of
+  `version-file:` (`pubspec.yaml`, `package.json`), so the entry takes one release folder's packages.
 - `vsix`: the repository committed and pushed, then the `files:` uploaded to the GitHub release `tag:` of
   `repository:` (created when missing, else `--clobber`), and to `version-tag:` with the version of `version-file:`.
 - `website`: the `build:` and `test:` commands, then the built `dir:` synced into a clone of `url:` (the `clone:`
@@ -1996,7 +1997,8 @@ scopes:
         description: 'Tom Secrets Manager ({suite}; in development)'
         key: 4D2EAD973973FB5CC5C319D12B4FC47EC92DC5ED
         key-name: tom-secrets-manager
-        debs: ['tom_secrets_build/release/*/deb/*.deb']
+        debs: ['tom_secrets_build/release/{version}/deb/*.deb']
+        version-file: tom_secrets_app/pubspec.yaml
         extra-files: [{from: tom_secrets_build/tool/apt_repository_index.html, to: index.html}]
   - scope: tom_ai/vscode
     release:

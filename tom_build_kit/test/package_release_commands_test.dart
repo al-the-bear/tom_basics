@@ -669,6 +669,53 @@ release:
       expect(wrongKind, 2, reason: '--suite with another kind is refused');
     });
 
+    test('BK-PKR-19: {version} in debs: takes the packages of the version '
+        'version-file: names; without version-file: the entry is refused '
+        '[2027-01-01]', () async {
+      final public = await aptFixture();
+      write('ws/rel/1.0.0/tom-demo_1.0.0_amd64.deb', 'old');
+      write('ws/rel/1.1.0/tom-demo_1.1.0_amd64.deb', 'new');
+      write('ws/app/pubspec.yaml', 'name: app\nversion: 1.1.0+7\n');
+      masterYaml('''
+release:
+  apt:
+    kind: apt
+    url: $public
+    suites: [stable, testing]
+    key: ABCD1234
+    debs: ['rel/{version}/*.deb']
+    version-file: app/pubspec.yaml
+''');
+      final env = {'TSM_APT_GNUPGHOME': p.join(root.path, 'gnupg')};
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--dry-run',
+      ], env: env);
+      expect(code, 0, reason: out);
+      expect(out, contains('version 1.1.0 (app/pubspec.yaml)'));
+      expect(out, contains('package rel/1.1.0/tom-demo_1.1.0_amd64.deb'));
+      expect(out, isNot(contains('1.0.0')));
+      masterYaml('''
+release:
+  apt:
+    kind: apt
+    url: $public
+    suites: [stable, testing]
+    key: ABCD1234
+    debs: ['rel/{version}/*.deb']
+''');
+      final (refused, refusedOut) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--dry-run',
+      ], env: env);
+      expect(refused, 1);
+      expect(refusedOut, contains('names {version}, but the entry has no'));
+    });
+
     test('BK-PKR-18: aptSuitesOption reads comma-separated and repeated '
         'values [2027-01-01]', () {
       expect(aptSuitesOption(null), isNull);

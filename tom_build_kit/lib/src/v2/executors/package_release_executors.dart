@@ -1047,8 +1047,22 @@ class _ReleaseRun {
   // apt
 
   Future<String?> _apt() async {
-    final debs = _globs(e.debs);
-    if (debs.isEmpty) return 'no Debian package matches ${e.debs.join(', ')}';
+    final patterns = e.debs;
+    final version = patterns.any((d) => d.contains('{version}'))
+        ? _version()
+        : null;
+    if (patterns.any((d) => d.contains('{version}')) && version == null) {
+      return e.versionFile == null
+          ? '`debs:` names {version}, but the entry has no `version-file:`'
+          : 'no version in ${e.versionFile}';
+    }
+    if (version != null) out.writeln('  version $version (${e.versionFile})');
+    final globs = [
+      for (final d in patterns)
+        version == null ? d : d.replaceAll('{version}', version),
+    ];
+    final debs = _globs(globs);
+    if (debs.isEmpty) return 'no Debian package matches ${globs.join(', ')}';
     for (final d in debs) {
       out.writeln('  package ${p.relative(d, from: folder)}');
     }

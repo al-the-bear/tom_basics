@@ -1666,7 +1666,8 @@ relative to the repository.
   Origin and Label `origin:` and the Description `description:`
   (`{suite}` replaced by the suite), the public key exported as
   `<key-name>.gpg` and `.asc` (default the origin), the `extra-files:`
-  copied in, pushed as one orphan commit.
+  copied in, pushed as one orphan commit. `{version}` in `debs:` is the
+  version of `version-file:`.
 - `vsix`: the repository committed and pushed, then the `files:` uploaded
   to the GitHub release `tag:` of `repository:` (created when missing,
   `--clobber`), and to `version-tag:` with the version of `version-file:`.
