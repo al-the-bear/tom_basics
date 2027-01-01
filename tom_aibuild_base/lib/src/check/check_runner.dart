@@ -19,6 +19,7 @@ import '../config/checks_config.dart';
 import '../config/typed_config.dart';
 import '../model/layout.dart';
 import '../model/workspace_model.dart';
+import '../stats/script_stats.dart' show ScriptRuns;
 import 'builtin_rules.dart';
 import 'rule.dart';
 import 'rules/project_identity.dart' show ProjectIdEntry;
@@ -1318,6 +1319,11 @@ class CheckRunner {
       final failing = all.any(
         (f) => f.exception == null && f.severity == FindingSeverity.error,
       );
+      // Every rule run (D4rt or built in) counts in the run statistics, once
+      // per run of the checks with the time of all its items.
+      if (!item.fromCache) {
+        ScriptRuns.count('rule:${item.rule.id}', item.duration);
+      }
       out.add(
         ResultItem(
           kind: ResultItemKind.rule,

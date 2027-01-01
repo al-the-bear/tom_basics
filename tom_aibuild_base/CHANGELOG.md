@@ -15,6 +15,15 @@
 - `trackedLockPackagesOf`: the packages whose tracked `pubspec.lock` the
   lock safety net commits besides the applications - an example that tracks
   its lock and, in a fork, every package that tracks its lock. AIBBAS-LCK-27.
+- `ScriptStats`: the run statistics of the scripts buildkit runs, one file
+  per workspace folder and at the Tom root (`testlog/results/script-stats.json`:
+  per script `runs`, `lastRun`, `lastDuration`, `averageDuration`, and `code:
+  wrapped` for a run through `buildkit :script`), with `scriptIdOf` and
+  `scriptInterpreter` (the interpreter from a shebang or an extension); see
+  `doc/script_stats.md` (build_tom tomchecks_p01_9). `ScriptRuns` counts the
+  runs of one process and writes them once at its end (off until the host
+  tool enables it); the check runner counts each rule it runs (`rule:<id>`),
+  the D4rt engine each `:dcli` script. AIBBAS-STS-1..6.
 
 ## 0.63.1
 

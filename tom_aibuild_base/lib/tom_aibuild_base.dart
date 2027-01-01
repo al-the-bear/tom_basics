@@ -503,6 +503,7 @@ export 'src/model/generated_kinds.dart';
 export 'src/model/layout.dart'
     show Project, Repository, TomRoot, WorkspaceFolder, Worktree, WorktreeKind;
 export 'src/model/paths.dart' show ModelPaths;
+export 'src/stats/script_stats.dart';
 export 'src/tools/tool_cache.dart'
     show CompiledTool, ToolCache, ToolCacheException, toolCacheFolder;
 export 'src/tools/tool_rules.dart' show ToolRule, toolRulesOf;

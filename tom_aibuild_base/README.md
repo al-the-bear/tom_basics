@@ -59,6 +59,10 @@ folder.
   `config.schemas-fresh`) over a selection in batches per project, with a
   verdict cache, exceptions and one record in the one result format; see
   [doc/check_runner.md](doc/check_runner.md).
+- **Script run statistics** — `ScriptStats`: per workspace folder and at the
+  Tom root, how often each script buildkit runs ran, when last and how long
+  (`testlog/results/script-stats.json`); see
+  [doc/script_stats.md](doc/script_stats.md).
 - **AI state**, read on first use — quests, the fleet setup, the todo corpus,
   the Markdown documents with their DocSpecs header.
 - **Projects' own programs** — the `tools:` section of a `buildkit.yaml`

@@ -19,8 +19,10 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
 import 'package:tom_d4rt/d4rt.dart';
 
+import '../stats/script_stats.dart' show ScriptRuns;
 import 'bridges/registration.b.dart';
 import 'facade.dart';
 import 'script_guard.dart';
@@ -187,6 +189,8 @@ class ScriptEngine {
     final takesArgs = RegExp(
       r'\bmain\s*\(\s*List\s*<\s*String\s*>',
     ).hasMatch(full);
+    final watch = Stopwatch()..start();
+    // Every D4rt script buildkit runs counts in the run statistics.
     return _run(
       full,
       path,
@@ -194,7 +198,7 @@ class ScriptEngine {
       takesArgs ? [List<String>.of(args)] : const [],
       null,
       readOnly: false,
-    );
+    ).whenComplete(() => ScriptRuns.count(p.absolute(path), watch.elapsed));
   }
 
   Future<Object?> _run(
