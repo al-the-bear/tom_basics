@@ -418,7 +418,7 @@ class ForkNamesRule extends CheckRule {
   String get id => 'forks.names';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title => 'Every fork is recorded under its repository\'s own name';
@@ -443,9 +443,11 @@ class ForkNamesRule extends CheckRule {
         ? 'repos.yaml'
         : '${context.scope.path}/repos.yaml';
     final out = <RuleFinding>[];
+    var read = 0;
     for (final fork in scopeRepos(context.scope).forks) {
       final repo = fork.repository;
       if (repo == null) continue;
+      read++;
       final live = await resolve(repo);
       if (live == null) {
         out.add(
@@ -467,6 +469,15 @@ class ForkNamesRule extends CheckRule {
           ),
         );
       }
+    }
+    if (read == 0) {
+      out.add(
+        readNothingFinding(
+          'forks.names',
+          '$reposFile lists no fork with its GitHub repository',
+          file: reposFile,
+        ),
+      );
     }
     return out;
   }

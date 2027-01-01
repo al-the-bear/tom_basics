@@ -166,7 +166,7 @@ class ForbiddenPatternsRule extends CheckRule {
   String get id => 'code.forbidden-patterns';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>
@@ -220,11 +220,13 @@ class ForbiddenPatternsRule extends CheckRule {
       if (pattern.owners.contains(package)) continue;
       final exclude = [for (final g in pattern.exclude) Glob(g)];
       final files = {for (final g in pattern.files) ...s.glob(g)};
+      var read = 0;
       for (final file in files.toList()..sort()) {
         final rel = file.substring(prefix.length);
         if (exclude.any((g) => g.matches(rel))) continue;
         final text = s.text(file);
         if (text == null) continue;
+        read++;
         for (final (line, name) in pattern.uses(rel, text)) {
           out.add(
             RuleFinding(
@@ -239,6 +241,18 @@ class ForbiddenPatternsRule extends CheckRule {
             ),
           );
         }
+      }
+      // A pattern whose files read nothing in a package with Dart in its
+      // lib/ reads the wrong files (a mistyped `files:` glob).
+      if (read == 0 && s.glob('lib/**.dart').isNotEmpty) {
+        out.add(
+          readNothingFinding(
+            'code.forbidden-patterns',
+            'the pattern ${pattern.name} read no file '
+                '(files: ${pattern.files.join(', ')})',
+            file: context.scope.path.isEmpty ? null : context.scope.path,
+          ),
+        );
       }
     }
     return out;

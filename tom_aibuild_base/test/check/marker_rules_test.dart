@@ -5,7 +5,7 @@
 /// the extension's catalogue rows, and check_credential_instructions.py's
 /// tests ported.
 ///
-/// Test IDs: AIBBAS-MRK-1..11.
+/// Test IDs: AIBBAS-MRK-1..12.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -448,6 +448,16 @@ sections:
         'docs.prerequisites.kind 4 GITHUB_TEST_TOKEN',
         'docs.prerequisites.kind 12 GITHUB_TEST_TOKEN',
       ]);
+    });
+
+    test('AIBBAS-MRK-12: a repository without Markdown is a read-nothing '
+        'finding [2027-01-02]', () async {
+      write('repo/prerequisites.yaml', prereqs);
+      expect(await run(const DocsPrerequisitesRule(), rule), [
+        'docs.prerequisites.read-nothing null null',
+      ]);
+      write('repo/a.md', 'plain\n');
+      expect(await run(const DocsPrerequisitesRule(), rule), isEmpty);
     });
 
     test('AIBBAS-MRK-8: transcripts and history are left out; a secret '

@@ -7,7 +7,7 @@
 /// (check_analyzer_excludes.py) and `code.generator-skew`
 /// (check_generator_skew.py), their tests ported.
 ///
-/// Test IDs: AIBBAS-CAR-1..26 (21..23: `files.tracked-generated`, the
+/// Test IDs: AIBBAS-CAR-1..27 (21..23: `files.tracked-generated`, the
 /// pull and reconcile rules 1 and 2; 24..25: tom_core's clock pattern,
 /// the port of tom_core's check_clock_reads.py; 26: the configured
 /// undo-stack pattern against tom_undo's own declarations).
@@ -510,6 +510,33 @@ document:
         await run(
           const ForbiddenPatternsRule(),
           'tom_undo',
+          settings: settings,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('AIBBAS-CAR-27: a pattern whose files read nothing in a package '
+        'with Dart in lib/ is a read-nothing finding; a package without '
+        'lib/ Dart is not [2027-01-02]', () async {
+      write('pkg/lib/src/editor.dart', 'class E {}\n');
+      write('docs_only/README.md', 'x\n');
+      final settings = {
+        'patterns': [
+          {
+            ...undoStack,
+            'files': ['src/**.dart'],
+          },
+        ],
+      };
+      expect(
+        await run(const ForbiddenPatternsRule(), 'pkg', settings: settings),
+        ['code.forbidden-patterns.read-nothing pkg'],
+      );
+      expect(
+        await run(
+          const ForbiddenPatternsRule(),
+          'docs_only',
           settings: settings,
         ),
         isEmpty,

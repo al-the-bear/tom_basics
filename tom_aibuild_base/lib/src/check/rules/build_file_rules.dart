@@ -87,7 +87,7 @@ class BuildFileSchemaRule extends CheckRule {
   String get id => 'buildfile.schema';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>
@@ -116,8 +116,8 @@ class BuildFileSchemaRule extends CheckRule {
       'exclude',
       defaultValue: defaultNestedBuildFileExcludes,
       description:
-          'Globs (relative to the project) of nested build files not judged: '
-          'by default those of test fixtures, which may be wrong on purpose.',
+          'Globs (relative to the project) of nested build files not judged '
+          '(a fixture that is wrong on purpose); by default none.',
     ),
   ];
 
@@ -145,16 +145,12 @@ class BuildFileSchemaRule extends CheckRule {
   }
 }
 
-/// The nested build files `buildfile.schema` leaves out by default: test
-/// fixtures (a `test` or `fixtures` folder, a `zom_` project).
-const defaultNestedBuildFileExcludes = [
-  '**/test/**',
-  '**/fixtures/**',
-  '**/zom_*/**',
-  'zom_*/**',
-  'test/**',
-  'fixtures/**',
-];
+/// The nested build files `buildfile.schema` leaves out by default: none.
+/// Every tracked `buildkit.yaml` is judged, those of examples and test
+/// fixtures too (the user's decision, build_tom binparity1: the files must
+/// still be correct); a fixture that is wrong on purpose is named in the
+/// rule's `exclude` parameter, or excepted with its reason.
+const defaultNestedBuildFileExcludes = <String>[];
 
 /// `buildfile.master-schema`.
 class BuildMasterSchemaRule extends CheckRule {

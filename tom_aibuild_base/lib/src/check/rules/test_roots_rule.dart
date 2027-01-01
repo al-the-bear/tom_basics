@@ -8,7 +8,8 @@
 ///
 /// What is a finding, in the `test/` files of the build-tool packages
 /// (`packages`; fixture projects below `test/` — a folder with its own
-/// `pubspec.yaml` — and comments left out):
+/// `pubspec.yaml` —, comments and the lines of a multi-line string, such as
+/// a program a test carries as text, left out):
 ///
 /// - `.walker`: a test-local walk to a live root (`nearestGitRoot(`,
 ///   `workspaceRootDir(`, `_findWorkspaceRoot(`, `_repoRoot(`, a bare
@@ -31,6 +32,7 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 
 import '../../config/typed_config.dart' show ConfigOrigin;
+import '../dart_source.dart';
 import '../rule.dart';
 import 'package_docs.dart' show stringList;
 
@@ -96,8 +98,11 @@ List<(int, String, String)> cloneRootFindings(String source) {
   final raw = source.split('\n');
   final code = stripDartComments(source);
   final hasAcquire = _acquire.hasMatch(code.join('\n'));
+  // A program or sample the test carries as a string is no code of it.
+  final inString = dartLinesInsideStrings(source);
   final out = <(int, String, String)>[];
   for (var i = 0; i < code.length; i++) {
+    if (i < inString.length && inString[i]) continue;
     final line = code[i];
     final kinds = <String>{};
     if (_walker.hasMatch(line)) kinds.add('walker');

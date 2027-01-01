@@ -193,7 +193,7 @@ class RetiredBuildReferencesRule extends CheckRule {
   String get id => 'retired.build-references';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>
@@ -256,11 +256,13 @@ class RetiredBuildReferencesRule extends CheckRule {
     ];
     final prefix = context.scope.path.isEmpty ? '' : '${context.scope.path}/';
     final out = <RuleFinding>[];
+    var read = 0;
     for (final rel in gitTrackedFiles(dir)) {
       if (!include.any((g) => g.matches(rel)) ||
           exclude.any((g) => g.matches(rel))) {
         continue;
       }
+      read++;
       final text = readTrackedText(File(p.join(dir, rel)));
       for (final (family, line, found) in retiredReferences(rel, text)) {
         out.add(
@@ -275,6 +277,15 @@ class RetiredBuildReferencesRule extends CheckRule {
           ),
         );
       }
+    }
+    if (read == 0) {
+      out.add(
+        readNothingFinding(
+          id,
+          'no tracked file of the repository passes include / exclude',
+          file: prefix.isEmpty ? null : context.scope.path,
+        ),
+      );
     }
     return out;
   }

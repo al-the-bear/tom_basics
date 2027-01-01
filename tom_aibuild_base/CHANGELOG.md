@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.65.0
+
+### Changed
+
+- `tests.clone-root` and `dartdoc.references` leave out the lines of a
+  multi-line string (`'''` / `"""`, raw or not): a program or doc sample a
+  test carries as text is no code of the file. The lexer is
+  `dartLinesInsideStrings` (`check/dart_source.dart`). AIBBAS-DSRC-1..3,
+  AIBBAS-REP-15, AIBBAS-LNK-12.
+- `buildfile.schema` judges every tracked `buildkit.yaml`, fixtures and
+  `zom_` projects included: the default `exclude` is empty (a fixture that
+  is wrong on purpose is excluded by name). AIBBAS-REP-14.
+- A rule that reads nothing says so instead of passing:
+  `retired.build-references`, `forks.names`, `docs.prerequisites` and each
+  pattern of `code.forbidden-patterns` report `<rule>.read-nothing`; a rule
+  a scope does not need is switched off there with its reason
+  (`checks: off:`). `readNothingFinding` builds the finding.
+  AIBBAS-REP-16, AIBBAS-FRK-12, AIBBAS-MRK-12, AIBBAS-CAR-27.
+- AIBBAS-GRD-2 gives the hang probe four minutes: `dart run` compiles it
+  first, which takes about two minutes on a loaded machine.
+
 ## 0.64.1
 
 ### Added

@@ -3,7 +3,7 @@
 /// check_build_tool_test_roots.py's and check_build_cleanup_references.py's
 /// tests ported.
 ///
-/// Test IDs: AIBBAS-REP-1..14.
+/// Test IDs: AIBBAS-REP-1..16.
 library;
 
 import 'dart:io';
@@ -76,9 +76,9 @@ void main() {
     });
 
     test('AIBBAS-REP-14: the build files of projects nested in the project '
-        '(an example, a sub-package), which no project item visits, are '
-        'judged too; test fixtures (`test/`, `fixtures/`, `zom_*`) are left '
-        'out unless `exclude` says otherwise [2026-12-31]', () async {
+        '(an example, a sub-package, a test fixture, a zom_ project), which no '
+        'project item visits, are judged too; `exclude` leaves some out '
+        '[2026-12-31, every buildkit.yaml 2027-01-02]', () async {
       String valid(String rel, String id) =>
           '${schemaLine(rel, buildkitSchema)}\nproject_id: $id\n';
       write('ws/pkg/buildkit.yaml', valid('ws/pkg/buildkit.yaml', 'PKG'));
@@ -94,18 +94,20 @@ void main() {
       write('ws/pkg/zom_tool/buildkit.yaml', 'project_id: TOOLONGID9\n');
       expect(await run(const BuildFileSchemaRule(), 'ws/pkg'), [
         'buildfile.schema.invalid ws/pkg/example/buildkit.yaml',
+        'buildfile.schema.schema-line ws/pkg/test/fixture/buildkit.yaml:1',
+        'buildfile.schema.invalid ws/pkg/test/fixture/buildkit.yaml',
+        'buildfile.schema.schema-line ws/pkg/zom_tool/buildkit.yaml:1',
+        'buildfile.schema.invalid ws/pkg/zom_tool/buildkit.yaml',
       ]);
       expect(
         await run(
           const BuildFileSchemaRule(),
           'ws/pkg',
-          settings: {'exclude': <String>['zom_*/**']},
+          settings: {
+            'exclude': <String>['test/**', 'zom_*/**'],
+          },
         ),
-        [
-          'buildfile.schema.invalid ws/pkg/example/buildkit.yaml',
-          'buildfile.schema.schema-line ws/pkg/test/fixture/buildkit.yaml:1',
-          'buildfile.schema.invalid ws/pkg/test/fixture/buildkit.yaml',
-        ],
+        ['buildfile.schema.invalid ws/pkg/example/buildkit.yaml'],
       );
     });
 
@@ -182,6 +184,27 @@ void main() {
     List<String> kinds(String source) => [
       for (final (_, kind, _) in cloneRootFindings(source)) kind,
     ];
+
+    test('AIBBAS-REP-15: a program the test carries in a multi-line string '
+        '(raw or not) is no code of the test: its climbs are no finding; a '
+        'climb after the string is [2027-01-02]', () {
+      const source = """
+const _copy = r'''
+import 'dart:io';
+void main(List<String> args) {
+  final files = Directory('../lib_pkg/src').listSync();
+  File('../lib_pkg/gen/all.txt').writeAsStringSync('x');
+}
+''';
+const _other = '''
+  File('../x').readAsStringSync();
+''';
+final bad = File('../../tom_workspace.yaml');
+""";
+      expect(cloneRootFindings(source), [
+        (11, 'climb', "final bad = File('../../tom_workspace.yaml');"),
+      ]);
+    });
 
     test('AIBBAS-REP-6: walkers, finders from the current directory, climbs, '
         'a context from the current directory, a live root without the '
@@ -367,6 +390,32 @@ void main() {
           },
         ),
         ['retired.build-references.build-state repo/.claude/b.md:1'],
+      );
+    });
+
+    test('AIBBAS-REP-16: an include that reads no tracked file is a '
+        'read-nothing finding, never a silent pass [2027-01-02]', () async {
+      Process.runSync('git', ['init', '-q', p.join(root, 'repo')]);
+      write('repo/doc/a.md', 'plain\n');
+      Process.runSync('git', ['-C', p.join(root, 'repo'), 'add', 'doc/a.md']);
+      expect(
+        await run(
+          const RetiredBuildReferencesRule(),
+          'repo',
+          runClass: RuleRunClass.repository,
+          settings: {
+            'include': ['nowhere/**'],
+          },
+        ),
+        ['retired.build-references.read-nothing repo'],
+      );
+      expect(
+        await run(
+          const RetiredBuildReferencesRule(),
+          'repo',
+          runClass: RuleRunClass.repository,
+        ),
+        isEmpty,
       );
     });
 

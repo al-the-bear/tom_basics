@@ -108,11 +108,14 @@ $entries''');
       final quick = await Process.run('dart', ['run', probe, 'quick']);
       expect(quick.exitCode, 0, reason: '${quick.stderr}');
       expect('${quick.stdout}', contains('answer true'));
+      // Why: `dart run` compiles the probe first, which alone takes about two
+      // minutes on a loaded machine; the limit only catches a guard that
+      // never stops the process, inside the file's five-minute timeout.
       final hang = await Process.run('dart', [
         'run',
         probe,
         'hang',
-      ]).timeout(const Duration(minutes: 2));
+      ]).timeout(const Duration(minutes: 4));
       expect(hang.exitCode, 70, reason: '${hang.stdout}${hang.stderr}');
       expect(
         '${hang.stderr}',

@@ -2,7 +2,7 @@
 /// workspace's `repos.yaml`: check_fork_pins.py's and check_fork_names.py's
 /// tests ported to the registry as data.
 ///
-/// Test IDs: AIBBAS-FRK-1..11.
+/// Test IDs: AIBBAS-FRK-1..12.
 library;
 
 import 'dart:io';
@@ -250,6 +250,36 @@ void main() {
           throw const RuleCannotRun('GitHub cannot be reached');
       final rule = ForkNamesRule(resolve: resolve);
       expect(() => rule.check(ctx(rule)), throwsA(isA<RuleCannotRun>()));
+    });
+
+    test('AIBBAS-FRK-12: a repos.yaml without a fork is a read-nothing '
+        'finding [2027-01-02]', () async {
+      const plain = '''
+version: 2
+workspace: {description: "ws"}
+repos:
+  - {path: pkg, url: git@github.com:al-the-bear/pkg.git, kind: code, branch: main, description: x}
+''';
+      final rule = ForkNamesRule(resolve: (r) async => r);
+      final found = await rule.check(
+        RuleContext(
+          scope: RuleScope(
+            RuleRunClass.workspace,
+            '',
+            entries: ReposManifest.parse(plain, workspaceFile: true).entries,
+          ),
+          parameters: const {},
+          snapshot: ScopeSnapshot(
+            tomRoot: root,
+            scopePath: '',
+            files: listScopeFiles(root, root),
+          ),
+        ),
+      );
+      expect(
+        [for (final f in found) '${f.code} ${f.file}'],
+        ['forks.names.read-nothing repos.yaml'],
+      );
     });
   });
 

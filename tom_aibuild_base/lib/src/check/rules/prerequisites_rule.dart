@@ -145,7 +145,7 @@ class DocsPrerequisitesRule extends CheckRule {
   String get id => 'docs.prerequisites';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>
@@ -214,12 +214,14 @@ class DocsPrerequisitesRule extends CheckRule {
     };
     final declared = workspaceSecretVariables(s.tomRoot);
     final out = <RuleFinding>[];
+    var read = 0;
     for (final doc in trackedMarkdown(s)) {
       if (excludes.any((g) => g.matches(doc.substring(prefix.length)))) {
         continue;
       }
       final text = s.text(doc);
       if (text == null) continue;
+      read++;
       final instructions = secretInstructions(text);
       if (instructions.isEmpty) continue;
       final lines = text.split('\n');
@@ -281,6 +283,15 @@ class DocsPrerequisitesRule extends CheckRule {
           }
         }
       }
+    }
+    if (read == 0) {
+      out.add(
+        readNothingFinding(
+          'docs.prerequisites',
+          'no tracked Markdown document of the repository was read',
+          file: prefix.isEmpty ? null : context.scope.path,
+        ),
+      );
     }
     return out;
   }

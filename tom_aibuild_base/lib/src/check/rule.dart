@@ -213,6 +213,18 @@ class RuleFixResult {
   final List<String> notes;
 }
 
+/// The finding of rule [ruleId] that read nothing in its scope where it
+/// should have read something ([what]): an empty read is no pass (build_tom
+/// binparity1). Where the rule is not needed, it is switched off there with
+/// its reason.
+RuleFinding readNothingFinding(String ruleId, String what, {String? file}) =>
+    RuleFinding(
+      '$ruleId.read-nothing',
+      'read nothing: $what. A rule this scope does not need is switched off '
+          'here with its reason (checks: off: $ruleId: <reason>)',
+      file: file,
+    );
+
 /// A finding as a rule reports it; the runner adds the rule id and the
 /// configured severity.
 class RuleFinding {

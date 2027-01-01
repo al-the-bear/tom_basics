@@ -8,7 +8,7 @@
 /// (private names) and `check_doc_references.py`'s rules (`package:` URIs,
 /// suppression, generated files).
 ///
-/// Test IDs: AIBBAS-LNK-1..11.
+/// Test IDs: AIBBAS-LNK-1..12.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -379,6 +379,22 @@ class OpsAnchoring {
 
 String _fold(String s) => s;
 ''';
+
+    test('AIBBAS-LNK-12: a `///` line inside a string literal (a doc sample a '
+        'test carries as text) is no doc comment: no reference and no '
+        'package: URI is read from it [2027-01-02]', () {
+      const sampleSource = """
+const _selfTest = '''
+/// The private helper [_fold] is here; [_gone] is not.
+/// See package:missing_pkg/missing.dart.
+''';
+
+/// Real doc: [_real].
+void f() {}
+""";
+      expect(privateDocReferences(sampleSource), [(6, '_real')]);
+      expect(docPackageUris(sampleSource), isEmpty);
+    });
 
     test('AIBBAS-LNK-9: the private references and the names that exist '
         'nowhere in the library [2026-12-23]', () {

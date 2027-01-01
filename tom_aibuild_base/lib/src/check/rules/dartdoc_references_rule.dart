@@ -25,6 +25,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../dart_source.dart';
 import '../rule.dart';
 import 'rule_process.dart';
 
@@ -86,10 +87,21 @@ Set<int> suppressedDocLines(List<String> lines) {
   return out;
 }
 
+/// The lines of [text], a line inside a multi-line string blanked: a `///`
+/// line a test carries in a string literal is no doc comment.
+List<String> _linesOutsideStrings(String text) {
+  final lines = text.split('\n');
+  final inString = dartLinesInsideStrings(text);
+  return [
+    for (var i = 0; i < lines.length; i++)
+      i < inString.length && inString[i] ? '' : lines[i],
+  ];
+}
+
 /// `(line, uri, package, path)` of every `package:` URI in a doc comment of
 /// [text] outside a suppressed block.
 List<(int, String, String, String)> docPackageUris(String text) {
-  final lines = text.split('\n');
+  final lines = _linesOutsideStrings(text);
   final suppressed = suppressedDocLines(lines);
   return [
     for (var i = 0; i < lines.length; i++)
@@ -100,12 +112,13 @@ List<(int, String, String, String)> docPackageUris(String text) {
 }
 
 /// `(line, name)` of every bracketed private name in a doc comment of
-/// [text]: inline code and fenced blocks are not read, markdown links
+/// [text] (a `///` line inside a string literal is none): inline code and
+/// fenced blocks are not read, markdown links
 /// (`[text](url)`, `[text][ref]`) are no references.
 List<(int, String)> privateDocReferences(String text) {
   final out = <(int, String)>[];
   var inFence = false;
-  final lines = text.split('\n');
+  final lines = _linesOutsideStrings(text);
   for (var i = 0; i < lines.length; i++) {
     final doc = _docLine.firstMatch(lines[i]);
     if (doc == null) {
