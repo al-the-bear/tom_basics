@@ -156,5 +156,5 @@ driver: h1
 private_names: [secret-host]
 hosts:
   - {id: h1, hostnames: ["h1*"], ssh: me@10.0.0.1, root: /r, shell: bash, ai: true, build: true, platform: darwin-arm64}
-  - {id: h2, root: /s, platform: linux-x64}
+  - {id: h2, hostnames: ["h2*"], root: /s, platform: linux-x64}
 ''';

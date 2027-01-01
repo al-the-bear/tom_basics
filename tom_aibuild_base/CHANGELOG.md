@@ -53,6 +53,16 @@ A breaking change: it is published as the next minor above `main`'s version at t
 
 ### Added
 
+- The FOM, library `fom.dart` (also exported from `tom_aibuild_base.dart`),
+  in `lib/src/fom/`: the fleet setup (`fleet.dart`, moved from `ai/`) and the
+  build-artefact kinds (`build_artefacts.dart`, moved from `model/`) read into
+  the generated FOM classes of `tom_aiom_dart` (`FleetFile`,
+  `BuildArtefactsFile`; `FleetSetup.record`), and `Fom.load(model)` with the
+  read side of the fleet commands: `hostId()`, `repositoriesOf(host)`,
+  `lagOf(repository)` / `lagsOf(host)` (`RepoLag`), its `problems`. A fleet
+  setup the generated reader refuses (a host without `hostnames` or `root`, no
+  `driver`) now does not read: `AiState.fleet` is null with the problem, as for
+  a file that is no YAML.
 - The POM's todo part, library `pom.dart` (also exported from
   `tom_aibuild_base.dart`): `Pom` over a root's `_ai` folder (`Pom.load(model)`)
   reads the todo corpus in every todo file kind (own, topic, archived,

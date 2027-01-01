@@ -64,6 +64,15 @@ folder.
   check, refused when the todo changed since it was read, the `blocking`
   sync across quests, process positions inside the todo. `Pom.load(model)`,
   library `pom.dart`; see [doc/pom.md](doc/pom.md).
+- **FOM (fleet)** — `.tom/fleet.yaml` and `.tom/build_artefacts.yaml` read into
+  the generated FOM classes of `tom_aiom_dart` (`FleetSetup.record` is the
+  `FleetFile`; `BuildArtefacts` is read through `BuildArtefactsFile`, the
+  built-in list without the file), and the read side the fleet commands need:
+  `hostId()` (`.tom/machine_id`, else the hosts' `hostnames` globs),
+  `repositoriesOf(host)` (the `repos.yaml` entries a host clones) and
+  `lagOf(repository)` / `lagsOf(host)` (`RepoLag`: commits ahead of and behind
+  the upstream, from the local refs). `Fom.load(model)`, one per model, its
+  problems in `problems`; library `fom.dart`.
 - **D4rt** — rules, conditions (eval callbacks) and pipeline steps as Dart
   scripts on the source-based interpreter with DCli and a scripting facade,
   kept warm per isolate, with its guards (a one-second limit for eval
@@ -77,9 +86,9 @@ folder.
   resolved offline through a `JsonSchemaRegistry` of vendored schemas, the
   Draft 7 and 2020-12 meta-schemas bundled; the rule `files.json-schema`
   validates every tracked file that names a schema.
-- **Four libraries** — `tom_aibuild_base.dart` (the AI state, the check
-  engine and `pom.dart`; no D4rt or DCli import), `pom.dart` (the POM
-  alone), `d4rt.dart` (the D4rt part) and `json_schema.dart` (the validator
+- **Five libraries** — `tom_aibuild_base.dart` (the AI state, the check
+  engine, `pom.dart` and `fom.dart`; no D4rt or DCli import), `pom.dart` (the
+  POM alone), `fom.dart` (the FOM alone), `d4rt.dart` (the D4rt part) and `json_schema.dart` (the validator
   alone, for a package's tests); scripts import `scripting.dart`.
 
 ## Documentation

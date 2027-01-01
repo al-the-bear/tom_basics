@@ -12,7 +12,7 @@ library;
 export 'src/ai/ai_state.dart' show AiState, WorkspaceModelAi;
 export 'src/ai/document.dart'
     show DocSpecHeader, MarkdownDocument, docSpecHeaderOf;
-export 'src/ai/fleet.dart' show FleetHost, FleetSetup;
+export 'fom.dart';
 export 'src/ai/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
 export 'src/check/builtin_rules.dart' show builtinRules;
 export 'src/check/check_runner.dart'
@@ -329,7 +329,6 @@ export 'src/check/snapshot.dart' show HashCache, ScopeSnapshot, listScopeFiles;
 export 'src/check/verdict_cache.dart'
     show CachedVerdict, VerdictCache, verdictCacheFolder, verdictKey;
 export 'src/model/model_json.dart' show modelJsonFormatVersion, modelToJson;
-export 'src/model/build_artefacts.dart';
 export 'src/model/generated_kinds.dart';
 export 'src/tools/tool_rules.dart' show ToolRule, toolRulesOf;
 export 'pom.dart';

@@ -114,7 +114,11 @@ problems.
   tom_todo_model; `todoFiles` is the corpus of every quest;
 - `quest(id).documents`: the quest's Markdown documents, each with the
   DocSpecs header of its first line (`<!-- docspec: <id>/<version> -->`);
-- `fleet`: the fleet setup `.tom/fleet.yaml` (driver, hosts, private names).
+- `fleet`: the fleet setup `.tom/fleet.yaml` (driver, hosts, private names),
+  read into the generated `FleetFile` (`FleetSetup.parse`); the FOM
+  (`Fom.load(model)`, library `fom.dart`) reads it the same way, with the
+  build-artefact kinds, this host's id, the repositories a host has and how
+  far a clone is from its upstream.
 
 ## The configuration
 

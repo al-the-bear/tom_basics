@@ -6,7 +6,8 @@
 ///
 /// One list, read by buildkit and by the fleet skills: the Tom root's
 /// `.tom/build_artefacts.yaml` (schema
-/// `.tom/json-schema/fleet/build_artefacts.schema.json`). A tree without the
+/// `.tom/json-schema/fleet/build_artefacts.schema.json`), read into the
+/// generated FOM record `BuildArtefactsFile` of `tom_aiom_dart`. A tree without the
 /// file uses [BuildArtefacts.builtIn], the same list.
 ///
 /// Narrower than [generatedKinds], the kinds the dirty-work scan names: a
@@ -18,7 +19,10 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aiom_dart/tom_aiom_dart.dart' as aiom;
 import 'package:yaml/yaml.dart';
+
+import 'fom_yaml.dart';
 
 /// Where a kind is a build artefact.
 enum BuildArtefactWhere {
@@ -159,45 +163,50 @@ class BuildArtefacts {
     } on YamlException catch (e) {
       throw BuildArtefactsException(file.path, 'not YAML: ${e.message}');
     }
-    final list = doc is YamlMap ? doc['kinds'] : null;
-    if (list is! YamlList) {
+    if (doc is! YamlMap || doc['kinds'] is! YamlList) {
       throw BuildArtefactsException(file.path, '`kinds:` is no list');
     }
+    // The generated FOM record first: its reader refuses a kind without its
+    // `id` or `patterns`, or a value of the wrong type.
+    final aiom.BuildArtefactsFile record;
+    try {
+      record = readFomRecord(
+        fomPlain(doc) as Map<String, Object?>,
+        aiom.BuildArtefactsFile.fromJson,
+        (r) => r.validate(),
+        'build_artefacts.yaml',
+      );
+    } on FormatException catch (e) {
+      throw BuildArtefactsException(file.path, e.message);
+    }
     final kinds = <BuildArtefactKind>[];
-    for (final (i, k) in list.indexed) {
-      String where0() => 'kinds[$i]';
-      if (k is! YamlMap) {
-        throw BuildArtefactsException(file.path, '${where0()} is no map');
+    for (final (i, k) in record.kinds.indexed) {
+      String where0() => 'kinds[$i] (${k.id})';
+      if (k.id.isEmpty) {
+        throw BuildArtefactsException(file.path, 'kinds[$i]: no `id`');
       }
-      final id = k['id'];
-      final patterns = k['patterns'];
-      if (id is! String || id.isEmpty) {
-        throw BuildArtefactsException(file.path, '${where0()}: no `id`');
-      }
-      if (patterns is! YamlList ||
-          patterns.isEmpty ||
-          patterns.any((x) => x is! String)) {
+      if (k.patterns.isEmpty) {
         throw BuildArtefactsException(
           file.path,
-          '${where0()} ($id): `patterns` must be a list of file-name globs',
+          '${where0()}: `patterns` must be a list of file-name globs',
         );
       }
-      final w = k['where'] ?? 'always';
+      final w = k.where ?? 'always';
       final where = BuildArtefactWhere.values
           .where((x) => x.name == w)
           .firstOrNull;
       if (where == null) {
         throw BuildArtefactsException(
           file.path,
-          '${where0()} ($id): `where: $w` is none of '
+          '${where0()}: `where: $w` is none of '
           '${BuildArtefactWhere.values.map((x) => x.name).join(', ')}',
         );
       }
       kinds.add(
         BuildArtefactKind(
-          id: id,
-          title: k['title'] is String ? k['title'] as String : id,
-          patterns: [for (final x in patterns) x as String],
+          id: k.id,
+          title: k.title ?? k.id,
+          patterns: k.patterns,
           where: where,
         ),
       );

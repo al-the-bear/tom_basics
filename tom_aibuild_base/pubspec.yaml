@@ -37,6 +37,12 @@ dependencies:
   # the published version at the merge.
   tom_build_kit_base:
     path: ../tom_build_kit_base
+  # The generated FOM classes the FOM reads into (FleetFile,
+  # BuildArtefactsFile). By path on the basics_api_migration branch, into the
+  # tom_ai_build branch's worktree (MIGRATION_PATH_DEPS.md); the published
+  # version at the merge.
+  tom_aiom_dart:
+    path: ../../ai_build@api_migration/tom_ai_om/tom_aiom_dart
   # The D4rt part (library d4rt.dart): the source-based interpreter, DCli and
   # the packages its generated bridges import.
   tom_d4rt: ^1.295.0

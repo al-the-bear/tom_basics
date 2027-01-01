@@ -9,7 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
-import 'fleet.dart';
+import '../fom/fleet.dart';
 import 'quest.dart';
 
 /// The quest descriptors' folder under the AI folder.
