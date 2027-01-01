@@ -59,7 +59,8 @@ scopes:
         origin: Tom Secrets Manager
         key-name: tom-secrets-manager
         description: 'Tom Secrets Manager ({suite}; in development)'
-        debs: [tom_secrets_build/build/deb/*.deb]
+        debs: ['tom_secrets_build/release/{version}/deb/*.deb']
+        version-file: tom_secrets_app/pubspec.yaml
         extra-files: [{from: tom_secrets_build/tool/index.html, to: index.html}]
   - scope: tom_ai/vscode
     release:
@@ -150,6 +151,8 @@ package:
     expect(apt.architectures, ['amd64', 'arm64']);
     expect(apt.extraFiles.single.to, 'index.html');
     expect(apt.keyName, 'tom-secrets-manager');
+    expect(apt.versionFile, 'tom_secrets_app/pubspec.yaml');
+    expect(apt.debs, ['tom_secrets_build/release/{version}/deb/*.deb']);
     expect(apt.origin, 'Tom Secrets Manager');
     expect(
       apt.suiteDescription('testing', fallback: 'x'),

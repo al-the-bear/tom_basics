@@ -426,7 +426,8 @@ class ReleaseEntry {
   /// `.asc`); null: the origin.
   final String? keyName;
 
-  /// The `.deb` files, globs relative to the folder.
+  /// The `.deb` files, globs relative to the folder; `{version}` is the
+  /// version of [versionFile].
   final List<String> debs;
 
   /// Files copied into the target besides what the release writes.
@@ -445,7 +446,8 @@ class ReleaseEntry {
   /// A second release named per version (`vscode-extension-v{version}`).
   final String? versionTag;
 
-  /// Where `{version}` comes from (`package.json`, `pubspec.yaml`).
+  /// Where `{version}` comes from (`package.json`, `pubspec.yaml`): a vsix
+  /// entry's `version-tag:`, an apt entry's `debs:`.
   final String? versionFile;
 
   // website: build, test, then the built tree pushed.
@@ -547,6 +549,7 @@ class ReleaseEntry {
       'key-name',
       'gnupg',
       'debs',
+      'version-file',
       'extra-files',
     },
     'vsix': {

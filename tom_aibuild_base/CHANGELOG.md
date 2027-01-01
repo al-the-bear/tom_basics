@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.63.0
+
+### Added
+
+- An apt `release:` entry takes `version-file:`: `{version}` in its `debs:`
+  is that file's version (`ReleaseEntry.versionFile`, as a vsix entry's
+  `version-tag:`). AIBBAS-PKR-3.
+
 ## 0.62.0
 
 ### Added

@@ -171,7 +171,11 @@ const releaseSchema = SchemaNode(
       'title': SchemaNode(type: 'string'),
       'files': _strings,
       'version-tag': SchemaNode(type: 'string'),
-      'version-file': SchemaNode(type: 'string'),
+      'version-file': SchemaNode(
+        description:
+            'vsix, apt: the file `{version}` comes from (`package.json`, `pubspec.yaml`); in `version-tag:` (vsix) and `debs:` (apt).',
+        type: 'string',
+      ),
       'build': _strings,
       'test': _strings,
       'dir': SchemaNode(type: 'string'),
