@@ -5,6 +5,11 @@
 /// tom_vscode_extension: `~/.tom/attention/` with `items/<id>.json` (posted
 /// here), `answers/<id>.json` (written by a window when the user clicks) and
 /// `closed/<id>.json` (a closed item). Every file is written atomically.
+///
+/// Kept here, unexported, only for the `tom_attention` binary until the
+/// merge of the agentkit migration retires it (decision BP-6). The store of
+/// record is the POM's `AttentionStore` (tom_aibuild_base `pom.dart`), where
+/// its tests moved.
 library;
 
 import 'dart:convert';

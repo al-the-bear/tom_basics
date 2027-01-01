@@ -5,10 +5,10 @@ Beside its todos ([pom.md](pom.md)), the POM reads and writes the other files of
 | Discipline | Concepts | How |
 | --- | --- | --- |
 | Document edit | quest record and products, document headers, short description, process definition, flow facet, role type, role, aspect, aspect-guideline section, package types, workspace aspects | the file's own text changed only where an edit reaches |
-| Lock protocol | quest configuration, the quest file and each host's | a document edit under the file's lock |
+| Lock protocol | quest configuration, the quest file and each host's; release-todo runs; partner placements | a document edit under the file's lock |
 | Append only | Q&A journal, host trail | one writer per host, blocks appended at the end |
 | Atomic file | Q&A trail | one file per entry, completed in place by the host that wrote it |
-| Read | memory (curated files, candidates), review records | read with the generated classes |
+| Merged or rewritten | memory (curated files, candidates), review records | a curated section replaced where it stands; facts and candidates merged newest first; a review record written whole ([pom_runtime.md](pom_runtime.md) has the running state) |
 
 The rules are the TypeScript API's (`tom_aiom_ts_api`) and the VS Code extension's writers; the AIOM conformance suite holds the POM to them (`test/pom/pom_records_conformance_test.dart` runs the suite's cases of these concepts through the POM).
 
@@ -34,6 +34,8 @@ A read never throws. `RecordRead` holds the record (null when it does not read),
 | Package types | `readPackageTypes()` | `editPackageTypes` |
 | Workspace aspects | `readWorkspaceAspects()` | `editWorkspaceAspects` |
 | Quest configuration | `readQuestConfig(quest)`, `readHostConfig(quest, host)`, `readQuestConfigLayers(quest)` | `editQuestConfig`, `editHostConfig`, `setQuestConfigKey` |
+| Release-todo run `config/release-todo-run.<todo>.yaml` | `readReleaseTodoRun(quest, todo)` | `writeReleaseTodoRun`, `editReleaseTodoRun`, `removeReleaseTodoRun` |
+| Partner placements `config/partner-placements.<quest>.yaml` | `readPartnerPlacements(quest)` | `editPartnerPlacements` |
 
 A todo's process positions are its `processes` entries: `processPositions(quest, id)` reads them (a reference entry's from its record); `moveProcess` writes them ([pom.md](pom.md)).
 
@@ -68,9 +70,11 @@ A missing file is created. The quest layer's keys are the `config` sections of b
 | Host trail `history/trail.<host>.md` | `readHostTrail(quest, host)` | `appendHostTrail(quest, entry)` |
 | Q&A journal `qa.<host>.<quest>.md` | `readQaJournal(quest, host)` | `appendQaJournal(quest, entries)` |
 | Q&A trail `question_and_answers/*.qa.yaml` | `readQuestQaTrail(quest)` | `writeQuestQaTrail(quest, record)`, `updateQuestQaTrail(file, record)` |
-| Memory `memory/<file>.md`, `memory/candidates.<host>.md` | `readMemory(quest, file)`, `readMemoryCandidates(quest, host)` | — |
-| Review record `reviews/<unit>/review-<round>.md` | `readReviewRecord(quest, unit, round)`, `reviewRecords(quest)` | — |
+| Memory `memory/<file>.md`, `memory/candidates.<host>.md` | `readMemory(quest, file)`, `readMemoryCandidates(quest, host)`, `memory(quest).files()` | `memory(quest)`: `replaceSection`, `addFacts`, `addCandidates`, `removeCandidates`, `deleteFile` |
+| Review record `reviews/<unit>/review-<round>.md` | `readReviewRecord(quest, unit, round)`, `reviewRecords(quest)`, `memory(quest).reviewRounds(unit)` | `memory(quest).writeReview(record)` |
 
 The host trail and the Q&A journal are written only by their host, at the end, in the extension's block format; earlier blocks stay byte for byte. A new Q&A journal starts with its header. A read refuses a line the grammar does not allow (`PomReadException`: `parse`, or the generated class's code at `/entries/<n>/...`).
+
+A curated memory section's body is replaced where it stands (`replaceSection`: the first heading of that text, the section ending at the next heading of the same or a higher level; a `##` line inside fenced code stays in its section); a missing section is added at the end. Facts (`addFacts`) and this host's candidates (`addCandidates`, each naming its session and curated file) are stamped, deduplicated by time and text and written newest first; only its host writes a candidates file. A review record is written whole from its JSON form, as the extension writes it, and refused (`invalid`, nothing written) when it would not read back.
 
 A Q&A trail record is a file of its own, `<yyyymmdd_hhmmss>_<description>.qa.yaml`, created exclusively (a name taken gets `-2`, `-3`, ...). Its keys are written in a fixed order. Only the host that wrote a record rewrites it (atomically; another host is refused, `host`). Its first line is the `$schema` line of the Tom root's schema: the root is the nearest folder above the file's real folder (links resolved, as for a workspace folder's `_ai` mount) that holds `.tom/tom_root.yaml`, and the path is written relative to the real folder. A `.tom` without `tom_root.yaml`, such as `~/.tom`, is passed over; without a root there is no line.

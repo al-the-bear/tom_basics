@@ -705,25 +705,7 @@ A program that needs the user — a CI run waiting on a stale lock, a command on
 
 ### From Dart
 
-```dart
-final attention = TomAttention(); // the store of this machine
-final id = attention.post(
-  title: 'The CI run waits on a stale Flutter lock',
-  text: 'The lock is held by no process.',
-  mode: AttentionMode.wait, // a program waits for the answer
-  actions: const [
-    AttentionAction.copy('copy', 'Copy the command', command: 'rm -f /opt/flutter/bin/cache/lockfile'),
-    AttentionAction.answer('keep', 'Keep waiting'),
-  ],
-);
-final result = await attention.waitForAnswer(id, timeout: const Duration(minutes: 30));
-attention.close(id);
-if (result.outcome == AttentionWaitOutcome.answered) {
-  print(result.answer!.action); // copy, keep or dismiss
-}
-```
-
-`post` generates the id (`att-<yymmdd>-<hhmmss>-<4 random>`) and fills in the source: host, script, current directory and process id, plus `quest` and `run` when given. It refuses an invalid item (`AttentionException`): a reserved or doubled action id, a `run` or `copy` without a command, a `queueTodo` whose todo is not `<quest>/<todo id>`. Each file goes through a dot-named temporary file in the same folder, renamed over the target, so a window never reads half a file. `waitForAnswer` polls `answers/<id>.json` once a second and ends answered, timed out or closed. `close` moves the item to `closed/` with `closed: true`.
+The store's Dart API is the POM's `AttentionStore` in tom_aibuild_base (library `pom.dart`, `Pom.attention(folder)`); its documentation is tom_aibuild_base's `doc/pom_runtime.md`. The folder is a parameter there: a program passes `attentionFolderFrom(Platform.environment)` or its own folder.
 
 ### From a script: `tom_attention`
 

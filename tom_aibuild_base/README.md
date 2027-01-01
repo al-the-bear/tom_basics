@@ -71,7 +71,13 @@ folder.
   revision check, atomic write); the quest configuration layers under the
   lock protocol the extension and the TypeScript API share; the Q&A journal
   and host trail appended; the Q&A trail one atomic file per entry; memory
-  and reviews read; see [doc/pom_records.md](doc/pom_records.md).
+  and reviews merged or rewritten; see [doc/pom_records.md](doc/pom_records.md).
+- **POM (running state, Needs attention)** — `PomRuntime` on `Pom`: the queue
+  entries, settings and inbox, the sessions, the chat variables and panel
+  state, each written under the lock with the revision stamp (a stale writer
+  refused) and watched for changes (`RunningStateWatch`); the machine-wide
+  Needs-attention store (`AttentionStore`, its folder a parameter); see
+  [doc/pom_runtime.md](doc/pom_runtime.md).
 - **FOM (fleet)** — `.tom/fleet.yaml` and `.tom/build_artefacts.yaml` read into
   the generated FOM classes of `tom_aiom_dart` (`FleetSetup.record` is the
   `FleetFile`; `BuildArtefacts` is read through `BuildArtefactsFile`, the
@@ -102,5 +108,6 @@ folder.
 ## Documentation
 
 See [doc/workspace_model.md](doc/workspace_model.md) and, for the POM, its
-todo part [doc/pom.md](doc/pom.md) and its records, configuration and journals
-[doc/pom_records.md](doc/pom_records.md).
+todo part [doc/pom.md](doc/pom.md), its records, configuration and journals
+[doc/pom_records.md](doc/pom_records.md), and its running state
+[doc/pom_runtime.md](doc/pom_runtime.md).

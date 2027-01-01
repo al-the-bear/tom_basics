@@ -24,6 +24,7 @@ import 'package:tom_aiom_dart/tom_aiom_dart.dart';
 import 'package:tom_todo_model/tom_todo_model.dart' show TomTodoProcess;
 
 import 'journals.dart';
+import 'locked_write.dart';
 import 'pom.dart';
 import 'record_files.dart';
 import 'yaml_document_edit.dart';
@@ -80,6 +81,14 @@ abstract final class PomCodecs {
   );
   static final hostConfig = RecordCodec<QuestHostExtensionConfig>(
     QuestHostExtensionConfig.fromJson,
+    (r) => r.validate(),
+  );
+  static final releaseTodoRun = RecordCodec<ReleaseTodoRunRecord>(
+    ReleaseTodoRunRecord.fromJson,
+    (r) => r.validate(),
+  );
+  static final partnerPlacements = RecordCodec<PartnerPlacements>(
+    PartnerPlacements.fromJson,
     (r) => r.validate(),
   );
 }
@@ -540,6 +549,96 @@ extension PomRecords on Pom {
     }
     return result;
   }
+
+  // ── Release-todo runs and partner placements, under the lock ───────────
+
+  /// The run record of release phase todo [todo]
+  /// (`config/release-todo-run.<todo>.yaml`).
+  String releaseTodoRunFile(String quest, String todo) =>
+      p.join(questFolderOf(quest), 'config', 'release-todo-run.$todo.yaml');
+
+  /// The run record of release phase todo [todo], read.
+  RecordRead<ReleaseTodoRunRecord> readReleaseTodoRun(
+    String quest,
+    String todo,
+  ) =>
+      readRecordFile(releaseTodoRunFile(quest, todo), PomCodecs.releaseTodoRun);
+
+  /// Writes the run record of [todo] as [record] under the lock: a new file
+  /// whole, else only what differs.
+  RecordWriteResult writeReleaseTodoRun(
+    String quest,
+    String todo,
+    Map<String, Object?> record, {
+    String? expectedRevision,
+    Duration? lockWait,
+  }) => editRecordFile(
+    releaseTodoRunFile(quest, todo),
+    PomCodecs.releaseTodoRun,
+    [YamlDocumentEdit('set', const [], record)],
+    expectedRevision: expectedRevision,
+    create: RecordCreate.allowed,
+    lockHost: _lockHost(),
+    lockWait: lockWait,
+  );
+
+  /// The run record of [todo] changed by [edits] under the lock.
+  RecordWriteResult editReleaseTodoRun(
+    String quest,
+    String todo,
+    List<YamlDocumentEdit> edits, {
+    String? expectedRevision,
+    Duration? lockWait,
+  }) => editRecordFile(
+    releaseTodoRunFile(quest, todo),
+    PomCodecs.releaseTodoRun,
+    edits,
+    expectedRevision: expectedRevision,
+    lockHost: _lockHost(),
+    lockWait: lockWait,
+  );
+
+  /// Removes the run record of [todo] under the lock (its release todo ended
+  /// or was reset); a missing one is no error.
+  RecordWriteResult removeReleaseTodoRun(
+    String quest,
+    String todo, {
+    String? expectedRevision,
+    Duration? lockWait,
+  }) => lockedRewrite(
+    releaseTodoRunFile(quest, todo),
+    PomCodecs.releaseTodoRun,
+    (_) => null,
+    format: RunningStateFormat.yaml,
+    lockHost: _lockHost(),
+    expectedRevision: expectedRevision,
+    lockWait: lockWait,
+  );
+
+  /// The quest's partner placements (`config/partner-placements.<quest>.yaml`).
+  String partnerPlacementsFile(String quest) =>
+      p.join(questFolderOf(quest), 'config', 'partner-placements.$quest.yaml');
+
+  /// The quest's partner placements, read.
+  RecordRead<PartnerPlacements> readPartnerPlacements(String quest) =>
+      readRecordFile(partnerPlacementsFile(quest), PomCodecs.partnerPlacements);
+
+  /// The quest's partner placements changed by [edits] under the lock
+  /// (created when missing).
+  RecordWriteResult editPartnerPlacements(
+    String quest,
+    List<YamlDocumentEdit> edits, {
+    String? expectedRevision,
+    Duration? lockWait,
+  }) => editRecordFile(
+    partnerPlacementsFile(quest),
+    PomCodecs.partnerPlacements,
+    edits,
+    expectedRevision: expectedRevision,
+    create: RecordCreate.allowed,
+    lockHost: _lockHost(),
+    lockWait: lockWait,
+  );
 
   // ── Journals ───────────────────────────────────────────────────────────
 

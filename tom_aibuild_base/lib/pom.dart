@@ -5,9 +5,27 @@
 /// records, process definitions, roles and aspects (document edit), the
 /// quest configuration (the lock protocol), the Q&A journal and host trail
 /// (append only), the Q&A trail (one atomic file per entry), memory and
-/// reviews ([PomRecords]).
+/// reviews ([PomRecords]); its running state — queue, inbox, sessions,
+/// chat variables, panel state — under the lock with the revision stamp, and
+/// the Needs-attention store ([PomRuntime]).
 library;
 
+export 'src/pom/attention.dart'
+    show
+        AttentionActions,
+        AttentionEntry,
+        AttentionException,
+        AttentionMode,
+        AttentionStore,
+        AttentionWaitOutcome,
+        AttentionWaitResult,
+        attentionFolderFrom,
+        attentionFormatVersion,
+        attentionIdPattern,
+        attentionMaxAge,
+        attentionTempName,
+        attentionTime,
+        checkAttentionItem;
 export 'src/pom/blocking.dart'
     show
         PomBlockingCache,
@@ -71,6 +89,13 @@ export 'src/pom/journals.dart'
         renderQaTrail,
         updateQaTrail,
         writeQaTrail;
+export 'src/pom/locked_write.dart'
+    show
+        RunningStateChange,
+        RunningStateFormat,
+        keepRunningState,
+        lockedRewrite,
+        renderRunningState;
 export 'src/pom/markdown_headers.dart'
     show
         documentHeaderLineOf,
@@ -79,6 +104,19 @@ export 'src/pom/markdown_headers.dart'
         parseDocumentHeader,
         parseShortDescription,
         shortDescriptionLineOf;
+export 'src/pom/memory_and_reviews.dart'
+    show
+        JournalWriteResult,
+        PomMemory,
+        candidatesFileName,
+        defaultMemoryFile,
+        formatCandidateText,
+        memoryHost,
+        renderReviewRecord,
+        reviewChecks,
+        withMemoryCandidates,
+        withMemoryFacts,
+        withMemorySection;
 export 'src/pom/pom.dart'
     show Pom, PomFileChange, PomTodoCorpus, PomTodoHit, PomWriteResult;
 export 'src/pom/pom_records.dart'
@@ -88,6 +126,25 @@ export 'src/pom/pom_records.dart'
         QuestConfigLayers,
         mergeConfigLayers,
         questConfigSection;
+export 'src/pom/pom_runtime.dart' show PomRuntime;
+export 'src/pom/queue.dart'
+    show
+        InboxResult,
+        PomQueue,
+        RunningStateFileChange,
+        RunningStateWatch,
+        queueEntryFileName,
+        queueEntrySchemaLine,
+        queueEntrySuffix,
+        queueFileHost,
+        queueFilePart,
+        queueFilePrefix,
+        queueFileStamp,
+        queueInboxFileName,
+        queueInboxSuffix,
+        queueSettingsFile,
+        staleInboxClaim,
+        unclaimedInboxName;
 export 'src/pom/record_files.dart'
     show
         RecordCodec,
@@ -101,6 +158,17 @@ export 'src/pom/record_files.dart'
         readRecordText,
         textRevision,
         writeFileAtomic;
+export 'src/pom/sessions_and_variables.dart'
+    show
+        ChatVariableSource,
+        LocalStateKind,
+        PomMachineState,
+        PomSessions,
+        builtInChatVariables,
+        chatVariableChangeLogMax,
+        defaultChatRun,
+        sessionNamePattern,
+        sessionSuffix;
 export 'src/pom/todo_edit.dart'
     show
         PomEditException,

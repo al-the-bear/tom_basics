@@ -3,12 +3,15 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
-import 'package:tom_build_base/tom_build_base.dart';
+import 'package:tom_aibuild_base/pom.dart';
+import 'package:tom_aiom_dart/tom_aiom_dart.dart';
 
-/// The Needs-attention store from Dart (build_tom tomattn1): the format of
-/// the VS Code extension's `doc/needs_attention_store.md` (needattn1).
+/// The POM's Needs-attention store (moved from tom_build_base, the same
+/// meaning): the format of the VS Code extension's
+/// `doc/needs_attention_store.md`, read into the generated classes; the
+/// folder a parameter, never read from the environment.
 ///
-/// Test IDs: BLDBAS-ATT-1..9.
+/// Test IDs: AIBBAS-ATT-1..9.
 
 /// The item of the format document's example, as written there.
 const _docItem = '''
@@ -36,12 +39,12 @@ const _docAnswer =
 
 void main() {
   late Directory root;
-  late TomAttention store;
+  late AttentionStore store;
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('bb_attention_');
-    store = TomAttention(
-      root: root.path,
+    store = AttentionStore(
+      folder: root.path,
       script: 'attention_test',
       pollInterval: const Duration(milliseconds: 20),
     );
@@ -62,29 +65,35 @@ void main() {
           }),
         );
 
-  test('BLDBAS-ATT-1: the format document\'s example item and answer read as '
+  test('AIBBAS-ATT-1: the format document\'s example item and answer read as '
       'written [2026-12-15]', () {
-    final item = AttentionItem.fromJson(jsonDecode(_docItem));
+    final item = AttentionItem.fromJson(
+      jsonDecode(_docItem) as Map<String, Object?>,
+    );
+    checkAttentionItem(item);
     expect(item.id, 'att-261215-101500-k3f9');
-    expect(item.mode, AttentionMode.wait);
+    expect(item.mode, 'wait');
     expect(item.source.host, 'bigbeast');
     expect(item.source.quest, 'tom_secrets_manager');
     expect(item.source.pid, 4711);
-    expect(item.actions.map((a) => a.id), ['clear', 'keep']);
-    expect(item.actions.first.kind, AttentionActionKind.run);
-    expect(item.actions.first.command, 'rm -f bin/cache/lockfile');
-    expect(item.actions.first.cwd, '/opt/flutter');
-    expect(item.closed, isFalse);
+    expect(item.actions!.map((a) => a.id), ['clear', 'keep']);
+    expect(item.actions!.first.kind, 'run');
+    expect(item.actions!.first.command, 'rm -f bin/cache/lockfile');
+    expect(item.actions!.first.cwd, '/opt/flutter');
+    expect(item.closed, isNull);
     // Written back, it holds the same keys and values.
     expect(item.toJson(), jsonDecode(_docItem));
 
-    final answer = AttentionAnswer.fromJson(jsonDecode(_docAnswer));
+    final answer = AttentionAnswer.fromJson(
+      jsonDecode(_docAnswer) as Map<String, Object?>,
+    );
     expect(answer.id, 'att-261215-101500-k3f9');
     expect(answer.action, 'clear');
-    expect(answer.at, DateTime.utc(2026, 12, 15, 10, 21, 4));
+    expect(DateTime.parse(answer.at), DateTime.utc(2026, 12, 15, 10, 21, 4));
+    expect(answer.by.window, '8f2a91c0_4b7de211');
   });
 
-  test('BLDBAS-ATT-2: post writes a valid item with a generated id and its '
+  test('AIBBAS-ATT-2: post writes a valid item with a generated id and its '
       'source filled in [2026-12-15]', () {
     final id = store.post(
       title: 'A lock to clear',
@@ -92,9 +101,9 @@ void main() {
       mode: AttentionMode.wait,
       quest: 'tom_secrets_manager',
       run: 'ci',
-      actions: const [
-        AttentionAction.run('clear', 'Clear', command: 'rm -f x'),
-        AttentionAction.answer('keep', 'Keep waiting'),
+      actions: [
+        AttentionActions.run('clear', 'Clear', command: 'rm -f x'),
+        AttentionActions.answer('keep', 'Keep waiting'),
       ],
     );
     expect(id, matches(RegExp(r'^att-\d{6}-\d{6}-[a-z0-9]{4}$')));
@@ -118,10 +127,10 @@ void main() {
       {'id': 'keep', 'label': 'Keep waiting', 'kind': 'answer'},
     ]);
     // It reads back as the extension would.
-    expect(AttentionItem.fromJson(json).id, id);
+    expect(AttentionItem.fromJson(json.cast<String, Object?>()).id, id);
   });
 
-  test('BLDBAS-ATT-3: a write is atomic: through a dot-named temporary file in '
+  test('AIBBAS-ATT-3: a write is atomic: through a dot-named temporary file in '
       'the same folder, none left behind; an existing id is refused '
       '[2026-12-15]', () {
     final id = store.post(title: 'One');
@@ -136,35 +145,29 @@ void main() {
     );
   });
 
-  test('BLDBAS-ATT-4: an invalid item or action is refused and nothing is '
+  test('AIBBAS-ATT-4: an invalid item or action is refused and nothing is '
       'written [2026-12-15]', () {
     for (final (actions, reason) in [
-      (const [AttentionAction.answer('dismiss', 'X')], 'dismiss is reserved'),
-      (const [AttentionAction.answer('.x', 'X')], 'leading dot'),
+      ([AttentionActions.answer('dismiss', 'X')], 'dismiss is reserved'),
+      ([AttentionActions.answer('.x', 'X')], 'leading dot'),
       (
-        const [
-          AttentionAction.answer('a', 'A'),
-          AttentionAction.answer('a', 'B'),
-        ],
+        [AttentionActions.answer('a', 'A'), AttentionActions.answer('a', 'B')],
         'the same id twice',
       ),
+      ([AttentionActions.run('r', 'R', command: '')], 'run without a command'),
       (
-        const [AttentionAction.run('r', 'R', command: '')],
-        'run without a command',
-      ),
-      (
-        const [AttentionAction.copy('c', 'C', command: ' ')],
+        [AttentionActions.copy('c', 'C', command: ' ')],
         'copy without a command',
       ),
       (
-        const [AttentionAction.queueTodo('q', 'Q', todo: 'no-slash')],
+        [AttentionActions.queueTodo('q', 'Q', todo: 'no-slash')],
         'todo not <quest>/<id>',
       ),
       (
-        const [AttentionAction.sendPrompt('s', 'S', prompt: '')],
+        [AttentionActions.sendPrompt('s', 'S', prompt: '')],
         'sendPrompt without a prompt',
       ),
-      (const [AttentionAction.answer('a', '')], 'no label'),
+      ([AttentionActions.answer('a', '')], 'no label'),
     ]) {
       expect(
         () => store.post(title: 'T', actions: actions),
@@ -180,12 +183,12 @@ void main() {
     expect(Directory(p.join(root.path, 'items')).existsSync(), isFalse);
   });
 
-  test('BLDBAS-ATT-5: waitForAnswer returns the action the user took '
+  test('AIBBAS-ATT-5: waitForAnswer returns the action the user took '
       '[2026-12-15]', () async {
     final id = store.post(
       title: 'Choose',
       mode: AttentionMode.wait,
-      actions: const [AttentionAction.answer('yes', 'Yes')],
+      actions: [AttentionActions.answer('yes', 'Yes')],
     );
     expect(store.answerOf(id), isNull);
     final waiting = store.waitForAnswer(id);
@@ -197,7 +200,7 @@ void main() {
     expect(store.answerOf(id)!.action, 'yes');
   });
 
-  test('BLDBAS-ATT-6: waitForAnswer ends on a timeout, and on an item closed '
+  test('AIBBAS-ATT-6: waitForAnswer ends on a timeout, and on an item closed '
       'without an answer [2026-12-15]', () async {
     final id = store.post(title: 'Nobody answers', mode: AttentionMode.wait);
     final timedOut = await store.waitForAnswer(
@@ -219,7 +222,7 @@ void main() {
     );
   });
 
-  test('BLDBAS-ATT-7: close moves the item to closed/ with closed: true; a '
+  test('AIBBAS-ATT-7: close moves the item to closed/ with closed: true; a '
       'second close and an unknown id answer false [2026-12-15]', () {
     final id = store.post(title: 'Done soon');
     expect(store.close(id), isTrue);
@@ -232,7 +235,7 @@ void main() {
     expect(store.item(id)!.closed, isTrue);
   });
 
-  test('BLDBAS-ATT-8: list gives the open items newest first; closed ones only '
+  test('AIBBAS-ATT-8: list gives the open items newest first; closed ones only '
       'on request; an item with closed: true counts as closed; dot files and '
       'files that are no item are skipped [2026-12-15]', () {
     final a = store.post(title: 'A', id: 'att-261215-100000-aaaa');
@@ -258,24 +261,22 @@ void main() {
     expect(store.list(includeClosed: true).first.item.id, a);
   });
 
-  test('BLDBAS-ATT-9: the store folder is ~/.tom/attention (USERPROFILE on '
-      'Windows), TOM_ATTENTION_DIR overriding it [2026-12-15]', () {
+  test('AIBBAS-ATT-9: the store folder a host derives is ~/.tom/attention '
+      '(USERPROFILE on Windows), TOM_ATTENTION_DIR overriding it; the '
+      'environment is the host\'s, passed in [2026-12-15]', () {
     expect(
-      defaultAttentionRoot(environment: {'HOME': '/home/u'}, windows: false),
+      attentionFolderFrom({'HOME': '/home/u'}, windows: false),
       p.join('/home/u', '.tom', 'attention'),
     );
     expect(
-      defaultAttentionRoot(
-        environment: {'USERPROFILE': r'C:\Users\u'},
-        windows: true,
-      ),
+      attentionFolderFrom({'USERPROFILE': r'C:\Users\u'}, windows: true),
       p.join(r'C:\Users\u', '.tom', 'attention'),
     );
     expect(
-      defaultAttentionRoot(
-        environment: {'HOME': '/home/u', 'TOM_ATTENTION_DIR': '/tmp/att'},
-        windows: false,
-      ),
+      attentionFolderFrom({
+        'HOME': '/home/u',
+        'TOM_ATTENTION_DIR': '/tmp/att',
+      }, windows: false),
       '/tmp/att',
     );
   });

@@ -40,7 +40,7 @@ const _host = 'host1';
 /// How one concept's file is placed, read, edited and appended through the
 /// POM.
 class _Concept {
-  const _Concept(this.file, this.read, {this.edit, this.append});
+  const _Concept(this.file, this.read, {this.edit, this.append, this.write});
 
   /// The file the POM reads the concept from.
   final String Function(Pom pom) file;
@@ -54,6 +54,10 @@ class _Concept {
 
   /// An entry appended through the POM.
   final void Function(Pom pom, Map<String, Object?> entry)? append;
+
+  /// The case's edits carried out through the POM's writer of the concept;
+  /// answers the file it wrote.
+  final String Function(Pom pom, List<Map<String, Object?>> edits)? write;
 }
 
 class _Refusal implements Exception {
@@ -86,6 +90,68 @@ Object? _journal(Object? Function() read) {
     throw _Refusal(e.code, e.path);
   }
 }
+
+const _entryFile = 'host1_ws_270101_093000_q.prompt.entry.queue.yaml';
+const _inboxFile = 'host1_ws_270101_093000-t1.inbox.queue.yaml';
+
+String _attention(Pom pom) => p.join(pom.corpusRoot, 'attention');
+
+/// A running-state concept: read with the POM's reader ([read], default the
+/// POM's record reader on the file) and edited through the POM's locked
+/// write ([edit], default the edits applied as one change under the lock,
+/// the revision checked).
+_Concept _running<T>(
+  String Function(Pom pom) file,
+  T Function(Map<String, Object?> json) fromJson,
+  List<AiomIssue> Function(T record) validate,
+  Map<String, Object?> Function(T record) toJson, {
+  RunningStateFormat format = RunningStateFormat.yaml,
+  RecordRead<T> Function(Pom pom)? read,
+  RecordWriteResult Function(Pom pom, List<YamlDocumentEdit> edits)? edit,
+  bool byClass = false,
+}) {
+  final codec = RecordCodec<T>(fromJson, validate);
+  return _record<T>(
+    file,
+    read ?? (pom) => readRecordFile(file(pom), codec),
+    toJson,
+    edit ??
+        (pom, edits) {
+          final path = file(pom);
+          return lockedRewrite(
+            path,
+            codec,
+            (current) {
+              final next = editJsonValue(current, edits);
+              // The store writes a record in its class's key order.
+              return byClass
+                  ? toJson(fromJson(next as Map<String, Object?>))
+                  : next;
+            },
+            format: format,
+            lockHost: _host,
+            expectedRevision: readRecordFile(path, codec).revision,
+          );
+        },
+  );
+}
+
+/// A machine-local state file: read and changed through
+/// [PomMachineState.readLocalState] / [PomMachineState.updateLocalState].
+_Concept _local<T>(
+  LocalStateKind<T> kind,
+  List<String> names,
+  Map<String, Object?> Function(T record) toJson,
+) => _record<T>(
+  (pom) => pom.machineState.localStateFile(kind, names),
+  (pom) => pom.machineState.readLocalState(kind, names),
+  toJson,
+  (pom, edits) => pom.machineState.updateLocalState(
+    kind,
+    names,
+    (current) => editJsonValue(current, edits),
+  ),
+);
 
 final Map<String, _Concept> _concepts = {
   'quest_record': _record(
@@ -185,15 +251,65 @@ final Map<String, _Concept> _concepts = {
   'memory_curated': _Concept(
     (pom) => p.join(pom.questFolderOf(_quest), 'memory', 'facts.md'),
     (pom) => _journal(() => pom.readMemory(_quest)),
+    // A section's body replaced where it stands.
+    write: (pom, edits) {
+      final memory = pom.memory(_quest);
+      for (final e in edits) {
+        final at = int.parse((e['path'] as String).split('/')[2]);
+        final sections = pom.readMemory(_quest)!['sections'] as List;
+        final heading = (sections[at] as Map)['heading'] as String;
+        memory.replaceSection('facts.md', heading, '${e['value']}');
+      }
+      return memory.file('facts.md');
+    },
   ),
   'memory_candidates': _Concept(
     (pom) =>
         p.join(pom.questFolderOf(_quest), 'memory', 'candidates.$_host.md'),
     (pom) => _journal(() => pom.readMemoryCandidates(_quest, _host)),
+    // A candidate added by its host, into that host's file.
+    write: (pom, edits) {
+      var file = '';
+      for (final e in edits) {
+        final c = (e['value'] as Map).cast<String, Object?>();
+        final memory = PomMemory(
+          pom.questFolderOf(_quest),
+          host: c['host'] as String,
+        );
+        final current = memory.file(candidatesFileName(memory.host));
+        if (!File(current).existsSync()) {
+          _place(pom.memory(_quest).file(candidatesFileName(_host)), current);
+        }
+        memory.addCandidates(
+          ['${c['text']}'],
+          session: c['session'] as String?,
+          targetFile: c['targetFile'] as String?,
+          now: DateTime.parse(c['ts'] as String),
+        );
+        file = current;
+      }
+      return file;
+    },
   ),
   'review_record': _Concept(
     (pom) => p.join(pom.questFolderOf(_quest), 'reviews', 'u', 'review-1.md'),
     (pom) => _journal(() => pom.readReviewRecord(_quest, 'u', 1)?.toJson()),
+    // The record rewritten whole from its changed JSON form.
+    write: (pom, edits) {
+      final json =
+          editJsonValue(pom.readReviewRecord(_quest, 'u', 1)!.toJson(), [
+                for (final e in edits)
+                  YamlDocumentEdit.at(
+                    e['op'] as String,
+                    e['path'] as String,
+                    e['value'],
+                  ),
+              ])
+              as Map<String, Object?>;
+      final result = pom.memory(_quest).writeReview(json);
+      if (!result.ok) throw _Refusal(result.code ?? '?', '');
+      return result.path;
+    },
   ),
   'qa_trail': _Concept(
     (pom) => p.join(
@@ -210,6 +326,115 @@ final Map<String, _Concept> _concepts = {
         ),
       ).toJson(),
     ),
+  ),
+  'release_todo_run': _record(
+    (pom) => pom.releaseTodoRunFile(_quest, 'g1'),
+    (pom) => pom.readReleaseTodoRun(_quest, 'g1'),
+    (r) => r.toJson(),
+    (pom, e) => pom.editReleaseTodoRun(_quest, 'g1', e),
+  ),
+  'partner_placements': _record(
+    (pom) => pom.partnerPlacementsFile(_quest),
+    (pom) => pom.readPartnerPlacements(_quest),
+    (r) => r.toJson(),
+    (pom, e) => pom.editPartnerPlacements(_quest, e),
+  ),
+  // Read only: the lease table (the extension's lease ref) and the legacy
+  // process state the migration reads.
+  'lease_table': _running(
+    (pom) => p.join(pom.corpusRoot, 'leases', 'table.yaml'),
+    LeaseTable.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+  ),
+  'legacy_process_state': _running(
+    (pom) => p.join(pom.questFolderOf(_quest), 'process-state.yaml'),
+    LegacyProcessStateFile.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+  ),
+  // ── The running state (the lock, the revision stamp) ───────────────────
+  'queue_entry': _running(
+    (pom) => p.join(pom.queue.folder, _entryFile),
+    QueueEntry.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    read: (pom) => pom.queue.readEntry(_entryFile),
+  ),
+  'queue_settings': _running(
+    (pom) => p.join(pom.queue.folder, queueSettingsFile),
+    QueueSettings.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    read: (pom) => pom.queue.readSettings(),
+    edit: (pom, e) => pom.queue.updateSettings(
+      (current) => editJsonValue(current, e) as Map<String, Object?>,
+    ),
+  ),
+  'queue_inbox': _running(
+    (pom) => p.join(pom.queue.folder, _inboxFile),
+    QueueInboxItem.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    read: (pom) =>
+        pom.queue.readInboxFile(p.join(pom.queue.folder, _inboxFile)),
+  ),
+  'session': _running(
+    (pom) => pom.sessions.file(_quest, 'chat'),
+    Session.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    format: RunningStateFormat.json,
+    read: (pom) => pom.sessions.read(_quest, 'chat'),
+  ),
+  'chat_variables': _running(
+    (pom) => pom.machineState.chatVariablesFile('ws'),
+    ChatVariablesWindowSet.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    read: (pom) => pom.machineState.readChatVariables('ws'),
+  ),
+  'chat_variables_run': _running(
+    (pom) => pom.machineState.chatVariablesRunFile('ws', 'r1'),
+    ChatVariablesRunSet.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    read: (pom) => pom.machineState.readRunChatVariables('ws', 'r1'),
+  ),
+  'chat_variables_panel': _local(LocalStateKind.chatVariablesPanel, [
+    'ws',
+  ], (r) => r.toJson()),
+  'prompt_panel': _local(LocalStateKind.promptPanel, [
+    'ws',
+    'anthropic',
+  ], (r) => r.toJson()),
+  'timed_requests': _local(LocalStateKind.timedRequests, [
+    'ws',
+  ], (r) => r.toJson()),
+  'window_state': _local(LocalStateKind.windowState, ['w1'], (r) => r.toJson()),
+  'attention_item': _running(
+    (pom) => p.join(_attention(pom), 'items', 'att-1.json'),
+    AttentionItem.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    format: RunningStateFormat.json,
+    byClass: true,
+  ),
+  'attention_answer': _running(
+    (pom) => p.join(_attention(pom), 'answers', 'att-1.json'),
+    AttentionAnswer.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    format: RunningStateFormat.json,
+    byClass: true,
+  ),
+  'attention_seen': _running(
+    (pom) => p.join(_attention(pom), 'seen.json'),
+    AttentionSeen.fromJson,
+    (r) => r.validate(),
+    (r) => r.toJson(),
+    format: RunningStateFormat.json,
+    byClass: true,
   ),
 };
 
@@ -287,10 +512,10 @@ String? _runCase(String suite, _Concept concept, Map<String, Object?> c) {
               : 'refused with $r';
         }
       case 'edit':
-        _applyEdit(pom, concept, file, c, edits);
-        return _text(file) == _text(expected!)
+        final written = _applyEdit(pom, concept, file, c, edits);
+        return _text(written) == _text(expected!)
             ? null
-            : 'edited:\n${_text(file)}';
+            : 'edited:\n${_text(written)}';
     }
     return 'unknown op ${c['op']}';
   } on _Refusal catch (r) {
@@ -300,7 +525,8 @@ String? _runCase(String suite, _Concept concept, Map<String, Object?> c) {
   }
 }
 
-void _applyEdit(
+/// Carries out the case's edits through the POM; answers the file written.
+String _applyEdit(
   Pom pom,
   _Concept concept,
   String file,
@@ -310,18 +536,25 @@ void _applyEdit(
   if (concept.edit != null) {
     final result = concept.edit!(pom, edits);
     if (!result.ok) throw _Refusal(result.code ?? '?', result.pointer ?? '');
-    return;
+    return file;
+  }
+  if (concept.write != null) {
+    return concept.write!(
+      pom,
+      (c['edits'] as List).cast<Map<String, Object?>>(),
+    );
   }
   if (concept.append != null) {
     for (final e in (c['edits'] as List).cast<Map<String, Object?>>()) {
       concept.append!(pom, (e['value'] as Map).cast<String, Object?>());
     }
-    return;
+    return file;
   }
   // The Q&A trail: a record completed in place, rewritten atomically.
   final record = readQaTrailFile(file);
   final json = editJsonValue(record.toJson(), edits) as Map<String, Object?>;
   pom.updateQuestQaTrail(file, QaTrail.fromJson(json));
+  return file;
 }
 
 void main() {
@@ -375,6 +608,7 @@ void main() {
           final writes =
               entry.value.edit != null ||
               entry.value.append != null ||
+              entry.value.write != null ||
               entry.key == 'qa_trail';
           if (hasEdit && !writes) missing.add(entry.key);
         }

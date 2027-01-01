@@ -301,3 +301,10 @@ bk_master.yaml
 # Retired build state (build_tom build_cleanup7): the build number lives in
 # version.versioner.dart; an old buildkit that still writes this file is ignored.
 tom_build_state.json
+
+# The shared analyzer-summary cache (tom_analyzer_shared's ToolCacheLocator).
+# A tool run in a checkout with no cache marker above it (a worktree beside the
+# main clone) writes it into the package folder it runs in; it is regenerated
+# on every analyze and must never dirty the tree.
+**/.tom/analyzer-cache/
+**/.tom/tom_tool_cache/

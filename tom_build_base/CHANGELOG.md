@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (branch basics_api_migration)
+
+### Changed (breaking)
+
+- The Needs-attention store's Dart API (`TomAttention`, `AttentionItem`,
+  `AttentionAction`, `AttentionAnswer`, `defaultAttentionRoot` and the rest of
+  `lib/src/attention/`) is no longer exported: the store moved into the POM,
+  `AttentionStore` in tom_aibuild_base's `pom.dart`, with its tests. The
+  `tom_attention` binary stays, with its own copy of the store, until the merge
+  of the agentkit migration retires it.
+
 ## 2.84.0
 
 ### Added

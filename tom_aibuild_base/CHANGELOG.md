@@ -111,7 +111,30 @@ A breaking change: it is published as the next minor above `main`'s version at t
   The YAML editor (`editYamlDocument`, `YamlDocumentEdit`) and the Markdown
   header editors are the Dart side of the TypeScript API's `yamlEdit.ts` and
   `markdownHeaders.ts`; the AIOM conformance suite's record, configuration
-  and journal cases pass through the POM (`test/pom/pom_records_conformance_test.dart`).
+  and journal cases pass through the POM (`test/pom/pom_records_conformance_test.dart`);
+  so do those of the running state and Needs attention: every POM concept's
+  case of the suite but the todo part's, which `test/pom/pom_test.dart` and
+  the driver cover.
+- The POM's running state (`PomRuntime` on `Pom`, exported from
+  `pom.dart`): the queue (`PomQueue`: entries, settings, the inbox created by
+  a hard link and claimed by an atomic rename), the sessions (`PomSessions`),
+  the chat variables and panel state (`PomMachineState`, `LocalStateKind`),
+  each written by `lockedRewrite` — the file's lock, the revision stamp
+  checked before writing (a stale writer refused, `changed`), only the
+  caller's change applied, checked with the generated class, an existing YAML
+  file kept where unchanged (decision DP-part-ts-api-4); `RunningStateWatch`
+  reports the files whose content changed.
+- The Needs-attention store, moved from tom_build_base into the POM
+  (`AttentionStore`, `Pom.attention(folder)`), read into the generated classes;
+  its folder is a parameter (`attentionFolderFrom` derives it from an
+  environment the host passes in), never read from the environment; answers,
+  the read marker, the notice claim, the todo note, `waiting()` and the 30-day
+  pruning as the TypeScript API has them. Its tests moved along
+  (`test/pom/attention_store_test.dart`).
+- The memory and review writers (`PomMemory`, `Pom.memory(quest)`): a curated
+  section replaced where it stands, facts and candidates merged newest first,
+  a review record written whole; the release-todo runs and partner placements
+  under the lock (`readReleaseTodoRun`, `editPartnerPlacements`, ...).
 - The AI state's reader (`AiState`, `Quest`, `MarkdownDocument`) moved from
   `lib/src/ai/` into `lib/src/pom/`; its exports are unchanged.
 

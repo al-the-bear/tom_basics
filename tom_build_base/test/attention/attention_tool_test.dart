@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:tom_build_base/src/attention/attention_store.dart';
+import 'package:tom_build_base/src/attention/attention_tool.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../fixtures/compiled_tool.dart';
