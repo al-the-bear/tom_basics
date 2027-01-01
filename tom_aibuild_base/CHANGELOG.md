@@ -84,6 +84,36 @@ A breaking change: it is published as the next minor above `main`'s version at t
   `corpusFixtureFolders`, `isLinkedWorktree`), the one definition:
   `Pom.corpusFiles()` / `Pom.readCorpus()` and the `_ai` rules'
   `AiCorpus.onDisk` use it.
+- The POM's records, configuration and journals (`PomRecords` on `Pom`,
+  exported from `pom.dart`), each concept read into its generated class of
+  `tom_aiom_dart` at the path its `storage` names:
+  - the quest record and its products, documents' headers and the short
+    description, process definitions and flow facets, role types and roles,
+    aspects, aspect-guideline sections, package types and the workspace
+    aspects (the Tom root's), changed by document edit (`editRecordFile`):
+    only the lines an edit reaches change, comments and layout kept, the
+    result checked by the class, written atomically and read back, refused
+    when the file changed since `expectedRevision` (`textRevision`, the
+    first 16 hex digits of its SHA-256);
+  - the quest configuration layers (`extension_config.<quest>.yaml` and
+    `extension_config.<host>.<quest>.yaml`) edited under the lock protocol
+    of the extension and the TypeScript API (`acquireFileLock`,
+    `withFileLock`: `<real file>.lock`, stale after 5 s), their overlay
+    (`readQuestConfigLayers`, `mergeConfigLayers`) and `setQuestConfigKey`;
+  - the Q&A journal and the host trail appended, one writer per host, in the
+    extension's block format; the Q&A trail one atomic file per entry
+    (`writeQaTrail`, `updateQaTrail` by the host that wrote it), its
+    `$schema` line the Tom root's, found from the real folder;
+  - memory (curated files, candidates) and review records read;
+  - process ids and a todo's process positions (`processPositions`, through
+    reference entries).
+
+  The YAML editor (`editYamlDocument`, `YamlDocumentEdit`) and the Markdown
+  header editors are the Dart side of the TypeScript API's `yamlEdit.ts` and
+  `markdownHeaders.ts`; the AIOM conformance suite's record, configuration
+  and journal cases pass through the POM (`test/pom/pom_records_conformance_test.dart`).
+- The AI state's reader (`AiState`, `Quest`, `MarkdownDocument`) moved from
+  `lib/src/ai/` into `lib/src/pom/`; its exports are unchanged.
 
 ### Changed
 

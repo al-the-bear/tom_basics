@@ -14,10 +14,10 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
-import '../ai/quest.dart';
+import '../pom/quest.dart';
 import 'package:tom_build_kit_base/tom_build_kit_base.dart';
 
-import '../ai/ai_state.dart';
+import '../pom/ai_state.dart';
 import 'builtin_rules.dart';
 import 'rule.dart';
 import 'snapshot.dart';

@@ -1,6 +1,6 @@
 # The POM: todos
 
-The POM is the object model of a Tom root's `_ai` folder in Dart. Its todo part reads the todo corpus in every todo file kind and writes it through `tom_todo_model`'s codec: there is no second Dart todo model. Import `package:tom_aibuild_base/pom.dart`, or the main library, which exports it.
+The POM is the object model of a Tom root's `_ai` folder in Dart. Its todo part reads the todo corpus in every todo file kind and writes it through `tom_todo_model`'s codec: there is no second Dart todo model. Import `package:tom_aibuild_base/pom.dart`, or the main library, which exports it. Its records, configuration and journals are in [pom_records.md](pom_records.md).
 
 ## Loading
 

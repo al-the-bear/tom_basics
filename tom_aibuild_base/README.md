@@ -64,6 +64,14 @@ folder.
   check, refused when the todo changed since it was read, the `blocking`
   sync across quests, process positions inside the todo. `Pom.load(model)`,
   library `pom.dart`; see [doc/pom.md](doc/pom.md).
+- **POM (records, configuration, journals)** — `PomRecords` on `Pom`: the
+  quest record and products, documents' headers, process definitions and
+  flow facets, roles, aspects and package types read into their generated
+  classes and changed by document edit (only the lines an edit reaches, a
+  revision check, atomic write); the quest configuration layers under the
+  lock protocol the extension and the TypeScript API share; the Q&A journal
+  and host trail appended; the Q&A trail one atomic file per entry; memory
+  and reviews read; see [doc/pom_records.md](doc/pom_records.md).
 - **FOM (fleet)** — `.tom/fleet.yaml` and `.tom/build_artefacts.yaml` read into
   the generated FOM classes of `tom_aiom_dart` (`FleetSetup.record` is the
   `FleetFile`; `BuildArtefacts` is read through `BuildArtefactsFile`, the
@@ -93,5 +101,6 @@ folder.
 
 ## Documentation
 
-See [doc/workspace_model.md](doc/workspace_model.md) and, for the todo part
-of the POM, [doc/pom.md](doc/pom.md).
+See [doc/workspace_model.md](doc/workspace_model.md) and, for the POM, its
+todo part [doc/pom.md](doc/pom.md) and its records, configuration and journals
+[doc/pom_records.md](doc/pom_records.md).

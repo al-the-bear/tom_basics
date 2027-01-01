@@ -9,11 +9,11 @@
 /// `package:tom_aibuild_base/d4rt.dart`.
 library;
 
-export 'src/ai/ai_state.dart' show AiState, WorkspaceModelAi;
-export 'src/ai/document.dart'
+export 'src/pom/ai_state.dart' show AiState, WorkspaceModelAi;
+export 'src/pom/document.dart'
     show DocSpecHeader, MarkdownDocument, docSpecHeaderOf;
 export 'fom.dart';
-export 'src/ai/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
+export 'src/pom/quest.dart' show Quest, QuestProduct, QuestTodoFile, QuestType;
 export 'src/check/builtin_rules.dart' show builtinRules;
 export 'src/check/check_runner.dart'
     show
