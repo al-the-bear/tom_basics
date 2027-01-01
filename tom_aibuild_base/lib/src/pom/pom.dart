@@ -22,6 +22,19 @@ import 'todo_edit.dart';
 import 'todo_file_name.dart';
 import 'todo_file_read.dart';
 
+/// The todo [id] names when it is `<quest>/<id>` of another quest than
+/// [quest] (a member of another quest's group, as a walk in [quest] runs
+/// it): that quest and id; null for an id of [quest] itself.
+({String quest, String id})? pomQualifiedTodoAddress(String quest, String id) {
+  final slash = id.indexOf('/');
+  if (slash <= 0) return null;
+  final other = id.substring(0, slash);
+  final bare = id.substring(slash + 1);
+  return other != quest && bare.isNotEmpty && !bare.contains('/')
+      ? (quest: other, id: bare)
+      : null;
+}
+
 /// One todo of a corpus: the file and the entry.
 class PomTodoHit {
   /// The entry [entry] of [file].
@@ -192,11 +205,8 @@ class Pom {
 
   /// The POM of [model]'s root: its `_ai` folder ([WorkspaceModel.aiFolder],
   /// resolved through links once by the model).
-  factory Pom.load(WorkspaceModel model, {String? host}) => Pom(
-    aiFolder: model.aiFolder,
-    host: host,
-    root: model.paths.root,
-  );
+  factory Pom.load(WorkspaceModel model, {String? host}) =>
+      Pom(aiFolder: model.aiFolder, host: host, root: model.paths.root);
 
   /// The `_ai` folder, absolute and resolved.
   final String aiFolder;
@@ -546,6 +556,70 @@ class Pom {
     expected: expected,
     syncBlocking: syncBlocking,
   );
+
+  /// Todo [id] as [quest] addresses it: its own id in [quest], or
+  /// `<quest>/<id>` of another quest ([pomQualifiedTodoAddress], read in that
+  /// quest); a live file first, then an `-archived`, then a `-deleted`
+  /// sibling (a retired todo is still found). The entry as its file holds it
+  /// (a reference entry is not followed: [resolveTodo]); null when there is
+  /// none.
+  ({String quest, PomTodoHit hit})? findTodo(String quest, String id) {
+    final address =
+        pomQualifiedTodoAddress(quest, id) ?? (quest: quest, id: id);
+    final hit = readQuestTodos(
+      address.quest,
+      siblings: PomTodoSibling.values.toSet(),
+    ).find(address.quest, address.id);
+    return hit == null ? null : (quest: address.quest, hit: hit);
+  }
+
+  /// The record todo [id] of [quest] stands for ([findTodo]): the todo
+  /// itself, or — a reference entry — the record its `ref` names, followed
+  /// through further reference entries and across quests. Null when there is
+  /// no such todo, a reference names nothing, or the references loop.
+  ({String quest, PomTodoHit hit})? resolveTodo(String quest, String id) {
+    var current = findTodo(quest, id);
+    final seen = <String>{};
+    while (current != null && current.hit.ref != null) {
+      final ref = current.hit.ref!;
+      if (!seen.add(ref)) return null;
+      final slash = ref.indexOf('/');
+      current = slash < 0
+          ? findTodo(current.quest, ref)
+          : findTodo(ref.substring(0, slash), ref.substring(slash + 1));
+    }
+    return current;
+  }
+
+  /// Updates todo [id] as [quest] addresses it ([resolveTodo]): its own
+  /// todo, a reference entry's record, or `<quest>/<id>` of another quest —
+  /// the record is written, in the file and quest it lies in ([updateTodo]).
+  /// Refused `notFound` when there is no such todo or a reference does not
+  /// resolve.
+  PomWriteResult updateQuestTodo(
+    String quest,
+    String id,
+    Map<String, Object?> changes, {
+    Map<String, Object?>? expected,
+    bool syncBlocking = true,
+  }) {
+    final record = resolveTodo(quest, id);
+    if (record == null) {
+      return PomWriteResult.refused(
+        'notFound',
+        findTodo(quest, id) == null
+            ? 'quest $quest has no todo $id'
+            : '$quest/$id is a reference entry whose record does not resolve: nothing written',
+      );
+    }
+    return updateTodo(
+      record.hit.file.path,
+      record.hit.id,
+      changes,
+      expected: expected,
+      syncBlocking: syncBlocking,
+    );
+  }
 
   /// Appends the dated note [text] (`<date>: <text>`) to todo [id]'s notes.
   PomWriteResult addNote(

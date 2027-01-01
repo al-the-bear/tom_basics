@@ -53,6 +53,18 @@ A breaking change: it is published as the next minor above `main`'s version at t
 
 ### Added
 
+- The POM addresses a todo from a quest: `pomQualifiedTodoAddress`
+  (`<quest>/<id>` of another quest), `Pom.findTodo` (an own id, or
+  `<quest>/<id>` read in its quest; live, then archived, then deleted files),
+  `Pom.resolveTodo` (the record behind it, reference entries followed across
+  quests and through chains) and `Pom.updateQuestTodo` (the record written in
+  its own quest), as `tom_aiom_ts_api` does (conformance concept
+  `todo_quest_tree`).
+- The `blocking` sync follows reference entries (`pomRecordAddress`,
+  `PomTodoRelation.ref`): a `blocked_by` naming a reference entry blocks the
+  record it names, which carries the `blocking`; the reference entry keeps
+  only `id` and `ref`, a stray `blocking` on it is removed when the sync
+  touches it.
 - The FOM, library `fom.dart` (also exported from `tom_aibuild_base.dart`),
   in `lib/src/fom/`: the fleet setup (`fleet.dart`, moved from `ai/`) and the
   build-artefact kinds (`build_artefacts.dart`, moved from `model/`) read into

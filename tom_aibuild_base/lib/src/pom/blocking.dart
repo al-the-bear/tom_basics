@@ -11,11 +11,16 @@
 ///   by bare id from its own scope, as `<quest>/<id>` from another quest (a
 ///   todo in a file scope cannot be named from elsewhere), sorted, no
 ///   repeats.
+/// - A reference entry (`{id, ref: <quest>/<id>}`) stands for the record it
+///   names: a `blocked_by` naming it blocks the record, which carries the
+///   `blocking`; the reference entry never does (a stray `blocking` on it is
+///   removed when the sync touches it).
 /// - The live corpus is every quest's live files: not the `-archived` /
 ///   `-deleted` siblings, not the suggested todos, not the session files
 ///   (they lie below the quest folder).
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -56,6 +61,7 @@ class PomTodoRelation {
     required this.id,
     required this.blockedBy,
     required this.blocking,
+    this.ref,
   });
 
   /// `quest:<quest>` or `file:<absolute path>`.
@@ -72,6 +78,10 @@ class PomTodoRelation {
 
   /// Its `blocking` entries as written.
   final List<String> blocking;
+
+  /// A reference entry's record, `<quest>/<id>`: the relation belongs to it,
+  /// never to the entry. Null for a todo of its own.
+  final String? ref;
 
   /// Its place.
   PomTodoAddress get address => PomTodoAddress(scopeKey, id);
@@ -133,6 +143,15 @@ PomTodoAddress? pomResolveTodoRef(String ref, String fromScopeKey) {
   return PomTodoAddress('quest:$quest', id);
 }
 
+/// [s] as a YAML scalar: plain for an id or a reference (the id rules keep
+/// them plain), double-quoted otherwise.
+String _scalar(String s) =>
+    RegExp(r'^[\p{L}\p{N}_][\p{L}\p{N}_./-]*$', unicode: true).hasMatch(s)
+    ? s
+    : jsonEncode(s);
+
+String? _refOf(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+
 List<String> _strings(Object? v) => [
   if (v is List)
     for (final x in v)
@@ -163,6 +182,7 @@ List<PomTodoRelation> pomRelationsOfText(
           id: e.id,
           blockedBy: _strings(e.raw['blocked_by']),
           blocking: _strings(e.raw['blocking']),
+          ref: _refOf(e.raw['ref']),
         ),
   ];
 }
@@ -175,8 +195,24 @@ String? pomBlockingRefFor(PomTodoRelation blocker, String targetScopeKey) {
   return blocker.quest == null ? null : '${blocker.quest}/${blocker.id}';
 }
 
+/// The address [address] stands for: the record a reference entry of
+/// [records] names (its `ref`), else [address] itself. A `blocked_by`
+/// naming a reference entry blocks its record.
+PomTodoAddress pomRecordAddress(
+  PomTodoAddress address,
+  Iterable<PomTodoRelation> records,
+) {
+  for (final r in records) {
+    if (r.ref != null && r.address == address) {
+      return pomResolveTodoRef(r.ref!, r.scopeKey) ?? address;
+    }
+  }
+  return address;
+}
+
 /// The `blocking` list [target] should carry, from every relation in
-/// [records].
+/// [records] (a `blocked_by` naming a reference entry counted for its
+/// record).
 List<String> pomExpectedBlocking(
   PomTodoAddress target,
   Iterable<PomTodoRelation> records,
@@ -184,7 +220,10 @@ List<String> pomExpectedBlocking(
   final refs = <String>{};
   for (final r in records) {
     for (final ref in r.blockedBy) {
-      if (pomResolveTodoRef(ref, r.scopeKey) != target) continue;
+      final named = pomResolveTodoRef(ref, r.scopeKey);
+      if (named == null || pomRecordAddress(named, records) != target) {
+        continue;
+      }
       final name = pomBlockingRefFor(r, target.scopeKey);
       if (name != null) refs.add(name);
     }
@@ -310,9 +349,18 @@ List<PomBlockingChange> pomSyncBlockingAfterWrite({
     }
   }
   final byFile = <String, Map<String, List<String>>>{};
-  for (final target in targets) {
+  for (final named in targets) {
+    // A reference entry carries no `blocking` (a stray one goes); the
+    // relation belongs to its record.
+    final pointer = where[named];
+    if (pointer != null &&
+        pointer.record.ref != null &&
+        pointer.record.blocking.isNotEmpty) {
+      (byFile[pointer.file] ??= {})[named.id] = const [];
+    }
+    final target = pomRecordAddress(named, records);
     final found = where[target];
-    if (found == null) continue;
+    if (found == null || found.record.ref != null) continue;
     final expected = pomExpectedBlocking(target, records);
     if (pomSameRefs(found.record.blocking, expected)) continue;
     (byFile[found.file] ??= {})[target.id] = expected;
@@ -323,8 +371,23 @@ List<PomBlockingChange> pomSyncBlockingAfterWrite({
     var text = TomTodoFile.parse(before);
     for (final MapEntry(key: id, value: blocking) in perId.entries) {
       final entry = text.entryFor(id);
-      final item = entry?.item;
-      if (entry == null || item == null) continue;
+      if (entry == null) continue;
+      final item = entry.item;
+      if (item == null) {
+        // A reference entry with a stray `blocking`: the model refuses it (a
+        // reference entry has exactly `id` and `ref`), so it is written anew
+        // with only those two, in its place.
+        final ref = entry.raw['ref'];
+        if (blocking.isNotEmpty || ref is! String) continue;
+        final without = TomTodoFile.parse(text.withoutTodo(entry.index));
+        text = TomTodoFile.parse(
+          without.withInsertedBlock(
+            '- id: ${_scalar(id)}\n  ref: ${_scalar(ref)}\n',
+            at: entry.index,
+          ),
+        );
+        continue;
+      }
       // A new `blocking` lands right after `blocked_by` (the codec places a
       // new key by the item model's field order), so the two ends of the
       // relation sit together.

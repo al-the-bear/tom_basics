@@ -2,7 +2,7 @@
 /// its writes through `tom_todo_model`'s codec (atomic write, re-read check,
 /// refused when the todo changed) and the `blocking` sync across quests.
 ///
-/// Test IDs: AIBBAS-PCR-1..7, AIBBAS-PWR-1..14, AIBBAS-PBK-1..6.
+/// Test IDs: AIBBAS-PCR-1..7, AIBBAS-PWR-1..14, AIBBAS-PBK-1..8, AIBBAS-PAD-1..4.
 library;
 
 import 'dart:io';
@@ -560,5 +560,189 @@ todos:
         expect(cache.size, 0);
       },
     );
+  });
+
+  group('blocking through reference entries', () {
+    String ptr(String id, String ref, [String extra = '']) =>
+        '  - id: $id\n    ref: $ref\n$extra';
+
+    test('AIBBAS-PBK-7: the rules follow a reference entry to its record', () {
+      PomTodoRelation rel(
+        String scope,
+        String id, [
+        List<String> blockedBy = const [],
+        String? ref,
+      ]) => PomTodoRelation(
+        scopeKey: scope,
+        quest: scope.substring(6),
+        id: id,
+        blockedBy: blockedBy,
+        blocking: const [],
+        ref: ref,
+      );
+      final records = [
+        rel('quest:qa', 'p1', const [], 'qb/p1'),
+        rel('quest:qa', 'x1', ['p1']),
+        rel('quest:qb', 'p1'),
+        rel('quest:qb', 'y1', ['p1']),
+      ];
+      expect(
+        pomRecordAddress(const PomTodoAddress('quest:qa', 'p1'), records),
+        const PomTodoAddress('quest:qb', 'p1'),
+      );
+      expect(
+        pomRecordAddress(const PomTodoAddress('quest:qa', 'x1'), records),
+        const PomTodoAddress('quest:qa', 'x1'),
+        reason: 'a plain todo is itself',
+      );
+      expect(
+        pomExpectedBlocking(const PomTodoAddress('quest:qb', 'p1'), records),
+        ['qa/x1', 'y1'],
+      );
+      expect(
+        pomExpectedBlocking(const PomTodoAddress('quest:qa', 'p1'), records),
+        isEmpty,
+        reason: 'nothing for the reference entry',
+      );
+    });
+
+    test('AIBBAS-PBK-8: a blocked_by naming a reference entry puts the '
+        'blocking on its record; a stray blocking on the entry goes', () {
+      _write(_q('qb'), _file('qb', [_todo('p1_aaaa-rec')]));
+      _write(
+        _q('qa'),
+        _file('qa', [
+          ptr(
+            'p1_aaaa-rec',
+            'qb/p1_aaaa-rec',
+            '    blocking:\n      - x1_aaaa-x\n',
+          ),
+          _todo('x1_aaaa-x'),
+        ]),
+      );
+      final r = _pom().addBlockedBy(_q('qa'), 'x1_aaaa-x', 'p1_aaaa-rec');
+      expect(r.ok, isTrue, reason: r.error);
+      expect(
+        _pom().readTodoFile(_q('qb')).entryFor('p1_aaaa-rec')!.item!.blocking,
+        ['qa/x1_aaaa-x'],
+        reason: 'the record carries it',
+      );
+      final entry = _pom().readTodoFile(_q('qa')).entryFor('p1_aaaa-rec')!;
+      expect(entry.raw.keys, ['id', 'ref'], reason: 'the stray blocking gone');
+      final removed = _pom().updateTodo(_q('qa'), 'x1_aaaa-x', {
+        'blocked_by': null,
+      });
+      expect(removed.ok, isTrue, reason: removed.error);
+      expect(
+        _pom().readTodoFile(_q('qb')).entryFor('p1_aaaa-rec')!.item!.blocking,
+        isEmpty,
+        reason: 'the blocked_by removed removes the record\'s entry',
+      );
+    });
+  });
+
+  group('addressing', () {
+    String ptr(String id, String ref) => '  - id: $id\n    ref: $ref\n';
+
+    void corpus() {
+      _write(
+        _q('qa'),
+        _file('qa', [
+          _todo('a1_aaaa-own'),
+          ptr('p1_aaaa-ref', 'qb/b1_aaaa-rec'),
+          ptr('p2_aaaa-chain', 'qa/p1_aaaa-ref'),
+          ptr('g1_aaaa-gone', 'qb/n1_aaaa-none'),
+          ptr('l1_aaaa-loop', 'qa/l2_aaaa-loop'),
+          ptr('l2_aaaa-loop', 'qa/l1_aaaa-loop'),
+        ]),
+      );
+      _write(
+        _q('qa', 'todos-archived.qa.todo.yaml'),
+        _file('qa', [_todo('o1_aaaa-old', status: 'completed')]),
+      );
+      _write(
+        _q('qb'),
+        _file('qb', [_todo('b1_aaaa-rec'), _todo('b2_aaaa-two')]),
+      );
+    }
+
+    test('AIBBAS-PAD-1: a qualified id of another quest', () {
+      expect(pomQualifiedTodoAddress('qa', 'qb/b1'), (quest: 'qb', id: 'b1'));
+      expect(pomQualifiedTodoAddress('qa', 'a1'), isNull, reason: 'own id');
+      expect(
+        pomQualifiedTodoAddress('qa', 'qa/a1'),
+        isNull,
+        reason: 'own quest',
+      );
+      expect(pomQualifiedTodoAddress('qa', 'qb/'), isNull);
+      expect(pomQualifiedTodoAddress('qa', '/b1'), isNull);
+      expect(pomQualifiedTodoAddress('qa', 'qb/x/y'), isNull);
+    });
+
+    test('AIBBAS-PAD-2: find: own, qualified, archived, a reference entry '
+        'as itself', () {
+      corpus();
+      final pom = _pom();
+      expect(pom.findTodo('qa', 'a1_aaaa-own')?.quest, 'qa');
+      final other = pom.findTodo('qa', 'qb/b2_aaaa-two');
+      expect([other?.quest, other?.hit.id], ['qb', 'b2_aaaa-two']);
+      expect(
+        p.basename(pom.findTodo('qa', 'o1_aaaa-old')!.hit.file.path),
+        'todos-archived.qa.todo.yaml',
+      );
+      expect(pom.findTodo('qa', 'p1_aaaa-ref')?.hit.ref, 'qb/b1_aaaa-rec');
+      expect(pom.findTodo('qa', 'nothing'), isNull);
+      expect(pom.findTodo('qa', 'qb/nothing'), isNull);
+    });
+
+    test('AIBBAS-PAD-3: resolve across quests and chains; broken and '
+        'looping references resolve to nothing', () {
+      corpus();
+      final pom = _pom();
+      List<String>? at(String id) {
+        final r = pom.resolveTodo('qa', id);
+        return r == null ? null : [r.quest, r.hit.id];
+      }
+
+      expect(at('a1_aaaa-own'), ['qa', 'a1_aaaa-own']);
+      expect(at('p1_aaaa-ref'), ['qb', 'b1_aaaa-rec']);
+      expect(at('p2_aaaa-chain'), ['qb', 'b1_aaaa-rec']);
+      expect(at('g1_aaaa-gone'), isNull);
+      expect(at('l1_aaaa-loop'), isNull);
+    });
+
+    test('AIBBAS-PAD-4: update writes the record in its own quest', () {
+      corpus();
+      final pom = _pom();
+      final q = pom.updateQuestTodo('qa', 'qb/b2_aaaa-two', {
+        'status': 'completed',
+      });
+      expect(q.ok, isTrue, reason: q.error);
+      expect(
+        pom.readTodoFile(_q('qb')).entryFor('b2_aaaa-two')!.raw['status'],
+        'completed',
+      );
+      final viaRef = pom.updateQuestTodo('qa', 'p1_aaaa-ref', {
+        'notes': 'Through the reference.',
+      });
+      expect(viaRef.ok, isTrue, reason: viaRef.error);
+      expect(
+        pom.readTodoFile(_q('qb')).entryFor('b1_aaaa-rec')!.item!.notes,
+        'Through the reference.',
+      );
+      expect(pom.readTodoFile(_q('qa')).entryFor('p1_aaaa-ref')!.raw.keys, [
+        'id',
+        'ref',
+      ]);
+      final before = _read(_q('qa'));
+      expect(
+        pom.updateQuestTodo('qa', 'nothing', {'notes': 'x'}).code,
+        'notFound',
+      );
+      final broken = pom.updateQuestTodo('qa', 'g1_aaaa-gone', {'notes': 'x'});
+      expect([broken.ok, broken.code], [false, 'notFound']);
+      expect(broken.error, contains('does not resolve'));
+      expect(_read(_q('qa')), before, reason: 'nothing written');
+    });
   });
 }

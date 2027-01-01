@@ -36,6 +36,7 @@ export 'src/pom/blocking.dart'
         pomBlockingRefFor,
         pomExpectedBlocking,
         pomLiveQuestTodoFiles,
+        pomRecordAddress,
         pomRelationsOfText,
         pomResolveTodoRef,
         pomSameRefs,
@@ -118,7 +119,13 @@ export 'src/pom/memory_and_reviews.dart'
         withMemoryFacts,
         withMemorySection;
 export 'src/pom/pom.dart'
-    show Pom, PomFileChange, PomTodoCorpus, PomTodoHit, PomWriteResult;
+    show
+        Pom,
+        PomFileChange,
+        PomTodoCorpus,
+        PomTodoHit,
+        PomWriteResult,
+        pomQualifiedTodoAddress;
 export 'src/pom/pom_records.dart'
     show
         PomCodecs,
