@@ -103,7 +103,8 @@ final _contract = <(Map<String, Object?>, String, List<String>, String)>[
     'pattern',
     ['pattern:id'],
     "todos/0/id: 'BAD' does not match "
-        "'^(?=.*[a-zäñößü])[a-z0-9][a-z0-9_äñößü-]*\$'",
+        "'^(?:[a-z][a-z0-9_äñößü-]*|[0-9][a-z0-9_äñößü-]*[a-zäñößü]"
+        "[a-z0-9_äñößü-]*)\$'",
   ),
   (
     _todo({
