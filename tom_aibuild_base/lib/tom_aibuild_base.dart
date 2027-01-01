@@ -466,6 +466,8 @@ export 'src/config/schema_validator.dart'
 export 'src/config/schemas/buildkit_master_schema.dart'
     show buildkitMasterSchema;
 export 'src/config/schemas/buildkit_schema.dart' show buildkitSchema;
+export 'src/config/schemas/deploy_units_schema.dart'
+    show deployKey, deployUnitFormats, deployUnitPlatforms;
 export 'src/config/schemas/model_schema.dart' show buildkitModelSchema;
 export 'src/config/schemas/checks_schema.dart'
     show checksKey, ruleIdPattern, scopesKey;

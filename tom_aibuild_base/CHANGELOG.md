@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.64.1
+
+### Added
+
+- The `deploy:` section of `buildkit.yaml` in the buildkit schema
+  (`deploy_units_schema.dart`): the units a project yields for Tom Deploy
+  (tom_deploy `doc/model.md` § 2), each with `id`, `kind` (the unit kinds
+  with the packaging formats each may declare), `entry`, `platforms`,
+  `assets`, `health`, `config.variables` / `config.secrets`, `uses`,
+  `formats`, and `dockerfile` / `build` / `artifacts` for a custom unit; the
+  fields each kind needs are required. Read by deploykit and tom_deploy.
+  `deployKey`, `deployUnitFormats`, `deployUnitPlatforms` are exported.
+  AIBBAS-DPU-1..6.
+
 ## 0.64.0
 
 ### Added

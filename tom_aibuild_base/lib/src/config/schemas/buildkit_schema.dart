@@ -24,6 +24,7 @@ import '../test_families.dart' show conformanceKey, examplesKey, goldenKey;
 import '../test_profiles.dart' show profileNamePattern, testProfilesKey;
 import 'test_families_schema.dart';
 import 'checks_schema.dart';
+import 'deploy_units_schema.dart';
 import 'package_release_schema.dart';
 import 'pipelines_schema.dart';
 
@@ -37,10 +38,11 @@ final buildkitSchema = SchemaDocument(
   title: 'buildkit.yaml',
   root: SchemaNode(
     description:
-        'A project\'s build file: its identity at the top level and one section per tool or buildkit command that has settings for it. Every key here has a reader in tom_build_base, tom_build_kit, tom_test_kit, tom_package_scanner, the generators (d4rtgen, astgen, reflection generator, reflector / analyzer) or the dart editor bundler. A bare section (`versioner:`) switches a tool on with its defaults. Pipelines are not read from a project file: they belong in buildkit_master.yaml.',
+        'A project\'s build file: its identity at the top level and one section per tool or buildkit command that has settings for it. Every key here has a reader in tom_build_base, tom_build_kit, tom_test_kit, tom_package_scanner, the generators (d4rtgen, astgen, reflection generator, reflector / analyzer), the dart editor bundler or Tom Deploy (deploykit, tom_deploy: `deploy:`). A bare section (`versioner:`) switches a tool on with its defaults. Pipelines are not read from a project file: they belong in buildkit_master.yaml.',
     type: 'object',
     properties: {
       checksKey: SchemaNode(ref: '#/definitions/checks'),
+      deployKey: SchemaNode(ref: '#/definitions/deploy'),
       'project_id': SchemaNode(
         description:
             'The project\'s short id: 2 to 8 upper-case letters and digits, starting with a letter, unique in the workspace folder (the rules project.id and project.id-unique of buildkit :check); listings, `--project <id>`, test ids.',
@@ -1201,6 +1203,8 @@ final buildkitSchema = SchemaDocument(
   ),
   definitions: {
     'checks': checksSchema,
+    'deploy': deploySchema,
+    'deployUnit': deployUnitSchema,
     'checkException': checkExceptionSchema,
     'scriptRule': scriptRuleSchema,
     'toolRule': toolRuleSchema,
