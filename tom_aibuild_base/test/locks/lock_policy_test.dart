@@ -6,7 +6,7 @@
 /// `locks.current` on the fixture tree, with its settings `everyLock`,
 /// `undeclaredPaths` and `floors` on planted faults.
 ///
-/// Test IDs: AIBBAS-LCK-1..26.
+/// Test IDs: AIBBAS-LCK-1..27.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -508,6 +508,45 @@ dependency_overrides:
       );
       expect(isXternalFork('tom_ai/xternal/fk/pkg'), isTrue);
       expect(isXternalFork('tom_ai/xternalish'), isFalse);
+    });
+
+    test('AIBBAS-LCK-27: the lock safety net\'s other packages (the dirty '
+        'work\'s usual rules, rule 2): an example that tracks its lock; in a '
+        'fork every package that tracks its lock; never an untracked lock, a '
+        'test fixture or a lock without its tracked pubspec [2027-01-01]', () {
+      final repo = p.join(tmp.path, 'code', 'fk');
+      void w(String rel, String text) => write('code/fk/$rel', text);
+      w('pubspec.yaml', 'name: plugin\n');
+      w('pubspec.lock', 'packages: {}\n');
+      w(
+        'example/pubspec.yaml',
+        'name: plugin_example\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      );
+      w('example/pubspec.lock', 'packages: {}\n');
+      w('lib_only/pubspec.yaml', 'name: lib_only\n');
+      w('lib_only/pubspec.lock', 'packages: {}\n');
+      w('test/fixture_pkg/pubspec.yaml', 'name: fixture_pkg\n');
+      w('test/fixture_pkg/pubspec.lock', 'packages: {}\n');
+      w('orphan/pubspec.lock', 'packages: {}\n');
+      w('untracked/pubspec.yaml', 'name: untracked\n');
+      w('untracked/pubspec.lock', 'packages: {}\n');
+      Process.runSync('git', ['init', '-q', repo]);
+      git(repo, ['add', '-f', '--', '.', ':!untracked/pubspec.lock']);
+      final code = trackedLockPackagesOf(repo, rootRelative: 'code/fk');
+      expect(
+        [for (final a in code) (a.path, a.name, a.tool)],
+        [('example', 'plugin_example', 'flutter')],
+      );
+      final fork = trackedLockPackagesOf(
+        repo,
+        rootRelative: 'tom_ai/xternal/fk',
+        fork: true,
+      );
+      expect(
+        [for (final a in fork) a.path],
+        ['', 'example', 'lib_only'],
+        reason: 'not the test fixture, the orphan lock or the untracked one',
+      );
     });
   });
 

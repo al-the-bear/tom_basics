@@ -119,6 +119,106 @@ kinds:
         file.kinds.map(key).toList(),
         BuildArtefacts.builtIn.kinds.map(key).toList(),
       );
+      expect(file.neverTracked, BuildArtefacts.builtInNeverTracked);
+      expect(
+        [for (final x in file.stamps) '${x.pattern}|${x.ignoreKeys}'],
+        [
+          for (final x in BuildArtefacts.builtInStamps)
+            '${x.pattern}|${x.ignoreKeys}',
+        ],
+      );
+    });
+
+    test('AIBBAS-ART-5: the never-tracked folders (the usual rules, rule 1): '
+        'the built-in list, the file\'s `neverTracked:`, the folder a path '
+        'lies in [2027-01-01]', () {
+      final b = BuildArtefacts.builtIn;
+      expect(b.neverTracked, contains('testlog'));
+      expect(
+        b.neverTrackedFolderOf('pkg/testlog/results/last.json'),
+        'pkg/testlog/',
+      );
+      expect(b.neverTrackedFolderOf('testlog/'), 'testlog/');
+      expect(b.neverTrackedFolderOf('a/build/x/y.txt'), 'a/build/');
+      expect(b.neverTrackedFolderOf('lib/build.dart'), isNull);
+      expect(b.neverTrackedFolderOf('lib/src/builder/x.dart'), isNull);
+      expect(b.neverTrackedFolderOf('testlog'), isNull, reason: 'a file');
+      write(BuildArtefacts.fileName, '''
+kinds:
+  - id: v
+    patterns: ['*.versioner.dart']
+neverTracked: [testlog/, out]
+''');
+      final a = BuildArtefacts.load(tmp.path);
+      expect(a.neverTracked, ['testlog', 'out']);
+      expect(a.neverTrackedFolderOf('web/out/main.js'), 'web/out/');
+      expect(a.neverTrackedFolderOf('x/build/y'), isNull);
+      write(BuildArtefacts.fileName, '''
+kinds:
+  - id: v
+    patterns: ['*.versioner.dart']
+neverTracked: [a/b]
+''');
+      expect(
+        () => BuildArtefacts.load(tmp.path),
+        throwsA(
+          isA<BuildArtefactsException>().having(
+            (e) => '$e',
+            'message',
+            contains('no folder name'),
+          ),
+        ),
+      );
+    });
+
+    test('AIBBAS-ART-6: a stamped file (the usual rules, rule 3): a change of '
+        'the ignored keys alone is stamp-only, any other change is not; the '
+        'file\'s `stamps:` [2027-01-01]', () {
+      final b = BuildArtefacts.builtIn;
+      final stamp = b.stampOf('.tom/json-schema/roles/.generated-by');
+      expect(stamp, isNotNull);
+      expect(b.stampOf('.tom/json-schema/roles/role.schema.json'), isNull);
+      const before = '''
+{"generatedBy": "x", "version": "0.2.1",
+ "build": {"commit": "d2795ab0", "builtAt": "2026-12-25T09:19:08Z"},
+ "files": ["a.json"]}''';
+      const stampOnly = '''
+{"generatedBy": "x", "version": "0.2.1",
+ "build": {"commit": "5215b974", "dirty": true, "builtAt": "2026-12-31T14:32Z"},
+ "files": ["a.json"]}''';
+      const real = '''
+{"generatedBy": "x", "version": "0.2.1",
+ "build": {"commit": "5215b974"},
+ "files": ["a.json", "b.json"]}''';
+      expect(stamp!.stampOnly(before, stampOnly), isTrue);
+      expect(stamp.stampOnly(before, real), isFalse);
+      expect(stamp.stampOnly(before, 'not json'), isFalse);
+      write(BuildArtefacts.fileName, '''
+kinds:
+  - id: v
+    patterns: ['*.versioner.dart']
+stamps:
+  - {pattern: '*.stamp.json', ignoreKeys: [at, by]}
+''');
+      final a = BuildArtefacts.load(tmp.path);
+      expect(a.stampOf('.generated-by'), isNull);
+      expect(
+        a
+            .stampOf('x/y.stamp.json')!
+            .stampOnly('{"at": 1, "v": 2}', '{"at": 3, "by": "m", "v": 2}'),
+        isTrue,
+      );
+      write(BuildArtefacts.fileName, '''
+kinds:
+  - id: v
+    patterns: ['*.versioner.dart']
+stamps:
+  - {pattern: x}
+''');
+      expect(
+        () => BuildArtefacts.load(tmp.path),
+        throwsA(isA<BuildArtefactsException>()),
+      );
     });
   });
 }

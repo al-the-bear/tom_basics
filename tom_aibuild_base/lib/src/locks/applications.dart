@@ -192,6 +192,74 @@ List<ApplicationPackage> applicationsOf(
   return out;
 }
 
+/// The packages of the repository at [repository] whose `pubspec.lock` is
+/// tracked although [applicationsOf] leaves them out: one in an example
+/// folder (`example/`, `examples/`, or a package named `example`) that
+/// tracks its lock, and, when [fork] (a fork keeps its upstream's rules),
+/// every package that tracks its lock. The lock safety net commits their
+/// modified locks as it does an application's (the dirty work's usual rules,
+/// rule 2). `zom_` fixtures, templates and test folders stay out.
+List<ApplicationPackage> trackedLockPackagesOf(
+  String repository, {
+  required String rootRelative,
+  Set<String>? tracked,
+  bool fork = false,
+}) {
+  final files = tracked ?? trackedFiles(repository);
+  final out = <ApplicationPackage>[];
+  final locks = [
+    for (final f in files)
+      if (f == 'pubspec.lock' || f.endsWith('/pubspec.lock')) f,
+  ]..sort();
+  for (final lock in locks) {
+    final pkg = lock == 'pubspec.lock'
+        ? ''
+        : lock.substring(0, lock.length - 13);
+    final spec = pkg.isEmpty ? 'pubspec.yaml' : '$pkg/pubspec.yaml';
+    if (!files.contains(spec)) continue;
+    final parts = pkg.split('/');
+    final example = parts.any((x) => x == 'example' || x == 'examples');
+    if (!fork && !example) continue;
+    final rel = [
+      if (rootRelative.isNotEmpty) rootRelative,
+      if (pkg.isNotEmpty) pkg,
+    ].join('/');
+    final relParts = rel.split('/');
+    if (relParts.any(
+      (x) =>
+          x.startsWith('zom_') ||
+          x == 'template' ||
+          x == 'templates' ||
+          x.endsWith('_template') ||
+          x == 'test' ||
+          x == 'fixture' ||
+          x == 'fixtures' ||
+          x == 'testdata' ||
+          x == 'test_data',
+    )) {
+      continue;
+    }
+    final String text;
+    try {
+      text = File(
+        p.joinAll([repository, ...spec.split('/')]),
+      ).readAsStringSync();
+    } on FileSystemException {
+      continue;
+    }
+    out.add(
+      ApplicationPackage(
+        repository: repository,
+        path: pkg,
+        name: pubspecName(text) ?? '',
+        isFlutter: isFlutterPubspec(text),
+      ),
+    );
+  }
+  out.sort((a, b) => a.path.compareTo(b.path));
+  return out;
+}
+
 /// Whether git ignores [path] (relative to [repository]).
 bool isIgnored(String repository, String path) =>
     Process.runSync('git', [

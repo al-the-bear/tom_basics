@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.64.0
+
+### Added
+
+- `BuildArtefacts` reads two lists of the dirty work's usual rules from
+  `.tom/build_artefacts.yaml` (al_the_bear dirtyusual1):
+  `neverTracked:` (the folders that are never tracked; built in `testlog`,
+  `build`, `.dart_tool`, `node_modules`, `coverage`, `ztmp`) with
+  `neverTrackedFolderOf(path)`, and `stamps:` (files a writer stamps with the
+  build that wrote them; built in `.generated-by` with the key `build`) with
+  `stampOf(path)` and `BuildArtefactStamp.stampOnly(before, after)`, whether
+  two texts differ in the stamp alone. AIBBAS-ART-5, AIBBAS-ART-6.
+- `trackedLockPackagesOf`: the packages whose tracked `pubspec.lock` the
+  lock safety net commits besides the applications - an example that tracks
+  its lock and, in a fork, every package that tracks its lock. AIBBAS-LCK-27.
+
 ## 0.63.1
 
 ### Changed
