@@ -117,6 +117,39 @@ class _CompilerConfig {
 // =============================================================================
 
 /// Native v2 executor for the `:compiler` command.
+/// Whether `buildkit :compiler`, run from [workspaceRoot], compiles something
+/// in [projectDir] on [platform] (default: this host's): the project has a
+/// `compiler:` section that does not opt out of buildkit
+/// (`skip-compile-with-buildkit`), and its compile sections (its own, else
+/// the workspace root's) hold one that runs on [platform].
+bool compilesOnPlatform(
+  String projectDir,
+  String workspaceRoot, {
+  String? platform,
+}) {
+  final file = File(p.join(projectDir, 'buildkit.yaml'));
+  if (!file.existsSync()) return false;
+  final String text;
+  try {
+    text = file.readAsStringSync();
+    final yaml = loadYaml(text);
+    if (yaml is! YamlMap || yaml['compiler'] is! YamlMap) return false;
+  } catch (_) {
+    return false;
+  }
+  if (CompilerExecutor.skipCompileWithBuildkit(text)) return false;
+  var config =
+      _CompilerConfig.loadFromYaml(workspaceRoot) ?? const _CompilerConfig();
+  final own = _CompilerConfig.loadFromYaml(projectDir);
+  if (own != null) config = config.merge(own);
+  final current = platform ?? PlatformUtils.getCurrentPlatform();
+  return config.compileSections.any(
+    (s) =>
+        s.platforms.isEmpty ||
+        s.platforms.any((pl) => PlatformUtils.matchesPlatform(pl, current)),
+  );
+}
+
 class CompilerExecutor extends CommandExecutor with DeclaresStepInputs {
   @override
   String get stepName => 'compiler';

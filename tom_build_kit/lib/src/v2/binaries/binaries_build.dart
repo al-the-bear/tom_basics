@@ -48,6 +48,7 @@ import '../incremental/generator_lock.dart';
 import '../incremental/generator_steps.dart' show generatorVersion;
 import '../pub_get_runner.dart' show isTrackedFile;
 import 'binaries_messages.dart';
+import 'binaries_pubget.dart';
 import 'release_set.dart';
 
 /// What a build step returns.
@@ -152,6 +153,21 @@ const binAsCommittedCommands = [
   '--upgrade-untracked',
   ':compiler',
 ];
+
+/// The `:pubget` of the full build: its projects' dependencies resolved, as
+/// committed ([binAsCommittedCommands]) or as [binBuildCommands] resolves
+/// them. The full build runs it only for the projects
+/// `binPubgetSelection` names, then the rest of its commands over every
+/// project ([binFullBuildAfterPubget]).
+List<String> binFullBuildPubget({required bool asCommitted}) => asCommitted
+    ? const [':pubget', '--enforce-lockfile', '--upgrade-untracked']
+    : const [':pubget'];
+
+/// The commands of the full build after its `:pubget`, over every project
+/// (each skips a project without its configuration).
+List<String> binFullBuildAfterPubget({required bool asCommitted}) => asCommitted
+    ? const [':compiler']
+    : const [':d4rtgen', ':reflectiongenerator', '--no-cache', ':compiler'];
 
 /// The check an as-committed build runs instead of regenerating: whether the
 /// committed bridges and reflection files are current. It writes no project
@@ -579,16 +595,7 @@ class SkillBinariesBuild {
       workingDirectory: set.root,
     );
     if (r.exitCode == 0) return true;
-    report.add(
-      binBuildFailed.raise(
-        finding:
-            '$label failed (exit ${r.exitCode}): buildkit ${args.join(' ')}',
-        evidence: [
-          ReportEvidence('output', r.output.split('\n'), label: 'Output:'),
-        ],
-        state: 'The steps after it ran; what was built is in place.',
-      ),
-    );
+    _stepFailed(label, args, r);
     return false;
   }
 
@@ -657,7 +664,7 @@ class SkillBinariesBuild {
     final commands = asCommitted ? binAsCommittedCommands : binBuildCommands;
     final List<String> builtDirs;
     if (all) {
-      await _step('the full build', commands);
+      await _fullBuild();
       builtDirs = releaseProjects(set.root);
     } else {
       final projects = <String>{
@@ -870,6 +877,73 @@ class SkillBinariesBuild {
 
   /// The freshness check of an as-committed build over [projects] (none:
   /// every project): a generated file that is not current is a finding.
+  /// The full build: the version stamps (not as committed), `:pubget` for
+  /// the projects that compile something here or whose generated files the
+  /// freshness check reads, then the generators and `:compiler` over every
+  /// project. A checked project the traversal does not reach (the
+  /// navigation excludes it) is resolved from its own folder.
+  Future<void> _fullBuild() async {
+    if (!asCommitted) await _step('the version stamps', const [':versioner']);
+    final selection = await binPubgetSelection(set.root, platform: platform);
+    _progress.writeln('=== ${selection.summary}');
+    planned.add(selection.summary);
+    final pubget = binFullBuildPubget(asCommitted: asCommitted);
+    if (selection.projects.isNotEmpty) {
+      final args = [
+        for (final x in selection.projects) ...['-p', x.name],
+        ...pubget,
+      ];
+      planned.add('buildkit ${args.join(' ')}');
+      if (!dryRun) {
+        _progress.writeln('=== the dependencies: buildkit ${args.join(' ')}');
+        final r = await _buildkit(
+          args,
+          environment: _environment,
+          workingDirectory: set.root,
+        );
+        if (r.exitCode != 0) _stepFailed('the dependencies', args, r);
+        final reached = binProjectsInOutput(r.output, set.root);
+        for (final x in selection.projects) {
+          if (!x.checked || reached.contains(p.normalize(x.dir))) continue;
+          _progress.writeln(
+            '=== ${x.name} (not reached by the traversal): buildkit '
+            '${pubget.join(' ')}',
+          );
+          final own = await _buildkit(
+            pubget,
+            environment: _environment,
+            workingDirectory: x.dir,
+          );
+          if (own.exitCode != 0) {
+            _stepFailed('the dependencies of ${x.name}', pubget, own);
+          }
+        }
+      } else {
+        planned.add(
+          'buildkit ${pubget.join(' ')} in each checked project the '
+          'traversal does not reach',
+        );
+      }
+    }
+    await _step(
+      'the full build',
+      binFullBuildAfterPubget(asCommitted: asCommitted),
+    );
+  }
+
+  void _stepFailed(String label, List<String> args, BinStepResult r) {
+    report.add(
+      binBuildFailed.raise(
+        finding:
+            '$label failed (exit ${r.exitCode}): buildkit ${args.join(' ')}',
+        evidence: [
+          ReportEvidence('output', r.output.split('\n'), label: 'Output:'),
+        ],
+        state: 'The steps after it ran; what was built is in place.',
+      ),
+    );
+  }
+
   Future<void> _checkFreshness(List<String> projects) async {
     final args = [
       for (final x in projects.toList()..sort()) ...['-p', x],

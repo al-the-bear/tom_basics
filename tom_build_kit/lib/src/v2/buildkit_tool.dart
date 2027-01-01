@@ -3819,7 +3819,12 @@ never rewritten by another SDK. Without the key nothing is checked.
    compiles). By a buildkit subprocess with TOM_BINARY_PATH=tom_binaries/tom,
    as every build of the layer (the shared step records in .buildkit/steps
    stay where the other hosts find them): :versioner :pubget :d4rtgen
-   :reflectiongenerator --no-cache :compiler. Before :d4rtgen regenerates a
+   :reflectiongenerator --no-cache :compiler. The full build runs :pubget
+   only for the projects that compile something on this platform and those
+   whose bridges or reflection files the freshness check reads (a checked
+   project the navigation keeps from the traversal is resolved from its own
+   folder); the plan names how many were left out (no compile, not
+   checked). Before :d4rtgen regenerates a
    consumer, its tom_d4rt_generator lock is moved to the installed generator
    (pub upgrade of that package alone), so its freshness test certifies the
    bridges the build writes; a consumer whose constraint does not admit the

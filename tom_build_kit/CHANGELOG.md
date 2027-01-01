@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.122.2
+
+### Changed
+
+- The full binaries build (`:skill-build-all-binaries`) runs `:pubget` only
+  for the projects that compile something on this platform and those whose
+  bridges or reflection files the freshness check reads, not for every
+  project the traversal reaches; a checked project the navigation keeps from
+  the traversal is resolved from its own folder. The other commands still
+  visit every project. The plan names how many projects were left out (no
+  compile, not checked). On the container: 64 of 366 projects (18 compile,
+  46 checked). BK-BIN-26, BK-BIN-27 (build_tom bkpubget1).
+
 ## 1.122.1
 
 ### Changed

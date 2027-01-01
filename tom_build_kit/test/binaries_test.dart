@@ -7,7 +7,7 @@
 /// ignored folder are checked in seconds; the real build is run by hand on
 /// each platform.
 ///
-/// Test IDs: BK-BIN-1..22.
+/// Test IDs: BK-BIN-1..27.
 @TestOn('vm')
 @Timeout(Duration(minutes: 3))
 library;
@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:tom_build_kit/src/v2/binaries/binaries_build.dart';
+import 'package:tom_build_kit/src/v2/binaries/binaries_pubget.dart';
 import 'package:tom_build_kit/src/v2/binaries/binaries_executors.dart';
 import 'package:tom_build_kit/src/v2/binaries/binaries_messages.dart';
 import 'package:tom_build_kit/src/v2/binaries/release_set.dart';
@@ -136,6 +137,13 @@ void binaries({bool ignoreAll = true}) {
 final calls = <List<String>>[];
 final callEnvironments = <Map<String, String>>[];
 
+/// The folder each call ran in.
+final callDirs = <String>[];
+
+/// What the fake answers to a `:pubget` run (the `>>> <path>` lines of the
+/// projects it reached).
+var pubgetOutput = 'ok';
+
 /// Run inside the fake build, after it wrote the binaries: what a step
 /// writes into the projects (version stamps, bridges, locks).
 void Function(List<String> args)? onBuild;
@@ -171,6 +179,7 @@ Future<BinStepResult> fakeBuildkit(
 }) async {
   calls.add(args);
   callEnvironments.add(environment);
+  callDirs.add(workingDirectory);
   final named = [
     for (var i = 0; i < args.length - 1; i++)
       if (args[i] == '-p') args[i + 1],
@@ -191,6 +200,7 @@ Future<BinStepResult> fakeBuildkit(
   if (calls.length - 1 == failStep) {
     return (exitCode: 1, output: 'boom\nerror: it broke');
   }
+  if (args.contains(':pubget')) return (exitCode: 0, output: pubgetOutput);
   return (exitCode: 0, output: 'ok');
 }
 
@@ -312,6 +322,8 @@ void main() {
       ..addAll({'GIT_CONFIG_GLOBAL': config.path, 'GIT_CONFIG_NOSYSTEM': '1'});
     calls.clear();
     callEnvironments.clear();
+    callDirs.clear();
+    pubgetOutput = 'ok';
     onBuild = null;
     generatorAnswer = '?';
     selfBuilt.clear();
@@ -597,7 +609,14 @@ void main() {
       binaries();
       final r = await bk('skill-build-all-binaries', []);
       expect(r.exit, 0, reason: r.text);
-      expect(calls[1], binBuildCommands, reason: 'no -p: every project');
+      expect(calls[1], [':versioner'], reason: 'the version stamps');
+      expect(
+        calls[2],
+        binFullBuildAfterPubget(asCommitted: false),
+        reason:
+            'no -p: every project; no project of the fixture needs '
+            'pub get (none has a pubspec.yaml)',
+      );
       expect(File(allDir('other_tool')).existsSync(), isTrue);
       expect(File(tom('other_tool')).existsSync(), isFalse);
       expect(
@@ -1058,6 +1077,125 @@ void main() {
     expect(File(tom('testkit')).readAsStringSync(), 'new testkit');
   });
 
+  /// The full build's Dart projects: tom_test_kit compiles, tom_bridged is
+  /// checked only (its bridges), tom_plain is a library that neither
+  /// compiles nor is checked, and tom_hidden is checked but the navigation
+  /// keeps it from the build commands.
+  void pubgetWorkspace() {
+    for (final d in [
+      'tools/tom_test_kit',
+      'libs/tom_bridged',
+      'libs/tom_plain',
+      'hidden/tom_hidden',
+    ]) {
+      write(p.join(ws, d, 'pubspec.yaml'), 'name: ${p.basename(d)}\n');
+    }
+    project('tools/tom_test_kit', '''
+compiler:
+  compiles:
+    - files: [bin/testkit.dart]
+      commandline: ['dart compile exe \${file} -o \${output}']
+  executables:
+    testkit: {release: true}
+    testkit_debug: {release: false}
+''');
+    project('libs/tom_bridged', 'd4rtgen:\n  name: bridged\n');
+    project('libs/tom_plain', 'project_id: PLAIN\n');
+    project('hidden/tom_hidden', 'd4rtgen:\n  name: hidden\n');
+    final master = File(p.join(ws, 'buildkit_master.yaml'));
+    master.writeAsStringSync(
+      '${master.readAsStringSync()}\nnavigation:\n  exclude: [hidden/**]\n',
+    );
+    // What the traversal reaches of the -p list (not the hidden project).
+    pubgetOutput = '>>> libs/tom_bridged\n>>> tools/tom_test_kit\n';
+  }
+
+  test('BK-BIN-26: the full build runs :pubget only for the projects that '
+      'compile here and those the freshness check reads, the rest of its '
+      'commands over every project; a checked project the traversal does '
+      'not reach is resolved from its own folder; the plan names how many '
+      'were left out [2027-01-01]', () async {
+    binaries();
+    pubgetWorkspace();
+    final r = await bk('skill-build-all-binaries', []);
+    expect(r.exit, 0, reason: r.text);
+    // The full build's :pubget (the generators and buildkit's own version
+    // stamp have theirs, as before): the -p list, then the hidden project
+    // from its own folder.
+    final first = calls.indexWhere(
+      (c) => c.contains(':pubget') && c.contains('tom_test_kit'),
+    );
+    expect(first, greaterThan(0), reason: '$calls');
+    final pubgets = [first, first + 1];
+    expect(calls[pubgets[0]], [
+      '-p',
+      'tom_hidden',
+      '-p',
+      'tom_bridged',
+      '-p',
+      'tom_test_kit',
+      ':pubget',
+    ]);
+    expect(callDirs[pubgets[0]], ws);
+    expect(calls[pubgets[1]], [':pubget']);
+    expect(callDirs[pubgets[1]], p.join(ws, 'hidden', 'tom_hidden'));
+    expect(calls[pubgets[0] - 1], [':versioner']);
+    expect(calls[pubgets[1] + 1], binFullBuildAfterPubget(asCommitted: false));
+    final commands = '${(r.json!['result'] as Map?)?['commands'] ?? r.json}';
+    expect(
+      commands,
+      contains(
+        ':pubget for 3 project(s) (1 compile, 2 checked only); 1 left out '
+        '(no compile, not checked)',
+      ),
+    );
+    expect(commands, isNot(contains('tom_plain')));
+  });
+
+  test('BK-BIN-27: --as-committed: the :pubget of the full build enforces '
+      'the tracked locks and resolves an untracked one anew, for the '
+      'compiled and the checked projects only [2027-01-01]', () async {
+    binaries();
+    pubgetWorkspace();
+    final selection = await binPubgetSelection(ws, platform: plat);
+    expect(
+      {for (final x in selection.projects) x.name: (x.compiles, x.checked)},
+      {
+        'tom_hidden': (false, true),
+        'tom_bridged': (false, true),
+        'tom_test_kit': (true, false),
+      },
+    );
+    expect(selection.leftOut, 1);
+    final r = await bk('skill-build-all-binaries', ['--as-committed']);
+    expect(r.exit, 0, reason: r.text);
+    final pubget = calls.firstWhere(
+      (c) => c.contains(':pubget') && c.contains('tom_test_kit'),
+    );
+    expect(pubget, [
+      '-p',
+      'tom_hidden',
+      '-p',
+      'tom_bridged',
+      '-p',
+      'tom_test_kit',
+      ':pubget',
+      '--enforce-lockfile',
+      '--upgrade-untracked',
+    ]);
+    expect(calls.where((c) => c.contains(':versioner')), isEmpty);
+    expect(calls[calls.indexOf(pubget) + 1], [
+      ':pubget',
+      '--enforce-lockfile',
+      '--upgrade-untracked',
+    ]);
+    expect(
+      calls[calls.indexOf(pubget) + 2],
+      binFullBuildAfterPubget(asCommitted: true),
+      reason: 'after the hidden project\'s own :pubget',
+    );
+  });
+
   test('BK-BIN-19: --as-committed: a stale generated file is reported '
       '(not-current), never rewritten [2026-12-25]', () async {
     binaries();
@@ -1069,7 +1207,7 @@ void main() {
     expect(stale, hasLength(1));
     expect('$stale', contains('bridges NOT CURRENT'));
     // After the build's :pubget, so every locked package is in the pub cache.
-    expect(calls[1], binAsCommittedCommands);
+    expect(calls[1], binFullBuildAfterPubget(asCommitted: true));
     expect(calls[2], binFreshnessCheck, reason: 'the full build checks all');
     expect(
       File(p.join(tk, 'lib', 'src', 'tk.b.dart')).readAsStringSync(),

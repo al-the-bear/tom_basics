@@ -2888,7 +2888,11 @@ binaries:
 1. builds the generators first (`tom_d4rt_generator`, `tom_reflection_generator`), then the projects that
    compile a release executable (`:skill-build-all-binaries`: every project), with `:versioner :pubget
    :d4rtgen :reflectiongenerator --no-cache :compiler`, as the layer is always built (`TOM_BINARY_PATH` =
-   `tom_binaries/tom`, so the shared step records stay where other hosts find them). Before `:d4rtgen`
+   `tom_binaries/tom`, so the shared step records stay where other hosts find them). The full build runs
+   `:pubget` only for the projects that compile something on this platform (a `compiler:` section whose compile
+   sections, its own or the workspace's, hold one for the platform) and those whose bridges or reflection files
+   the freshness check reads; a checked project the navigation keeps from the traversal is resolved from its own
+   folder, and the plan names how many projects were left out (no compile, not checked). Before `:d4rtgen`
    regenerates a consumer, its `tom_d4rt_generator` lock is moved to the installed generator (`pub upgrade`
    of that package alone), so the consumer's freshness test certifies the bridges the build writes; a
    consumer whose constraint does not admit the installed generator is not regenerated and is reported
