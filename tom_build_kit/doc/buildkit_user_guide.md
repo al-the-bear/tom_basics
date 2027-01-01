@@ -1900,9 +1900,16 @@ folder, the one `-p` names, or the only one that declares any); `--only <kind>` 
   `package.json`.
 - `msix`: `AppxManifest.xml` and the `files:` in `<output>/staging/`, packed with `makeappx`; `--sign` signs it with
   `signtool` and the `certificate:`, its password from `TOM_MSIX_CERT_PASSWORD` (never printed).
-- `macos`: the `app:` zipped with `ditto` into `<output>` (default `build/macos`); `--sign` first signs it with the
-  hardened runtime (`codesign`, `identity:`, `entitlements:`), notarises the zip (`xcrun notarytool`,
-  `notarize-profile:`), staples the app and zips it again.
+- `macos`: the `app:` zipped with `ditto` into `<output>` (default `build/macos`), or into the zip `--output` names
+  (absolute, or relative to the project). `--sign` first signs it with the hardened runtime, inside out and without
+  `--deep`: every Mach-O file of its contents but the main executable (`CFBundleExecutable`), then each nested
+  `.framework`, `.bundle`, `.xpc` and `.app`, deepest first, then the app with its `entitlements:`; `codesign --verify
+  --deep --strict` checks the result. The identity is `--identity`, else `identity:`, else the team's `Developer ID
+  Application: ... (<team>)` in the keychain (`--team <id>`, read from `security find-identity -v -p codesigning`).
+  Without one the app is signed ad hoc (`--sign -`, `--timestamp=none`) and not notarised, with a warning: it runs
+  on this Mac, elsewhere only after a right-click Open. With an identity and `notarize-profile:` a zip of the signed
+  app goes to `xcrun notarytool submit --wait`; a rejection prints `notarytool log` and fails the run, an accepted
+  submission is stapled and assessed (`spctl --assess --type execute`). Then the app is zipped.
 
 ```yaml
 package:
@@ -2014,6 +2021,7 @@ scopes:
 ```bash
 bk -p tom_vscode_extension :package --reinstall-for-testing   # build, mark and install the host's VSIX
 bk :package --only deb --platform arm64 --dry-run             # the steps of one Debian package
+bk :package --only macos --sign --team 76GL2352WM --output release/1.2.0/Demo.zip  # signed, notarised, zipped
 bk :release --kind snapshot uam-public --dry-run              # every check, nothing pushed
 bk :release --kind vsix                                       # the entries of this repository
 bk :release --kind apt --suite testing --dry-run              # the APT packages into testing only

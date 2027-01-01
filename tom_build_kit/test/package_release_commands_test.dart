@@ -3,7 +3,7 @@
 /// xcrun, gitleaks, gh) are stood in for by a recording runner; git and the
 /// shell run for real, the public repositories are local bare ones.
 ///
-/// Test IDs: BK-PKR-1..16.
+/// Test IDs: BK-PKR-1..23.
 @Timeout(Duration(minutes: 5))
 library;
 
@@ -26,6 +26,10 @@ class _Recorder {
   /// Exit codes by program, for the stand-ins (default 0).
   final codes = <String, int>{};
 
+  /// What a stand-in prints, by its first two words (`security
+  /// find-identity`, `xcrun notarytool`).
+  final outputs = <String, String>{};
+
   Future<int> call(
     List<String> command,
     String dir,
@@ -34,6 +38,8 @@ class _Recorder {
   ) async {
     commands.add(command);
     final program = command.first;
+    final printed = outputs[command.take(2).join(' ')];
+    if (printed != null) out.write(printed);
     if (program == 'git' || program == 'sh' || program == 'tar') {
       return defaultCommandRunner(command, dir, env, out);
     }
@@ -311,9 +317,191 @@ package:
       expect(out, isNot(contains('s3cret')));
     });
 
-    test('BK-PKR-5: macos --sign signs, zips, notarises, staples and zips '
-        'again; without --sign only zips [2026-12-25]', () async {
-      write('ws/app/build/Demo.app/Contents/Info.plist', '<plist/>');
+    /// A Mach-O file's first bytes (64-bit, little-endian).
+    const machO = [0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0x00, 0x00, 0x01];
+
+    /// A Demo.app with a main executable, a framework (its `Current`
+    /// version a link) holding a helper app, a plain resource and a Java
+    /// class file (`0xcafebabe` like a universal binary); returns the app.
+    String macApp() {
+      final a = p.join(app, 'build/Demo.app/Contents');
+      void bytes(String rel, List<int> b) => (File(
+        p.join(a, rel),
+      )..parent.createSync(recursive: true)).writeAsBytesSync(b);
+      write(
+        'ws/app/build/Demo.app/Contents/Info.plist',
+        '<plist><dict><key>CFBundleExecutable</key>\n'
+            '<string>Demo</string></dict></plist>',
+      );
+      bytes('MacOS/Demo', machO);
+      bytes('Frameworks/Lib.framework/Versions/A/Lib', machO);
+      bytes(
+        'Frameworks/Lib.framework/Versions/A/Resources/Helper.app/Contents/MacOS/Helper',
+        machO,
+      );
+      Link(p.join(a, 'Frameworks/Lib.framework/Versions/Current'))
+          .createSync('A');
+      bytes('Resources/data.bin', [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      bytes('Resources/Old.class', [0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 52]);
+      return p.join(app, 'build/Demo.app');
+    }
+
+    const accepted =
+        'Conducting pre-submission checks...\n'
+        '{"id":"sub-1","status":"Accepted","message":"ok"}\n';
+    const keychain =
+        '  1) AAAA "Apple Development: Tom (X9)"\n'
+        '  2) BBBB "Developer ID Application: Tom (T1)"\n'
+        '  3) CCCC "Developer ID Application: Other (T2)"\n'
+        '     3 valid identities found\n';
+
+    /// The commands run, each shortened to its program (two words for
+    /// xcrun, codesign's last argument relative to the app).
+    List<String> steps(String demo) => [
+      for (final c in recorder.commands)
+        switch (c.first) {
+          'xcrun' => '${c[0]} ${c[1]} ${c[2]}',
+          'codesign' when c.contains('--verify') => 'codesign --verify',
+          'codesign' => 'codesign ${p.relative(c.last, from: p.dirname(demo))}',
+          _ => c.first,
+        },
+    ];
+
+    test('BK-PKR-5: macos --sign signs inside out (every Mach-O file but '
+        'the main executable, the nested bundles deepest first, then the '
+        'app with its entitlements), verifies, notarises, staples, assesses '
+        'and zips; without --sign only zips [2026-12-25]', () async {
+      final demo = macApp();
+      buildkitYaml('''
+package:
+  macos:
+    app: build/Demo.app
+    identity: "Developer ID Application: Tom (T1)"
+    entitlements: macos/Release.entitlements
+    notarize-profile: tom-notary
+''');
+      expect((await buildkit([':package'])).$1, 0);
+      expect(recorder.commands.map((c) => c.first), ['ditto']);
+      recorder.commands.clear();
+      recorder.outputs['xcrun notarytool'] = accepted;
+      final (code, out) = await buildkit([':package', '--sign']);
+      expect(code, 0, reason: out);
+      expect(steps(demo), [
+        'codesign Demo.app/Contents/Frameworks/Lib.framework/Versions/A/Lib',
+        'codesign Demo.app/Contents/Frameworks/Lib.framework/Versions/A/Resources/Helper.app/Contents/MacOS/Helper',
+        'codesign Demo.app/Contents/Frameworks/Lib.framework/Versions/A/Resources/Helper.app',
+        'codesign Demo.app/Contents/Frameworks/Lib.framework',
+        'codesign Demo.app',
+        'codesign --verify',
+        'ditto',
+        'xcrun notarytool submit',
+        'xcrun stapler staple',
+        'spctl',
+        'ditto',
+      ]);
+      final signs = recorder.of('codesign');
+      expect(signs.where((c) => c.contains('--deep')), hasLength(1));
+      expect(signs.last, contains('--verify --deep --strict'));
+      for (final c in signs.take(5)) {
+        expect(c, contains('--timestamp --options runtime'));
+        expect(c, contains('--sign Developer ID Application: Tom (T1)'));
+      }
+      expect(
+        signs.where((c) => c.contains('--entitlements')).single,
+        endsWith(
+          'macos/Release.entitlements --sign '
+          'Developer ID Application: Tom (T1) $demo',
+        ),
+      );
+      expect(
+        recorder.of('xcrun').first,
+        contains('--keychain-profile tom-notary --wait --output-format json'),
+      );
+      expect(recorder.of('spctl').single, contains('--assess --type execute'));
+      expect(out, contains('written: ${p.join(app, 'build/macos/Demo.zip')}'));
+    });
+
+    test('BK-PKR-20: the identity is the team\'s Developer ID Application '
+        'identity in the keychain (--team); --identity names one instead; '
+        '--output writes the zip there [2027-01-01]', () async {
+      macApp();
+      buildkitYaml('package:\n  macos:\n    app: build/Demo.app\n');
+      recorder.outputs['security find-identity'] = keychain;
+      var (code, out) = await buildkit([
+        ':package',
+        '--sign',
+        '--team',
+        'T1',
+        '--output',
+        'release/1.2.0/Demo.zip',
+      ]);
+      expect(code, 0, reason: out);
+      expect(
+        recorder.of('security').single,
+        'security find-identity -v -p codesigning',
+      );
+      expect(out, contains('signing with: Developer ID Application: Tom (T1)'));
+      expect(recorder.of('xcrun'), isEmpty, reason: 'no notarize-profile');
+      expect(
+        recorder.of('ditto').last,
+        endsWith(p.join(app, 'release/1.2.0/Demo.zip')),
+      );
+      expect(Directory(p.join(app, 'release/1.2.0')).existsSync(), isTrue);
+      recorder.commands.clear();
+      (code, out) = await buildkit([
+        ':package',
+        '--sign',
+        '--team',
+        'T1',
+        '--identity',
+        'Developer ID Application: Chosen (C1)',
+      ]);
+      expect(code, 0, reason: out);
+      expect(recorder.of('security'), isEmpty);
+      expect(
+        recorder.of('codesign').first,
+        contains('--sign Developer ID Application: Chosen (C1)'),
+      );
+    });
+
+    test('BK-PKR-21: without an identity (none named, the team\'s not in '
+        'the keychain) the app is signed ad hoc, not notarised, with a '
+        'warning [2027-01-01]', () async {
+      macApp();
+      buildkitYaml('''
+package:
+  macos:
+    app: build/Demo.app
+    notarize-profile: tom-notary
+''');
+      recorder.outputs['security find-identity'] = keychain;
+      final (code, out) = await buildkit([
+        ':package',
+        '--sign',
+        '--team',
+        'T9',
+      ]);
+      expect(code, 0, reason: out);
+      expect(
+        out,
+        contains(
+          'warning: no signing identity of team T9 in the keychain: '
+          'signed ad hoc, not notarised',
+        ),
+      );
+      for (final c
+          in recorder.of('codesign').where((c) => !c.contains('--verify'))) {
+        expect(c, contains('--timestamp=none --options runtime'));
+        expect(c, contains('--sign -'));
+      }
+      expect(recorder.of('xcrun'), isEmpty);
+      expect(recorder.of('spctl'), isEmpty);
+      expect(recorder.commands.last.first, 'ditto');
+    });
+
+    test('BK-PKR-22: a rejected notarisation prints the notary log and '
+        'fails before stapling [2027-01-01]', () async {
+      macApp();
       buildkitYaml('''
 package:
   macos:
@@ -321,23 +509,33 @@ package:
     identity: "Developer ID Application: Tom (T1)"
     notarize-profile: tom-notary
 ''');
-      expect((await buildkit([':package'])).$1, 0);
-      expect(recorder.commands.map((c) => c.first), ['ditto']);
-      recorder.commands.clear();
+      recorder.outputs['xcrun notarytool'] =
+          '{"id":"sub-9","status":"Invalid","message":"rejected"}\n';
       final (code, out) = await buildkit([':package', '--sign']);
-      expect(code, 0, reason: out);
+      expect(code, isNot(0));
+      expect(out, contains('notarisation: Invalid'));
       expect(
-        [
-          for (final c in recorder.commands)
-            c.first == 'xcrun' ? '${c[0]} ${c[1]}' : c.first,
-        ],
-        ['codesign', 'ditto', 'xcrun notarytool', 'xcrun stapler', 'ditto'],
+        recorder.of('xcrun').last,
+        'xcrun notarytool log sub-9 --keychain-profile tom-notary',
       );
-      expect(recorder.of('codesign').single, contains('--options runtime'));
+      expect(recorder.of('xcrun'), hasLength(2));
+      expect(recorder.of('spctl'), isEmpty);
+    });
+
+    test('BK-PKR-23: isMachO, developerIdOfTeam and notaryResult '
+        '[2027-01-01]', () {
+      expect(isMachO(machO), isTrue);
+      expect(isMachO([0xfe, 0xed, 0xfa, 0xce, 0, 0, 0, 7]), isTrue);
+      expect(isMachO([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 2]), isTrue);
+      expect(isMachO([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 52]), isFalse);
+      expect(isMachO([1, 2, 3]), isFalse);
       expect(
-        recorder.of('xcrun').first,
-        contains('--keychain-profile tom-notary --wait'),
+        developerIdOfTeam(keychain, 'T2'),
+        'Developer ID Application: Other (T2)',
       );
+      expect(developerIdOfTeam(keychain, 'X9'), isNull);
+      expect(notaryResult(accepted), (status: 'Accepted', id: 'sub-1'));
+      expect(notaryResult('Error: no network'), (status: null, id: null));
     });
 
     test('BK-PKR-6: a dry run of each package kind prints its steps and '

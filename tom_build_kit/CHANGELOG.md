@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.122.1
+
+### Changed
+
+- `:package` kind `macos` with `--sign` signs inside out, without
+  `--deep`: every Mach-O file of the app but its main executable, then each
+  nested `.framework`, `.bundle`, `.xpc` and `.app`, deepest first, then the
+  app with its entitlements; `codesign --verify --deep --strict` checks it.
+- The identity is `--identity`, else `identity:`, else the team's
+  `Developer ID Application: ... (<team>)` in the keychain (`--team`); without
+  one the app is signed ad hoc (`--timestamp=none`), not notarised, with a
+  warning.
+- The notarisation submits a zip of the signed app with
+  `--output-format json`; a rejection prints `notarytool log` and fails the
+  run, an accepted one is stapled and assessed with `spctl --assess`.
+  `--output` names the zip per run. BK-PKR-5, BK-PKR-20..23 (build_tom
+  macsign1).
+
 ## 1.122.0
 
 ### Added

@@ -145,6 +145,9 @@ class PackageExecutor extends CommandExecutor {
       install: options['install'] == true,
       reinstall: options['reinstall-for-testing'] == true,
       sign: options['sign'] == true,
+      team: options['team']?.toString(),
+      identity: options['identity']?.toString(),
+      output: options['output']?.toString(),
       dryRun: args.dryRun,
       out: sink,
       runner: runner,
@@ -178,6 +181,9 @@ class _PackageRun {
     required this.install,
     required this.reinstall,
     required this.sign,
+    this.team,
+    this.identity,
+    this.output,
     required this.dryRun,
     required this.out,
     required this.runner,
@@ -192,6 +198,16 @@ class _PackageRun {
   final bool install;
   final bool reinstall;
   final bool sign;
+
+  /// macOS: the team whose Developer ID Application identity signs
+  /// (`--team`).
+  final String? team;
+
+  /// macOS: the signing identity by its keychain name (`--identity`).
+  final String? identity;
+
+  /// macOS: the zip to write (`--output`).
+  final String? output;
   final bool dryRun;
   final StringSink out;
   final CommandRunner runner;
@@ -462,48 +478,175 @@ class _PackageRun {
 
   Future<String?> _macos(MacosPackage mac) async {
     final app = p.join(dir, mac.app);
-    final outputDir = p.join(dir, mac.output ?? 'build/macos');
-    final zip = p.join(outputDir, '${p.basenameWithoutExtension(app)}.zip');
+    final zip = output != null
+        ? p.normalize(p.join(dir, output!))
+        : p.join(
+            dir,
+            mac.output ?? 'build/macos',
+            '${p.basenameWithoutExtension(app)}.zip',
+          );
     out.writeln('$id: macos ${p.basename(zip)}');
     if (!dryRun && !Directory(app).existsSync()) {
       return '${mac.app} does not exist';
     }
-    if (sign && mac.identity == null) return '--sign needs `identity`';
-    if (!dryRun) Directory(outputDir).createSync(recursive: true);
-    Future<String?> zipIt() async {
-      if (!dryRun && File(zip).existsSync()) File(zip).deleteSync();
-      return _run(['ditto', '-c', '-k', '--keepParent', app, zip]);
+    if (!dryRun) Directory(p.dirname(zip)).createSync(recursive: true);
+    Future<String?> zipIt(String to) async {
+      if (!dryRun && File(to).existsSync()) File(to).deleteSync();
+      return _run(['ditto', '-c', '-k', '--keepParent', app, to]);
     }
 
-    if (!sign) return zipIt();
-    var error = await _run([
+    if (!sign) return zipIt(zip);
+    final signer = await _macosIdentity(mac);
+    final adHoc = signer == null;
+    if (adHoc) {
+      out.writeln(
+        '  warning: no signing identity${team == null ? '' : ' of team $team'}'
+        ' in the keychain: signed ad hoc, not notarised',
+      );
+    }
+    out.writeln('  signing with: ${signer ?? '-'}');
+    var error = await _signInsideOut(app, mac, signer ?? '-', adHoc);
+    error ??= await _run([
+      'codesign',
+      '--verify',
+      '--deep',
+      '--strict',
+      '--verbose=2',
+      app,
+    ]);
+    if (error != null) return error;
+    if (!adHoc && mac.notarizeProfile != null) {
+      error = await _notarize(app, zip, mac.notarizeProfile!, zipIt);
+      if (error != null) return error;
+    }
+    error = await zipIt(zip);
+    if (error == null) out.writeln('  written: $zip');
+    return error;
+  }
+
+  /// The identity `--sign` signs with: `--identity`, else `identity:`, else
+  /// the team's Developer ID Application identity in the keychain; null
+  /// when there is none (ad hoc).
+  Future<String?> _macosIdentity(MacosPackage mac) async {
+    if (identity != null) return identity;
+    if (mac.identity != null) return mac.identity;
+    if (team == null) return null;
+    final (code, text) = await _capture([
+      'security',
+      'find-identity',
+      '-v',
+      '-p',
+      'codesigning',
+    ]);
+    if (code != 0) return null;
+    return developerIdOfTeam(text, team!);
+  }
+
+  /// Signs [app] inside out without `--deep`: every Mach-O file of its
+  /// contents but the main executable, then each nested bundle, deepest
+  /// first, then the app with its entitlements.
+  Future<String?> _signInsideOut(
+    String app,
+    MacosPackage mac,
+    String signer,
+    bool adHoc,
+  ) async {
+    Future<String?> sign(String path, {bool entitled = false}) => _run([
       'codesign',
       '--force',
-      '--deep',
+      adHoc ? '--timestamp=none' : '--timestamp',
       '--options',
       'runtime',
-      '--timestamp',
-      if (mac.entitlements != null) ...[
+      if (entitled && mac.entitlements != null) ...[
         '--entitlements',
         p.join(dir, mac.entitlements!),
       ],
       '--sign',
-      mac.identity!,
-      app,
+      signer,
+      path,
     ]);
-    error ??= await zipIt();
-    if (error != null || mac.notarizeProfile == null) return error;
-    error = await _run([
+
+    if (Directory(app).existsSync()) {
+      final inner = await macosBundleContents(app, _capture);
+      for (final f in [...inner.machO, ...inner.bundles]) {
+        final error = await sign(f);
+        if (error != null) return error;
+      }
+    } else {
+      out.writeln(
+        '  (each Mach-O file but the main executable, then each nested '
+        'bundle, deepest first)',
+      );
+    }
+    return sign(app, entitled: true);
+  }
+
+  /// Notarises a zip of [app] with the keychain [profile]: on a rejection
+  /// the notary log is printed and the run fails; else the app is stapled
+  /// and assessed.
+  Future<String?> _notarize(
+    String app,
+    String zip,
+    String profile,
+    Future<String?> Function(String to) zipIt,
+  ) async {
+    final upload = '$zip.upload.zip';
+    var error = await zipIt(upload);
+    if (error != null) return error;
+    out.writeln('  notarising with profile $profile (this waits for Apple)');
+    final submit = [
       'xcrun',
       'notarytool',
       'submit',
-      zip,
+      upload,
       '--keychain-profile',
-      mac.notarizeProfile!,
+      profile,
       '--wait',
-    ]);
-    error ??= await _run(['xcrun', 'stapler', 'staple', app]);
-    return error ?? zipIt();
+      '--output-format',
+      'json',
+    ];
+    final (code, text) = await _capture(submit, show: true);
+    if (!dryRun && File(upload).existsSync()) File(upload).deleteSync();
+    if (!dryRun) {
+      final result = notaryResult(text);
+      if (result.status != 'Accepted') {
+        if (result.id != null) {
+          await _run([
+            'xcrun',
+            'notarytool',
+            'log',
+            result.id!,
+            '--keychain-profile',
+            profile,
+          ]);
+        }
+        return 'notarisation: ${result.status ?? 'no result (exit $code)'}';
+      }
+    }
+    error = await _run(['xcrun', 'stapler', 'staple', app]);
+    return error ??
+        await _run([
+          'spctl',
+          '--assess',
+          '--type',
+          'execute',
+          '--verbose=2',
+          app,
+        ]);
+  }
+
+  /// Runs [command] (not in a dry run) and returns its exit code and
+  /// output; [show] prints it as a step and its output too.
+  Future<(int, String)> _capture(
+    List<String> command, {
+    bool show = false,
+  }) async {
+    if (show) out.writeln('  \$ ${command.join(' ')}');
+    if (dryRun) return (0, '');
+    final buffer = StringBuffer();
+    final code = await runner(command, dir, const {}, buffer);
+    if (show) out.write(buffer);
+    return (code, '$buffer');
   }
 
   // helpers
@@ -1438,4 +1581,108 @@ class _NullSink implements StringSink {
   void writeCharCode(int charCode) {}
   @override
   void writeln([Object? object = '']) {}
+}
+
+/// The `Developer ID Application: ... (<team>)` identity of [team] in the
+/// output of `security find-identity -v -p codesigning`, or null.
+String? developerIdOfTeam(String findIdentity, String team) {
+  final m = RegExp(
+    '"(Developer ID Application: .* \\(${RegExp.escape(team)}\\))"',
+  ).firstMatch(findIdentity);
+  return m?[1];
+}
+
+/// The `status` and `id` of `xcrun notarytool submit --output-format json`.
+({String? status, String? id}) notaryResult(String output) {
+  final start = output.indexOf('{');
+  final end = output.lastIndexOf('}');
+  if (start < 0 || end < start) return (status: null, id: null);
+  try {
+    final json = jsonDecode(output.substring(start, end + 1));
+    if (json is! Map) return (status: null, id: null);
+    return (status: json['status'] as String?, id: json['id'] as String?);
+  } on FormatException {
+    return (status: null, id: null);
+  }
+}
+
+/// Whether [bytes] (a file's first eight) start a Mach-O file: a thin
+/// image of either byte order, or a universal (fat) one (`0xcafebabe`
+/// followed by a small architecture count, which a Java class file's
+/// version is not).
+bool isMachO(List<int> bytes) {
+  if (bytes.length < 8) return false;
+  int word(int at) =>
+      (bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) |
+      bytes[at + 3];
+  final magic = word(0);
+  const thin = {0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe};
+  if (thin.contains(magic)) return true;
+  if (magic == 0xcafebabe || magic == 0xcafebabf) return word(4) < 40;
+  return false;
+}
+
+/// What an app bundle holds to sign before the app itself: [machO], its
+/// Mach-O files but the main executable, and [bundles], its nested
+/// `.framework`, `.bundle`, `.xpc` and `.app` folders, deepest first.
+/// Symbolic links are not followed (a framework's `Versions/Current`).
+Future<({List<String> machO, List<String> bundles})> macosBundleContents(
+  String app,
+  Future<(int, String)> Function(List<String> command) capture,
+) async {
+  final contents = Directory(p.join(app, 'Contents'));
+  final main = await _mainExecutable(app, capture);
+  final machO = <String>[];
+  final bundles = <String>[];
+  const bundleExtensions = {'.framework', '.bundle', '.xpc', '.app'};
+  if (!contents.existsSync()) return (machO: machO, bundles: bundles);
+  for (final e in contents.listSync(recursive: true, followLinks: false)) {
+    if (e is Directory && bundleExtensions.contains(p.extension(e.path))) {
+      bundles.add(e.path);
+    } else if (e is File && (main == null || !p.equals(e.path, main))) {
+      final handle = e.openSync();
+      try {
+        if (isMachO(handle.readSync(8))) machO.add(e.path);
+      } finally {
+        handle.closeSync();
+      }
+    }
+  }
+  machO.sort();
+  bundles.sort((a, b) {
+    final depth = p.split(b).length.compareTo(p.split(a).length);
+    return depth != 0 ? depth : a.compareTo(b);
+  });
+  return (machO: machO, bundles: bundles);
+}
+
+/// The app's main executable (`CFBundleExecutable` of its `Info.plist`,
+/// read as XML or through `plutil`), or null.
+Future<String?> _mainExecutable(
+  String app,
+  Future<(int, String)> Function(List<String> command) capture,
+) async {
+  final plist = File(p.join(app, 'Contents', 'Info.plist'));
+  if (!plist.existsSync()) return null;
+  String? name;
+  try {
+    name = RegExp(
+      r'<key>CFBundleExecutable</key>\s*<string>([^<]+)</string>',
+    ).firstMatch(plist.readAsStringSync())?[1];
+  } on FileSystemException {
+    name = null;
+  }
+  if (name == null) {
+    final (code, text) = await capture([
+      'plutil',
+      '-extract',
+      'CFBundleExecutable',
+      'raw',
+      '-o',
+      '-',
+      plist.path,
+    ]);
+    if (code == 0 && text.trim().isNotEmpty) name = text.trim();
+  }
+  return name == null ? null : p.join(app, 'Contents', 'MacOS', name);
 }

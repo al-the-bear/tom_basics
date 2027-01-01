@@ -1587,9 +1587,17 @@ the one `-p` names, or the only one that declares any):
 - `msix`: `AppxManifest.xml` and the `files:`, `makeappx pack`; `--sign`
   signs it with `signtool` and the `certificate:` (its password from
   TOM_MSIX_CERT_PASSWORD).
-- `macos`: the `app:` zipped with `ditto`; `--sign` signs it first
-  (`codesign`, hardened runtime, `entitlements:`), notarises the zip
-  (`xcrun notarytool`, `notarize-profile:`), staples the app and zips again.
+- `macos`: the `app:` zipped with `ditto` (`output:`, or the zip path
+  `--output` names). `--sign` signs it first, inside out with the hardened
+  runtime and no `--deep`: every Mach-O file but the main executable, each
+  nested `.framework`, `.bundle`, `.xpc` and `.app` (deepest first), then
+  the app with its `entitlements:`; then `codesign --verify --deep
+  --strict`. The identity: `--identity`, else `identity:`, else the team's
+  `Developer ID Application: ... (<team>)` in the keychain (`--team`);
+  without one the app is signed ad hoc, not notarised, with a warning. It
+  notarises a zip of the signed app (`xcrun notarytool`,
+  `notarize-profile:`) and prints the notary log when Apple rejects it,
+  staples the app, assesses it (`spctl --assess`) and zips it.
 
 `--dry-run` prints every step and runs none.
 ''',
@@ -1623,6 +1631,25 @@ the one `-p` names, or the only one that declares any):
       name: 'sign',
       description: 'Sign the MSIX; sign, notarise and staple the macOS app',
     ),
+    OptionDefinition.option(
+      name: 'team',
+      description:
+          'macOS: the Apple team whose Developer ID Application identity '
+          'signs, found in the keychain',
+      valueName: 'id',
+    ),
+    OptionDefinition.option(
+      name: 'identity',
+      description: 'macOS: the signing identity by its keychain name',
+      valueName: 'name',
+    ),
+    OptionDefinition.option(
+      name: 'output',
+      description:
+          'macOS: the zip to write (absolute, or relative to the project), '
+          'instead of output: of the package',
+      valueName: 'zip',
+    ),
   ],
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
@@ -1633,6 +1660,7 @@ the one `-p` names, or the only one that declares any):
     'buildkit -p tom_vscode_extension :package --reinstall-for-testing',
     'buildkit -p tom_secrets_build :package --only deb --dry-run',
     'buildkit :package --only macos --sign',
+    'buildkit :package --only macos --sign --team 76GL2352WM --output release/1.2.0/Demo.zip',
   ],
 );
 
