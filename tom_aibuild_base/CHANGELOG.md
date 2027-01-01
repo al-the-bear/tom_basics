@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.63.1
+
+### Changed
+
+- `libraryWithExecutable`: tom_webwork_testkit's reason says what its
+  executable is for: `bin/webwork_coverage.dart` runs the coverage as a
+  process for tom_webwork_core's tests (not a convenience CLI), as the
+  `tom_app_locks` skill's list says (build_tom libexec3).
+
 ## 0.63.0
 
 ### Added

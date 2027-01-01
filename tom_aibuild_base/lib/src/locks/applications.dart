@@ -47,8 +47,9 @@ const libraryWithExecutable = {
       'the library most Tom tools depend on; bin/tom_attention.dart is a '
       'convenience CLI',
   'tom_webwork_testkit':
-      'the Webwork test kit the Webwork packages depend on as a library; '
-      'bin/webwork_coverage.dart is a convenience CLI',
+      'Webwork\'s test fixtures and coverage carriers, a dev dependency of '
+      'thirteen packages; bin/webwork_coverage.dart runs the coverage as a '
+      'process for tom_webwork_core\'s tests',
 };
 
 final _flutterSdk = RegExp(

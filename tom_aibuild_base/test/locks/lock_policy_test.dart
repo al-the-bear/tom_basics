@@ -499,9 +499,13 @@ dependency_overrides:
         [for (final x in skipped) x.name],
         ['tom_build_base', 'tom_webwork_testkit'],
       );
-      for (final x in skipped) {
-        expect(x.reason, contains('convenience CLI'));
-      }
+      expect(skipped.first.reason, contains('convenience CLI'));
+      expect(
+        skipped.last.reason,
+        'Webwork\'s test fixtures and coverage carriers, a dev dependency of '
+        'thirteen packages; bin/webwork_coverage.dart runs the coverage as a '
+        'process for tom_webwork_core\'s tests',
+      );
       expect(isXternalFork('tom_ai/xternal/fk/pkg'), isTrue);
       expect(isXternalFork('tom_ai/xternalish'), isFalse);
     });
