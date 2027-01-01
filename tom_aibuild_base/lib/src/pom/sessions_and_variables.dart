@@ -345,7 +345,7 @@ class PomMachineState {
           }
           return {'run': run, 'custom': set};
         },
-        format: RunningStateFormat.yaml,
+        format: RunningStateFormat.chatVariablesYaml,
         lockHost: host,
         lockWait: lockWait,
       );
@@ -385,7 +385,7 @@ class PomMachineState {
             : all;
         return set;
       },
-      format: RunningStateFormat.yaml,
+      format: RunningStateFormat.chatVariablesYaml,
       lockHost: host,
       expectedRevision: expectedRevision,
       lockWait: lockWait,

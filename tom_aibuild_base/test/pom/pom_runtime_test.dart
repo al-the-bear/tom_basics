@@ -107,19 +107,19 @@ void main() {
       },
     );
 
-    test('AIBBAS-PRT-4: an existing file keeps its text where unchanged: a '
-        'folded line another writer wrote stays as it is', () {
+    test('AIBBAS-PRT-4: an update rewrites the whole file as the TypeScript '
+        'API writes it: its schema line, the extension\'s folding at 120', () {
       final file = p.join(pom.queue.folder, _entryName);
       final long = List.filled(30, 'word').join(' ');
       File(file)
         ..parent.createSync(recursive: true)
         ..writeAsStringSync(
-          '$queueEntrySchemaLine\n'
+          // Another writer's layout: no schema line, folded at 60.
           'meta:\n  id: e1\n  status: pending\n'
           'prompt-queue:\n  - id: P1\n    type: main\n'
           '    prompt-text: >-\n'
-          '      ${long.substring(0, 60)}\n'
-          '      ${long.substring(61)}\n',
+          '      ${long.substring(0, 59)}\n'
+          '      ${long.substring(60)}\n',
         );
       final r = pom.queue.updateEntry(
         _entryName,
@@ -130,11 +130,25 @@ void main() {
         now: DateTime.utc(2027, 1, 1, 9),
       );
       expect(r.ok, isTrue, reason: r.error);
-      final text = _read(file);
-      expect(text, startsWith(queueEntrySchemaLine));
-      expect(text, contains('  status: sent\n'));
-      expect(text, contains('    prompt-text: >-\n'));
-      expect(text, contains('  updated: 2027-01-01T09:00:00.000Z'));
+      expect(
+        _read(file),
+        renderRunningState(
+          {
+            'meta': {
+              'id': 'e1',
+              'status': 'sent',
+              'updated': '2027-01-01T09:00:00.000Z',
+              'created': '2027-01-01T09:00:00.000Z',
+            },
+            'prompt-queue': [
+              {'id': 'P1', 'type': 'main', 'prompt-text': long},
+            ],
+          },
+          RunningStateFormat.yaml,
+          head: queueEntrySchemaLine,
+        ),
+      );
+      expect(_read(file), contains('    prompt-text: word word'));
     });
 
     test('AIBBAS-PRT-5: null deletes the file; keepRunningState leaves it', () {

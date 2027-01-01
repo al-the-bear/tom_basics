@@ -14,6 +14,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:yaml/yaml.dart';
 
@@ -78,18 +79,26 @@ List<Object> pathOfPointer(String pointer) {
   ];
 }
 
-/// [text] with every edit of [edits] applied in order.
-String editYamlDocument(String text, List<YamlDocumentEdit> edits) {
+/// [text] with every edit of [edits] applied in order; new strings longer
+/// than [lineWidth] are folded as npm `yaml` folds them (0: never, the
+/// document edits' width).
+String editYamlDocument(
+  String text,
+  List<YamlDocumentEdit> edits, {
+  int lineWidth = 0,
+}) {
   var current = text;
   for (final edit in edits) {
-    current = _applyEdit(current, edit);
+    current = _applyEdit(current, edit, lineWidth);
   }
   return current;
 }
 
 /// [text] brought to [value] as a whole: only what differs is rewritten.
-String mergeYamlDocument(String text, Object? value) =>
-    editYamlDocument(text, [YamlDocumentEdit('set', const [], value)]);
+String mergeYamlDocument(String text, Object? value, {int lineWidth = 0}) =>
+    editYamlDocument(text, [
+      YamlDocumentEdit('set', const [], value),
+    ], lineWidth: lineWidth);
 
 // ── Plain values ─────────────────────────────────────────────────────────────
 
@@ -242,15 +251,25 @@ String _newlineOf(String text) =>
 // ── Rendering new values in the file's own style ─────────────────────────────
 
 class _Style {
-  const _Style(this.indent, this.indentSeq, this.flowPadding, this.newline);
+  const _Style(
+    this.indent,
+    this.indentSeq,
+    this.flowPadding,
+    this.newline, [
+    this.lineWidth = 0,
+  ]);
 
   final int indent;
   final bool indentSeq;
   final bool flowPadding;
   final String newline;
+
+  /// The width long strings are folded at (npm `yaml`'s `lineWidth`); 0
+  /// never folds.
+  final int lineWidth;
 }
 
-_Style _styleOf(String text) {
+_Style _styleOf(String text, {int lineWidth = 0}) {
   final nested = RegExp(
     r'^( *)[^\s#-][^\n]*:[ \t]*\r?\n((?: *#[^\n]*\r?\n)*)( +)[^\s#-]',
     multiLine: true,
@@ -277,6 +296,7 @@ _Style _styleOf(String text) {
     !RegExp(r'^( *)[^\s#-][^\n]*:\r?\n\1- ', multiLine: true).hasMatch(text),
     padded >= tight,
     _newlineOf(text),
+    lineWidth,
   );
 }
 
@@ -402,229 +422,663 @@ bool _isBlockScalar(YamlNode? n) =>
     n is YamlScalar &&
     (n.style == ScalarStyle.LITERAL || n.style == ScalarStyle.FOLDED);
 
-/// The renderer: [node] as lines, the first without indentation, the
-/// others relative to the node's column.
+/// The string context of a node as npm `yaml` keeps it: the absolute
+/// indentation of the node's lines ([indent]), where a scalar's first line
+/// starts for the folding ([indentAtStart]: npm counts a pair's key and
+/// colon, not the pair's own indentation), and whether it is a key or inside
+/// a flow collection.
+class _Ctx {
+  const _Ctx(
+    this.indent, {
+    this.indentAtStart,
+    this.implicitKey = false,
+    this.inFlow = false,
+    this.forceBlockIndent = false,
+  });
+
+  final String indent;
+  final int? indentAtStart;
+  final bool implicitKey;
+  final bool inFlow;
+  final bool forceBlockIndent;
+
+  _Ctx copyWith({
+    String? indent,
+    int? indentAtStart,
+    bool clearIndentAtStart = false,
+    bool? implicitKey,
+    bool? inFlow,
+    bool? forceBlockIndent,
+  }) => _Ctx(
+    indent ?? this.indent,
+    indentAtStart: clearIndentAtStart
+        ? null
+        : (indentAtStart ?? this.indentAtStart),
+    implicitKey: implicitKey ?? this.implicitKey,
+    inFlow: inFlow ?? this.inFlow,
+    forceBlockIndent: forceBlockIndent ?? this.forceBlockIndent,
+  );
+}
+
+/// The renderer: a node as npm `yaml` 2.9's `stringify` writes it, with the
+/// absolute indentation in every line but the first, and long strings folded
+/// at [_Style.lineWidth] (0: never).
 class _Renderer {
   _Renderer(this.style);
 
   final _Style style;
 
-  String get _pad => ' ' * style.indent;
+  String get _step => ' ' * style.indent;
 
-  List<String> node(_Node n, {bool implicitKey = false, bool inFlow = false}) {
+  String node(_Node n, _Ctx ctx) {
     final children = n.children;
     if (children is List<MapEntry<String, _Node>>) {
-      return n.flow || inFlow ? [_flowMap(children)] : _blockMap(children);
+      return n.flow || ctx.inFlow || children.isEmpty
+          ? _flowCollection(
+              [for (final e in children) (key: e.key, value: e.value)],
+              ctx,
+              itemIndent: ctx.indent,
+              start: '{',
+              end: '}',
+            )
+          : _blockMap(children, ctx);
     }
     if (children is List<_Node>) {
-      return n.flow || inFlow ? [_flowSeq(children)] : _blockSeq(children);
+      return n.flow || ctx.inFlow || children.isEmpty
+          ? _flowCollection(
+              [for (final c in children) (key: null, value: c)],
+              ctx,
+              itemIndent: '${ctx.indent}  ',
+              start: '[',
+              end: ']',
+            )
+          : _blockSeq(children, ctx);
     }
-    return _scalar(n, implicitKey: implicitKey, inFlow: inFlow);
-  }
-
-  List<String> _scalar(
-    _Node n, {
-    bool implicitKey = false,
-    bool inFlow = false,
-  }) {
     final v = n.value;
-    if (v == null) return ['null'];
-    if (v is bool || v is num) return ['$v'];
-    return _string('$v', n.type, implicitKey: implicitKey, inFlow: inFlow);
+    if (v == null) return 'null';
+    if (v is bool || v is num) return '$v';
+    return _stringifyString('$v', n.type, ctx);
   }
 
-  List<String> _string(
-    String value,
-    _ScalarType? type, {
-    bool implicitKey = false,
-    bool inFlow = false,
+  String _key(String key, _Ctx ctx) => node(
+    _nodeFor(key),
+    ctx.copyWith(implicitKey: true, clearIndentAtStart: true),
+  );
+
+  String _blockMap(List<MapEntry<String, _Node>> entries, _Ctx ctx) => [
+    for (final e in entries) _pair(_key(e.key, _pairCtx(ctx)), e.value, ctx),
+  ].join('\n${ctx.indent}');
+
+  _Ctx _pairCtx(_Ctx ctx) => ctx.copyWith(indent: '${ctx.indent}$_step');
+
+  /// `key: value` (npm `stringifyPair`, block or flow) of a map whose items
+  /// lie at [ctx]'s indentation; [keyText] the key as written.
+  String _pair(String keyText, _Node value, _Ctx ctx) {
+    final str = '$keyText:';
+    final children = value.children;
+    final isCollection = children is List;
+    var valueCtx = _pairCtx(ctx).copyWith(
+      implicitKey: false,
+      indentAtStart: isCollection ? null : str.length + 1,
+      clearIndentAtStart: isCollection,
+    );
+    if (!style.indentSeq &&
+        style.indent >= 2 &&
+        !ctx.inFlow &&
+        children is List<_Node> &&
+        !value.flow) {
+      valueCtx = valueCtx.copyWith(indent: valueCtx.indent.substring(2));
+    }
+    final valueStr = node(value, valueCtx);
+    var ws = ' ';
+    if (isCollection) {
+      final flow = ctx.inFlow || value.flow || children.isEmpty;
+      if (valueStr.contains('\n') || !flow) ws = '\n${valueCtx.indent}';
+    } else if (valueStr.isEmpty || valueStr.startsWith('\n')) {
+      ws = '';
+    }
+    return '$str$ws$valueStr';
+  }
+
+  String _blockSeq(List<_Node> items, _Ctx ctx) {
+    final itemCtx = ctx.copyWith(
+      indent: '${ctx.indent}  ',
+      clearIndentAtStart: true,
+    );
+    return [
+      for (final item in items) '- ${node(item, itemCtx)}',
+    ].join('\n${ctx.indent}');
+  }
+
+  /// npm `stringifyFlowCollection`: on one line, padded, unless an item
+  /// holds a line break or the line would pass [_Style.lineWidth].
+  String _flowCollection(
+    List<({String? key, _Node value})> items,
+    _Ctx ctx, {
+    required String itemIndent,
+    required String start,
+    required String end,
   }) {
-    switch (type) {
-      case _ScalarType.single:
-        if (!value.contains('\n')) return ["'${value.replaceAll("'", "''")}'"];
-        return [_double(value)];
-      case _ScalarType.double:
-        return [_double(value)];
+    if (items.isEmpty) return '$start$end';
+    final itemCtx = ctx.copyWith(indent: '$itemIndent$_step', inFlow: true);
+    var reqNewline = false;
+    final lines = <String>[];
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
+      var str = item.key == null
+          ? node(item.value, itemCtx)
+          : _pair(_key(item.key!, _pairCtx(itemCtx)), item.value, itemCtx);
+      reqNewline = reqNewline || str.contains('\n');
+      if (i < items.length - 1) str += ',';
+      lines.add(str);
+    }
+    if (!reqNewline) {
+      final len = lines.fold<int>(2, (sum, l) => sum + l.length + 2);
+      reqNewline = style.lineWidth > 0 && len > style.lineWidth;
+    }
+    if (reqNewline) {
+      final b = StringBuffer(start);
+      for (final l in lines) {
+        b.write(l.isEmpty ? '\n' : '\n$_step${ctx.indent}$l');
+      }
+      return '$b\n${ctx.indent}$end';
+    }
+    final pad = style.flowPadding ? ' ' : '';
+    return '$start$pad${lines.join(' ')}$pad$end';
+  }
+
+  // ── Strings (npm `stringifyString`) ─────────────────────────────────────
+
+  String _stringifyString(String value, _ScalarType? type, _Ctx ctx) {
+    var t = type;
+    if (t != _ScalarType.double && _forcesDouble.hasMatch(value)) {
+      t = _ScalarType.double;
+    }
+    switch (t ?? _ScalarType.plain) {
       case _ScalarType.literal:
       case _ScalarType.folded:
-        if (implicitKey || inFlow) return [_quoted(value)];
-        return _block(value, type!);
+        return ctx.implicitKey || ctx.inFlow
+            ? _quoted(value, ctx)
+            : _blockString(value, t, ctx);
+      case _ScalarType.double:
+        return _doubleQuoted(value, ctx);
+      case _ScalarType.single:
+        return _singleQuoted(value, ctx);
       case _ScalarType.plain:
-      case null:
-        return _plain(value, type, implicitKey: implicitKey, inFlow: inFlow);
+        return _plainString(value, type, ctx);
     }
   }
 
-  List<String> _plain(
-    String value,
-    _ScalarType? type, {
-    bool implicitKey = false,
-    bool inFlow = false,
-  }) {
-    if (value.isEmpty) return [_quoted(value)];
-    if ((implicitKey && value.contains('\n')) ||
-        (inFlow && RegExp(r'[\[\]{},]').hasMatch(value))) {
-      return [_quoted(value)];
+  _Fold _foldOptions(_Ctx ctx, {required bool block}) => _Fold(
+    style.lineWidth,
+    indentAtStart: block ? ctx.indent.length : ctx.indentAtStart,
+  );
+
+  String _doubleQuoted(String value, _Ctx ctx) {
+    final json = jsonEncode(value);
+    final indent = ctx.indent.isNotEmpty
+        ? ctx.indent
+        : (_documentMarker.hasMatch(value) ? '  ' : '');
+    final b = StringBuffer();
+    var start = 0;
+    for (var i = 0; i < json.length; i++) {
+      var ch = json[i];
+      if (ch == ' ' &&
+          i + 2 < json.length &&
+          json[i + 1] == r'\' &&
+          json[i + 2] == 'n') {
+        // A space before a line break is escaped, not to be folded away.
+        b.write('${json.substring(start, i)}\\ ');
+        i += 1;
+        start = i;
+        ch = r'\';
+      }
+      if (ch != r'\' || i + 1 >= json.length) continue;
+      switch (json[i + 1]) {
+        case 'u':
+          b.write(json.substring(start, i));
+          final code = json.substring(i + 2, i + 6);
+          b.write(switch (code) {
+            '0000' => r'\0',
+            '0007' => r'\a',
+            '000b' => r'\v',
+            '001b' => r'\e',
+            '0085' => r'\N',
+            '00a0' => r'\_',
+            '2028' => r'\L',
+            '2029' => r'\P',
+            _ when code.startsWith('00') => '\\x${code.substring(2)}',
+            _ => json.substring(i, i + 6),
+          });
+          i += 5;
+          start = i + 1;
+        case 'n':
+          if (ctx.implicitKey ||
+              (i + 2 < json.length && json[i + 2] == '"') ||
+              json.length < _doubleQuotedMinMultiLineLength) {
+            i += 1;
+          } else {
+            // The folding eats the first line break.
+            b.write('${json.substring(start, i)}\n\n');
+            while (i + 4 < json.length &&
+                json[i + 2] == r'\' &&
+                json[i + 3] == 'n' &&
+                json[i + 4] != '"') {
+              b.write('\n');
+              i += 2;
+            }
+            b.write(indent);
+            // A space after a line break is escaped, not to be folded away.
+            if (i + 2 < json.length && json[i + 2] == ' ') b.write(r'\');
+            i += 1;
+            start = i + 1;
+          }
+        default:
+          i += 1;
+      }
     }
-    if (_notPlain.hasMatch(value)) {
-      return implicitKey || inFlow || !value.contains('\n')
-          ? [_quoted(value)]
-          : _block(value, _ScalarType.literal);
-    }
-    if (!implicitKey &&
-        !inFlow &&
-        type != _ScalarType.plain &&
-        value.contains('\n')) {
-      return _block(value, _ScalarType.literal);
-    }
-    if (RegExp(
-      r'^(?:---|\.\.\.)(?:[ \t\n]|$)',
-      multiLine: true,
-    ).hasMatch(value)) {
-      return [_quoted(value)];
-    }
-    if (_coreNonString.hasMatch(value)) return [_quoted(value)];
-    if (value.contains('\n')) {
-      // A plain multi-line scalar: each line break written as a blank line.
-      final lines = value.split('\n');
-      return [
-        lines.first,
-        for (final l in lines.skip(1)) ...['', '$_pad$l'],
-      ];
-    }
-    return [value];
+    final str = start > 0 ? '$b${json.substring(start)}' : json;
+    if (ctx.implicitKey) return str;
+    final folded = _foldFlowLines(
+      str,
+      indent,
+      _FoldMode.quoted,
+      _foldOptions(ctx, block: false),
+    );
+    // Where npm `yaml` departs from YAML: around whitespace next to line
+    // breaks its multi-line double quotes can read back as another string.
+    // Such a value keeps its escaped one-line form (folded when that still
+    // reads back), so no write changes it.
+    if (!folded.contains('\n') || _readsBackAs(folded, value)) return folded;
+    final foldedJson = _foldFlowLines(
+      json,
+      indent,
+      _FoldMode.quoted,
+      _foldOptions(ctx, block: false),
+    );
+    return _readsBackAs(foldedJson, value) ? foldedJson : json;
   }
 
-  /// Double quotes, unless only single quotes avoid escaping.
-  String _quoted(String value) {
+  String _singleQuoted(String value, _Ctx ctx) {
+    if ((ctx.implicitKey && value.contains('\n')) ||
+        RegExp(r'[ \t]\n|\n[ \t]').hasMatch(value)) {
+      return _doubleQuoted(value, ctx);
+    }
+    final indent = ctx.indent.isNotEmpty
+        ? ctx.indent
+        : (_documentMarker.hasMatch(value) ? '  ' : '');
+    final res =
+        "'${value.replaceAll("'", "''").replaceAllMapped(RegExp(r'\n+'), (m) => '${m[0]}\n$indent')}'";
+    return ctx.implicitKey
+        ? res
+        : _foldFlowLines(
+            res,
+            indent,
+            _FoldMode.flow,
+            _foldOptions(ctx, block: false),
+          );
+  }
+
+  String _quoted(String value, _Ctx ctx) {
     final hasDouble = value.contains('"');
     final hasSingle = value.contains("'");
-    if (hasDouble && !hasSingle && !value.contains('\n')) {
-      return "'${value.replaceAll("'", "''")}'";
-    }
-    return _double(value);
+    return hasDouble && !hasSingle
+        ? _singleQuoted(value, ctx)
+        : _doubleQuoted(value, ctx);
   }
 
-  String _double(String value) {
-    final b = StringBuffer('"');
-    for (final r in value.runes) {
-      final c = String.fromCharCode(r);
-      switch (c) {
-        case '"':
-          b.write(r'\"');
-        case r'\':
-          b.write(r'\\');
-        case '\n':
-          b.write(r'\n');
-        case '\t':
-          b.write(r'\t');
-        case '\r':
-          b.write(r'\r');
-        default:
-          if (r < 0x20) {
-            b.write('\\x${r.toRadixString(16).padLeft(2, '0')}');
-          } else {
-            b.write(c);
-          }
-      }
+  /// npm `blockString`, with one departure: where npm writes a block that
+  /// reads back as another string (a folded block whose first line starts
+  /// with a space, whose fold counts from column 0 instead of the block's
+  /// indentation; a whitespace-only line folded), the value is written as a
+  /// literal block, as npm writes a block it cannot fold, or quoted when
+  /// that does not read back either. No write changes a value.
+  String _blockString(String value, _ScalarType? type, _Ctx ctx) {
+    if (RegExp(r'\n[\t ]+$').hasMatch(value)) return _quoted(value, ctx);
+    final indent = ctx.indent.isNotEmpty
+        ? ctx.indent
+        : (ctx.forceBlockIndent || _documentMarker.hasMatch(value) ? '  ' : '');
+    final npm = _npmBlockString(value, type, indent, ctx);
+    if (_blockReadsBackAs(npm, indent, value)) return npm;
+    if (npm.startsWith('>')) {
+      final literal = _npmBlockString(value, _ScalarType.literal, indent, ctx);
+      if (_blockReadsBackAs(literal, indent, value)) return literal;
     }
-    b.write('"');
-    return b.toString();
+    return _quoted(value, ctx);
   }
 
-  List<String> _block(String value, _ScalarType type) {
-    final header = type == _ScalarType.folded ? '>' : '|';
-    final chomp = value.endsWith('\n\n')
-        ? '+'
-        : value.endsWith('\n')
-        ? ''
-        : '-';
-    final indicator = RegExp(r'^[ \n]').hasMatch(value)
-        ? '${style.indent}'
-        : '';
+  String _npmBlockString(
+    String value,
+    _ScalarType? type,
+    String indent,
+    _Ctx ctx,
+  ) {
+    final literal = type == _ScalarType.folded
+        ? false
+        : type == _ScalarType.literal
+        ? true
+        : !_lineLengthOverLimit(value, style.lineWidth, indent.length);
+    if (value.isEmpty) return literal ? '|\n' : '>\n';
+    // The chomping, from the whitespace at the value's end.
+    var endStart = value.length;
+    while (endStart > 0) {
+      final ch = value[endStart - 1];
+      if (ch != '\n' && ch != '\t' && ch != ' ') break;
+      endStart--;
+    }
+    var end = value.substring(endStart);
+    final endNlPos = end.indexOf('\n');
+    final String chomp;
+    if (endNlPos == -1) {
+      chomp = '-';
+    } else if (value == end || endNlPos != end.length - 1) {
+      chomp = '+';
+    } else {
+      chomp = '';
+    }
     var body = value;
-    if (chomp == '') {
-      body = body.substring(0, body.length - 1);
-    } else if (chomp == '+') {
-      body = body.substring(0, body.length - 1);
+    if (end.isNotEmpty) {
+      body = body.substring(0, body.length - end.length);
+      if (end.endsWith('\n')) end = end.substring(0, end.length - 1);
+      end = end.replaceAllMapped(_blockEndNewlines, (m) => '${m[0]}$indent');
     }
-    return [
-      '$header$indicator$chomp',
-      for (final l in body.split('\n')) l.isEmpty ? '' : '$_pad$l',
-    ];
-  }
-
-  String _key(String key) => node(_nodeFor(key), implicitKey: true).first;
-
-  List<String> _blockMap(List<MapEntry<String, _Node>> entries) {
-    if (entries.isEmpty) return ['{}'];
-    final out = <String>[];
-    for (final e in entries) {
-      out.addAll(_pairLines(_key(e.key), e.value));
-    }
-    return out;
-  }
-
-  /// `key: value`: the value on the key's line, a block collection below it.
-  List<String> _pairLines(String keyText, _Node value) {
-    final children = value.children;
-    final isBlockColl =
-        !value.flow &&
-        ((children is List<MapEntry<String, _Node>> && children.isNotEmpty) ||
-            (children is List<_Node> && children.isNotEmpty));
-    final lines = node(value);
-    if (isBlockColl) {
-      final seq = children is List<_Node>;
-      final indent = seq && !style.indentSeq ? '' : _pad;
-      return ['$keyText:', for (final l in lines) l.isEmpty ? '' : '$indent$l'];
-    }
-    return ['$keyText: ${lines.first}', ...lines.skip(1)];
-  }
-
-  List<String> _blockSeq(List<_Node> items) {
-    if (items.isEmpty) return ['[]'];
-    final out = <String>[];
-    for (final item in items) {
-      final lines = node(item);
-      // A block scalar's lines are indented from the dash (as npm `yaml`
-      // writes them), a collection's from the item's content after `- `.
-      final fromDash = item.children is! List;
-      out.add('- ${lines.first}');
-      for (final l in lines.skip(1)) {
-        out.add(l.isEmpty || fromDash ? l : '  $l');
+    // The indentation indicator, from the whitespace at the value's start.
+    var startWithSpace = false;
+    var startEnd = 0;
+    var startNlPos = -1;
+    for (; startEnd < body.length; startEnd++) {
+      final ch = body[startEnd];
+      if (ch == ' ') {
+        startWithSpace = true;
+      } else if (ch == '\n') {
+        startNlPos = startEnd;
+      } else {
+        break;
       }
     }
-    return out;
+    var start = body.substring(
+      0,
+      startNlPos < startEnd ? startNlPos + 1 : startEnd,
+    );
+    if (start.isNotEmpty) {
+      body = body.substring(start.length);
+      start = start.replaceAllMapped(RegExp(r'\n+'), (m) => '${m[0]}$indent');
+    }
+    final header =
+        '${startWithSpace ? (indent.isNotEmpty ? '2' : '1') : ''}$chomp';
+    if (!literal) {
+      final foldedValue = body
+          .replaceAllMapped(RegExp(r'\n+'), (m) => '\n${m[0]}')
+          .replaceAllMapped(
+            RegExp(r'(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?'),
+            (m) => '${m[1]}${m[2] ?? ''}',
+          )
+          .replaceAllMapped(RegExp(r'\n+'), (m) => '${m[0]}$indent');
+      final options = _foldOptions(ctx, block: true);
+      var literalFallback = false;
+      if (type != _ScalarType.folded) {
+        options.onOverflow = () => literalFallback = true;
+      }
+      final folded = _foldFlowLines(
+        '$start$foldedValue$end',
+        indent,
+        _FoldMode.block,
+        options,
+      );
+      if (!literalFallback) return '>$header\n$indent$folded';
+    }
+    body = body.replaceAllMapped(RegExp(r'\n+'), (m) => '${m[0]}$indent');
+    return '|$header\n$indent$start$body$end';
   }
 
-  String _flowMap(List<MapEntry<String, _Node>> entries) {
-    if (entries.isEmpty) return '{}';
-    final parts = [
-      for (final e in entries)
-        '${_key(e.key)}: ${node(e.value, inFlow: true).first}',
-    ];
-    return style.flowPadding
-        ? '{ ${parts.join(', ')} }'
-        : '{${parts.join(', ')}}';
-  }
-
-  String _flowSeq(List<_Node> items) {
-    if (items.isEmpty) return '[]';
-    final parts = [for (final i in items) node(i, inFlow: true).first];
-    return style.flowPadding
-        ? '[ ${parts.join(', ')} ]'
-        : '[${parts.join(', ')}]';
+  String _plainString(String value, _ScalarType? type, _Ctx ctx) {
+    if ((ctx.implicitKey && value.contains('\n')) ||
+        (ctx.inFlow && RegExp(r'[\[\]{},]').hasMatch(value))) {
+      return _quoted(value, ctx);
+    }
+    if (_notPlain.hasMatch(value)) {
+      return ctx.implicitKey || ctx.inFlow || !value.contains('\n')
+          ? _quoted(value, ctx)
+          : _blockString(value, type, ctx);
+    }
+    if (!ctx.implicitKey &&
+        !ctx.inFlow &&
+        type != _ScalarType.plain &&
+        value.contains('\n')) {
+      return _blockString(value, type, ctx);
+    }
+    if (_documentMarker.hasMatch(value)) {
+      if (ctx.indent.isEmpty) {
+        return _blockString(value, type, ctx.copyWith(forceBlockIndent: true));
+      } else if (ctx.implicitKey && ctx.indent == _step) {
+        return _quoted(value, ctx);
+      }
+    }
+    final str = value.replaceAllMapped(
+      RegExp(r'\n+'),
+      (m) => '${m[0]}\n${ctx.indent}',
+    );
+    // A string the core schema reads as something else is quoted.
+    if (str.isEmpty || _coreNonString.hasMatch(str)) return _quoted(value, ctx);
+    return ctx.implicitKey
+        ? str
+        : _foldFlowLines(
+            str,
+            ctx.indent,
+            _FoldMode.flow,
+            _foldOptions(ctx, block: false),
+          );
   }
 }
 
-String _indentFollowing(List<String> lines, int column, _Style style) {
-  final pad = ' ' * column;
-  return [
-    for (var i = 0; i < lines.length; i++)
-      i == 0 || lines[i].isEmpty ? lines[i] : '$pad${lines[i]}',
-  ].join(style.newline);
+const _doubleQuotedMinMultiLineLength = 40;
+
+/// Control characters and unpaired surrogates, which only double quotes
+/// write.
+final _forcesDouble = RegExp(
+  r'[\x00-\x08\x0b-\x1f\x7f-\x9f]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]',
+);
+
+/// A line a YAML 1.1 reader takes for a document marker or directive.
+final _documentMarker = RegExp(r'^(%|---|\.\.\.)', multiLine: true);
+
+/// The line breaks inside a block scalar's trailing whitespace that get the
+/// indentation after them.
+final _blockEndNewlines = RegExp(r'(^|(?<!\n))\n+(?!\n|$)');
+
+/// Whether the flow scalar [text] (its continuation lines indented) reads
+/// back as [value].
+bool _readsBackAs(String text, String value) {
+  try {
+    return loadYaml(text) == value;
+  } on YamlException {
+    return false;
+  }
 }
 
+/// Whether the block scalar [block] (its lines after the header indented by
+/// [indent]) reads back as [value] as the value of a key two columns left of
+/// its lines (the header's indentation indicator counts from there).
+bool _blockReadsBackAs(String block, String indent, String value) {
+  // A block always ends its line in the file; keep chomping counts on it.
+  final doc = indent.length >= 2
+      ? '${' ' * (indent.length - 2)}x: $block\n'
+      : '$block\n';
+  try {
+    final read = loadYaml(doc);
+    return (read is YamlMap ? read['x'] : read) == value;
+  } on YamlException {
+    return false;
+  }
+}
+
+bool _lineLengthOverLimit(String str, int lineWidth, int indentLength) {
+  if (lineWidth <= 0) return false;
+  final limit = lineWidth - indentLength;
+  final strLen = str.length;
+  if (strLen <= limit) return false;
+  for (var i = 0, start = 0; i < strLen; ++i) {
+    if (str[i] == '\n') {
+      if (i - start > limit) return true;
+      start = i + 1;
+      if (strLen - start <= limit) return false;
+    }
+  }
+  return true;
+}
+
+// ── Folding (npm `foldFlowLines`) ────────────────────────────────────────────
+
+enum _FoldMode { flow, block, quoted }
+
+class _Fold {
+  _Fold(this.lineWidth, {this.indentAtStart});
+
+  final int lineWidth;
+  final int? indentAtStart;
+  int minContentWidth = 20;
+  void Function()? onOverflow;
+}
+
+/// [text] kept at up to [_Fold.lineWidth] characters a line, split only at a
+/// space between two non-space characters (in [_FoldMode.quoted] also inside
+/// a run of spaces, escaped); every new line starts with [indent].
+String _foldFlowLines(String text, String indent, _FoldMode mode, _Fold o) {
+  final lineWidth = o.lineWidth;
+  if (lineWidth <= 0) return text;
+  var minContentWidth = o.minContentWidth;
+  if (lineWidth < minContentWidth) minContentWidth = 0;
+  final endStep = max(1 + minContentWidth, 1 + lineWidth - indent.length);
+  if (text.length <= endStep) return text;
+  final folds = <int>[];
+  final escapedFolds = <int>{};
+  var end = lineWidth - indent.length;
+  final indentAtStart = o.indentAtStart;
+  if (indentAtStart != null) {
+    if (indentAtStart > lineWidth - max(2, minContentWidth)) {
+      folds.add(0);
+    } else {
+      end = lineWidth - indentAtStart;
+    }
+  }
+  int? split;
+  String? prev;
+  var overflow = false;
+  var i = -1;
+  var escStart = -1;
+  var escEnd = -1;
+  String? at(int n) => n >= 0 && n < text.length ? text[n] : null;
+  if (mode == _FoldMode.block) {
+    i = _consumeMoreIndentedLines(text, i, indent.length);
+    if (i != -1) end = i + endStep;
+  }
+  for (String? ch; (ch = at(i += 1)) != null;) {
+    if (mode == _FoldMode.quoted && ch == r'\') {
+      escStart = i;
+      switch (at(i + 1)) {
+        case 'x':
+          i += 3;
+        case 'u':
+          i += 5;
+        case 'U':
+          i += 9;
+        default:
+          i += 1;
+      }
+      escEnd = i;
+    }
+    if (ch == '\n') {
+      if (mode == _FoldMode.block) {
+        i = _consumeMoreIndentedLines(text, i, indent.length);
+      }
+      end = i + indent.length + endStep;
+      split = null;
+    } else {
+      if (ch == ' ' &&
+          prev != null &&
+          prev != ' ' &&
+          prev != '\n' &&
+          prev != '\t') {
+        // A space between non-spaces can become a line break and indent.
+        final next = at(i + 1);
+        if (next != null && next != ' ' && next != '\n' && next != '\t') {
+          split = i;
+        }
+      }
+      if (i >= end) {
+        if (split != null && split != 0) {
+          folds.add(split);
+          end = split + endStep;
+          split = null;
+        } else if (mode == _FoldMode.quoted) {
+          // Whitespace gathered at the end may stretch past the width.
+          while (prev == ' ' || prev == '\t') {
+            prev = ch;
+            ch = at(i += 1);
+            overflow = true;
+          }
+          // The line-break escape, but never inside an escape before it.
+          final j = i > escEnd + 1 ? i - 2 : escStart - 1;
+          // Width and minimum content shorter than an escape: give up.
+          if (escapedFolds.contains(j)) return text;
+          folds.add(j);
+          escapedFolds.add(j);
+          end = j + endStep;
+          split = null;
+        } else {
+          overflow = true;
+        }
+      }
+    }
+    prev = ch;
+  }
+  if (overflow) o.onOverflow?.call();
+  if (folds.isEmpty) return text;
+  final res = StringBuffer(text.substring(0, folds[0]));
+  var out = res.toString();
+  for (var k = 0; k < folds.length; ++k) {
+    final fold = folds[k];
+    final stop = k + 1 < folds.length && folds[k + 1] != 0
+        ? folds[k + 1]
+        : text.length;
+    if (fold == 0) {
+      out = '\n$indent${text.substring(0, stop)}';
+    } else {
+      if (mode == _FoldMode.quoted && escapedFolds.contains(fold)) {
+        out += '${text[fold]}\\';
+      }
+      out += '\n$indent${text.substring(fold + 1, stop)}';
+    }
+  }
+  return out;
+}
+
+/// From `i + 1`, the start of a line: the index of the last line break of
+/// the more-indented lines there.
+int _consumeMoreIndentedLines(String text, int i, int indent) {
+  var end = i;
+  var start = i + 1;
+  String? at(int n) => n >= 0 && n < text.length ? text[n] : null;
+  var ch = at(start);
+  while (ch == ' ' || ch == '\t') {
+    if (i < start + indent) {
+      ch = at(++i);
+    } else {
+      do {
+        ch = at(++i);
+      } while (ch != null && ch != '\n');
+      end = i;
+      start = i + 1;
+      ch = at(start);
+    }
+  }
+  return end;
+}
+
+String _withNewline(String rendered, _Style style) =>
+    style.newline == '\n' ? rendered : rendered.replaceAll('\n', style.newline);
+
+/// `key: value` of a map whose keys lie at [column].
 String _renderPair(
   String key,
   Object? value,
@@ -634,13 +1088,18 @@ String _renderPair(
   String? keyText,
 }) {
   final r = _Renderer(style);
-  final lines = r._pairLines(
-    keyText ?? r._key(key),
-    _nodeFor(value, oldNode: oldNode),
+  final ctx = _Ctx(' ' * column);
+  return _withNewline(
+    r._pair(
+      keyText ?? r._key(key, r._pairCtx(ctx)),
+      _nodeFor(value, oldNode: oldNode),
+      ctx,
+    ),
+    style,
   );
-  return _indentFollowing(lines, column, style);
 }
 
+/// `- value` of a list whose dashes lie at [column].
 String _renderItem(
   Object? value,
   int column,
@@ -648,23 +1107,26 @@ String _renderItem(
   bool flow = false,
 }) {
   final r = _Renderer(style);
-  final lines = r._blockSeq([_nodeFor(value, flow: flow)]);
-  return _indentFollowing(lines, column, style);
+  return _withNewline(
+    r._blockSeq([_nodeFor(value, flow: flow)], _Ctx(' ' * column)),
+    style,
+  );
 }
 
+/// A value whose first character lies at [column] (a list item's, or the
+/// document's at 0).
 String _renderValue(
   Object? value,
   int column,
   _Style style, {
   YamlNode? oldNode,
-}) {
-  final r = _Renderer(style);
-  return _indentFollowing(
-    r.node(_nodeFor(value, oldNode: oldNode)),
-    column,
-    style,
-  );
-}
+}) => _withNewline(
+  _Renderer(style).node(
+    _nodeFor(value, oldNode: oldNode),
+    _Ctx(' ' * column, indentAtStart: column == 0 ? null : column),
+  ),
+  style,
+);
 
 // ── The edit, broken down into text changes ──────────────────────────────────
 
@@ -794,12 +1256,12 @@ List<_Step> _listSteps(
   return steps;
 }
 
-String _applyEdit(String text, YamlDocumentEdit edit) {
+String _applyEdit(String text, YamlDocumentEdit edit, int lineWidth) {
   final before = _readJson(text);
   final after = _editedJson(before, edit);
   var current = text;
   for (final step in _stepsBetween(before, after, const [])) {
-    current = _applyStep(current, step);
+    current = _applyStep(current, step, lineWidth);
   }
   final back = _readJson(current);
   if (!sameJsonValue(back, after)) {
@@ -906,9 +1368,9 @@ int _endOf(YamlNode n) {
 Object? _jsonAt(String text, List<Object> path) =>
     _valueAt(_readJson(text), path);
 
-String _applyStep(String text, _Step step) {
+String _applyStep(String text, _Step step, int lineWidth) {
   final doc = _docNode(text);
-  final style = _styleOf(text);
+  final style = _styleOf(text, lineWidth: lineWidth);
   return switch (step) {
     final _Replace s => _replaceAt(text, doc, style, s.path, s.value),
     final _Remove s => _removeAt(text, doc, style, s.path),
@@ -1204,19 +1666,22 @@ String _insertItem(String text, YamlNode? doc, _Style style, _InsertItem step) {
 }
 
 /// [value] as a YAML document, written as the TypeScript side's `yaml`
-/// library writes it (`lineWidth: 0`, multi-line strings as literal blocks):
-/// [indent] spaces per level, a list under its key indented when
-/// [indentSeq]; one trailing newline.
+/// library (npm `yaml` 2.9) writes it: [indent] spaces per level, a list
+/// under its key indented when [indentSeq]; strings longer than [lineWidth]
+/// folded (npm's `lineWidth`; the default 0 never folds, the document
+/// edits' width; the extension writes its queue and panel files at 120, its
+/// chat variables at 80); one trailing newline.
 String renderYamlDocument(
   Object? value, {
   int indent = 2,
   bool indentSeq = true,
   bool flowPadding = true,
+  int lineWidth = 0,
 }) {
-  final style = _Style(indent, indentSeq, flowPadding, '\n');
+  final style = _Style(indent, indentSeq, flowPadding, '\n', lineWidth);
   // A plain `stringify`: no YAML 1.1 quoting, which only the document
   // edit adds (`_nodeFor`).
-  return '${_Renderer(style).node(_build(jsonOfValue(value))).join('\n')}\n';
+  return '${_Renderer(style).node(_build(jsonOfValue(value)), const _Ctx(''))}\n';
 }
 
 /// [root] with every edit of [edits] applied, as plain JSON (the writers of

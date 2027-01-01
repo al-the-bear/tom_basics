@@ -109,6 +109,7 @@ _Concept _running<T>(
   RecordRead<T> Function(Pom pom)? read,
   RecordWriteResult Function(Pom pom, List<YamlDocumentEdit> edits)? edit,
   bool byClass = false,
+  String? head,
 }) {
   final codec = RecordCodec<T>(fromJson, validate);
   return _record<T>(
@@ -129,6 +130,7 @@ _Concept _running<T>(
                   : next;
             },
             format: format,
+            head: head,
             lockHost: _host,
             expectedRevision: readRecordFile(path, codec).revision,
           );
@@ -359,6 +361,7 @@ final Map<String, _Concept> _concepts = {
     QueueEntry.fromJson,
     (r) => r.validate(),
     (r) => r.toJson(),
+    head: queueEntrySchemaLine,
     read: (pom) => pom.queue.readEntry(_entryFile),
   ),
   'queue_settings': _running(
@@ -392,6 +395,7 @@ final Map<String, _Concept> _concepts = {
     ChatVariablesWindowSet.fromJson,
     (r) => r.validate(),
     (r) => r.toJson(),
+    format: RunningStateFormat.chatVariablesYaml,
     read: (pom) => pom.machineState.readChatVariables('ws'),
   ),
   'chat_variables_run': _running(
@@ -399,6 +403,7 @@ final Map<String, _Concept> _concepts = {
     ChatVariablesRunSet.fromJson,
     (r) => r.validate(),
     (r) => r.toJson(),
+    format: RunningStateFormat.chatVariablesYaml,
     read: (pom) => pom.machineState.readRunChatVariables('ws', 'r1'),
   ),
   'chat_variables_panel': _local(LocalStateKind.chatVariablesPanel, [

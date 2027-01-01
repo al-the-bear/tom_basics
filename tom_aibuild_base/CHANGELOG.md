@@ -121,9 +121,23 @@ A breaking change: it is published as the next minor above `main`'s version at t
   the chat variables and panel state (`PomMachineState`, `LocalStateKind`),
   each written by `lockedRewrite` — the file's lock, the revision stamp
   checked before writing (a stale writer refused, `changed`), only the
-  caller's change applied, checked with the generated class, an existing YAML
-  file kept where unchanged (decision DP-part-ts-api-4); `RunningStateWatch`
-  reports the files whose content changed.
+  caller's change applied, checked with the generated class, the whole file
+  written as the TypeScript API writes it (decision DP-part-ts-api-4);
+  `RunningStateWatch` reports the files whose content changed.
+- The YAML renderer writes as npm `yaml` 2.9 does at any line width
+  (`renderYamlDocument(..., lineWidth:)`, `editYamlDocument` /
+  `mergeYamlDocument` with `lineWidth`; default 0, which never folds): the
+  absolute indentation of every scalar, `foldFlowLines` (flow, block and
+  quoted folding), the literal-or-folded choice of a block, the multi-line
+  double quotes and the flow collections broken over lines. The running-state
+  YAML files are written at their writer's width (`RunningStateFormat.yaml` at
+  120: the queue files, panels and timed requests;
+  `RunningStateFormat.chatVariablesYaml` at 80), so a file the POM writes is
+  byte for byte the TypeScript API's. Where npm writes a text that reads back
+  as another string (a folded block whose first line starts with a space or
+  holding a whitespace-only line, multi-line double quotes with spaces around
+  their line breaks), the POM writes a literal block or escaped double quotes
+  instead: no write changes a value.
 - The Needs-attention store, moved from tom_build_base into the POM
   (`AttentionStore`, `Pom.attention(folder)`), read into the generated classes;
   its folder is a parameter (`attentionFolderFrom` derives it from an

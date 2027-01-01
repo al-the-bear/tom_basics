@@ -11,10 +11,10 @@
 /// 5. the result is checked with the generated class, written atomically
 ///    and read back.
 ///
-/// A file that exists is brought to its new content by the document editor
-/// (`mergeYamlDocument`): what did not change keeps its text, so the lines
-/// another writer folded or quoted stay as they are. A new file, and every
-/// JSON file, is rendered whole ([RunningStateFormat]).
+/// The whole file is rendered on every write, as the TypeScript API and the
+/// extension write it ([RunningStateFormat]: npm `yaml` at the writer's line
+/// width, or two-space JSON), so a running-state file is byte for byte what
+/// they would write; [head] (a `$schema` comment) is its first line.
 library;
 
 import 'dart:convert';
@@ -24,18 +24,31 @@ import 'file_lock.dart';
 import 'record_files.dart';
 import 'yaml_document_edit.dart';
 
-/// How a running-state file is written.
+/// How a running-state file is written, with the line width of the writer
+/// the extension and the TypeScript API use for it.
 enum RunningStateFormat {
-  /// YAML: a new file rendered as npm `yaml` writes it, an existing one
-  /// merged in place.
-  yaml,
+  /// YAML at width 120 (the queue entries, settings and inbox, the panel
+  /// state, the timed requests), rendered as npm `yaml` writes it with
+  /// `lineWidth: 120`: long strings folded at 120.
+  yaml(120),
+
+  /// YAML at npm `yaml`'s default width 80 (the chat variables).
+  chatVariablesYaml(80),
 
   /// Two-space JSON with a final newline (`JSON.stringify(v, null, 2)`).
-  json,
+  json(0);
+
+  const RunningStateFormat(this.lineWidth);
+
+  /// The width long strings are folded at; 0 for JSON.
+  final int lineWidth;
+
+  /// Whether the file is YAML.
+  bool get isYaml => this != json;
 }
 
 /// The text of [value] in [format]; [head] (a `$schema` comment) first on a
-/// new YAML file.
+/// YAML file.
 String renderRunningState(
   Map<String, Object?> value,
   RunningStateFormat format, {
@@ -43,8 +56,9 @@ String renderRunningState(
 }) => switch (format) {
   RunningStateFormat.json =>
     '${const JsonEncoder.withIndent('  ').convert(value)}\n',
-  RunningStateFormat.yaml =>
-    '${head == null ? '' : '$head\n'}${renderYamlDocument(value)}',
+  _ =>
+    '${head == null ? '' : '$head\n'}'
+        '${renderYamlDocument(value, lineWidth: format.lineWidth)}',
 };
 
 /// A change of a running-state file: gets the file's JSON form as it is
@@ -148,13 +162,11 @@ RecordWriteResult _rewrite<T>(
     );
   }
   if (next == null) return _delete(path, real, text, current);
-  final after = text == null || format == RunningStateFormat.json
-      ? renderRunningState(
-          next as Map<String, Object?>,
-          format,
-          head: text == null ? head : null,
-        )
-      : mergeYamlDocument(text, next);
+  final after = renderRunningState(
+    next as Map<String, Object?>,
+    format,
+    head: head,
+  );
   final checked = readRecordText(real, after, codec);
   if (checked.problems.isNotEmpty) {
     final p = checked.problems.first;

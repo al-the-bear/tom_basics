@@ -255,6 +255,8 @@ class PomQueue {
     lockWait: lockWait,
   );
 
+  /// An entry changed under the lock (only entries are updated this way:
+  /// the file is written with the entry's schema line).
   RecordWriteResult _update<T>(
     String file,
     RecordCodec<T> codec,
@@ -276,6 +278,7 @@ class PomQueue {
         return next == null ? keepRunningState : finish(next);
       },
       format: RunningStateFormat.yaml,
+      head: queueEntrySchemaLine,
       lockHost: host,
       expectedRevision: expectedRevision,
       lockWait: lockWait,

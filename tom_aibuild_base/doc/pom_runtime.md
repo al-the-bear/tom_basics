@@ -20,7 +20,7 @@ Several writers may hold the same file at once — two windows, a window and age
 4. the caller's change gets the file as it is now and answers the new content (`keepRunningState`: no change; null: the file is deleted);
 5. the result is checked with the generated class (`invalid`, nothing written), written atomically and read back.
 
-A YAML file that exists is brought to its new content by the document editor: what did not change keeps its text, so lines the extension folded or quoted stay as they were. A new YAML file, and every JSON file, is written whole (`renderRunningState`).
+Every write renders the whole file as the extension and the TypeScript API write it (`renderRunningState`), so the file is byte for byte theirs: YAML as npm `yaml` 2.9 writes it at the writer's line width — `RunningStateFormat.yaml` at 120 (the queue entries, settings and inbox, the panel state, the timed requests), `RunningStateFormat.chatVariablesYaml` at 80 (the chat variables) — with long strings folded as npm folds them, a queue entry starting with its schema line; JSON with two spaces and a final newline. The one departure: where npm writes a text that reads back as another string (a folded block whose first line starts with a space or that holds a whitespace-only line, multi-line double quotes with spaces around their line breaks), the POM writes a literal block or escaped double quotes, so no write changes a value.
 
 A host reloads what others changed: `RunningStateWatch` (or `pom.queue.watch`) reports the files whose revision changed, once per burst of file events, with an optional poll; the host's own writes (`noteOwnWrite`) and touches without a change are not reported.
 
