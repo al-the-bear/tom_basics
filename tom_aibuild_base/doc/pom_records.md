@@ -50,7 +50,7 @@ An edit is a list of `YamlDocumentEdit`s: `set`, `remove` or `append` at a JSON 
 
 A Markdown record changes only its own lines: a document header its DocSpec line and title, a short description its title, summary paragraph, `**Repositories:**` and `**State:**` lines. `RecordWriteResult` says whether it is done (`ok`), why not (`code`, `error`, `pointer`), the JSON form before and after, the texts and the new revision.
 
-The editors are also functions on a text: `editYamlDocument`, `editDocumentHeader`, `editShortDescription`, and `editRecordFile` for any record file with a `RecordCodec` of its class. `renderYamlDocument` renders a value as npm `yaml` writes it; its `lineWidth` (default 0: never folded, the width of the document edits) folds long strings as npm does ([pom_runtime.md](pom_runtime.md) has the running-state writers' widths).
+The editors are also functions on a text: `editYamlDocument`, `editDocumentHeader`, `editShortDescription`, and `editRecordFile` for any record file with a `RecordCodec` of its class. `renderYamlDocument` renders a value as the TypeScript API's `yaml` writes it (npm's `yaml` 2.9.1 with a fixed `stringify()`, [pom_runtime.md](pom_runtime.md)); its `lineWidth` (default 0: never folded, the width of the document edits) folds long strings as npm does ([pom_runtime.md](pom_runtime.md) has the running-state writers' widths).
 
 ## The quest configuration and the lock protocol
 

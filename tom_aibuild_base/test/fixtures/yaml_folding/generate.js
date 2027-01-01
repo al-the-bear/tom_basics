@@ -6,7 +6,8 @@ const fs = require('fs');
 const [api, out] = process.argv.slice(2);
 const queue = require(path.join(api, 'dist/src/queue.js'));
 const chat = require(path.join(api, 'dist/src/chatVariables.js'));
-const yaml = require(path.join(api, 'node_modules/yaml'));
+const yaml = require(path.join(api, 'node_modules/yaml')); // the fork al-the-bear/tom_yaml
+const npmYaml = require(path.join(api, 'node_modules/yaml-npm')); // npm's yaml 2.9.1
 
 let seed = 7;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -79,13 +80,13 @@ write('entry.entry.queue.yaml', entry, queue.renderQueueEntry(entry));
 write('inbox.inbox.queue.yaml', inbox, queue.renderQueueInboxItem(inbox));
 write('generic.prompt-panel.yaml', generic, chat.LOCAL_STATE_KINDS.promptPanel.render(generic));
 write('chat.chatvariable.yaml', chatvars, chat.renderChatVariables(chatvars));
-// Where npm yaml writes a text that reads back as another string: the POM
-// departs from it there (tom_aibuild_base `_blockString`, `_doubleQuoted`).
+// Where npm's yaml 2.9.1 writes a text that reads back as another string
+// (`npm`), and the fork's text (`fork`), which the POM writes.
 const departures = [
   { t: `  ${words(40)}\n${words(5)}` }, // folded block, first line starts with spaces
   { t: `\ta"\n  \n*      ${words(40)}` }, // a whitespace-only line in a folded block
   { t: `bell\u0007 ${'word '.repeat(10)}  \n \nend of it` }, // double quotes, spaces around line breaks
-].map((doc) => ({ doc, npm: yaml.stringify(doc, { lineWidth: 120 }) }));
+].map((doc) => ({ doc, npm: npmYaml.stringify(doc, { lineWidth: 120 }), fork: yaml.stringify(doc, { lineWidth: 120 }) }));
 fs.writeFileSync(path.join(out, 'departures.json'), JSON.stringify(departures, null, 2) + '\n');
 // lineWidth 0: the document edits' width (nothing folds).
 write('generic.width0.yaml', generic, yaml.stringify(generic, { lineWidth: 0 }));

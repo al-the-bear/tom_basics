@@ -142,7 +142,7 @@ A breaking change: it is published as the next minor above `main`'s version at t
   caller's change applied, checked with the generated class, the whole file
   written as the TypeScript API writes it (decision DP-part-ts-api-4);
   `RunningStateWatch` reports the files whose content changed.
-- The YAML renderer writes as npm `yaml` 2.9 does at any line width
+- The YAML renderer writes as the TypeScript API's `yaml` does at any line width
   (`renderYamlDocument(..., lineWidth:)`, `editYamlDocument` /
   `mergeYamlDocument` with `lineWidth`; default 0, which never folds): the
   absolute indentation of every scalar, `foldFlowLines` (flow, block and
@@ -151,11 +151,13 @@ A breaking change: it is published as the next minor above `main`'s version at t
   YAML files are written at their writer's width (`RunningStateFormat.yaml` at
   120: the queue files, panels and timed requests;
   `RunningStateFormat.chatVariablesYaml` at 80), so a file the POM writes is
-  byte for byte the TypeScript API's. Where npm writes a text that reads back
-  as another string (a folded block whose first line starts with a space or
-  holding a whitespace-only line, multi-line double quotes with spaces around
-  their line breaks), the POM writes a literal block or escaped double quotes
-  instead: no write changes a value.
+  byte for byte the TypeScript API's. That `yaml` is the fork
+  `al-the-bear/tom_yaml` (tag `v2.9.1-tom.1`), npm's `yaml` 2.9.1 with a fixed
+  `stringify()`: every text reads back as its value (npm's 2.9.1 loses it for
+  a folded block whose first line is more-indented or that holds a
+  whitespace-only line, double quotes with a single-space line between line
+  breaks, a whitespace-only value, a leading space at the root), and the text
+  is npm's wherever npm's reads back.
 - The Needs-attention store, moved from tom_build_base into the POM
   (`AttentionStore`, `Pom.attention(folder)`), read into the generated classes;
   its folder is a parameter (`attentionFolderFrom` derives it from an

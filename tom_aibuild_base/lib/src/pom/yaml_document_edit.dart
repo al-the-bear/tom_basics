@@ -460,9 +460,10 @@ class _Ctx {
   );
 }
 
-/// The renderer: a node as npm `yaml` 2.9's `stringify` writes it, with the
-/// absolute indentation in every line but the first, and long strings folded
-/// at [_Style.lineWidth] (0: never).
+/// The renderer: a node as `stringify` of the fork `al-the-bear/tom_yaml`
+/// (npm `yaml` 2.9.1 with every text reading back as its value) writes it,
+/// with the absolute indentation in every line but the first, and long
+/// strings folded at [_Style.lineWidth] (0: never).
 class _Renderer {
   _Renderer(this.style);
 
@@ -609,10 +610,10 @@ class _Renderer {
     }
   }
 
-  _Fold _foldOptions(_Ctx ctx, {required bool block}) => _Fold(
-    style.lineWidth,
-    indentAtStart: block ? ctx.indent.length : ctx.indentAtStart,
-  );
+  /// A block scalar's body always starts on its own line, so it is never
+  /// moved to the next one by a fold at its start.
+  _Fold _foldOptions(_Ctx ctx, {required bool block}) =>
+      _Fold(style.lineWidth, indentAtStart: block ? null : ctx.indentAtStart);
 
   String _doubleQuoted(String value, _Ctx ctx) {
     final json = jsonEncode(value);
@@ -668,8 +669,15 @@ class _Renderer {
               i += 2;
             }
             b.write(indent);
-            // A space after a line break is escaped, not to be folded away.
-            if (i + 2 < json.length && json[i + 2] == ' ') b.write(r'\');
+            // A space after a line break is escaped, not to be folded away,
+            // unless it is also before a line break and escaped as such.
+            if (i + 2 < json.length &&
+                json[i + 2] == ' ' &&
+                !(i + 4 < json.length &&
+                    json[i + 3] == r'\' &&
+                    json[i + 4] == 'n')) {
+              b.write(r'\');
+            }
             i += 1;
             start = i + 1;
           }
@@ -679,24 +687,12 @@ class _Renderer {
     }
     final str = start > 0 ? '$b${json.substring(start)}' : json;
     if (ctx.implicitKey) return str;
-    final folded = _foldFlowLines(
+    return _foldFlowLines(
       str,
       indent,
       _FoldMode.quoted,
       _foldOptions(ctx, block: false),
     );
-    // Where npm `yaml` departs from YAML: around whitespace next to line
-    // breaks its multi-line double quotes can read back as another string.
-    // Such a value keeps its escaped one-line form (folded when that still
-    // reads back), so no write changes it.
-    if (!folded.contains('\n') || _readsBackAs(folded, value)) return folded;
-    final foldedJson = _foldFlowLines(
-      json,
-      indent,
-      _FoldMode.quoted,
-      _foldOptions(ctx, block: false),
-    );
-    return _readsBackAs(foldedJson, value) ? foldedJson : json;
   }
 
   String _singleQuoted(String value, _Ctx ctx) {
@@ -727,32 +723,24 @@ class _Renderer {
         : _doubleQuoted(value, ctx);
   }
 
-  /// npm `blockString`, with one departure: where npm writes a block that
-  /// reads back as another string (a folded block whose first line starts
-  /// with a space, whose fold counts from column 0 instead of the block's
-  /// indentation; a whitespace-only line folded), the value is written as a
-  /// literal block, as npm writes a block it cannot fold, or quoted when
-  /// that does not read back either. No write changes a value.
+  /// npm `blockString` as the fork `al-the-bear/tom_yaml` writes it (its
+  /// tag `v2.9.1-tom.1`), where every value reads back as itself.
   String _blockString(String value, _ScalarType? type, _Ctx ctx) {
-    if (RegExp(r'\n[\t ]+$').hasMatch(value)) return _quoted(value, ctx);
+    // 1. A block cannot end in whitespace unless its last line is not empty.
+    // 2. A string of whitespace only is written explicitly.
+    if (RegExp(r'\n[\t ]+$|^[\n\t ]*[\t ][\n\t ]*$').hasMatch(value)) {
+      return _quoted(value, ctx);
+    }
+    // A leading space needs an indentation indicator, which counts from the
+    // parent's indentation; at the root, the content is then indented too.
+    final startWithSpace = RegExp(r'^[\n ]* ').hasMatch(value);
     final indent = ctx.indent.isNotEmpty
         ? ctx.indent
-        : (ctx.forceBlockIndent || _documentMarker.hasMatch(value) ? '  ' : '');
-    final npm = _npmBlockString(value, type, indent, ctx);
-    if (_blockReadsBackAs(npm, indent, value)) return npm;
-    if (npm.startsWith('>')) {
-      final literal = _npmBlockString(value, _ScalarType.literal, indent, ctx);
-      if (_blockReadsBackAs(literal, indent, value)) return literal;
-    }
-    return _quoted(value, ctx);
-  }
-
-  String _npmBlockString(
-    String value,
-    _ScalarType? type,
-    String indent,
-    _Ctx ctx,
-  ) {
+        : (ctx.forceBlockIndent ||
+                  startWithSpace ||
+                  _documentMarker.hasMatch(value)
+              ? '  '
+              : '');
     final literal = type == _ScalarType.folded
         ? false
         : type == _ScalarType.literal
@@ -782,17 +770,14 @@ class _Renderer {
       if (end.endsWith('\n')) end = end.substring(0, end.length - 1);
       end = end.replaceAllMapped(_blockEndNewlines, (m) => '${m[0]}$indent');
     }
-    // The indentation indicator, from the whitespace at the value's start.
-    var startWithSpace = false;
+    // The leading line breaks are kept apart from the folding.
     var startEnd = 0;
     var startNlPos = -1;
     for (; startEnd < body.length; startEnd++) {
       final ch = body[startEnd];
-      if (ch == ' ') {
-        startWithSpace = true;
-      } else if (ch == '\n') {
+      if (ch == '\n') {
         startNlPos = startEnd;
-      } else {
+      } else if (ch != ' ') {
         break;
       }
     }
@@ -804,14 +789,25 @@ class _Renderer {
       body = body.substring(start.length);
       start = start.replaceAllMapped(RegExp(r'\n+'), (m) => '${m[0]}$indent');
     }
-    final header =
-        '${startWithSpace ? (indent.isNotEmpty ? '2' : '1') : ''}$chomp';
+    // The content is two spaces deeper than its parent node (or the root's
+    // column 0).
+    final header = '${startWithSpace ? '2' : ''}$chomp';
     if (!literal) {
-      final foldedValue = body
-          .replaceAllMapped(RegExp(r'\n+'), (m) => '\n${m[0]}')
+      // Folding turns a line break between two text lines into a space, so
+      // it is written as an empty line. More-indented lines (starting with a
+      // space or a tab, also when that is all they hold) keep the line
+      // breaks around them as they are.
+      bool isSpaced(int k) =>
+          k < body.length && (body[k] == ' ' || body[k] == '\t');
+      final text = body;
+      final foldedValue = text
           .replaceAllMapped(
-            RegExp(r'(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?'),
-            (m) => '${m[1]}${m[2] ?? ''}',
+            RegExp(r'\n+'),
+            (m) =>
+                isSpaced(text.lastIndexOf('\n', m.start - 1) + 1) ||
+                    isSpaced(m.end)
+                ? m[0]!
+                : '\n${m[0]}',
           )
           .replaceAllMapped(RegExp(r'\n+'), (m) => '${m[0]}$indent');
       final options = _foldOptions(ctx, block: true);
@@ -886,32 +882,6 @@ final _documentMarker = RegExp(r'^(%|---|\.\.\.)', multiLine: true);
 /// indentation after them.
 final _blockEndNewlines = RegExp(r'(^|(?<!\n))\n+(?!\n|$)');
 
-/// Whether the flow scalar [text] (its continuation lines indented) reads
-/// back as [value].
-bool _readsBackAs(String text, String value) {
-  try {
-    return loadYaml(text) == value;
-  } on YamlException {
-    return false;
-  }
-}
-
-/// Whether the block scalar [block] (its lines after the header indented by
-/// [indent]) reads back as [value] as the value of a key two columns left of
-/// its lines (the header's indentation indicator counts from there).
-bool _blockReadsBackAs(String block, String indent, String value) {
-  // A block always ends its line in the file; keep chomping counts on it.
-  final doc = indent.length >= 2
-      ? '${' ' * (indent.length - 2)}x: $block\n'
-      : '$block\n';
-  try {
-    final read = loadYaml(doc);
-    return (read is YamlMap ? read['x'] : read) == value;
-  } on YamlException {
-    return false;
-  }
-}
-
 bool _lineLengthOverLimit(String str, int lineWidth, int indentLength) {
   if (lineWidth <= 0) return false;
   final limit = lineWidth - indentLength;
@@ -969,8 +939,18 @@ String _foldFlowLines(String text, String indent, _FoldMode mode, _Fold o) {
   var escEnd = -1;
   String? at(int n) => n >= 0 && n < text.length ? text[n] : null;
   if (mode == _FoldMode.block) {
+    // The first line is written after the indent, which is not part of
+    // [text], so it is more-indented when it starts with a space or a tab.
+    if (text[0] == ' ' || text[0] == '\t') {
+      i = text.indexOf('\n');
+      if ((i == -1 ? text.length : i) > end) overflow = true;
+      if (i == -1) {
+        if (overflow) o.onOverflow?.call();
+        return text;
+      }
+    }
     i = _consumeMoreIndentedLines(text, i, indent.length);
-    if (i != -1) end = i + endStep;
+    if (i != -1) end = i + indent.length + endStep;
   }
   for (String? ch; (ch = at(i += 1)) != null;) {
     if (mode == _FoldMode.quoted && ch == r'\') {

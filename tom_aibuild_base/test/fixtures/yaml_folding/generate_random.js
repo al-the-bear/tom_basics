@@ -1,6 +1,6 @@
 const path = require('path'), fs = require('fs');
-// Random documents rendered by npm yaml (the TypeScript API's writer) at the
-// widths 0, 80 and 120. Usage: node generate_random.js <tom_aiom_ts_api folder> <out json> <documents>
+// Random documents rendered by the TypeScript API's yaml (the fork
+// al-the-bear/tom_yaml) at the widths 0, 80 and 120. Usage: node generate_random.js <tom_aiom_ts_api folder> <out json> <documents>
 const [api, out, count] = process.argv.slice(2);
 const yaml = require(path.join(api, 'node_modules/yaml'));
 let seed = 12345;

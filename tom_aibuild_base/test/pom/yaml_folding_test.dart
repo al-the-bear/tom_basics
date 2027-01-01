@@ -5,11 +5,12 @@
 /// The expected texts in `test/fixtures/yaml_folding/` were rendered by the
 /// TypeScript API's own writers (`generate.js`: `renderQueueEntry`,
 /// `renderQueueInboxItem`, the prompt panel's and the chat variables'
-/// writers) and by npm `yaml` for random documents (`generate_random.js`);
-/// regenerate them with those scripts when the TypeScript side changes.
-/// Where npm writes a text that reads back as another string
-/// (`departures.json`), the POM departs from it and writes one that keeps
-/// the value.
+/// writers) and by its `yaml` for random documents (`generate_random.js`);
+/// regenerate them with those scripts when the TypeScript side changes. Its
+/// `yaml` is the fork `al-the-bear/tom_yaml` (tag `v2.9.1-tom.1`), whose
+/// every text reads back as its value; `departures.json` holds the strings
+/// npm's yaml 2.9.1 writes as text that reads back as another value, with
+/// that text (`npm`) and the fork's (`fork`).
 ///
 /// Test IDs: AIBBAS-YFL-1..8.
 library;
@@ -141,36 +142,32 @@ void main() {
     );
   });
 
-  test('AIBBAS-YFL-6: random documents render as npm yaml renders them at '
-      'the widths 0, 80 and 120, wherever npm\'s text reads back as its '
-      'value; where it does not, the POM\'s does', () {
+  test('AIBBAS-YFL-6: random documents render byte for byte as the '
+      'TypeScript side\'s yaml renders them at the widths 0, 80 and 120, and '
+      'read back as their value', () {
     final cases = jsonDecode(_text('random.json')) as List<Object?>;
     final failures = <String>[];
-    var departures = 0;
     for (final (i, c) in cases.indexed) {
       final m = c! as Map<String, Object?>;
       final got = renderYamlDocument(m['doc'], lineWidth: m['w']! as int);
-      if (_readsBack(m['text']! as String, m['doc'])) {
-        if (got != m['text']) failures.add('case $i at width ${m['w']}');
-      } else {
-        departures++;
-        if (!_readsBack(got, m['doc'])) {
-          failures.add('case $i at width ${m['w']} does not read back');
-        }
+      if (got != m['text']) failures.add('case $i at width ${m['w']}');
+      if (!_readsBack(got, m['doc'])) {
+        failures.add('case $i at width ${m['w']} does not read back');
       }
     }
     expect(failures, isEmpty, reason: failures.join('\n'));
     expect(cases, hasLength(75));
-    expect(departures, lessThan(cases.length ~/ 2));
   });
 
-  test('AIBBAS-YFL-8: where npm yaml writes a text that reads back as another '
-      'string, the POM writes one that reads back as the value', () {
+  test('AIBBAS-YFL-8: where npm yaml 2.9.1 writes a text that reads back as '
+      'another string, the POM writes the fork\'s text, which reads back as '
+      'the value', () {
     final departures = jsonDecode(_text('departures.json')) as List<Object?>;
     for (final d in departures.cast<Map<String, Object?>>()) {
       final doc = d['doc']! as Map<String, Object?>;
       final got = renderYamlDocument(doc, lineWidth: 120);
       expect(_readsBack(d['npm']! as String, doc), isFalse, reason: '$doc');
+      expect(got, d['fork']);
       expect(_readsBack(got, doc), isTrue, reason: got);
     }
     expect(departures, hasLength(3));
