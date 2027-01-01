@@ -84,6 +84,10 @@ committed JSON schemas of the build files and of the model's JSON
 | `ShippedImportsRule` | `dart.shipped-imports` | [The shared validations](#the-shared-validations) |
 | `ShippedPathsRule` | `dart.shipped-paths` | [The shared validations](#the-shared-validations) |
 | `DownstreamRule` | `dart.downstream` | [The shared validations](#the-shared-validations) |
+| `ReleaseClosureRule` | `release.closure` | [The release-set rules](#the-release-set-rules) |
+| `ReleaseDriftRule` | `release.drift` | [The release-set rules](#the-release-set-rules) |
+| `ReleaseArchiveIgnoresRule` | `release.archive-ignores` | [The release-set rules](#the-release-set-rules) |
+| `BundledCopiesRule` | `release.bundled-copies` | [Bundled copies](#bundled-copies) |
 | `DocsFiguresRule` | `docs.figures` | [The marker rules](#the-marker-rules) |
 | `DocsIndexRule` | `docs.index` | [The marker rules](#the-marker-rules) |
 | `DocsPrerequisitesRule` | `docs.prerequisites` | [The marker rules](#the-marker-rules) |
@@ -111,6 +115,10 @@ committed JSON schemas of the build files and of the model's JSON
 | `ForbiddenPatternsRule` | `code.forbidden-patterns` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `AnalyzerExcludesRule` | `code.analyzer-excludes` | [Committed files and code patterns](#committed-files-and-code-patterns) |
 | `GeneratorSkewRule` | `code.generator-skew` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `DuplicatedDocLinesRule` | `code.duplicated-doc-lines` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `CliOptionsRule` | `docs.cli-options` | [Committed files and code patterns](#committed-files-and-code-patterns) |
+| `TodoCitationsRule` | `docs.todo-citations` | [The section, path and file rules](#the-section-path-and-file-rules) |
+| `RegisterIdsRule` | `docs.register-ids` | [The section, path and file rules](#the-section-path-and-file-rules) |
 | `AiShapeRule` | `ai.shape` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
 | `AiReferencesRule` | `ai.references` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
 | `AiClaimsRule` | `ai.claims` | [The `_ai` scope: the todo corpus](#the-_ai-scope-the-todo-corpus) |
@@ -171,6 +179,12 @@ pinned. Node is needed on every host for Markdown.
 
 ## The link and reference rules
 
+`buildkit :md-links` lists the links of Markdown files with the same verdicts
+(`lib/src/check/markdown_links.dart`: a missing target `noFile` as `links.dead`
+reports it, a fragment no heading or id defines `noAnchor` as `links.anchor`
+reports it), and `buildkit :md-relink` rewrites links to moved documents by
+mappings, on the same library.
+
 | Rule | Run class | What it checks |
 | --- | --- | --- |
 | `links.dead` | `repository` | a relative link whose target is not on disk; a link into a repository `repos.yaml` lists but this host has not cloned is not judged |
@@ -211,7 +225,7 @@ until its count is lowered.
 | Rule | Run class | What it checks |
 | --- | --- | --- |
 | `locks.tracked` | `project` | an application package (a tracked `bin/*.dart`, or a Flutter app with a tracked `lib/main.dart`) tracks its `pubspec.lock`: `.ignored` when git ignores it (fixed by `buildkit :locks --apply`, the anchored `!/pubspec.lock` re-include), `.untracked` when it is not added |
-| `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4) |
+| `locks.current` | `project` | no hosted `tom_*` resolution of an application's tracked lock is behind the newest version on pub.dev that the package's constraint allows (`.stale`, DP-part-rules-4); its settings `everyLock`, `undeclaredPaths` and `floors` (below) widen it (`.undeclared-path`, `.floor`) |
 | `locks.sdk` | `project` | an application's SDK minimum in `pubspec.yaml` (`environment:` `sdk:`, `flutter:`) is not below what its tracked lock needs (`sdks:`): `.below`, fixed by raising the constraint to the lock's range — below it, `pub get --enforce-lockfile` fails on SDKs the package claims to support |
 | `locks.path` | `project` | every package an application's tracked lock takes by path (a path dependency or a `pubspec_overrides.yaml`) is recorded at the version that package's `pubspec.yaml` declares: `.stale` names the package, the recorded and the declared version and the repair — after a release of the path package `pub get --enforce-lockfile` refuses the lock. A path package without a pubspec or a version is not judged; a frozen fixture is exempt by its place (test and example folders are no applications) or by a `checks:` exception |
 
@@ -241,6 +255,25 @@ package, so the resolution is stale and `buildkit :locks --upgrade` moves it. Th
 are never cached; offline `locks.current` throws `RuleCannotRun`, and its item
 is reported `skip`, `cannot-run`, with the reason, never cached and not failing
 the run.
+
+Three settings of `locks.current` widen it for a repository whose libraries,
+samples and fixtures run against their locks too; all three are off by default:
+
+- `everyLock: true` judges every lock in the project's folder and below — a
+  library's ignored lock, a nested sample or fixture (the walk of
+  `buildkit :locks --check --all`, skipping `tom_skip.yaml` folders and a lock
+  without a pubspec) — not only an application's tracked lock;
+- `undeclaredPaths: true` reports a direct `tom_*` dependency a judged lock
+  resolves from a path its pubspec does not declare (`.undeclared-path`; a
+  package with a `pubspec_overrides.yaml` declares there): the package tests
+  against a working tree while its pubspec names a release, and `pub get`
+  repairs it;
+- `floors: {packages: [...], surfaces: [...]}` reports a sample or example — a
+  package below a `surfaces` path (relative to the workspace folder) or in a
+  folder named `example` or `examples` — that declares one of `packages` with a
+  floor below its newest release on pub.dev, or with none (`.floor`, on the
+  `pubspec.yaml`): a sample is what a new project copies, so its floor names the
+  release it runs against.
 
 ### The repair
 
@@ -471,7 +504,9 @@ backlog of them.
 
 | Id | Run class | Holds |
 | --- | --- | --- |
-| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`). A file may declare its home document (below); a declaration it does not take is `.home` |
+| `docs.section-refs` | `repository` | a `§ n` reference names a document a reader can open (`.bare`; a number after a work-item word, `.work-item`) and a section that document has (`.missing-section`); a Dart comment cites no document outside its repository (`.outside`, unless `crossRepository`); a rule heading `## [file.md § n] …` of an instruction or guideline file (`headingFiles`) names a file the guideline reader finds — the workspace folder's guidelines, the root's, then the root's documents — (`.guideline-file`) and a section it has, by number or title (`.guideline-section`). Standards (`standards`: RFC, ISO, …) and configured specification names (`namedDocuments`) name their own document; a cited file name is looked up in the workspace folder (`documentIndex`). A file may declare its home document (below); a declaration it does not take is `.home`. With `convention` (a name or a list; default `default`, the questions above) set to `index-md`, a documentation set whose `index.md` owns its citation convention is resolved by that convention (a bare `§N` is the citing document, five ways a document name governs a citation, the `<!-- section-cite: exhibit … -->` exemption): `indexMd` names the set, paths relative to the workspace folder — `index` (the folder holding `index.md`; its `*.md` are the set), `corpusDocuments`, `readmes`, `docFolders` (Markdown read recursively), `sources` (source trees whose comments are read), `shortNames` (a short name and the document it stands for, `SOM: som_multiplatform_spec_model.md`), `closure` (package folders whose citing README, `doc/` Markdown or source tree must be reached by a list) and `coveredFolders`; findings `.no-such-section`, `.stale-exhibit` (an exhibit id excusing no citation on its line), `.uncovered`, `.bad-setting` |
+| `docs.todo-citations` | `repository` | every quest-todo id the configured documents cite (inline code of the todo-id shape, discovered rather than enumerated) names exactly one open todo of the configured quests: `.closed` (completed or cancelled, wherever filed), `.ambiguous` (a bare stem several todos carry: write the date code), `.unresolved`; the inline exemptions `<!-- todo-cite: provenance -->` (the line also cites an open todo) and `<!-- todo-cite: history -->` (a history document) excuse a closed citation, never an ambiguous one. Settings, relative to the workspace folder: `docFolders` (`*.md` directly inside), `markdownFolders` (recursive), `documents`, `questsRoot` (default `_ai/quests`), `quests` (default every quest; stems are unique only within a quest), `vocabulary` (tokens of the id shape that are no todo ids); unset, nothing is read; `.bad-setting` for a missing folder or an empty corpus; never cached |
+| `docs.register-ids` | `repository` | every id of a family (`prefix`, e.g. `OE-`; `suffix`, default a number with an optional letter) cited under `roots` (folders read for `.dart`, `.md`, `.yaml`, `.yml`, `.json`, build and generated folders skipped; files) has a row of the register (`register: {file, section}`: the table in the section whose heading title is or starts with `section`, an id defined by each row's first inline-code span): `.undefined`, a row defining an id twice `.duplicate`, the heading gone `.no-register`, `.bad-setting`. One direction only: a register keeps rows nothing cites; paths relative to the workspace folder; never cached |
 | `docs.source-paths` | `repository` | a `**Source:**` pointer names a path that exists in the document's own folder, the repository, the Tom root or `roots` (`.unresolved`); a backticked `lib/src/<dir>/` claim names a directory that exists or one a removal record (`removalRecords`) names (`.unrecorded`); changelogs are left out by default |
 | `docs.line-citations` | `project` | a Dart comment, an SVG figure or a navigating document (`README.md`, `doc/`, `guides`) names a thing, not a line: `file.ext:42` (`.cross`) or `line 42` with no file (`.self`); the citable extensions are those of the repository's files (`vocabulary`, `extensions`) |
 | `docs.toc` | `repository` | a contents heading (`headings`, default `Table of Contents`) lists every section of its level (`.missing`), no entry that resolves to no heading (`.stale`), in the document's order (`.order`) |
@@ -607,6 +642,79 @@ dependency has an entry too, cloned on demand (`hosts: []`).
 | `forks.pins` | `workspace` | every consumer an entry lists exists (`.missing-consumer`), pins the fork at the recorded ref (`.not-pinned`, `.ref-mismatch`) or takes its package (`.not-consumed`), at the branch the fork follows (`.branch-mismatch`); every tracked pubspec of the workspace's repositories that takes a fork — git, path or version — is listed (`.unrecorded`), and a git dependency on the forks' owner names a fork entry (`.unknown-fork`); never cached |
 | `forks.names` | `workspace` | GitHub answers each fork's recorded `owner/name` with itself: a rename leaves a redirect behind (`.renamed`), a name answering nothing is `.missing`; a token in `GITHUB_TEST_TOKEN` or `GITHUB_TOKEN` buys rate limit; unreachable is `cannotRun`, never a pass |
 
+## Bundled copies
+
+`release.bundled-copies` (run class `project`) holds the copies a project
+bundles of another repository's files — packed packages, copied resources, a
+compiled binary — to that repository's committed HEAD, and names the command
+that repacks each. Its settings, in the project's `buildkit.yaml`: `source`,
+the source repository (a git checkout, relative to the project), and `copies`,
+one entry per copy with `name`, `kind` and `repack`; without them the rule does
+nothing.
+
+- **`kind: commit`** — `record` (a JSON file of the project; one `*` segment
+  makes one copy per match, named by the matched folder) names the source commit
+  the copy was taken at (`commit`, a dotted key) and whether it held uncommitted
+  changes (`dirty`). It is `.stale` when a file under `sources` (git pathspecs
+  relative to the source repository, `:(glob)` and `:(exclude)` magic included)
+  changed between that commit and HEAD, when the copy was dirty, or when a
+  recorded value differs from a JSON file's field at HEAD (`values: [{record,
+  file, field}]`); `overrides` names a `pubspec_overrides.yaml` whose path
+  siblings add their `lib/**.dart` and `pubspec.yaml`. A record without a
+  commit, or with one the source lacks, is `.unmeasured`; no record is
+  `.missing`.
+- **`kind: file`** — `files` maps each copy in the project to its source file,
+  compared byte for byte with the source at HEAD (`.stale`, `.missing`,
+  `.unmeasured` when the source is not at HEAD).
+
+HEAD is the reference because a repack takes the committed state: another
+session's working-tree edit is not reported as a due repack. A setting the rule
+cannot read is `.bad-setting`; the rule is never cached. The VS Code extension
+configures its copies of ai_build this way (the SOM TypeScript packages, the
+CodeSpecs resources, the `tomspecs` binary).
+
+## The release-set rules
+
+A release set is a fixed set of packages released together; its
+**release-set manifest** names them. The three rules run on a repository
+whose settings name the manifest (`manifest`, a path relative to the
+repository); without it they do nothing.
+
+| Rule | Run class | What it checks |
+| --- | --- | --- |
+| `release.closure` | `repository` | the members' dependency closure: no edge — `dependencies` (recursed), `dev_dependencies` and overrides (`pubspec.yaml`, `pubspec_overrides.yaml`) of a member, `dependencies` of an approved crossing with local source — lands on a name a `forbid` pattern matches (`.forbidden`, allowlisted or not); an edge to a workspace-authored name (`workspace_prefixes`) is a member or an approved crossing (`.unapproved-workspace`); a `path:` dependency resolves to the member's directory (`.path-mismatch`); the manifest agrees with itself and the tree (`.manifest`: a member or crossing matching a forbid pattern, a missing pubspec, a `name:` other than its key, a missing `source_only` directory, a manifest that does not read). Third-party names are permitted; never cached |
+| `release.drift` | `repository` | every Dart member is at the tree of the commit its version was published from: the earliest commit that set its current `version:` (`git log -S` over its `pubspec.yaml`), or the `published_from:` record for that version when the commit is in `HEAD`'s history; files changed since (`git diff <commit> HEAD` over the member, hidden paths and `.pubignore`d paths not counted) are `.unacknowledged` unless `unpublished_drift:` names the member with a reason; a version no commit set is `.no-version-commit`; an `unpublished_drift:` entry naming no member is `.unknown-acknowledgement`. Each member's history is read in the repository that holds it; never cached |
+| `release.archive-ignores` | `repository` | `dart pub publish --dry-run` in every publishable Dart member names no file git tracks that a `.gitignore` drops from the archive (`.dropped` at the file); a dry run that does not list the archive is `.not-run`. A file meant to stay out belongs in the `.pubignore`, which pub reports nothing about; `dart` is the executable (default `dart`); never cached |
+
+**The release-set manifest** (YAML; the members' directories relative to the
+workspace root):
+
+```yaml
+release_set:                 # the Dart members: name -> directory
+  tom_specs_core: tom_ai/ai_build/tom_specs_core
+source_only:                 # non-Dart members, held to existence
+  - tom_ai/ai_build/tom_som_c_runtime
+allow:                       # approved crossings: published to pub.dev
+  tom_build_base:
+    path: tom_ai/basics/tom_build_base   # local source: walked through
+    reason: The CLI base; published, consumed hosted.
+forbid:                      # never reachable, exact or prefix*
+  - tom_brain_*
+workspace_prefixes:          # names that are workspace-authored
+  - tom_
+unpublished_drift:           # member -> why it is behind pub.dev
+  tom_doc_specs: >-
+    A buildkit.yaml change only; published with the next release.
+published_from:              # member -> the commit a version was published from
+  tom_code_specs: {version: '0.20.1', commit: 'becaec52'}
+```
+
+`release_set`, `source_only`, `allow`, `forbid` and `workspace_prefixes` are
+required (an empty list says "none"); every `allow` entry needs its `reason`.
+The rules came from tom_specs_clitool's gates (`tom_specs` checksplit5); its
+`tool/release_set.yaml` is the first manifest, named for `tom_ai/ai_build` in
+the workspace's `buildkit_master.yaml`.
+
 ## Build files, stamps and test roots
 
 | Rule | Run class | What it checks |
@@ -643,6 +751,8 @@ file's folder.
 | `code.forbidden-patterns` | `project` (`code`, `workspace`) | a configured code shape is used only by its owners (`.<name>` per pattern): `patterns` of `{name, regex (one or a list), files?, exclude?, owners?, exempt?, message}`, read on the code with comments and strings blanked (`.dart`), group 1 the name reported, `owners` the package folders that may use it, `exempt` the note on the line or above that lifts one (default `<name>: ok`); never cached |
 | `code.analyzer-excludes` | `project` (Dart) | an `analyzer: exclude:` entry of `analysis_options.yaml` that hides a `.dart` file of the package's own `lib/` carries a `hides:` note in the comment block above it or its trailing comment (`.unannotated`); measuring what an entry hides stays a manual run (lift it, analyze, count) |
 | `code.generator-skew` | `workspace` (warning) | every package holding generated bridges (`*.b.dart`) resolves the newest bridge generator any of them resolves (`.behind`, from its `.dart_tool/package_config.json`); with `mixedWriters: true` also a package whose bridges carry more than one generator's stamp (`.mixed-writers`: the generator leaves unchanged files untouched, so mixed stamps are normal); never cached |
+| `code.duplicated-doc-lines` | `project` | the doc-comment lines every source of `files` states alike (two or more files or folders relative to the project, a folder meaning its `.dart` files; each `///` line over 45 characters, its text without the marker and indentation) are held to the committed `baseline` (relative to the project; one line per record, blank lines and `#` comments ignored), a ratchet that may shrink and never grow: a shared line the baseline lacks is `.new` (a new fork: move what it explains to one place both cite, or add the line to the baseline by hand when the shared wording is meant), a baseline line no longer shared is `.stale-baseline`, which `--fix` drops; a source holding no doc line, fewer than two sources or no baseline file is `.bad-setting`; unset, nothing is read; never cached |
+| `docs.cli-options` | `project` | a tom_build_base tool's README command table (the section of `readme`, default `README.md`, whose heading is `heading`, up to the next heading of its level or above; a row whose first cell is a command in backticks, `` `:name` `` or `` `name` ``, its last cell naming the options `` `--option` ``, a value placeholder after the name allowed, `` `--option <value>` ``) against the tool's own `--dump-definitions` (run in the project with the list `command`, e.g. `[dart, run, bin/tool.dart]`), both ways: a declared command without a row (`.missing-row`), a row naming no declared command (`.unknown-command`), a declared option its row does not name (`.undocumented-option`), a named option the command does not declare (`.unknown-option`); a tool that does not print its definitions is `.not-run`, a missing heading, README or command `.bad-setting`; unset (`heading`), nothing is read; never cached |
 
 ## The `_ai` scope: the todo corpus
 

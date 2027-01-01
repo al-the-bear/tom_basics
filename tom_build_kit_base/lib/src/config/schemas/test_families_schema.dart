@@ -296,24 +296,27 @@ const platformSchema = SchemaNode(
     ),
     'build-args': SchemaNode(
       description:
-          'Build arguments; `{dart-version}` is this host\'s Dart version.',
+          'Build arguments; `{dart-version}` is this host\'s Dart version, '
+          '`{flutter-version}` its Flutter version (read only when used; a '
+          'profile using it is skipped on a host without flutter).',
       type: 'object',
       additionalProperties: SchemaNode(type: 'string'),
     ),
     'mounts': SchemaNode(
-      description: 'Project folder to container path, mounted read-only.',
+      description:
+          'Project folder to container path: mounted read-only, or copied in with `closure`.',
       type: 'object',
       additionalProperties: SchemaNode(type: 'string'),
     ),
     'prepare': SchemaNode(
       description:
-          'Commands run on this machine first, in the project; `{out}` is the run\'s folder, mounted at `/check`.',
+          'Commands run on this machine first, in the project; `{out}` is the run\'s folder, at `/check` in the container; `{dart-version}` and `{flutter-version}` are filled as in `build-args`.',
       type: 'array',
       items: SchemaNode(type: 'string'),
     ),
     'closure': SchemaNode(
       description:
-          'Write the project\'s `path:` dependency closure (folders relative to the workspace, mounted at `/src`) to `/check/closure.txt`.',
+          'Copy the project\'s `path:` dependency closure in instead of mounting anything: the files git does not ignore in each folder, with the repository and workspace markers, archived on this machine, copied into the container as `/packages.tar` and unpacked at `/src` before the command; the run\'s folder and the `mounts` are copied in, `/check` copied back after the run; the folders, relative to `/src`, in `/check/closure.txt`.',
       type: 'boolean',
     ),
     'env': _env,

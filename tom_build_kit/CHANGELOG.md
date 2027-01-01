@@ -13,6 +13,129 @@
   `package:tom_build_kit/unreferenced_exports.dart` is gone: the audit is in
   `package:tom_build_kit_base/commands.dart`.
 
+## 1.122.0
+
+### Added
+
+- On tom_aibuild_base ^0.63.0: `{version}` in an apt entry's `debs:` is the
+  version of its `version-file:` (`pubspec.yaml`, `package.json`), so the
+  entry takes one release folder's packages
+  (`release/{version}/deb/*.deb`); `{version}` without `version-file:` fails
+  the entry. BK-PKR-19.
+
+## 1.121.0
+
+### Added
+
+- `:release --kind apt --suite <suite>[,<suite>]` includes the packages into
+  the suites named only (each one of the entry's, else refused);
+  `conf/distributions` lists every suite of the entry, so the others keep
+  what they hold (a release to `testing` first, `stable` later). `--suite`
+  with another kind is refused (exit 2).
+- On tom_aibuild_base ^0.62.0: an apt entry's `key-name:` names the exported
+  public key files (`<key-name>.gpg`, `.asc`; default the origin, now quoted,
+  so an origin with spaces works), and `{suite}` in its `description:` is
+  each suite's Description.
+
+### Fixed
+
+- The apt release copies the keyring into its container without an agent's
+  sockets (`S.*`) and macOS `._` files (it used `cp -a`, which a live agent
+  socket breaks), owned by the container's root (`--no-same-owner`: gpg warned
+  of an unsafe home), and exports the key with `gpg --batch`.
+  BK-PKR-11, BK-PKR-17, BK-PKR-18.
+
+## 1.120.7
+
+- On tom_aibuild_base ^0.61.0: the rule `release.bundled-copies` (tom_specs
+  checksplit11).
+
+## 1.120.6
+
+- On tom_aibuild_base ^0.60.0: `locks.current` takes the settings
+  `everyLock`, `undeclaredPaths` and `floors` (tom_specs checksplit10).
+
+## 1.120.5
+
+### Added
+
+- `:md-links` (the inline links to local files of Markdown files and
+  folders, each with the verdict `links.dead` / `links.anchor` give it;
+  `--dead`, `--json`) and `:md-relink` (links rewritten to moved or copied
+  documents by `--map` mappings; `--dry-run`), on tom_aibuild_base ^0.59.0's
+  `markdown_links.dart`. From tom_specs_clitool's `:md-links` and
+  `:md-relink` (tom_specs checksplit9).
+
+## 1.120.4
+
+### Changed
+
+- On tom_aibuild_base ^0.58.0: `buildkit :check` carries the citation rules
+  `docs.todo-citations` and `docs.register-ids`, and `docs.section-refs`
+  takes the `index-md` convention.
+
+## 1.120.3
+
+### Changed
+
+- On tom_aibuild_base ^0.57.0 and tom_build_base 2.84.2: `buildkit :check`
+  carries the rule `docs.cli-options` (a tool's README command table
+  against its `--dump-definitions`), and `--dump-definitions` writes valid
+  YAML.
+
+## 1.120.2
+
+### Changed
+
+- On tom_aibuild_base ^0.56.0: `buildkit :check` carries the rule
+  `code.duplicated-doc-lines` (the doc lines forked sources state alike,
+  held to a committed baseline that may shrink and never grow).
+
+## 1.120.1
+
+### Fixed
+
+- `:diskcare` starts a Docker image's 7 days when its history first sees
+  the image, not at the image's build date. A pulled image is built
+  upstream, often weeks before it comes here, so the first run would have
+  removed images pulled or used in the last week.
+
+## 1.120.0
+
+### Added
+
+- `buildkit :diskcare [--dry-run] [--json]` keeps a machine's disk from
+  filling up; it is meant to run once a day (al_the_bear diskcare8).
+  - It measures every ztmp, the build, `.dart_tool` and Rust target folders,
+    the Go build cache, Docker (images, build cache, volumes, Docker.raw),
+    the tom_binaries `.git`, `~/Backups/bigbeast` and the free space, and
+    compares them with the day before (`~/.tom/diskcare/history.json`).
+  - It deletes, by its rules, only what no process holds and git does not
+    track: the publish probes, ztmp entries by the ztmp rule, Rust targets
+    above 10 GB, the Go cache above 10 GB, `build/` and `.dart_tool/` of
+    projects whose sources did not change for 2 days, and Docker images no
+    container used for 7 days (by name and tag, never a prune), plus build
+    cache older than 7 days.
+  - It reports what grew, what it deleted and what needs the user, as text
+    or JSON. Below 100 GB free it posts a Needs-attention warning.
+  - It never deletes source code, uncommitted work, backups, Docker volumes
+    or containers, the Trash, `/Library`, `~/.omlx`, or anything not on its
+    list.
+
+## 1.119.1
+
+### Fixed
+
+- On tom_build_base ^2.84.1: a `shell` step, a pipeline argument or any
+  shell command holding a double quote works on Windows (Dart's escaping
+  of a quote is no longer handed to `cmd`).
+
+### Added
+
+- On tom_aibuild_base ^0.55.0: `buildkit :check` carries the release-set
+  rules `release.closure`, `release.drift` and `release.archive-ignores`
+  (opt-in per repository through their setting `manifest`).
+
 ## 1.119.0
 
 ### Added

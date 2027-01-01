@@ -21,16 +21,19 @@ void main() {
         expect(yaml, contains('global_options: []'));
       });
 
-      test('BLDBAS-SER-1-B: Serializes explicit pipeline_name [2026-02-28]', () {
-        const tool = ToolDefinition(
-          name: 'buildkit',
-          pipelineName: 'bktool',
-          description: 'Build toolkit',
-        );
+      test(
+        'BLDBAS-SER-1-B: Serializes explicit pipeline_name [2026-02-28]',
+        () {
+          const tool = ToolDefinition(
+            name: 'buildkit',
+            pipelineName: 'bktool',
+            description: 'Build toolkit',
+          );
 
-        final yaml = ToolDefinitionSerializer.toYaml(tool);
-        expect(yaml, contains('pipeline_name: bktool'));
-      });
+          final yaml = ToolDefinitionSerializer.toYaml(tool);
+          expect(yaml, contains('pipeline_name: bktool'));
+        },
+      );
 
       test('BLDBAS-SER-2: Serializes features correctly [2026-02-27]', () {
         const tool = ToolDefinition(
@@ -50,18 +53,21 @@ void main() {
         expect(yaml, contains('verbose: true'));
       });
 
-      test('BLDBAS-SER-3: Serializes minimal features correctly [2026-02-27]', () {
-        const tool = ToolDefinition(
-          name: 'simple',
-          description: 'Simple',
-          features: NavigationFeatures.minimal,
-        );
+      test(
+        'BLDBAS-SER-3: Serializes minimal features correctly [2026-02-27]',
+        () {
+          const tool = ToolDefinition(
+            name: 'simple',
+            description: 'Simple',
+            features: NavigationFeatures.minimal,
+          );
 
-        final yaml = ToolDefinitionSerializer.toYaml(tool);
+          final yaml = ToolDefinitionSerializer.toYaml(tool);
 
-        expect(yaml, contains('project_traversal: false'));
-        expect(yaml, contains('verbose: true'));
-      });
+          expect(yaml, contains('project_traversal: false'));
+          expect(yaml, contains('verbose: true'));
+        },
+      );
 
       test('BLDBAS-SER-4: Serializes global options [2026-02-27]', () {
         const tool = ToolDefinition(
@@ -396,6 +402,49 @@ void main() {
     });
 
     group('round-trip', () {
+      test('BLDBAS-SER-19: every description reads back as written through '
+          'loadYaml, in block and in flow context [2026-12-31]', () {
+        const texts = [
+          'Leave a link [n] to each appendix entry.',
+          'Overwrite answers, comments or replies.',
+          'A {brace} and a: colon',
+          'A back\\slash and a "quote" and an \'apostrophe\'',
+          '- leading dash',
+          'true',
+          '42',
+          '',
+          'trailing space ',
+          'two\nlines\tand a tab',
+          'plain text stays plain',
+        ];
+        final tool = ToolDefinition(
+          name: 'quoting',
+          description: texts.first,
+          commands: [
+            for (var i = 0; i < texts.length; i++)
+              CommandDefinition(
+                name: 'c$i',
+                description: texts[i],
+                options: [
+                  OptionDefinition.option(name: 'o', description: texts[i]),
+                ],
+              ),
+          ],
+        );
+        final yaml = ToolDefinitionSerializer.toYaml(tool);
+        final y = loadYaml(yaml) as YamlMap;
+        for (var i = 0; i < texts.length; i++) {
+          final c = (y['commands'] as YamlMap)['c$i'] as YamlMap;
+          expect('${c['description'] ?? ''}', texts[i], reason: yaml);
+          expect(
+            '${((c['options'] as YamlList).single as YamlMap)['description'] ?? ''}',
+            texts[i],
+            reason: yaml,
+          );
+        }
+        expect(yaml, contains('description: plain text stays plain'));
+      });
+
       test(
         'BLDBAS-SER-17: toYaml then fromYamlMap preserves structure [2026-02-27]',
         () {

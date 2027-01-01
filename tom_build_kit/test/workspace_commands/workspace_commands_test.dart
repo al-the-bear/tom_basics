@@ -1,5 +1,5 @@
-/// The workspace commands `:publish`, `:doc-index`, `:licenses` and
-/// `:doctor` as buildkit offers them: registered with an executor, and
+/// The workspace commands `:publish`, `:doc-index`, `:licenses`, `:doctor`
+/// and `:diskcare` as buildkit offers them: registered with an executor, and
 /// their help (description, details, exit codes, examples) printed by
 /// `buildkit :<command> --help`.
 ///
@@ -13,7 +13,7 @@ import 'package:tom_build_kit/src/v2/buildkit_runner.dart';
 import 'package:tom_build_kit/src/v2/buildkit_tool.dart';
 
 void main() {
-  const names = ['publish', 'doc-index', 'licenses', 'doctor'];
+  const names = ['publish', 'doc-index', 'licenses', 'doctor', 'diskcare'];
 
   test('BK-WSC-1: each command is defined with its details, exit codes and '
       'examples, and has an executor [2026-12-27]', () {
@@ -34,6 +34,7 @@ void main() {
       'doc-index': ['package-index:start', '--check'],
       'licenses': ['NOT_MEASURED', '--offline', '--write'],
       'doctor': ['package_config.json', '--summary'],
+      'diskcare': ['history.json', '--dry-run', '--json'],
     };
     for (final name in names) {
       final out = StringBuffer();

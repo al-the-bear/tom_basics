@@ -143,7 +143,11 @@ const releaseSchema = SchemaNode(
             'snapshot: a repository\'s committed tree (or a workspace) as one commit in a public repository; apt: Debian packages into an APT repository (reprepro); vsix: assets of a GitHub release; website: build, test and push the built tree.',
         enumValues: releaseKinds,
       ),
-      'description': SchemaNode(type: 'string'),
+      'description': SchemaNode(
+        description:
+            'What the release is; in an apt entry the Description of each suite, `{suite}` replaced by the suite\'s name.',
+        type: 'string',
+      ),
       'source': SchemaNode(type: 'string'),
       'workspace': SchemaNode(type: 'string'),
       'url': SchemaNode(type: 'string'),
@@ -154,6 +158,11 @@ const releaseSchema = SchemaNode(
       'architectures': _strings,
       'origin': SchemaNode(type: 'string'),
       'key': SchemaNode(type: 'string'),
+      'key-name': SchemaNode(
+        description:
+            'apt: the base name of the exported public key files (`<key-name>.gpg`, `.asc`); default the origin.',
+        type: 'string',
+      ),
       'gnupg': SchemaNode(type: 'string'),
       'debs': _strings,
       'extra-files': _copies,
@@ -162,7 +171,11 @@ const releaseSchema = SchemaNode(
       'title': SchemaNode(type: 'string'),
       'files': _strings,
       'version-tag': SchemaNode(type: 'string'),
-      'version-file': SchemaNode(type: 'string'),
+      'version-file': SchemaNode(
+        description:
+            'vsix, apt: the file `{version}` comes from (`package.json`, `pubspec.yaml`); in `version-tag:` (vsix) and `debs:` (apt).',
+        type: 'string',
+      ),
       'build': _strings,
       'test': _strings,
       'dir': SchemaNode(type: 'string'),

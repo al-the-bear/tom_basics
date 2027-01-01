@@ -160,6 +160,159 @@ A breaking change: it is published as the next minor above `main`'s version at t
   record's `allOf` rules when they have no definition of their own, and an
   optional field admitting null through an `anyOf` with a `null` branch.
 
+## 0.63.0
+
+### Added
+
+- An apt `release:` entry takes `version-file:`: `{version}` in its `debs:`
+  is that file's version (`ReleaseEntry.versionFile`, as a vsix entry's
+  `version-tag:`). AIBBAS-PKR-3.
+
+## 0.62.0
+
+### Added
+
+- An apt `release:` entry takes `key-name:` (the base name of the exported
+  public key files, `<key-name>.gpg` and `.asc`; default the origin), and its
+  `description:` may carry `{suite}`, replaced per suite
+  (`ReleaseEntry.keyName`, `ReleaseEntry.suiteDescription`; the
+  `buildkit_master.yaml` schema knows both). AIBBAS-PKR-3.
+
+## 0.61.0
+
+### Added
+
+- `release.bundled-copies`: the copies a project bundles of another
+  repository's files (a packed package with a commit record, copied files, a
+  per-platform binary) against that repository's committed HEAD, each named
+  with its repack command (`.stale`, `.unmeasured`, `.missing`), configured in
+  the project's `buildkit.yaml`. From tom_specs_clitool's
+  `tomspecs :gate-extension-bundles` (tom_specs checksplit11).
+
+## 0.60.0
+
+### Added
+
+- `locks.current` (version 2) takes three settings, off by default:
+  `everyLock` (every lock in the project's folder and below, libraries and
+  nested samples and fixtures, tracked or not), `undeclaredPaths` (a direct
+  `tom_*` dependency resolved from a path the pubspec does not declare,
+  `.undeclared-path`) and `floors` (`{packages, surfaces}`: a sample or example
+  declaring a listed package below its newest release on pub.dev, or with no
+  floor, `.floor`). They carry the questions of tom_specs_clitool's frozen-lock
+  guard (tom_specs checksplit10).
+- `walkPackages` (every package below a folder, with or without a lock, the
+  folders `walkLocks` skips skipped), `declaredPathDependencies` and
+  `constraintFloor`.
+
+## 0.59.0
+
+### Added
+
+- `markdown_links.dart`: the links of Markdown files listed with their
+  verdicts (`readMdLinks`, `MdLink`, `markdownFiles`) — a missing target
+  `noFile` exactly as `links.dead` reports it (`notCloned` for a repository
+  this host has not cloned), a fragment no heading, HTML id or DocSpecs id
+  defines `noAnchor` exactly as `links.anchor` reports it — and moved by
+  mappings (`MdRelinkMapping`, `relinkMarkdown`, `MdRelinked`): the library
+  behind `buildkit :md-links` and `:md-relink`. From tom_specs_clitool's
+  `md_links_cli.dart` (tom_specs checksplit9).
+- `notClonedRepositories` (the link rules' list of repositories `repos.yaml`
+  lists and this host has not cloned) and `findModelRoot` are exported.
+
+## 0.58.0
+
+### Added
+
+- The rules `docs.todo-citations` (a quest-todo id a document set cites names
+  exactly one open todo of the configured quests: `.closed`, `.ambiguous`,
+  `.unresolved`, the inline `todo-cite` exemptions, a token vocabulary) and
+  `docs.register-ids` (an id of a family, `prefix`, cited under `roots` has a
+  row of its register table, `register: {file, section}`: `.undefined`,
+  `.duplicate`, `.no-register`), both repository rules configured per
+  documentation set, paths relative to the workspace folder.
+- `docs.section-refs` takes `convention` (a name or a list; `default`, the
+  questions it always asked, and `index-md`): a documentation set whose
+  `index.md` owns its citation convention, configured in `indexMd` (`index`,
+  `corpusDocuments`, `readmes`, `docFolders`, `sources`, `shortNames`, and the
+  corpus closure `closure` / `coveredFolders`): `.no-such-section`,
+  `.stale-exhibit`, `.uncovered`.
+- The libraries behind them (`citation_coverage.dart`, `register_ids.dart`,
+  `section_citations.dart`, `todo_citations.dart`), exported. From
+  tom_specs_clitool's citation gates (tom_specs checksplit8).
+
+## 0.57.0
+
+### Added
+
+- The rule `docs.cli-options` (project): a tom_build_base tool's README
+  command table (the section headed `heading` of `readme`) names exactly the
+  commands the tool's `--dump-definitions` declares (run with `command`),
+  and each row exactly its command's options (`.missing-row`,
+  `.unknown-command`, `.undocumented-option`, `.unknown-option`). From
+  tom_specs_clitool's `test/entrypoint_options_test.dart` (tom_specs
+  checksplit7).
+
+## 0.56.0
+
+### Added
+
+- The rule `code.duplicated-doc-lines` (project): the doc-comment lines two
+  or more sources state alike (`files`, files or folders relative to the
+  project) are held to a committed `baseline` that may shrink and never
+  grow; a new shared line is `.new`, a baseline line no longer shared
+  `.stale-baseline`, which `--fix` drops. From tom_specs_clitool's
+  `:gate-spec-tree-duplication` (tom_specs checksplit6).
+
+### Documentation
+
+- `platform:` profiles with `closure: true`: the schema descriptions of
+  `closure`, `mounts` and `prepare`, `PlatformTarget`'s documentation and
+  `doc/test_families.md` describe the closure copied in as an archive
+  (testkit 1.39.0): nothing mounted, the files git does not ignore with
+  the repository and workspace markers in `/packages.tar`, unpacked at
+  `/src` before the command, the run's folder and the mounts copied in,
+  `/check` copied back (build_tom platfcopy1).
+
+## 0.55.2
+
+### Documentation
+
+- `platform:` profiles: the schema descriptions of `build-args` and
+  `prepare` and `doc/test_families.md` name `{flutter-version}`, this
+  host's Flutter version (from `flutter --version --machine`), which
+  testkit 1.38.0 fills beside `{dart-version}`. It is read only when the
+  profile uses it; a profile using it is skipped on a host without flutter.
+
+## 0.55.1
+
+### Fixed
+
+- The release-set rules read the manifest's member directories against the
+  workspace folder holding the repository (its nearest
+  `buildkit_master.yaml`), not the Tom root: in a workspace folder below the
+  root every member was reported missing.
+- `release.archive-ignores` reads the dry run of current pub, which puts an
+  explanation and blank lines between the warning and the file list: it
+  named the explanation's first line instead of the file.
+
+## 0.55.0
+
+### Added
+
+- The release-set rules (repository, opt-in through the setting `manifest`,
+  a release-set manifest relative to the repository): `release.closure` (the
+  members' dependency closure: forbidden names, unapproved workspace
+  crossings, path mismatches, the manifest against the tree),
+  `release.drift` (every member at the tree of the commit its version was
+  published from, or acknowledged under `unpublished_drift:`) and
+  `release.archive-ignores` (no tracked file dropped from a member's archive
+  by a `.gitignore`, asked of `dart pub publish --dry-run`). The libraries
+  behind them (`ReleaseManifest`, `checkReleaseClosure`,
+  `computeReleaseDrift`, `checkPubArchiveIgnores`) moved here from
+  tom_specs_clitool's gates (tom_specs checksplit5). `doc/check_runner.md`
+  § The release-set rules documents them and the manifest.
+
 ## 0.54.0
 
 ### Added

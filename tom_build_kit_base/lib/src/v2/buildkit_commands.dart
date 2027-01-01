@@ -1497,7 +1497,7 @@ const releaseCommand = CommandDefinition(
       'buildkit_master.yaml): snapshot, apt, vsix, website',
   details: '''
 `buildkit :release --kind <kind> [<name> ...] [--repo <path>]
-[--allow-dirty]` publishes the `release:` entries of that kind: those
+[--allow-dirty] [--suite <suite>[,<suite>]]` publishes the `release:` entries of that kind: those
 named, else those of the repository `--repo` names, else those of the
 repository holding the current folder, else every entry of the kind. A
 `buildkit_master.yaml` holds the entries of its own repository at its top
@@ -1512,10 +1512,16 @@ relative to the repository.
   the same. With `workspace:` it runs `buildkit :skill-release
   <workspace>`.
 - `apt`: the `debs:` included into each of the `suites:` of the APT
-  repository `url:` with reprepro (in an ubuntu:24.04 container, signed
-  with `key:` from the keyring `gnupg:`, default TSM_APT_GNUPGHOME or
-  `~/.tom/apt/gnupg`), the public key exported, the `extra-files:` copied
-  in, pushed as one orphan commit.
+  repository `url:` (with `--suite`, only into the suites named, each one
+  of the entry's; the others keep what they hold) with reprepro (in an
+  ubuntu:24.04 container, signed with `key:` from the keyring `gnupg:`,
+  default TSM_APT_GNUPGHOME or `~/.tom/apt/gnupg`; the keyring copied in
+  without an agent's sockets), every suite in `conf/distributions` with
+  Origin and Label `origin:` and the Description `description:`
+  (`{suite}` replaced by the suite), the public key exported as
+  `<key-name>.gpg` and `.asc` (default the origin), the `extra-files:`
+  copied in, pushed as one orphan commit. `{version}` in `debs:` is the
+  version of `version-file:`.
 - `vsix`: the repository committed and pushed, then the `files:` uploaded
   to the GitHub release `tag:` of `repository:` (created when missing,
   `--clobber`), and to `version-tag:` with the version of `version-file:`.
@@ -1547,6 +1553,12 @@ and publishes nothing.
       name: 'allow-dirty',
       description: 'A snapshot or vsix release with uncommitted changes',
     ),
+    OptionDefinition.option(
+      name: 'suite',
+      description:
+          'apt: include the packages into these suites only (comma-separated)',
+      valueName: 'suite',
+    ),
   ],
   supportsProjectTraversal: false,
   supportsGitTraversal: false,
@@ -1555,6 +1567,7 @@ and publishes nothing.
   examples: [
     'buildkit :release --kind snapshot uam-public --dry-run',
     'buildkit :release --kind apt --repo app_secrets_manager',
+    'buildkit :release --kind apt --suite testing --dry-run',
     'buildkit :release --kind vsix',
     'buildkit :release --kind website --dry-run',
   ],

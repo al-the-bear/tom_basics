@@ -106,6 +106,51 @@ Map<String, String> directConstraints(String pubspecText) {
   return out;
 }
 
+/// The dependencies a `pubspec.yaml` declares with a `path:` key, in
+/// `dependencies`, `dev_dependencies` or `dependency_overrides`. A pubspec
+/// that does not parse declares none.
+Set<String> declaredPathDependencies(String pubspecText) {
+  final Object? doc;
+  try {
+    doc = loadYaml(pubspecText);
+  } on YamlException {
+    return const {};
+  }
+  if (doc is! Map) return const {};
+  return {
+    for (final section in [
+      'dependencies',
+      'dev_dependencies',
+      'dependency_overrides',
+    ])
+      if (doc[section] case final Map<Object?, Object?> deps)
+        for (final e in deps.entries)
+          if (e.value case final Map<Object?, Object?> v
+              when v.containsKey('path'))
+            '${e.key}',
+  };
+}
+
+/// The lowest version [constraint] allows (`^1.2.0`, `>=1.2.0 <2.0.0`, a
+/// bare version), or null when it has none (`any`, `<2.0.0`) or does not
+/// parse.
+String? constraintFloor(String constraint) {
+  final VersionConstraint parsed;
+  try {
+    parsed = VersionConstraint.parse(_unquotedConstraint(constraint));
+  } on FormatException {
+    return null;
+  }
+  return switch (parsed) {
+    final Version v => '$v',
+    final VersionRange r when r.min != null => '${r.min}',
+    _ => null,
+  };
+}
+
+String _unquotedConstraint(String c) =>
+    c.trim().replaceAll(RegExp('^["\']|["\']\$'), '');
+
 /// The version constraint of a dependency's value in a pubspec: a string, a
 /// `hosted` map's `version`, `any` for an empty value; null for a path, git
 /// or sdk dependency.

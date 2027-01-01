@@ -1,6 +1,7 @@
 /// The executors of the buildkit tool: tom_build_kit_base's generic ones
-/// and those of the commands that stay with buildkit (check, model, the ws
-/// commands, the fleet skills, the merge drivers).
+/// and those of the commands that stay with buildkit (check, model, the
+/// Markdown links, diskcare, the ws commands, the fleet skills, the merge
+/// drivers).
 library;
 
 import 'package:tom_build_base/tom_build_base.dart';
@@ -9,6 +10,7 @@ import 'package:tom_build_kit_base/commands.dart';
 import 'binaries/binaries_executors.dart';
 import 'buildkit_hooks.dart';
 import 'executors/check_executor.dart';
+import 'executors/md_links_executor.dart';
 import 'executors/model_executor.dart';
 import 'merge_drivers/merge_drivers_commands.dart' show mergeDriverExecutors;
 import 'skill/ai/ai_commands.dart' show aiSkillExecutors;
@@ -26,6 +28,7 @@ import 'skill/stash/stash_commands.dart' show stashSkillExecutors;
 import 'ws/ws_install_command.dart' show WsInstallExecutor;
 import 'ws/ws_push.dart';
 import 'ws/ws_repo_cleanup.dart';
+import 'workspace_commands/diskcare/diskcare.dart';
 import 'ws/ws_update.dart';
 
 /// Every executor of buildkit, by command name; installs buildkit's
@@ -36,6 +39,9 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     ...createBuildKitBaseExecutors(),
     checkCommandName: CheckExecutor(),
     modelCommandName: ModelExecutor(),
+    mdLinksCommandName: MdLinksExecutor(),
+    mdRelinkCommandName: MdRelinkExecutor(),
+    diskcareCommandName: DiskcareExecutor(),
     'ws-push': WsPushExecutor(),
     'ws-update': WsUpdateExecutor(),
     'ws-repo-cleanup': WsRepoCleanupExecutor(),

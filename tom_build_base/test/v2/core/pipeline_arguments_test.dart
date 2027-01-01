@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:tom_build_base/tom_build_base.dart' show ProcessRunner;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
@@ -129,6 +130,35 @@ none:
     });
   });
 
+  group('cmd on Windows', () {
+    test('BLDBAS-PARG-11: a cmd command line carries its double quotes as '
+        '%TOM_CMD_QUOTE%; on Windows a quoted path and %CD% work through '
+        'ProcessRunner.runShell', () async {
+      expect(tomCmdArguments('echo "a b" > "x y.txt"'), [
+        '/s',
+        '/c',
+        'echo %TOM_CMD_QUOTE%a b%TOM_CMD_QUOTE% > %TOM_CMD_QUOTE%x y.txt'
+            '%TOM_CMD_QUOTE%',
+      ]);
+      expect(tomCmdArguments(r'dir C:\work\'), ['/s', '/c', r'dir C:\work\ ']);
+      expect(tomCmdEnvironment({'A': '1'}), {'A': '1', 'TOM_CMD_QUOTE': '"'});
+      if (!Platform.isWindows) return;
+      final dir = await Directory.systemTemp.createTemp('bb parg ');
+      try {
+        final file = '${dir.path}\\out file.txt';
+        final result = await ProcessRunner.runShell(
+          'echo "a & b" > "$file" && type "$file" && echo %CD%',
+          workingDirectory: dir.path,
+        );
+        expect(result.exitCode, 0, reason: result.stderr);
+        expect(result.stdout, contains('"a & b"'));
+        expect(result.stdout, contains(dir.path));
+      } finally {
+        await dir.delete(recursive: true);
+      }
+    });
+  });
+
   group('execution', () {
     late Directory tempRoot;
     late File master;
@@ -191,13 +221,11 @@ none:
 
       expect(await run(const []), [':all']);
       expect(await run(const [':test', ':licences']), [':test', ':licences']);
-      if (!Platform.isWindows) {
-        expect(await run(const ['two words', "it's", r'$HOME']), [
-          'two words',
-          "it's",
-          r'$HOME',
-        ]);
-      }
+      expect(await run(const ['two words', "it's", r'$HOME']), [
+        'two words',
+        "it's",
+        r'$HOME',
+      ]);
     });
 
     test('BLDBAS-PARG-9: a handler step (d4rt) gets the arguments quoted in '

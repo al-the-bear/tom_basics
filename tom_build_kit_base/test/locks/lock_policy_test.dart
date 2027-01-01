@@ -6,7 +6,8 @@
 /// the fixture tree are tested with the check engine in tom_aibuild_base
 /// (test/check/lock_rules_test.dart).
 ///
-/// Test IDs: AIBBAS-LCK-1..11, 15, 18..21 (12..14, 16, 17 with the rules in tom_aibuild_base).
+/// Test IDs: AIBBAS-LCK-1..11, 15, 18..21 (12..14, 16, 17, 22..26 with the
+/// rules in tom_aibuild_base).
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -377,8 +378,7 @@ dependency_overrides:
       final own = await assess(
         lock({'dep': ('hosted', '1.1.0'), 'tom_r': ('hosted', '1.0.0')}),
         index,
-        pubspec:
-            'name: c\ndependencies:\n  tom_r: ^1.0.0\n  dep: ">=1.0.0 <1.2.0"\n',
+        pubspec: 'name: c\ndependencies:\n  tom_r: ^1.0.0\n  dep: ">=1.0.0 <1.2.0"\n',
       );
       expect(held(own), [
         (
@@ -492,10 +492,10 @@ dependency_overrides:
         [for (final a in apps) (a.path, a.tool)],
         [('app', 'flutter'), ('tool', 'dart')],
       );
-      expect([for (final x in skipped) x.name], [
-        'tom_build_base',
-        'tom_webwork_testkit',
-      ]);
+      expect(
+        [for (final x in skipped) x.name],
+        ['tom_build_base', 'tom_webwork_testkit'],
+      );
       for (final x in skipped) {
         expect(x.reason, contains('convenience CLI'));
       }
@@ -595,9 +595,9 @@ dependency_overrides:
         '1.1.0',
         '1.2.0',
       ]);
-      final kept =
-          jsonDecode(File(p.join(tmp.path, 'tom_old.json')).readAsStringSync())
-              as Map<String, Object?>;
+      final kept = jsonDecode(
+        File(p.join(tmp.path, 'tom_old.json')).readAsStringSync(),
+      ) as Map<String, Object?>;
       expect(kept['at'], now.toIso8601String());
       // A lock resolving 1.2.0, which the recent answer lacks: read again
       // once; a known version reads nothing.
@@ -648,9 +648,8 @@ dependency_overrides:
         'tom_pc_new_other-9.0.0',
         'tom_pc_known-1.1.0',
       ]) {
-        Directory(
-          p.join(pubCache, 'hosted', 'pub.dev', dir),
-        ).createSync(recursive: true);
+        Directory(p.join(pubCache, 'hosted', 'pub.dev', dir))
+            .createSync(recursive: true);
       }
       // Read ten minutes ago, before 1.2.0 was released: still recent.
       for (final name in ['tom_pc_new', 'tom_pc_known']) {

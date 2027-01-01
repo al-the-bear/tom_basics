@@ -709,6 +709,7 @@ Built-in commands run the respective tools directly via their Dart implementatio
 | `doc-index` | Write the package section of the workspace folder's `_doc/README.md` from the package tree; `--check` (see [Doc-index, Licenses and Doctor Commands](#doc-index-licenses-and-doctor-commands)) |
 | `licenses` | The licence overview of every repository and package of the tree: GPL anywhere, missing licences in public repositories, mismatches; `--write` |
 | `doctor` | Check the pub cache and the package configs that read it for missing or damaged packages |
+| `diskcare` | Measure disk use, compare it with the day before, delete by its rules only what nothing uses, and report (see [Diskcare Command](#diskcare-command)) |
 | `publisher` | Show publishing status for all projects |
 | `git` | Run git commands across all workspace repositories |
 | `gitstatus` | Show each repository: branch, changes, ahead / behind `origin/<expected branch>`, detached, off branch, upstream off its pin (`--json`) |
@@ -1627,6 +1628,40 @@ bk :licenses --write ztmp/licences.md
 bk :doctor --summary
 ```
 
+### Diskcare Command
+
+**`diskcare`** keeps a machine's disk from filling up; it is meant to run once a day (on mbp a timed prompt of the
+extension starts it). It walks the Tom root above the current folder.
+
+- **Measures** every `ztmp`, the `build`, `.dart_tool` and Rust `target` folders, the Go build cache, Docker (images,
+  build cache, volumes, `Docker.raw`), the `.git` of every `tom_binaries`, `~/Backups/bigbeast` and the free space.
+  Each day is kept in `~/.tom/diskcare/history.json` (90 days) and compared with the day before.
+- **Deletes**, only what no process holds (one `lsof` snapshot, taken again just before deleting) and git does not
+  track:
+
+  | Rule | What goes |
+  | --- | --- |
+  | `publish-scratch` | `ztmp/dependents_check/*` and `published_tests_<date>` copies in the root's ztmp, untouched for a day |
+  | `ztmp` | the top-level entries of every ztmp by the ztmp rule: tracked, held, naming an open todo, named by a tracked file or an open todo: kept; tool-named and untouched for 24 hours, or named by the rule (`<quest>_<yymmdd>_...`, `<yymmdd>_...`, a closed todo) and older than 3 days: deleted; anything else: listed for you |
+  | `rust-target` | a Rust `target/` (beside a `Cargo.toml`, or a `.cargo/config.toml` `target-dir`) above 10 GB, when no `cargo` or `rustc` runs |
+  | `go-cache` | the Go build cache above 10 GB, with `go clean -cache`, when no go command runs |
+  | `project-build` | `build/` and `.dart_tool/` of a Dart project whose sources (any file outside its build output) did not change for 2 days |
+  | `docker-image` | images no container (running or stopped) used for 7 days, by name and tag, an untagged build leftover by id; never `docker image prune`, never `-f`, never an image pulled by digest. The command records the images containers use each day |
+  | `docker-build-cache` | build cache older than 7 days (`docker builder prune --filter until=168h`) |
+
+- **Reports** the free space, what grew most since the day before, what it deleted and what needs you (growth the
+  measured places do not explain, Docker volumes or backups growing, ztmp entries it cannot judge), as text or with
+  `--json`. Below 100 GB free it posts one Needs-attention warning a day.
+
+It never deletes source code, uncommitted or unpushed work, backups, Docker volumes or containers, the Trash,
+`/Library`, `~/.omlx`, or anything not on its list. `--dry-run` deletes nothing and records nothing. Exit 1 when a
+deletion failed.
+
+```bash
+bk :diskcare --dry-run   # what it would delete
+bk :diskcare --json      # the run, reported for the extension
+```
+
 ### Stats Command
 
 Every buildkit command and pipeline run writes a record in the build tools' one result format (tom_build_base
@@ -1931,8 +1966,14 @@ nothing.
   findings; a line matching `allow:` is let through. Nothing is pushed when the public tree is already the same. With
   `workspace:` it runs `buildkit :skill-release <workspace>`.
 - `apt`: the `debs:` included into each of the `suites:` of the APT repository `url:` with reprepro in an ubuntu:24.04
-  container, signed with `key:` from the keyring `gnupg:` (default `TSM_APT_GNUPGHOME`, else `~/.tom/apt/gnupg`), the
-  public key exported as `<origin>.gpg` and `.asc`, the `extra-files:` copied in, pushed as one orphan commit.
+  container, signed with `key:` from the keyring `gnupg:` (default `TSM_APT_GNUPGHOME`, else `~/.tom/apt/gnupg`; copied
+  in without an agent's sockets `S.*`), the public key exported as `<key-name>.gpg` and `.asc` (`key-name:`, default
+  the `origin:`), the `extra-files:` copied in, pushed as one orphan commit. `--suite <suite>[,<suite>]` includes the
+  packages into those suites only (each must be one of the entry's), so a release goes to `testing` first and to
+  `stable` later; `conf/distributions` always lists every suite of the entry, so the others keep what they hold. Each
+  suite's Origin and Label are `origin:` (default the repository's name from `url:`), its Description is
+  `description:` with `{suite}` replaced by the suite (default the origin). `{version}` in `debs:` is the version of
+  `version-file:` (`pubspec.yaml`, `package.json`), so the entry takes one release folder's packages.
 - `vsix`: the repository committed and pushed, then the `files:` uploaded to the GitHub release `tag:` of
   `repository:` (created when missing, else `--clobber`), and to `version-tag:` with the version of `version-file:`.
 - `website`: the `build:` and `test:` commands, then the built `dir:` synced into a clone of `url:` (the `clone:`
@@ -1947,6 +1988,19 @@ release:
     source: tom_uam
     url: https://github.com/al-the-bear/tom_uam_public.git
 scopes:
+  - scope: app_secrets_manager
+    release:
+      apt:
+        kind: apt
+        url: git@github.com:al-the-bear/tom_apt_repository.git
+        suites: [stable, testing]
+        origin: Tom Secrets Manager
+        description: 'Tom Secrets Manager ({suite}; in development)'
+        key: 4D2EAD973973FB5CC5C319D12B4FC47EC92DC5ED
+        key-name: tom-secrets-manager
+        debs: ['tom_secrets_build/release/{version}/deb/*.deb']
+        version-file: tom_secrets_app/pubspec.yaml
+        extra-files: [{from: tom_secrets_build/tool/apt_repository_index.html, to: index.html}]
   - scope: tom_ai/vscode
     release:
       extension:
@@ -1963,6 +2017,7 @@ bk -p tom_vscode_extension :package --reinstall-for-testing   # build, mark and 
 bk :package --only deb --platform arm64 --dry-run             # the steps of one Debian package
 bk :release --kind snapshot uam-public --dry-run              # every check, nothing pushed
 bk :release --kind vsix                                       # the entries of this repository
+bk :release --kind apt --suite testing --dry-run              # the APT packages into testing only
 ```
 
 ### Mdformat Command

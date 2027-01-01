@@ -381,21 +381,17 @@ class ToolPipelineExecutor {
     }
     if (dryRun) return true;
 
-    final String executable;
-    final List<String> args;
-    if (Platform.isWindows) {
-      executable = 'cmd';
-      args = ['/c', command];
-    } else {
-      executable = '/bin/bash';
-      args = ['-lc', command];
-    }
-
-    final process = await Process.start(
-      executable,
-      args,
-      workingDirectory: workspaceDir,
-    );
+    final process = Platform.isWindows
+        ? await Process.start(
+            'cmd',
+            tomCmdArguments(command),
+            workingDirectory: workspaceDir,
+            environment: tomCmdEnvironment(),
+          )
+        : await Process.start('/bin/bash', [
+            '-lc',
+            command,
+          ], workingDirectory: workspaceDir);
     if (stdinContent.isNotEmpty) {
       process.stdin.write(stdinContent);
     }
@@ -670,21 +666,20 @@ class ToolPipelineExecutor {
   /// Uses [ProcessStartMode.inheritStdio] to connect the child process's
   /// stdin/stdout/stderr directly to the parent's.
   Future<int> _runShellStreaming(String command, String dir) async {
-    final String executable;
-    final List<String> args;
-    if (Platform.isWindows) {
-      executable = 'cmd';
-      args = ['/c', command];
-    } else {
-      executable = '/bin/bash';
-      args = ['-lc', command];
-    }
-    final process = await Process.start(
-      executable,
-      args,
-      workingDirectory: dir,
-      mode: ProcessStartMode.inheritStdio,
-    );
+    final process = Platform.isWindows
+        ? await Process.start(
+            'cmd',
+            tomCmdArguments(command),
+            workingDirectory: dir,
+            environment: tomCmdEnvironment(),
+            mode: ProcessStartMode.inheritStdio,
+          )
+        : await Process.start(
+            '/bin/bash',
+            ['-lc', command],
+            workingDirectory: dir,
+            mode: ProcessStartMode.inheritStdio,
+          );
     return process.exitCode;
   }
 

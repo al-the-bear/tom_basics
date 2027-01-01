@@ -1,4 +1,6 @@
-/// The rules `locks.current` and `locks.sdk` on the fixture tree: the check
+/// The rules `locks.current` and `locks.sdk` on the fixture tree, and the
+/// settings of `locks.current` (`everyLock`, `undeclaredPaths`, `floors`) on
+/// planted faults: the check
 /// rules over the application locks (lib/src/check/rules/lock_rules.dart),
 /// run through the check runner on a workspace discovered from
 /// ../model/fixture.dart. The lock library itself is tested in
@@ -269,6 +271,189 @@ void main() {
       expect(i.status, ResultStatus.skip);
       expect(i.subStatus, ResultSubStatus.cannotRun);
       expect(i.reason, contains('pub.dev cannot be read'));
+    });
+  });
+
+  group('locks.current settings (tom_specs checksplit10)', () {
+    late Directory tmp;
+    late String root;
+    late String index;
+    setUp(() {
+      tmp = Directory.systemTemp.createTempSync('aibb_lck_settings_');
+      root = tmp.resolveSymbolicLinksSync();
+      index = p.join(root, 'index.json');
+      // The workspace folder: `floors` surfaces are relative to it.
+      File(p.join(root, 'buildkit_master.yaml')).writeAsStringSync('name: w\n');
+      File(index).writeAsStringSync(
+        jsonEncode({
+          'packages': [
+            for (final x in [
+              ...baseIndex(),
+              pkg('tom_chain', {'1.0.0': {}, '1.2.0': {}, '2.0.0-dev.1': {}}),
+            ])
+              x.toJson(),
+          ],
+        }),
+      );
+    });
+    tearDown(() => tmp.deleteSync(recursive: true));
+
+    void write(String rel, String text) => File(p.join(root, rel))
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(text);
+
+    Future<List<String>> run(
+      String project,
+      Map<String, Object?> settings,
+    ) async {
+      const rule = LocksCurrentRule();
+      final findings = await LocksCurrentRule(indexFile: index).check(
+        RuleContext(
+          scope: RuleScope(RuleRunClass.project, project),
+          parameters: {
+            for (final x in rule.parameters) x.name: x.defaultValue,
+            ...settings,
+          },
+          snapshot: ScopeSnapshot(
+            tomRoot: root,
+            scopePath: project,
+            files: const [],
+          ),
+        ),
+      );
+      return [for (final f in findings) '${f.code} ${f.evidence} ${f.file}'];
+    }
+
+    test('AIBBAS-LCK-23: with everyLock a library\'s untracked lock and a '
+        'nested fixture\'s lock behind a release on pub.dev are stale; without '
+        'it a library is not judged [2026-12-31]', () async {
+      write(
+        'repo/lib_pkg/pubspec.yaml',
+        'name: lib_pkg\ndependencies:\n  tom_y: ^1.0.0\n',
+      );
+      write('repo/lib_pkg/pubspec.lock', consumerLock);
+      write(
+        'repo/lib_pkg/tool/gen/pubspec.yaml',
+        'name: gen\ndependencies:\n  tom_y: ^1.0.0\n',
+      );
+      write('repo/lib_pkg/tool/gen/pubspec.lock', consumerLock);
+      // A skipped folder and a lock without a pubspec are not walked.
+      write('repo/lib_pkg/build/x/pubspec.yaml', 'name: x\n');
+      write('repo/lib_pkg/build/x/pubspec.lock', consumerLock);
+      write('repo/lib_pkg/orphan/pubspec.lock', consumerLock);
+      expect(await run('repo/lib_pkg', const {}), isEmpty);
+      expect(await run('repo/lib_pkg', const {'everyLock': true}), [
+        'locks.current.stale tom_y repo/lib_pkg/pubspec.lock',
+        'locks.current.stale tom_y repo/lib_pkg/tool/gen/pubspec.lock',
+      ]);
+    });
+
+    test('AIBBAS-LCK-24: undeclaredPaths names a direct tom_* dependency '
+        'resolved from a path the pubspec does not declare; a declared path, '
+        'a transitive one and a package with pubspec_overrides.yaml are not '
+        'named [2026-12-31]', () async {
+      String pathEntry(String name, String dependency) =>
+          '  $name:\n'
+          '    dependency: "$dependency"\n'
+          '    description:\n'
+          '      path: "../$name"\n'
+          '      relative: true\n'
+          '    source: path\n'
+          '    version: "1.0.0"\n';
+      final lockText = consumerLock.replaceFirst(
+        'packages:\n',
+        'packages:\n'
+            '${pathEntry('tom_gone', 'direct main')}'
+            '${pathEntry('tom_kept', 'direct dev')}'
+            '${pathEntry('tom_deep', 'transitive')}',
+      );
+      write(
+        'repo/a/pubspec.yaml',
+        'name: a\ndependencies:\n  tom_y: ^1.1.0\n  tom_gone: ^1.0.0\n'
+            'dev_dependencies:\n  tom_kept:\n    path: ../tom_kept\n',
+      );
+      write('repo/a/pubspec.lock', lockText);
+      final settings = {'everyLock': true, 'undeclaredPaths': true};
+      expect(
+        (await run(
+          'repo/a',
+          settings,
+        )).where((x) => x.startsWith('locks.current.undeclared-path')),
+        ['locks.current.undeclared-path tom_gone repo/a/pubspec.lock'],
+      );
+      write('repo/a/pubspec_overrides.yaml', 'dependency_overrides: {}\n');
+      expect(
+        (await run(
+          'repo/a',
+          settings,
+        )).where((x) => x.startsWith('locks.current.undeclared-path')),
+        isEmpty,
+      );
+    });
+
+    test('AIBBAS-LCK-25: floors names a sample or example declaring a chain '
+        'package below its newest release on pub.dev, or with no floor; a '
+        'library, a current floor and a package off the list are not named '
+        '[2026-12-31]', () async {
+      write(
+        'repo/samples/old/pubspec.yaml',
+        'name: old\ndependencies:\n  tom_chain: ^1.0.0\n  tom_y: ^1.0.0\n',
+      );
+      write(
+        'repo/samples/none/pubspec.yaml',
+        'name: none\ndependencies:\n  tom_chain: any\n',
+      );
+      write(
+        'repo/samples/current/pubspec.yaml',
+        'name: current\ndependencies:\n  tom_chain: ">=1.2.0 <2.0.0"\n',
+      );
+      write(
+        'repo/lib_pkg/pubspec.yaml',
+        'name: lib_pkg\ndependencies:\n  tom_chain: ^1.0.0\n',
+      );
+      write(
+        'repo/lib_pkg/example/pubspec.yaml',
+        'name: ex\ndev_dependencies:\n  tom_chain: ^1.1.0\n',
+      );
+      final settings = {
+        'floors': {
+          'packages': ['tom_chain'],
+          'surfaces': ['repo/samples/'],
+        },
+      };
+      final found = [
+        for (final project in [
+          'repo/samples/old',
+          'repo/samples/none',
+          'repo/samples/current',
+          'repo/lib_pkg',
+        ])
+          ...await run(project, settings),
+      ];
+      expect(found, [
+        'locks.current.floor tom_chain repo/samples/old/pubspec.yaml',
+        'locks.current.floor tom_chain repo/samples/none/pubspec.yaml',
+        'locks.current.floor tom_chain repo/lib_pkg/example/pubspec.yaml',
+      ]);
+    });
+
+    test('AIBBAS-LCK-26: the constraint floor and the declared path '
+        'dependencies of a pubspec [2026-12-31]', () {
+      expect(constraintFloor('^1.2.0'), '1.2.0');
+      expect(constraintFloor('">=1.2.0 <2.0.0"'), '1.2.0');
+      expect(constraintFloor('1.3.0'), '1.3.0');
+      expect(constraintFloor('any'), isNull);
+      expect(constraintFloor('<2.0.0'), isNull);
+      expect(constraintFloor('not a constraint'), isNull);
+      expect(
+        declaredPathDependencies(
+          'dependencies:\n  a:\n    path: ../a\n  b: ^1.0.0\n'
+          'dev_dependencies:\n  c: {path: ../c}\n'
+          'dependency_overrides:\n  d:\n    path: ../d\n',
+        ),
+        {'a', 'c', 'd'},
+      );
+      expect(declaredPathDependencies(': not yaml ['), isEmpty);
     });
   });
 }

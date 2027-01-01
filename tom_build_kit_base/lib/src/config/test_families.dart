@@ -334,10 +334,13 @@ class CompanionApp {
 
 /// `platform:` of a test profile: [command] run in a container of [os] —
 /// [image], or built from the Dockerfile folder [dockerfile] with
-/// [buildArgs] — with [mounts] (project folder to container path, read
-/// only), the workspace mounted read-only at `/src` and the run's folder
-/// at `/check`; [prepare] runs on the host first, and with [closure] the
-/// project's `path:` dependency closure is written to `/check/closure.txt`.
+/// [buildArgs]; [prepare] runs on the host first. Without [closure] the
+/// container mounts [mounts] (project folder to container path, read only),
+/// the workspace read-only at `/src` and the run's folder at `/check`. With
+/// [closure] it mounts nothing: the project's `path:` dependency closure is
+/// archived on the host, copied in as `/packages.tar` and unpacked at
+/// `/src` before [command]; the run's folder (its `closure.txt` listing the
+/// folders) and [mounts] are copied in, and `/check` is copied back after.
 class PlatformTarget {
   const PlatformTarget({
     required this.os,

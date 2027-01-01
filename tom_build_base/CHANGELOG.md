@@ -11,6 +11,30 @@
   `tom_attention` binary stays, with its own copy of the store, until the merge
   of the agentkit migration retires it.
 
+## 2.84.2
+
+### Fixed
+
+- `--dump-definitions` writes valid YAML: a description or default holding
+  a flow indicator (`[`, `]`, `{`, `}`, `,`), a backslash, a leading
+  indicator, a reserved word (`true`, `null`, a number) or an empty string
+  is double-quoted with escapes, so it reads back as written; an option
+  description with `[n]` broke the whole document, and one with a comma
+  was split inside its `{ ... }`.
+
+## 2.84.1
+
+### Fixed
+
+- A `shell`, `shell-scan` or `stdin` pipeline step and `ProcessRunner.runShell`
+  on Windows: a command holding a double quote (a quoted path, a quoted
+  pipeline argument) failed, since Dart escapes a quote inside a process
+  argument as `\"`, which `cmd` does not read. The command now reaches
+  `cmd /s /c` with each quote written as `%TOM_CMD_QUOTE%`, which `cmd`
+  expands in the same pass as the command's own variables
+  (`tomCmdArguments`, `tomCmdEnvironment`). BLDBAS-PARG-8 runs its quoted
+  arguments on Windows too; BLDBAS-PARG-11.
+
 ## 2.84.0
 
 ### Added

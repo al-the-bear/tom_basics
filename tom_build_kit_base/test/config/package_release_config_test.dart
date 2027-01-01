@@ -56,7 +56,11 @@ scopes:
         url: https://github.com/al-the-bear/tom_apt_repository.git
         suites: [stable, testing]
         key: 4D2EAD97
-        debs: [tom_secrets_build/build/deb/*.deb]
+        origin: Tom Secrets Manager
+        key-name: tom-secrets-manager
+        description: 'Tom Secrets Manager ({suite}; in development)'
+        debs: ['tom_secrets_build/release/{version}/deb/*.deb']
+        version-file: tom_secrets_app/pubspec.yaml
         extra-files: [{from: tom_secrets_build/tool/index.html, to: index.html}]
   - scope: tom_ai/vscode
     release:
@@ -146,6 +150,20 @@ package:
     expect(apt.suites, ['stable', 'testing']);
     expect(apt.architectures, ['amd64', 'arm64']);
     expect(apt.extraFiles.single.to, 'index.html');
+    expect(apt.keyName, 'tom-secrets-manager');
+    expect(apt.versionFile, 'tom_secrets_app/pubspec.yaml');
+    expect(apt.debs, ['tom_secrets_build/release/{version}/deb/*.deb']);
+    expect(apt.origin, 'Tom Secrets Manager');
+    expect(
+      apt.suiteDescription('testing', fallback: 'x'),
+      'Tom Secrets Manager (testing; in development)',
+    );
+    expect(
+      config.release['uam-public']!.suiteDescription('stable', fallback: 'O'),
+      config.release['uam-public']!.description.isEmpty
+          ? 'O'
+          : config.release['uam-public']!.description,
+    );
     final vsix = config.scopes[1].release['extension']!;
     expect(vsix.repository, 'al-the-bear/tom_binaries');
     expect(vsix.versionTag, 'vscode-extension-v{version}');

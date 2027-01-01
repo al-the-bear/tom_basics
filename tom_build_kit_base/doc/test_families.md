@@ -25,7 +25,7 @@ A runner, a writer and an example are a family command: a string (the command al
 | `env` | Added to the environment |
 | `needs` | Programs that must be on the PATH; without one the item is skipped with the reason |
 
-`{name}` words in a command are filled where the family names them (`{corpus}`, `{output}`, `{file}`, `{app}`, `{out}`, `{id}`, `{dart-version}`). In a YAML flow mapping (`{a: b}`) a command holding one is quoted.
+`{name}` words in a command are filled where the family names them (`{corpus}`, `{output}`, `{file}`, `{app}`, `{out}`, `{id}`, `{dart-version}`, `{flutter-version}`). In a YAML flow mapping (`{a: b}`) a command holding one is quoted.
 
 ## `conformance:`
 
@@ -131,11 +131,15 @@ test-profiles:
     platform:
       os: linux                              # linux, or windows: an amd64 container running Wine
       dockerfile: tool/platform_check/linux  # or image: <name>
-      build-args: {DART_VERSION: "{dart-version}"}
+      build-args: {DART_VERSION: "{dart-version}", FLUTTER_VERSION: "{flutter-version}"}
       prepare: ["dart compile kernel tool/platform_check/check.dart -o {out}/check.dill"]
-      closure: true                          # /check/closure.txt: the path: dependency closure
+      closure: true                          # the path: dependency closure copied in, nothing mounted
       mounts: {tool/platform_check/linux: /platform}
       command: sh /platform/check.sh
 ```
 
-`prepare` runs on this machine first, in the project; `{out}` is the run's folder `testlog/families/platform_<profile>/`, mounted at `/check` (the command's output is kept there as `<profile>.log`). The workspace is mounted read-only at `/src`; with `closure` the folders the project reaches through `path:` dependencies (relative to the workspace) are written to `/check/closure.txt`, so the command copies only those. A `dockerfile` is built as `testkit-<project id>-<profile>`; `{dart-version}` is this host's Dart version. The run passes when the command exits 0. A host without Docker skips the profile with the reason. A platform needs either `image` or `dockerfile`.
+`prepare` runs on this machine first, in the project; `{out}` is the run's folder `testlog/families/platform_<profile>/`, at `/check` in the container (the command's output is kept there as `<profile>.log`). Without `closure` the container mounts the workspace read-only at `/src`, the run's folder at `/check` and each of `mounts` read-only.
+
+With `closure: true` the container mounts nothing from this machine: on Docker for Mac every read through a bind mount costs a round trip, so a large closure read through one takes an hour where a copy takes seconds. testkit archives the folders the project reaches through `path:` dependencies on this machine: in each folder the files git does not ignore (`git ls-files --cached --others --exclude-standard`, so committed build output such as a `build/` folder stays; every file of a folder outside git), plus the markers the suites find their roots by, each repository's `tom_repository.yaml` and the workspace's `buildkit_master.yaml`. It creates the container, copies in the archive as `/packages.tar`, the run's folder as `/check` and each of `mounts` with `docker cp`, and starts it: the archive is unpacked at `/src` (the workspace, or the folder holding it and every closure folder) and removed before the command runs, so the image needs `sh` and `tar`. `/check/closure.txt` lists the closure's folders relative to `/src`. After the run `/check` is copied back into the run's folder and the container is removed.
+
+A `dockerfile` is built as `testkit-<project id>-<profile>`. In `build-args` and `prepare`, `{dart-version}` is this host's Dart version and `{flutter-version}` its Flutter version (from `flutter --version --machine`). `{flutter-version}` is read only when the profile uses it, so a Dart-only profile runs on a host without Flutter; a profile that uses it is skipped with the reason on a host with no flutter on the PATH. The run passes when the command exits 0. A host without Docker skips the profile with the reason. A platform needs either `image` or `dockerfile`.

@@ -359,6 +359,7 @@ class ReleaseEntry {
     this.architectures = const ['amd64', 'arm64'],
     this.origin,
     this.key,
+    this.keyName,
     this.gnupg,
     this.debs = const [],
     this.extraFiles = const [],
@@ -378,7 +379,15 @@ class ReleaseEntry {
 
   /// One of [releaseKinds].
   final String kind;
+
+  /// What the release is; in an apt entry the Description of each suite,
+  /// `{suite}` replaced by the suite's name ([suiteDescription]).
   final String description;
+
+  /// [description] for [suite] (`{suite}` replaced), else [fallback] when
+  /// the description is empty.
+  String suiteDescription(String suite, {required String fallback}) =>
+      description.isEmpty ? fallback : description.replaceAll('{suite}', suite);
 
   // snapshot: a repository's tree (source, url) or a workspace (workspace).
 
@@ -413,7 +422,12 @@ class ReleaseEntry {
   final String? key;
   final String? gnupg;
 
-  /// The `.deb` files, globs relative to the folder.
+  /// The base name of the exported public key files (`<keyName>.gpg`,
+  /// `.asc`); null: the origin.
+  final String? keyName;
+
+  /// The `.deb` files, globs relative to the folder; `{version}` is the
+  /// version of [versionFile].
   final List<String> debs;
 
   /// Files copied into the target besides what the release writes.
@@ -432,7 +446,8 @@ class ReleaseEntry {
   /// A second release named per version (`vscode-extension-v{version}`).
   final String? versionTag;
 
-  /// Where `{version}` comes from (`package.json`, `pubspec.yaml`).
+  /// Where `{version}` comes from (`package.json`, `pubspec.yaml`): a vsix
+  /// entry's `version-tag:`, an apt entry's `debs:`.
   final String? versionFile;
 
   // website: build, test, then the built tree pushed.
@@ -495,6 +510,7 @@ class ReleaseEntry {
             : _strings(m['architectures']),
         origin: m['origin']?.toString(),
         key: m['key']?.toString(),
+        keyName: m['key-name']?.toString(),
         gnupg: m['gnupg']?.toString(),
         debs: _strings(m['debs']),
         extraFiles: PackageCopy._read(
@@ -530,8 +546,10 @@ class ReleaseEntry {
       'architectures',
       'origin',
       'key',
+      'key-name',
       'gnupg',
       'debs',
+      'version-file',
       'extra-files',
     },
     'vsix': {

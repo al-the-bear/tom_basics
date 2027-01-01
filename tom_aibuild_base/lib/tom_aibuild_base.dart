@@ -97,7 +97,9 @@ export 'src/check/rules/link_rules.dart'
         defaultLinkExcludes,
         documentAnchors,
         linkRules,
-        markdownLinks;
+        markdownLinks,
+        notClonedRepositories;
+export 'src/check/markdown_links.dart';
 export 'src/check/rules/api_name_claims.dart'
     show
         DeniedClaim,
@@ -155,6 +157,26 @@ export 'src/check/rules/shipped_paths_rule.dart'
         defaultShippedScriptDirs,
         findEscapingPathLiterals,
         notAPathMarker;
+export 'src/check/citations/citation_coverage.dart';
+export 'src/check/citations/register_ids.dart';
+export 'src/check/citations/section_citations.dart';
+export 'src/check/citations/todo_citations.dart';
+export 'src/check/rules/citation_rules.dart'
+    show RegisterIdsRule, TodoCitationsRule;
+export 'src/check/rules/cli_options_rule.dart'
+    show CliOptionsRule, cliTableRows, declaredCliCommands;
+export 'src/check/rules/duplicated_doc_lines_rule.dart'
+    show
+        DuplicatedDocLinesRule,
+        docCommentLines,
+        docLineMinLength,
+        readDocLineBaseline;
+export 'src/check/rules/bundled_copies_rule.dart' show BundledCopiesRule;
+export 'src/check/rules/release_set_rules.dart'
+    show ReleaseArchiveIgnoresRule, ReleaseClosureRule, ReleaseDriftRule;
+export 'src/check/release/release_closure.dart';
+export 'src/check/release/release_drift.dart';
+export 'src/check/release/pub_archive_ignores.dart';
 export 'src/check/rules/downstream_rule.dart' show DownstreamRule;
 export 'src/check/rules/dart_blocks_rule.dart' show DartBlocksRule;
 export 'src/check/rules/dart_samples_rule.dart' show DartSamplesRule;

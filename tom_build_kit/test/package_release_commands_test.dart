@@ -262,15 +262,13 @@ package:
           : recorder.of('docker');
       expect(built, hasLength(2));
       expect(
-        File(
-          p.join(app, 'build/deb/tom-demo_2.1.0_arm64/opt/tom-demo/app'),
-        ).existsSync(),
+        File(p.join(app, 'build/deb/tom-demo_2.1.0_arm64/opt/tom-demo/app'))
+            .existsSync(),
         isTrue,
       );
       expect(
-        File(
-          p.join(app, 'build/deb/tom-demo_2.1.0_amd64/DEBIAN/control'),
-        ).readAsStringSync(),
+        File(p.join(app, 'build/deb/tom-demo_2.1.0_amd64/DEBIAN/control'))
+            .readAsStringSync(),
         'Package: tom-demo\nVersion: 2.1.0\nSection: utils\n'
         'Priority: optional\nArchitecture: amd64\n'
         'Maintainer: Tom <tom@example.com>\nDepends: libsecret-1-0\n'
@@ -299,9 +297,8 @@ package:
         env: {'TOM_MSIX_CERT_PASSWORD': 's3cret'},
       );
       expect(code, 0, reason: out);
-      final manifest = File(
-        p.join(app, 'build/msix/staging/AppxManifest.xml'),
-      ).readAsStringSync();
+      final manifest = File(p.join(app, 'build/msix/staging/AppxManifest.xml'))
+          .readAsStringSync();
       expect(manifest, contains('Name="Tom.Demo"'));
       expect(manifest, contains('Version="2.1.0.0"'));
       expect(manifest, contains('Executable="demo.exe"'));
@@ -559,7 +556,7 @@ release:
       );
       expect(
         docker.last,
-        contains('gpg --armor --export ABCD1234 > /repo/tom.asc'),
+        contains("gpg --batch --armor --export ABCD1234 > '/repo/tom.asc'"),
       );
       expect(await git(public, ['rev-list', '--count', 'main']), '1');
       final files = await git(public, ['ls-tree', '--name-only', '-r', 'main']);
@@ -601,6 +598,138 @@ release:
       expect(recorder.of('docker'), isEmpty);
       expect(await git(public, ['rev-list', '--count', 'main']), '1');
       expect(out, contains('dry run: nothing published'));
+    });
+
+    test('BK-PKR-17: --suite includes into the suites named only while '
+        'conf/distributions keeps every suite; key-name names the key files, '
+        '{suite} fills each Description, sockets stay out of the keyring '
+        'copy; a suite not in the entry is refused [2027-01-01]', () async {
+      final public = await aptFixture();
+      masterYaml('''
+release:
+  apt:
+    kind: apt
+    url: $public
+    origin: Tom Demo
+    description: 'Tom Demo ({suite}; in development)'
+    key-name: tom-demo
+    suites: [stable, testing]
+    key: ABCD1234
+    debs: [out/*.deb]
+    extra-files: [{from: tool/index.html, to: index.html}]
+''');
+      final env = {'TSM_APT_GNUPGHOME': p.join(root.path, 'gnupg')};
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--suite',
+        'testing',
+      ], env: env);
+      expect(code, 0, reason: out);
+      expect(out, contains('into testing'));
+      final script = recorder.commands
+          .singleWhere((c) => c.first == 'docker')
+          .last;
+      expect(script, contains('includedeb testing /debs/*.deb'));
+      expect(script, isNot(contains('includedeb stable')));
+      expect(
+        script,
+        contains("gpg --batch --export ABCD1234 > '/repo/tom-demo.gpg'"),
+      );
+      expect(script, contains("> '/repo/tom-demo.asc'"));
+      expect(script, contains("--exclude='S.*'"));
+      expect(script, contains('--no-same-owner'));
+      expect(script, isNot(contains('cp -a')));
+      final conf = await git(public, ['show', 'main:conf/distributions']);
+      expect(conf, contains('Suite: stable'));
+      expect(conf, contains('Suite: testing'));
+      expect(conf, contains('Origin: Tom Demo\nLabel: Tom Demo'));
+      expect(conf, contains('Description: Tom Demo (stable; in development)'));
+      expect(conf, contains('Description: Tom Demo (testing; in development)'));
+      expect(
+        await git(public, ['log', '-1', '--format=%s', 'main']),
+        startsWith('Publish testing ('),
+      );
+
+      final (refused, refusedOut) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--suite',
+        'unstable',
+        '--dry-run',
+      ], env: env);
+      expect(refused, 1);
+      expect(refusedOut, contains('no suite unstable in the entry'));
+      final (wrongKind, _) = await buildkit([
+        ':release',
+        '--kind',
+        'vsix',
+        '--suite',
+        'testing',
+      ]);
+      expect(wrongKind, 2, reason: '--suite with another kind is refused');
+    });
+
+    test('BK-PKR-19: {version} in debs: takes the packages of the version '
+        'version-file: names; without version-file: the entry is refused '
+        '[2027-01-01]', () async {
+      final public = await aptFixture();
+      write('ws/rel/1.0.0/tom-demo_1.0.0_amd64.deb', 'old');
+      write('ws/rel/1.1.0/tom-demo_1.1.0_amd64.deb', 'new');
+      write('ws/app/pubspec.yaml', 'name: app\nversion: 1.1.0+7\n');
+      masterYaml('''
+release:
+  apt:
+    kind: apt
+    url: $public
+    suites: [stable, testing]
+    key: ABCD1234
+    debs: ['rel/{version}/*.deb']
+    version-file: app/pubspec.yaml
+''');
+      final env = {'TSM_APT_GNUPGHOME': p.join(root.path, 'gnupg')};
+      final (code, out) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--dry-run',
+      ], env: env);
+      expect(code, 0, reason: out);
+      expect(out, contains('version 1.1.0 (app/pubspec.yaml)'));
+      expect(out, contains('package rel/1.1.0/tom-demo_1.1.0_amd64.deb'));
+      expect(out, isNot(contains('1.0.0')));
+      masterYaml('''
+release:
+  apt:
+    kind: apt
+    url: $public
+    suites: [stable, testing]
+    key: ABCD1234
+    debs: ['rel/{version}/*.deb']
+''');
+      final (refused, refusedOut) = await buildkit([
+        ':release',
+        '--kind',
+        'apt',
+        '--dry-run',
+      ], env: env);
+      expect(refused, 1);
+      expect(refusedOut, contains('names {version}, but the entry has no'));
+    });
+
+    test('BK-PKR-18: aptSuitesOption reads comma-separated and repeated '
+        'values [2027-01-01]', () {
+      expect(aptSuitesOption(null), isNull);
+      expect(aptSuitesOption('testing'), ['testing']);
+      expect(aptSuitesOption('stable, testing'), ['stable', 'testing']);
+      expect(aptSuitesOption(['stable', 'testing,x']), [
+        'stable',
+        'testing',
+        'x',
+      ]);
+      expect(aptSuitesOption(' , '), isNull);
     });
 
     Future<String> vsixFixture() async {
@@ -730,9 +859,9 @@ scopes:
       expect(same, 0);
       expect(sameOut, contains('nothing to publish'));
       masterYaml(
-        File(
-          p.join(ws, 'buildkit_master.yaml'),
-        ).readAsStringSync().replaceFirst('test: [', 'test: [touch out/.env, '),
+        File(p.join(ws, 'buildkit_master.yaml'))
+            .readAsStringSync()
+            .replaceFirst('test: [', 'test: [touch out/.env, '),
       );
       final (secret, secretOut) = await buildkit([
         ':release',

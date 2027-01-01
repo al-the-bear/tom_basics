@@ -221,6 +221,33 @@ const lockWalkSkippedFolders = {
 ({List<String> packages, List<String> orphans}) walkLocks(String root) {
   final packages = <String>[];
   final orphans = <String>[];
+  _walkPackageFolders(root, (dir, names) {
+    if (names.contains('pubspec.lock')) {
+      (names.contains('pubspec.yaml') ? packages : orphans).add(dir);
+    }
+  });
+  return (packages: packages..sort(), orphans: orphans..sort());
+}
+
+/// Every package below [root], [root] included (a folder with a
+/// `pubspec.yaml`, with or without a lock), absolute and sorted; the same
+/// folders skipped as [walkLocks] skips.
+List<String> walkPackages(String root) {
+  final packages = <String>[];
+  _walkPackageFolders(root, (dir, names) {
+    if (names.contains('pubspec.yaml')) packages.add(dir);
+  });
+  return packages..sort();
+}
+
+/// Calls [visit] with every folder below [root] (and [root]) and the names
+/// it holds; a folder holding `tom_skip.yaml` is skipped with everything
+/// below it, and so are [lockWalkSkippedFolders], skipped folder names and
+/// the repository set's skipped folders.
+void _walkPackageFolders(
+  String root,
+  void Function(String dir, Set<String> names) visit,
+) {
   void walk(Directory dir) {
     final List<FileSystemEntity> entries;
     try {
@@ -230,9 +257,7 @@ const lockWalkSkippedFolders = {
     }
     final names = {for (final e in entries) p.basename(e.path)};
     if (names.contains('tom_skip.yaml')) return;
-    if (names.contains('pubspec.lock')) {
-      (names.contains('pubspec.yaml') ? packages : orphans).add(dir.path);
-    }
+    visit(dir.path, names);
     for (final e in entries) {
       if (e is! Directory) continue;
       final name = p.basename(e.path);
@@ -246,5 +271,4 @@ const lockWalkSkippedFolders = {
   }
 
   walk(Directory(root));
-  return (packages: packages..sort(), orphans: orphans..sort());
 }

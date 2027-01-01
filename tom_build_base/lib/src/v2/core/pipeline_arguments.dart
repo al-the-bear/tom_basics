@@ -92,6 +92,34 @@ String tomCmdQuote(String arg) {
   return out.toString();
 }
 
+/// The environment variable that carries a double quote into a `cmd`
+/// command line (see [tomCmdArguments]).
+const String tomCmdQuoteVariable = 'TOM_CMD_QUOTE';
+
+/// The arguments of `cmd` that run [command] as cmd reads it typed at its
+/// prompt: `/s /c` and the command with each double quote written as
+/// `%TOM_CMD_QUOTE%`. Run it with [tomCmdEnvironment].
+///
+/// Why: Dart escapes a double quote inside a Windows process argument as
+/// `\"` (the C runtime's rule), which cmd does not read, so a command
+/// holding a quote (a quoted path, a quoted pipeline argument) broke. cmd
+/// expands `%TOM_CMD_QUOTE%` in the same percent pass as the command's own
+/// variables (`%PATH%`, `%CD%`; an undefined one stays as written), and the
+/// quotes it yields are then read as quotes. A trailing backslash gets a
+/// space after it, which Dart would otherwise double.
+List<String> tomCmdArguments(String command) {
+  var line = command.replaceAll('"', '%$tomCmdQuoteVariable%');
+  if (line.endsWith(r'\')) line = '$line ';
+  return ['/s', '/c', line];
+}
+
+/// [environment] (null: the parent's alone) with [tomCmdQuoteVariable], for
+/// a process started with [tomCmdArguments].
+Map<String, String> tomCmdEnvironment([Map<String, String>? environment]) => {
+  ...?environment,
+  tomCmdQuoteVariable: '"',
+};
+
 /// The words of [text] as a POSIX shell splits them, without expansion:
 /// whitespace separates words; single quotes keep everything up to the next
 /// single quote; double quotes keep everything up to the next unescaped

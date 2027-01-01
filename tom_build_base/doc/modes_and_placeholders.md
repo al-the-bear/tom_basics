@@ -142,7 +142,7 @@ pipelines:
           - shell dart run bin/tool.dart %{args}
 ```
 
-`<tool> :pipeline ci` runs `dart run bin/tool.dart :all`; `<tool> :pipeline ci -- :test 'two words'` runs it with `:test` and `two words`. On Windows, `cmd` still expands `%NAME%` inside quotes, so an argument holding one reaches the program expanded.
+`<tool> :pipeline ci` runs `dart run bin/tool.dart :all`; `<tool> :pipeline ci -- :test 'two words'` runs it with `:test` and `two words`. On Windows the step runs as `cmd /s /c`, its double quotes carried as `%TOM_CMD_QUOTE%` (Dart's argument escaping would break them); `cmd` still expands `%NAME%` inside quotes, so an argument holding one reaches the program expanded.
 
 **Example usage in pipeline steps:**
 
