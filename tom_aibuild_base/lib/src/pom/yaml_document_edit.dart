@@ -1529,7 +1529,68 @@ String _removeAt(String text, YamlNode? doc, _Style style, List<Object> path) {
     text,
     endRange.$2 > startRange.$2 ? endRange.$2 : startRange.$2,
   );
-  return text.substring(0, _lineStart(text, start)) + text.substring(end);
+  final kept = key != null
+      ? _detachedHeadComments(
+          text,
+          _lineEndAfter(text, startRange.$2),
+          end,
+          _columnOf(text, start),
+        )
+      : '';
+  return text.substring(
+        0,
+        _attachedCommentsStart(text, _lineStart(text, start)),
+      ) +
+      kept +
+      text.substring(end);
+}
+
+/// Where the comment lines directly attached above the line at [from]
+/// start: comment lines without a blank line between them and the node,
+/// which go with it when it is removed. A comment separated by a blank line
+/// stays, and so does a trailing comment of the node before (it is on that
+/// node's line). The file's leading comment block (nothing but comments
+/// above, such as the `$schema` line) describes the file and stays too.
+int _attachedCommentsStart(String text, int from) {
+  var start = from;
+  while (start > 0) {
+    final prev = _lineStart(text, start - 1);
+    if (!RegExp(r'^[ \t]*#').hasMatch(text.substring(prev, start))) break;
+    start = prev;
+  }
+  return start == 0 ? from : start;
+}
+
+/// The comment lines a removed key's block holds before its first content
+/// line, as far as a blank line separates them from what follows (the last
+/// blank line included): they are no comment of the entry below them, so
+/// they stay where the block was, at the key's [column]; '' when there are
+/// none. The lines directly above the first content line go with the block.
+String _detachedHeadComments(String text, int from, int end, int column) {
+  final lines = <String>[];
+  var at = from;
+  while (at < end) {
+    final next = _lineEndAfter(text, at + 1 > end ? end : at + 1);
+    final line = text.substring(at, next);
+    if (!RegExp(r'^[ \t]*(#.*)?\r?\n?$').hasMatch(line)) break;
+    lines.add(line);
+    at = next;
+  }
+  var lastBlank = -1;
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].trim().isEmpty) lastBlank = i;
+  }
+  if (lastBlank < 0) return '';
+  final indent = ' ' * column;
+  return [
+    for (final l in lines.sublist(0, lastBlank + 1))
+      (l.trim().isEmpty ? '' : '$indent${l.trim()}') +
+          (l.endsWith('\r\n')
+              ? '\r\n'
+              : l.endsWith('\n')
+              ? '\n'
+              : ''),
+  ].join();
 }
 
 String _insertKey(String text, YamlNode? doc, _Style style, _InsertKey step) {

@@ -53,6 +53,12 @@ A breaking change: it is published as the next minor above `main`'s version at t
 
 ### Added
 
+- The record edit (`editYamlDocument`) removes the comment lines directly
+  attached above a removed list item or key (a comment separated by a blank
+  line, a trailing comment of the node before and the file's leading comment
+  block stay), and keeps the comments at a removed key's block head that a
+  blank line separates from its content, where the block was at the key's
+  column — as `tom_aiom_ts_api` and the extension (main's qrecfmt2).
 - The POM addresses a todo from a quest: `pomQualifiedTodoAddress`
   (`<quest>/<id>` of another quest), `Pom.findTodo` (an own id, or
   `<quest>/<id>` read in its quest; live, then archived, then deleted files),

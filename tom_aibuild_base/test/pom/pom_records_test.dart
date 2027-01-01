@@ -3,7 +3,7 @@
 /// protocol and its layers, the append-only journals, the Q&A trail's atomic
 /// files and `$schema` line, process ids and positions, memory and reviews.
 ///
-/// Test IDs: AIBBAS-PRR-1..20.
+/// Test IDs: AIBBAS-PRR-1..21.
 library;
 
 import 'dart:convert';
@@ -432,5 +432,74 @@ void main() {
         );
       },
     );
+  });
+
+  group('the YAML edit and comments', () {
+    String rm(String text, List<Object> path) =>
+        editYamlDocument(text, [YamlDocumentEdit('remove', path)]);
+
+    test('AIBBAS-PRR-21: a removed node takes its attached comments; a '
+        'separated one stays, at a removed key\'s block head at the key\'s '
+        'column (as tom_aiom_ts_api, YE-11, -12, -14)', () {
+      const record =
+          'type: folder\n# The products below.\nproducts:\n'
+          '  - id: q5_a\n    name: Q5 A\n  # the second\n'
+          '  - id: q5_b\n    name: Q5 B\nkey: Q5\n';
+      final once = rm(record, ['products', 1]);
+      expect(
+        once,
+        'type: folder\n# The products below.\nproducts:\n'
+        '  - id: q5_a\n    name: Q5 A\nkey: Q5\n',
+        reason: 'the item with its attached comment',
+      );
+      expect(
+        rm(once, ['products']),
+        'type: folder\nkey: Q5\n',
+        reason: 'the key with the comment above it',
+      );
+      expect(
+        rm(
+          'type: folder\nproducts:\n  - id: a\n  # about the rest\n\n'
+          '  # the second\n  - id: b\n  - id: c\n',
+          ['products', 1],
+        ),
+        'type: folder\nproducts:\n  - id: a\n  # about the rest\n\n'
+        '  - id: c\n',
+        reason: 'a comment separated by a blank line stays',
+      );
+      expect(
+        rm(
+          '# yaml-language-server: \$schema=x\nproducts:\n  - id: a\n'
+          'key: K\n',
+          ['products'],
+        ),
+        '# yaml-language-server: \$schema=x\nkey: K\n',
+        reason: 'the file\'s leading comment block stays',
+      );
+      expect(
+        rm(
+          'type: folder\nproducts:\n  # stays\n\n  - id: q5_a\n'
+          '    name: Q5 A\nkey: Q5\n',
+          ['products'],
+        ),
+        'type: folder\n# stays\n\nkey: Q5\n',
+        reason: 'main\'s qrecfmt2: where the list was',
+      );
+      expect(
+        rm(
+          'type: folder\nproducts:\n  # a\n\n  # b\n\n  # c\n  - id: q5_a\n'
+          'key: Q5\n',
+          ['products'],
+        ),
+        'type: folder\n# a\n\n# b\n\nkey: Q5\n',
+      );
+      expect(
+        rm('root:\n  inner:\n    # kept\n\n    a: 1\n  other: 2\n', [
+          'root',
+          'inner',
+        ]),
+        'root:\n  # kept\n\n  other: 2\n',
+      );
+    });
   });
 }
