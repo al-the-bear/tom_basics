@@ -443,7 +443,11 @@ class CheckRunner {
       options.cacheFolder ?? p.join(_workspaceFolder, verdictCacheFolder),
     );
 
-    final items = _items();
+    _all = _allItems();
+    final items = [
+      for (final item in _all)
+        if (_inSelectedScopes(item.scope.path)) item,
+    ];
     mark('selection');
     if (items.any((i) => i.rule.condition != null || i.settings.when != null)) {
       await _applyConditions(items);
@@ -603,10 +607,9 @@ class CheckRunner {
     return true;
   }
 
-  List<_Item> _items() => [
-    for (final item in _allItems())
-      if (_inSelectedScopes(item.scope.path)) item,
-  ];
+  /// Every item the selection's rules and projects give, before `--scope`
+  /// filters them: what a stale exception is judged against.
+  List<_Item> _all = const [];
 
   /// Whether scope [path] is at or below a `--scope` of the selection (any
   /// without one).
@@ -1360,9 +1363,53 @@ class CheckRunner {
     return out;
   }
 
+  /// Whether every item of rule [ruleId] that could use exception [x]
+  /// (relative to [base]) is among the run's [ran] items: the deepest item
+  /// holding the exception's path, and every item below it. A path's glob
+  /// part stands for anything below its literal prefix.
+  bool _couldAllMatch(
+    CheckException x,
+    String base,
+    String ruleId,
+    List<_Item> ran,
+  ) {
+    final resolved = p.posix.normalize(
+      [if (base.isNotEmpty) base, if (x.path != null) x.path!].join('/'),
+    );
+    final literal = <String>[];
+    for (final segment in resolved.split('/')) {
+      if (segment == '.') continue;
+      if (segment.contains(RegExp(r'[*?\[{]'))) break;
+      literal.add(segment);
+    }
+    final prefix = literal.where((s) => s.isNotEmpty).join('/');
+    final paths = model.paths;
+    final candidates = [
+      for (final i in _all)
+        if (i.rule.id == ruleId && !i.off) i,
+    ];
+    _Item? owner;
+    for (final i in candidates) {
+      if (!paths.isAtOrBelow(i.scope.path, prefix)) continue;
+      if (owner == null || owner.scope.path.length < i.scope.path.length) {
+        owner = i;
+      }
+    }
+    final needed = [
+      ?owner,
+      for (final i in candidates)
+        if (i != owner && paths.isAtOrBelow(prefix, i.scope.path)) i,
+    ];
+    String keyOf(_Item i) => '${i.rule.id}|${paths.key(i.scope.path)}';
+    final ranKeys = {for (final i in ran) keyOf(i)};
+    return needed.every((i) => ranKeys.contains(keyOf(i)));
+  }
+
   /// The exceptions that covered nothing, of the levels whose items all ran
   /// in this run: a project's when its item ran; the workspace's and a
-  /// repository's only when the run's scopes were not narrowed.
+  /// repository's only when no project, repository or path narrows the run,
+  /// and every item that could use the exception ran ([_couldAllMatch]), so
+  /// a `--scope` run never judges an exception for files it did not read.
   List<ResultItem> _staleExceptions(
     List<_Item> items,
     Set<CheckException> used,
@@ -1376,8 +1423,14 @@ class CheckRunner {
         if (used.contains(x) || !seen.add(x)) continue;
         final evaluated =
             e.origin == ConfigOrigin.project ||
-            item.scope.runClass == RuleRunClass.workspace ||
-            !options.selection.narrowsScopes;
+            ((item.scope.runClass == RuleRunClass.workspace ||
+                    !options.selection.narrowsScopes) &&
+                _couldAllMatch(
+                  x,
+                  item.base[_baseKey(e.origin, e.file)] ?? '',
+                  item.rule.id,
+                  items,
+                ));
         if (!evaluated) continue;
         stale.add(
           RuleFinding(

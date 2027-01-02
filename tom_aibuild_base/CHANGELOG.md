@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.65.2
+
+### Fixed
+
+- `checks.stale-exception` judges a workspace or repository exception only
+  when every item that could use it ran: the deepest item holding the
+  exception's literal path prefix and every item below it. A `--scope _ai`
+  run from the root no longer calls the root repository's exceptions stale
+  (it never read those files). AIBBAS-CRN-19, AIBBAS-CRN-20.
+
 ## 0.65.1
 
 ### Fixed

@@ -860,8 +860,11 @@ ai.dispatch --fix` from the Tom root. They run only when asked for, never in the
    that many findings or none. An exception past its `until` date or whose
    todo is completed is a `checks.expired-exception` finding and covers
    nothing; one that matches nothing is a `checks.stale-exception` finding (a
-   workspace or repository exception is judged only by a run whose scopes
-   were not narrowed).
+   workspace or repository exception is judged only by a run no project,
+   repository or path narrows, and only when every item that could use it
+   ran: the deepest item holding its path's literal prefix and every item
+   below it, so a `--scope` run never judges an exception for files it did
+   not read).
 6. **Result.** An item fails when it has an error finding no exception
    covers; a rule that throws is an `error` item, and the run goes on. The
    record (`CheckRun.record`) holds every item with its findings, the parts

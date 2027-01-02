@@ -3,7 +3,7 @@
 /// worker isolates, selection, exceptions, settings, `--changed`, and the
 /// first rule (config.schemas-fresh).
 ///
-/// Test IDs: AIBBAS-CRN-1..18.
+/// Test IDs: AIBBAS-CRN-1..20.
 library;
 
 import 'dart:io';
@@ -191,6 +191,26 @@ class StagedProbeRule extends CheckRule {
   Future<List<RuleFinding>> check(RuleContext context) async => [
     RuleFinding('probe', 'staged ${context.snapshot.staged}'),
   ];
+}
+
+/// A repository rule that finds nothing: its exceptions are judged on the
+/// repository items alone.
+class QuietRepositoryRule extends CheckRule {
+  const QuietRepositoryRule();
+  @override
+  String get id => 'test.quiet-repository';
+  @override
+  int get version => 1;
+  @override
+  String get title => 'quiet';
+  @override
+  String get rationale => 'a test rule';
+  @override
+  RuleRunClass get runClass => RuleRunClass.repository;
+  @override
+  RuleInputs get inputs => const RuleInputs(globs: ['**.md']);
+  @override
+  Future<List<RuleFinding>> check(RuleContext context) async => const [];
 }
 
 const _rules = [TodoMarkerRule(), ManifestRule()];
@@ -578,6 +598,93 @@ checks:
     expect(
       narrowed.record.items.where((i) => i.id == 'checks.stale-exception'),
       isEmpty,
+    );
+  });
+
+  test('AIBBAS-CRN-19: a --scope run judges an exception only when every '
+      'item that could use it ran: the item owning its path, and those '
+      'below it [2027-01-02]', () async {
+    f.write('wa/buildkit_master.yaml', '''
+checks:
+  exceptions:
+    - rule: test.todo-marker
+      path: pkg/one/**
+      reason: "one's"
+''');
+    // setUp leaves a TODO in each package: pkg/one's goes, so nothing
+    // under the exception's path is found.
+    f.write('wa/pkg/one/README.md', '# One\n');
+    Iterable<String> stale(CheckRun run) => [
+      for (final i in run.record.items)
+        if (i.id == 'checks.stale-exception')
+          for (final x in i.findings) x.message,
+    ];
+    // Scoped to another project: the owner did not run, nothing is judged.
+    expect(
+      stale(
+        await check(selection: const CheckSelection(scopes: ['wa/pkg/two'])),
+      ),
+      isEmpty,
+    );
+    // Scoped to the owner, nothing under the path: stale.
+    expect(
+      stale(
+        await check(selection: const CheckSelection(scopes: ['wa/pkg/one'])),
+      ),
+      [contains('for pkg/one/**')],
+    );
+    // A path that spans an item the run left out is not judged.
+    f.write('wa/pkg/two/README.md', '# Two\n');
+    f.write('wa/buildkit_master.yaml', '''
+checks:
+  exceptions:
+    - rule: test.todo-marker
+      path: pkg/**
+      reason: "every package's"
+''');
+    expect(
+      stale(
+        await check(selection: const CheckSelection(scopes: ['wa/pkg/one'])),
+      ),
+      isEmpty,
+    );
+    expect(stale(await check()), [contains('for pkg/**')]);
+  });
+
+  test('AIBBAS-CRN-20: an exception for a file of the outer repository is '
+      'not judged in a run scoped to a repository nested in it; scoped to '
+      'the outer one it is [2027-01-02]', () async {
+    f.write('wa/buildkit_master.yaml', '''
+checks:
+  exceptions:
+    - rule: test.quiet-repository
+      path: docs/**
+      reason: "the workspace repository's documents"
+''');
+    Iterable<String> stale(CheckRun run) => [
+      for (final i in run.record.items)
+        if (i.id == 'checks.stale-exception')
+          for (final x in i.findings) x.message,
+    ];
+    const rules = [QuietRepositoryRule()];
+    // wa/docs lies in the repository wa; wa/pkg/one is a clone inside it.
+    expect(
+      stale(
+        await check(
+          rules: rules,
+          selection: const CheckSelection(scopes: ['wa/pkg/one']),
+        ),
+      ),
+      isEmpty,
+    );
+    expect(
+      stale(
+        await check(
+          rules: rules,
+          selection: const CheckSelection(scopes: ['wa']),
+        ),
+      ),
+      [contains('for docs/**')],
     );
   });
 
