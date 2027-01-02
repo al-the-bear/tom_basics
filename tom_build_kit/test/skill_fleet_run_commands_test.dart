@@ -1,6 +1,6 @@
 // The fleet run's commands end to end (build_tom 04_wst2): the fleet parts
 // of test_symmetric_code_convergence.sh (converge, one_round, quiet, suffix,
-// guard, composite) and test_workspaces_fleet.sh (fleet-report) on a fixture
+// guard, composite) and fleet_fx_workspaces_fleet_test.dart (fleet-report) on a fixture
 // fleet of make_fixture_repos.sh, the real sub-skills on every host through
 // the stand-in ssh (nothing leaves this machine), the dry run compared with
 // tom_full_reconcile_code.sh's, and the single-host composites
@@ -259,7 +259,7 @@ void main() {
     }, skip: _skip ?? noBundle);
   });
 
-  group('BK-FRN-23 the workspaces on each host (test_workspaces_fleet.sh)', () {
+  group('BK-FRN-23 the workspaces on each host (fleet_fx_workspaces_fleet_test.dart)', () {
     test('BK-FRN-23a compared where cloned; the report names them', () async {
       final f = FleetRunFixture.build(count: 2);
       addTearDown(f.dispose);

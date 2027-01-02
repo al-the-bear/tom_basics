@@ -147,8 +147,8 @@ repos:
     expect(run.report.lookedAt, isNot(contains('gone')));
   });
 
-  // The workspace cases of the shell fixture test_workspaces_fleet.sh that
-  // the :skill-* commands decide (al_the_bear 05a_wst1).
+  // The workspace cases of the fleet fixture test
+  // fleet_fx_workspaces_fleet_test.dart that the :skill-* commands decide (al_the_bear 05a_wst1).
   test('BK-SKE-3: :skill-reconcile-code pushes a commit in an entry of a '
       'workspace\'s own list [2026-12-29]', () async {
     final f = _WsFleet(p.join(tmp.path, 'fleet'));

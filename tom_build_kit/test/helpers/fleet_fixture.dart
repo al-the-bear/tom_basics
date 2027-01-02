@@ -590,3 +590,40 @@ unmanaged:
     return fleet;
   }
 }
+
+// ------------------------------------------------------------ the Python
+
+/// The interpreter the skills run their Python with (`tom_py_interpreter`
+/// of `_lib/core_lib.sh`: one with PyYAML and jsonschema, whatever python3
+/// comes first on PATH), or null when there is none.
+final String? skillPython = () {
+  if (fleetSkills == null) return null;
+  final r = Process.runSync(fixtureBash, [
+    '-c',
+    '. "\$0/core_lib.sh" >/dev/null 2>&1 || exit 97; tom_py_interpreter; '
+        'printf %s "\${TOM_PYTHON:-}"',
+    fixturePath(fleetLib),
+  ]);
+  final py = '${r.stdout}'.trim();
+  if (r.exitCode != 0 || py.isEmpty) return null;
+  final ok = Process.runSync(py, ['-c', 'import yaml, jsonschema']);
+  return ok.exitCode == 0 ? py : null;
+}();
+
+/// [fleetSkip], else a named skip when no Python with PyYAML and jsonschema
+/// is on this machine.
+String? get pythonSkip =>
+    fleetSkip ??
+    (skillPython == null
+        ? 'no python3 with PyYAML and jsonschema on this machine'
+        : null);
+
+/// `repos.py` (or another of the skills' Python programs) run without
+/// PyYAML: `import yaml` raises ImportError, so its own reader is taken.
+List<String> withoutPyYaml(String program, List<String> args) => [
+  '-c',
+  'import runpy, sys\nsys.modules["yaml"] = None\nsys.argv = sys.argv[1:]\n'
+      'runpy.run_path(sys.argv[0], run_name="__main__")',
+  program,
+  ...args,
+];

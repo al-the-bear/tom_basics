@@ -1,9 +1,9 @@
 /// `:skill-repos`, `:skill-workspaces` and `:skill-setup-workspace` (build_tom
 /// 04_wst1): the ports of the fleet skills' `repos.py`, `tom_repos.py`,
 /// `tom_workspaces.py` and `fleet_setup.py`. The cases of their fixture
-/// tests (`test_repos_manifest.sh`, `test_tom_repos.sh`,
-/// `test_tom_repos_split.sh`, `test_tom_workspaces.sh`,
-/// `test_repos_workspaces.sh`) run on the fixture fleet of
+/// tests (`fleet_fx_repos_manifest_test.dart`, `fleet_fx_tom_repos_test.dart`,
+/// `fleet_fx_tom_repos_split_test.dart`, `fleet_fx_tom_workspaces_test.dart`,
+/// `fleet_fx_repos_workspaces_test.dart`) run on the fixture fleet of
 /// `make_fixture_repos.sh`, and each command's output is compared with its
 /// script's on the same tree, byte for byte, where Python can run them.
 ///
@@ -578,7 +578,7 @@ links:
   group('tom_repos (--check, --apply, --split)', () {
     late String root;
 
-    /// test_tom_repos.sh's tree: a root and the code clone `a` from a local
+    /// fleet_fx_tom_repos_test.dart's tree: a root and the code clone `a` from a local
     /// remote, an upstream inside it, a link, the fleet setup.
     setUp(() {
       final id = 'tr_${DateTime.now().microsecondsSinceEpoch}';
@@ -800,7 +800,7 @@ links:
     late String root;
     late String remote;
 
-    /// test_tom_workspaces.sh's tree: a root whose repos.yaml lists a
+    /// fleet_fx_tom_workspaces_test.dart's tree: a root whose repos.yaml lists a
     /// workspace cloned here (with its own repos.yaml and one repository)
     /// and one that is not.
     setUp(() {

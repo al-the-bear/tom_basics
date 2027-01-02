@@ -7,7 +7,8 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 /// repos.yaml version 2: `kind: workspace` entries whose folders hold their
 /// own `repos.yaml`, composed by [ReposManifest.read] into one view of the
 /// workspaces cloned here; [RepoSet] works on that view. The same cases as the
-/// fleet skills' fixture `test_repos_workspaces.sh` (al_the_bear wsrepos1).
+/// fleet fixture test tom_build_kit `test/fleet_fx_repos_workspaces_test.dart`
+/// runs on the skills' repos.py (al_the_bear wsrepos1).
 /// Every tree is built in a temporary folder, never the live workspace.
 ///
 /// Test IDs: BLDBAS-RWS-1..13.

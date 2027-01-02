@@ -1,7 +1,7 @@
 /// Where `_ai` and tom_binaries are, healing them, and the accepted
 /// live-driver drift (build_tom 04_wst2): the port of `ai_lib.sh`'s
 /// location part ([AiPaths]) and `_fr_ai_drift_ffable`
-/// ([aiDriftFastForwardable]). The cases of `test_ai_paths_repos_yaml.sh`
+/// ([aiDriftFastForwardable]). The cases of `fleet_fx_ai_paths_repos_yaml_test.dart`
 /// (A, B, C, D, E) — compared with the library's functions on the same
 /// root where bash runs — and of `test_ai_live_drift.sh`, plus the healing
 /// of a missing clone, link and plain clone.

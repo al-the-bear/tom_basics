@@ -1,11 +1,11 @@
 /// What `tom_workspaces.sh` and `tom_setup_workspace.sh` do beyond
 /// `:skill-workspaces` and `:skill-setup-workspace` (build_tom 04_wst2):
-/// [skillWorkspacesSkill] — the cases of `test_tom_workspaces.sh` on the
+/// [skillWorkspacesSkill] — the cases of `fleet_fx_tom_workspaces_test.dart` on the
 /// skill's command line (list, add, register with a positional url,
 /// remove) — and [skillSetupWorkspaceSkill] (show, check, this-host,
 /// write, root-url); each compared with its script on the same tree. The
 /// readers of a parsed command line ([skillWorkspacesRequestOf],
-/// [skillSetupRequestOf]) get unit cases. (`test_repos_workspaces.sh` is
+/// [skillSetupRequestOf]) get unit cases. (`fleet_fx_repos_workspaces_test.dart` is
 /// repos.py's composition, ported with `:skill-repos` as BK-SKF.)
 ///
 /// Test IDs: BK-MSK-70..84.
@@ -215,7 +215,7 @@ void main() {
     });
   });
 
-  group('test_tom_workspaces.sh', () {
+  group('fleet_fx_tom_workspaces_test.dart', () {
     setUpAll(() {
       if (codeSkip == null) buildWorkspaces();
     });
