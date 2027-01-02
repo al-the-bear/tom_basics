@@ -53,6 +53,14 @@ A breaking change: it is published as the next minor above `main`'s version at t
 
 ### Added
 
+- `package:tom_aibuild_base/kit_hooks.dart`: the `BuildKitHooks` an
+  application of buildkit's commands fills from the workspace tooling
+  (`kitHooks(tool:, version:)`: the D4rt engine, the `d4rt` pipeline step
+  `kitPipelineStepHandlers`, the API-summary check, the exported-symbol
+  reader, the quests' issue keys, the release's gitleaks check and
+  private-name pattern). buildkit and agentkit each pass only their tool
+  definition and version.
+
 - The record edit (`editYamlDocument`) removes the comment lines directly
   attached above a removed list item or key (a comment separated by a blank
   line, a trailing comment of the node before and the file's leading comment

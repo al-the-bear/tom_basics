@@ -21,7 +21,7 @@ its rules is a `ConfigProblem` and is left out. The JSON schema of
 
 ## Programs as checks
 
-A program can be a rule of `buildkit :check`: `checks: tools:` names it, with
+A program can be a rule of `agentkit :check`: `checks: tools:` names it, with
 the arguments that make it check. It runs compiled (as `buildkit :tool` runs
 it) in its project's folder; exit 0 passes, any other exit is one finding,
 `<rule>.failed`, whose message ends with the program's last line, with its last

@@ -7,9 +7,9 @@
 ///   and notarised with `--sign`) — [PackageExecutor];
 /// - `:release --kind <kind>` publishes a repository's release entries of
 ///   that kind: a snapshot of its committed tree as one commit in a public
-///   repository (or a workspace through `:skill-release`), Debian packages
-///   into an APT repository, VSIX assets of a GitHub release, a built
-///   website — [ReleaseExecutor].
+///   repository (or a workspace through agentkit's `:skill-release`), Debian
+///   packages into an APT repository, VSIX assets of a GitHub release, a
+///   built website — [ReleaseExecutor].
 ///
 /// The external programs (vsce, code, dpkg-deb, docker, makeappx, signtool,
 /// codesign, ditto, xcrun, gitleaks, gh, git push) run through a
@@ -890,9 +890,11 @@ class _ReleaseRun {
 
   // snapshot
 
+  /// A workspace snapshot is agentkit's `:skill-release` (a fleet skill,
+  /// moved out of buildkit, decision BP-5).
   Future<String?> _workspace() async {
     await _run([
-      'buildkit',
+      'agentkit',
       ':skill-release',
       e.workspace!,
       if (dryRun) '--dry-run',

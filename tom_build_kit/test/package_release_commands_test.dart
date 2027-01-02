@@ -485,7 +485,7 @@ $allow''');
 
     test(
       'BK-PKR-10: a snapshot dry run checks everything and pushes '
-      'nothing; a workspace snapshot runs :skill-release [2026-12-25]',
+      'nothing; a workspace snapshot runs the :skill-release of agentkit [2026-12-25]',
       () async {
         final (_, public) = await snapshotFixture();
         final (code, out) = await buildkit([
@@ -510,8 +510,8 @@ release:
           (await buildkit([':release', '--kind', 'snapshot', '--dry-run'])).$1,
           0,
         );
-        expect(recorder.of('buildkit'), [
-          'buildkit :skill-release tom_agent_container --dry-run --allow UAM-',
+        expect(recorder.of('agentkit'), [
+          'agentkit :skill-release tom_agent_container --dry-run --allow UAM-',
         ]);
       },
     );

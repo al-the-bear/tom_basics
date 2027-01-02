@@ -1,0 +1,8 @@
+# Default test configuration for tom_agent_kit.
+# Use expanded reporter so per-test verbose output (TestLogger) is visible.
+reporter: expanded
+
+# Run test files one at a time. The integration suites share the machine's one
+# workspace clone (tom_test_support TomWorkspaceClone), held under an exclusive
+# lock: a second suite waits for the first to release it.
+concurrency: 1

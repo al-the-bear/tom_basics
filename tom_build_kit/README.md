@@ -51,11 +51,14 @@ multi-workspace navigation — lives in `tom_build_base`.
 buildkit is a thin application: the generic build commands (their definitions,
 executors and the libraries they use) and the workspace model they read are
 the library [`tom_build_kit_base`](../tom_build_kit_base/README.md). This
-package assembles them with the commands that stay with buildkit — `:check`,
-`:model`, the `:ws-*` commands, the fleet skills (`:skill-*`) and the merge
-drivers — and fills the library's hooks (`buildkitHooks`: buildkit's
-version, the D4rt engine and the analyzer checks of `tom_aibuild_base`, the
-fleet helpers).
+package assembles them into the `buildkit` tool and fills the library's hooks
+(`buildkitHooks`, from `tom_aibuild_base`'s `kit_hooks.dart`: buildkit's
+version, the D4rt engine and the analyzer checks). The commands that need the
+workspace, fleet or project object models — `:check`, `:model`, the Markdown
+links commands, `:diskcare`, the `:ws-*` commands, the fleet skills
+(`:skill-*`) and the merge drivers — are agentkit's
+([`tom_agent_kit`](../tom_agent_kit/README.md)); buildkit refuses them with
+`moved to agentkit` and exit code 2.
 
 ### How a command flows
 
@@ -213,8 +216,6 @@ Options:
 | `:execute` | Execute a shell command in each traversed folder. |
 | `:unreferenced` | Audit the exported symbols no `lib/` or `bin/` file names, per the project's `unreferenced:` section. |
 | `:mdformat` | Format Markdown in the layout the workspace's markdownlint configuration accepts (`--check`: list what is not formatted, exit 1). |
-| `:md-links` | List the inline links to local files of Markdown files and folders, each with the verdict `links.dead` and `links.anchor` of `:check` give it (`noFile`, `noAnchor`; `notCloned` for a repository this host has not cloned); `--dead` lists only those that open nothing and exits 1 when there are, `--json` prints them as JSON. |
-| `:md-relink` | Rewrite the links of Markdown files and folders to moved or copied documents by `--map` mappings — `<name>=<location>` (every link to that file name) or `<old-location>/<name>=<location>` (only the links resolving to that file), locations read from the working directory; each link written relative to its file, its anchor, `%20` spelling and trailing `/` kept, fenced code untouched; `--dry-run` reports and writes nothing. |
 
 ### Unreferenced-export audit
 
@@ -350,41 +351,17 @@ bk :gitbranch -c feature/new
 bk :git -i -- log --oneline -5
 ```
 
-### Workspace commands
+### Commands in agentkit
 
-Keep a whole tree committed, pushed and in sync from its `repos.yaml`, on a
-quiet workspace (no session at work): `:ws-push` on the machine with the work,
-`:ws-update` on the others. Each ends with one report; every problem comes with
-the options that resolve it and the command line to repeat (`buildkit help ws`,
-`buildkit help ws-options`, `buildkit help <code>`).
-
-| Command | Description |
-| --- | --- |
-| `:ws-push [-m <msg>]` | Commit, merge and push everything this machine has, in every repository of the tree; never forced |
-| `:ws-update` | Bring every repository up to its remote: clone what is missing, merge what is incoming; nothing pushed |
-| `:ws-repo-cleanup` | Report the clones that are no entry of `repos.yaml`; `--apply` moves, `--delete` deletes the removable ones |
-
-### Fleet skill commands
-
-The per-host work of the fleet skills, under their rules, with `--json` for the
-skills to read (`buildkit help skill-json`):
-
-| Command | Description |
-| --- | --- |
-| `:skill-reconcile-code` | This host's code repositories merged with origin and pushed, as `tom_reconcile_code`; uncommitted work never committed (exit 3, `--dirty=hold`); `--targets` and `--role peer` for the rules for pull and reconcile |
-| `:skill-status` | Every repository against origin, as the fleet status probe (`--rows`: its rows) |
-| `:skill-dirty-scan` | The uncommitted work grouped as `tom_dirty_work` scans it (`--rows`, `--baseline`), the unpushed real commits; `--role peer` leaves build artefacts out |
-| `:skill-build-binaries` | The release binaries into `tom_binaries/tom/<platform>/`, buildkit itself included (`--list`: the set) |
-| `:skill-build-all-binaries` | Every binary of every project; the non-release ones into the ignored `all/<platform>/` |
-| `:skill-build-core-binaries` | The core binaries (buildkit, testkit, issuekit, the generators, tom_bs); `--as-committed` on all three: the committed state, nothing changed or committed (the fleet skill) |
-| `:skill-push-binaries` | Commit and push `tom_binaries`, rebased onto the other platforms; never forced |
-
-```bash
-bk :ws-push -m "Evening state"     # here
-bk :ws-update                      # on each other machine
-bk :ws-push --merge-branch core    # a report's repeat line
-bk :skill-build-binaries --list    # the release set and where it is declared
-```
+The workspace checks (`:check`), the model (`:model`), the Markdown links
+commands (`:md-links`, `:md-relink`), `:diskcare`, the workspace commands
+(`:ws-push`, `:ws-update`, `:ws-repo-cleanup`, `:ws-install`), the fleet skills
+(`:skill-*`, the release binaries' `:skill-build-binaries` and its siblings
+included) and the merge drivers (`:merge-drivers`, `:merge-driver`) need the
+workspace, fleet or project object models and are agentkit's
+([`tom_agent_kit`](../tom_agent_kit/README.md)), with the same names, options
+and output. buildkit refuses them: it prints that the command moved to
+agentkit, naming the `agentkit` command to run, and exits 2.
 
 ### Project selection
 
@@ -511,6 +488,7 @@ In-package guides under [`doc/`](doc/):
 | Document | What's there |
 | --- | --- |
 | [`doc/buildkit_user_guide.md`](doc/buildkit_user_guide.md) | The BuildKit orchestrator: pipelines, commands, scanning, security. |
+| [agentkit's user guide](../tom_agent_kit/doc/agentkit_user_guide.md) | The commands that moved to agentkit: `:check`, `:model`, the Markdown links, `:diskcare`, the ws commands, the fleet skills, the merge drivers. |
 | [`doc/tools_user_guide.md`](doc/tools_user_guide.md) | Reference for the individual tools: versioner, cleanup, compiler, runner, dependencies, pubget, … |
 | [`doc/git_guide_mode.md`](doc/git_guide_mode.md) | The guided (`-g` / `--guide`) mode for git commands. |
 | [`doc/standalone_guided_mode.md`](doc/standalone_guided_mode.md) | Guided mode for standalone tools beyond git. |

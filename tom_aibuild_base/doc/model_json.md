@@ -23,7 +23,7 @@ document; its schema is `buildkitModelSchema`, written as
 | `repositories` | path, class, kind, url, branch, pin, parent, where it is listed, present, on disk, worktrees |
 | `projects` | id, name, path, language, natures, version, repository, workspace folder, groups, manifests, its `buildkit.yaml` (`config`), the `buildkit_master.yaml` that governs it (`governedBy`), the effective `navigation` and `checks` (every rule's off, severity, parameters and exceptions), each setting as `{value, origin, file}` |
 | `configFiles` | every `buildkit_master.yaml` and `buildkit.yaml`: path, kind (`master`, `project`), the schema it names, its `content` |
-| `rules` | the rules of `buildkit :check` as declared: id, version, title, rationale, run class, severity and the levels that may change it, default on, parameters with default and levels |
+| `rules` | the rules of `agentkit :check` as declared: id, version, title, rationale, run class, severity and the levels that may change it, default on, parameters with default and levels |
 | `quests` | id, type, key, folder, record, repositories, products |
 | `problems`, `configProblems` | what discovery and the typed configuration found wrong |
 

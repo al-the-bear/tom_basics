@@ -242,7 +242,7 @@ folder, submodules not checked out).
 ```bash
 testkit :baseline                           # a project without testlog/: record its first run
 git submodule update --init --recursive     # a check that read too few files
-buildkit :check --rule links                # run checks from the workspace root
+agentkit :check --rule links                # run checks from the workspace root
 ```
 
 ## testkit records `--` for a test that passes

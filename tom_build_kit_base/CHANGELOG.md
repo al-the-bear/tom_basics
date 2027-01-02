@@ -2,6 +2,19 @@
 
 ## 0.1.0
 
+- What buildkit and agentkit share in their tool definitions
+  (`kit_tool.dart`): the generic commands in their order
+  (`buildKitBaseCommands`), the global options, the navigation features and
+  the help footer; the commands that moved to agentkit
+  (`movedToAgentkitCommands`, `movedToAgentkitCommandOf`,
+  `movedToAgentkitMessage`). BKB-KIT-1..3.
+- The fleet setup's reading and private-name pattern (`fleet_setup.dart`:
+  `fleetLoad`, `fleetPrivateRe`, `fleetGlobMatches`, …) and the release's
+  gitleaks check (`release_leaks.dart`: `skillReleaseLeaks`,
+  `skillReleaseMatches`, `releasePrivatePattern`), moved down from buildkit's
+  fleet skills: `:package` and `:release` need them in buildkit too.
+- A workspace snapshot of `:release --kind snapshot` runs `agentkit
+  :skill-release` (the fleet skill moved to agentkit).
 - The BKOM of the Tom build tools, moved from `tom_aibuild_base` 0.49.4 with
   its tests: the discovery of the root, repositories and projects, the typed
   build-file configuration with its schema declarations and editor, the

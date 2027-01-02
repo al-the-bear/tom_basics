@@ -188,15 +188,15 @@ repository has checked out, `release()` resets it.
 
 - A test that needs only a few packages builds them under the package's own `.dart_tool/` and runs the tool rooted
   there (`buildkit -R <fixture> -s <fixture> ...`), so the workspace is not read at all.
-- `buildkit :check --rule tests.clone-root` reports a build-tool test that takes the live root.
+- `agentkit :check --rule tests.clone-root` reports a build-tool test that takes the live root.
 
 ## Before calling a change done
 
 ```bash
 dart analyze                                         # no issue in the changed packages
 testkit :test                                        # the suites of the changed packages
-buildkit :check --rule links                         # the links of the changed documents resolve
-buildkit :check --rule retired.build-references      # no retired build tool named
+agentkit :check --rule links                         # the links of the changed documents resolve
+agentkit :check --rule retired.build-references      # no retired build tool named
 ```
 
 Then commit the change, [publish](#publish-from-a-staged-copy) when it is to reach other packages, [move the

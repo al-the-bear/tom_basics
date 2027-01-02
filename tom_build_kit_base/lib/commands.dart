@@ -29,6 +29,9 @@ export 'src/v2/executors/git_executors.dart';
 export 'src/v2/executors/locks_executor.dart';
 export 'src/v2/executors/package_release_executors.dart'
     show defaultPrivatePattern;
+export 'src/v2/fleet/fleet_setup.dart';
 export 'src/v2/incremental/generator_steps.dart' show wrapWiredGenerator;
+export 'src/v2/kit_tool.dart';
+export 'src/v2/release/release_leaks.dart';
 export 'src/wssetup/wssetup.dart';
 export 'src/wssetup/wssetup_tool.dart';

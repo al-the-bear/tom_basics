@@ -57,7 +57,7 @@ scopes:
           # applies: "<condition>", parameters: {name: default}
 ```
 
-It runs as an item of `buildkit :check` like a native rule: in its scope's
+It runs as an item of `agentkit :check` like a native rule: in its scope's
 batch, through the verdict cache (its key covers the script, its inputs and
 its parameters), with exceptions and severities from the `checks:` sections.
 

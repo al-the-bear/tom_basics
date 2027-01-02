@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../../../../../.tom/json-schema/buildkit/buildkit.schema.json
+# Tom Agent Kit configuration
+
+project_id: AGK
+natures: [tom-framework]
+description: >-
+  agentkit, the Tom AI command line: every buildkit command plus the commands
+  that need the workspace, fleet and project object models.
+license: BSD-3-Clause
+
+doccheck:
+  exclude:
+    example: >-
+      A command-line tool: its usage is the README and doc/agentkit_user_guide.md;
+      the library entry points serve agentkit itself.
+
+versioner:
+  variable-prefix: agentkit

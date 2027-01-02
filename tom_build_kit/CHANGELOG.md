@@ -5,13 +5,26 @@
 ### Changed
 
 - buildkit is a thin application on `tom_build_kit_base`: the generic
-  commands (definitions, executors and the libraries they use) moved there;
-  this package assembles them with the commands that stay with buildkit
-  (`:check`, `:model`, the `:ws-*` commands, the fleet skills, the merge
-  drivers) and fills the library's hooks (`buildkitHooks`,
-  `installBuildkitHooks()`). Output and options are unchanged. The library
+  commands (definitions, executors and the libraries they use) moved there,
+  and this package assembles them into the `buildkit` tool
+  (`buildKitBaseCommands`) and fills the library's hooks (`buildkitHooks`,
+  `installBuildkitHooks()`, from `tom_aibuild_base`'s `kit_hooks.dart`).
+  Output and options are unchanged. The library
   `package:tom_build_kit/unreferenced_exports.dart` is gone: the audit is in
   `package:tom_build_kit_base/commands.dart`.
+
+### Removed (breaking)
+
+- The commands that need the workspace, fleet or project object models moved
+  to agentkit (`tom_agent_kit`, decision BP-5) with their tests: `:check`,
+  `:model`, `:md-links`, `:md-relink`, `:diskcare`, `:ws-push`, `:ws-update`,
+  `:ws-repo-cleanup`, `:ws-install`, every fleet skill (`:skill-*`, the
+  release binaries' commands included) and the merge drivers
+  (`:merge-drivers`, `:merge-driver`). buildkit refuses each: it prints that
+  the command moved to agentkit, naming the `agentkit` command to run, and
+  exits 2 (`movedToAgentkitCommands`). BK-MOVED-1..2.
+- A workspace snapshot of `:release --kind snapshot` runs agentkit's
+  `:skill-release` (BK-PKR-10 expects `agentkit :skill-release`).
 
 ## 1.122.0
 

@@ -2,7 +2,7 @@
 
 `CheckRunner` runs the rules of the workspace tooling over a selection of the
 workspace model in one pass and answers one record in the build tools' one
-result format (tom_build_base `doc/run_records.md`). `buildkit :check` is its
+result format (tom_build_base `doc/run_records.md`). `agentkit :check` is its
 command.
 
 ## Rules
@@ -22,7 +22,7 @@ A rule is a constant Dart object extending `CheckRule`:
 | `defaultOn` | on where it applies, or opt-in |
 | `fingerprint` | what it depends on besides its files and version (the declarations it compares with) |
 | `check(context)` | the findings on its scope |
-| `fixes`, `fix(context)` | optional: a repair of its scope, run only on request (`CheckOptions.fix`, `buildkit :check --fix`); it answers a `RuleFixResult` with the files it wrote (relative to the Tom root) and the notes it left for a human |
+| `fixes`, `fix(context)` | optional: a repair of its scope, run only on request (`CheckOptions.fix`, `agentkit :check --fix`); it answers a `RuleFixResult` with the files it wrote (relative to the Tom root) and the notes it left for a human |
 
 Rules written as D4rt scripts are declared in the build files (`checks:
 scripts:`) and listed by `scriptRulesOf(model)` ([d4rt.md](d4rt.md)). Rules
@@ -30,7 +30,7 @@ that run a program of a project's `tools:` section are declared under `checks:
 tools:` and listed by `toolRulesOf(model)` ([project_tools.md](../../tom_build_kit_base/doc/project_tools.md#programs-as-checks) in tom_build_kit_base).
 `builtinRules` lists the native rules: `config.schemas-fresh`, which holds the
 committed JSON schemas of the build files and of the model's JSON
-(`buildkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
+(`agentkit :model --json`) to what their Dart declarations render (`buildkit :config-schemas` fixes a finding), the shared validations every project gets, and the link and reference rules (below).
 
 `builtinRules` holds <!-- figure: captures /^\s+(\w+Rule)\(\),$/ in ../lib/src/check/builtin_rules.dart -->84 rules
 (this count and the index below are held to the list by `docs.figures` and `docs.index`):
@@ -179,10 +179,10 @@ pinned. Node is needed on every host for Markdown.
 
 ## The link and reference rules
 
-`buildkit :md-links` lists the links of Markdown files with the same verdicts
+`agentkit :md-links` lists the links of Markdown files with the same verdicts
 (`lib/src/check/markdown_links.dart`: a missing target `noFile` as `links.dead`
 reports it, a fragment no heading or id defines `noAnchor` as `links.anchor`
-reports it), and `buildkit :md-relink` rewrites links to moved documents by
+reports it), and `agentkit :md-relink` rewrites links to moved documents by
 mappings, on the same library.
 
 | Rule | Run class | What it checks |
@@ -401,7 +401,7 @@ function, the index too; free functions stand in `## Global Functions and
 Constants`, every enum has a heading and the `## Enums` section; each class it
 gives a section names every public member (a field, getter, method or
 constructor), found by the member regex of the port. A name these checks report
-is not reported again as `.missing`. The repair (`buildkit :check --fix`) writes
+is not reported again as `.missing`. The repair (`agentkit :check --fix`) writes
 a summary for a module without one, completes Source lists, the index and
 sections, and adds a member it misses under a heading of its own
 (`furtherMembersHeading`), leaving what a person wrote. tom_core's five
@@ -757,7 +757,7 @@ file's folder.
 ## The `_ai` scope: the todo corpus
 
 The todo-corpus guard of `_ai/schemas` (its twelve passes, the commit scope and the commit guard) as rules of the AI
-state's repository (`repository`, kind `ai`): from the Tom root, `buildkit :check --scope _ai` runs them and nothing
+state's repository (`repository`, kind `ai`): from the Tom root, `agentkit :check --scope _ai` runs them and nothing
 else, `--scope _ai --staged` the three that judge a commit (the `_ai` pre-commit hook). A staged run judges the
 repository its process runs in — `_ai`, or a quest checkout `_ai/quests/<id>` judged as that quest's folder — and `_ai`
 itself when it is started outside `_ai` (from the Tom root); the guard and its advisory share one verdict per state of
@@ -798,7 +798,7 @@ suites ported (`test/check/ai/`); the parity runners there (`*_parity_test.dart`
 is set) write the findings of the live corpus for the parity period of the `_ai` hook, `ai_scope_parity_test.dart` the
 whole scope through the runner.
 
-The two repairs of the guard's `--fix` are these rules' repairs: `buildkit :check --scope _ai --rule ai.claims --rule
+The two repairs of the guard's `--fix` are these rules' repairs: `agentkit :check --scope _ai --rule ai.claims --rule
 ai.dispatch --fix` from the Tom root. They run only when asked for, never in the pre-commit hook (a staged run refuses
 `--fix`).
 
