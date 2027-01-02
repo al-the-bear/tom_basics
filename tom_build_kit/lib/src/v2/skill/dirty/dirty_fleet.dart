@@ -129,7 +129,9 @@ String dwSuffixedRoot(String root, String suffix) {
   return '${r.substring(0, i < 0 ? 0 : i)}$suffix/${r.substring(i + 1)}';
 }
 
-final _scanRow = RegExp(r'^(DIRTY|GROUP|UNKNOWN|SCANNED)\t');
+final _scanRow = RegExp(
+  r'^(DIRTY|GROUP|OWNER|IGNORED|STAMP|UNKNOWN|SCANNED)\t',
+);
 
 /// `_fr_dirty_preflight tom_dirty_work` with `--dirty=ask`: scans every
 /// host of [plan] and, with uncommitted work on any, renders the document

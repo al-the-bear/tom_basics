@@ -40,6 +40,7 @@ import 'package:tom_aibuild_base/tom_aibuild_base.dart'
 import 'package:tom_build_base/tom_build_base_v2.dart'
     show RepoSet, ReposManifestException;
 
+import '../dirty/dirty_doc.dart' show dwCovered, dwReadScan;
 import '../dirty/dirty_preflight.dart'
     show dwScanTsv, dwScanTsvPath, skillDirtyRenderDecisionDoc;
 import '../skill_common.dart' show skillScanTree;
@@ -50,7 +51,7 @@ import 'skill_log.dart';
 import 'skill_repo_steps.dart';
 
 /// The modes of `--dirty`.
-const skillPullCodeDirtyModes = ['ask', 'hold'];
+const skillPullCodeDirtyModes = ['ask', 'hold', 'usual'];
 
 /// The skill's name in its messages.
 const skillPullCodeName = 'tom_pull_code';
@@ -178,7 +179,7 @@ class SkillPullCode {
           e is! BuildArtefactsException) {
         rethrow;
       }
-      if (dirty == 'ask') {
+      if (dirty != 'hold') {
         log.warn(
           '$_skill: the scan for real changes did not run (exit 1) - pulling '
           'around whatever is uncommitted',
@@ -205,7 +206,7 @@ class SkillPullCode {
               f[3] != 'generated') ||
           f.first == 'UNPUSHED';
     }).length;
-    if (real == 0 || dirty != 'ask') return null;
+    if (real == 0 || dirty == 'hold') return null;
     final host = steps.host;
     const kept = {
       'DIRTY',
@@ -214,6 +215,9 @@ class SkillPullCode {
       'SCANNED',
       'ARTEFACT',
       'UNPUSHED',
+      'OWNER',
+      'IGNORED',
+      'STAMP',
     };
     final tsv = dwScanTsvPath(root, now ?? DateTime.now());
     final String doc;
@@ -225,6 +229,21 @@ class SkillPullCode {
             if (kept.contains(fieldsOf(r).first)) r,
         ]),
       );
+      if (dirty == 'usual') {
+        // The usual rules (the root's repo_skills.md § 2.5): every group
+        // covered - pull around them; else the document, the row marked.
+        final c = dwCovered(dwReadScan(File(tsv).readAsStringSync()));
+        if (c.covered) {
+          File(tsv).deleteSync();
+          log.info(
+            '$_skill: --dirty=usual - every group is covered by the usual '
+            'rules; pulling around them',
+          );
+          c.lines.forEach(log.info);
+          return null;
+        }
+        c.lines.where((l) => l.contains('NOT COVERED')).forEach(log.warn);
+      }
       doc = skillDirtyRenderDecisionDoc(tsv: tsv, skill: _skill, now: now);
     } on FileSystemException {
       log.error('$_skill: could not render the decision document');

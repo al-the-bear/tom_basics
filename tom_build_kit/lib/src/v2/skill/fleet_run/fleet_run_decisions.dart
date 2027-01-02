@@ -205,7 +205,7 @@ final _digits = RegExp(r'^[0-9]+$');
 /// `_fr_parse_args`: takes the orchestrator flags out of [args] (the
 /// arguments `tom_parse_flags` left) onto [base]. `--no-lock` and
 /// `--force-lock` are refused (there is no fleet lock); `--dirty` must be
-/// ask or hold; `--rounds` a positive integer.
+/// ask, hold or usual; `--rounds` a positive integer.
 FleetRunArgs fleetRunParseArgs(
   List<String> args, {
   FleetRunOptions base = const FleetRunOptions(),
@@ -252,11 +252,11 @@ FleetRunArgs fleetRunParseArgs(
         }
     }
   }
-  if (o.dirty != 'ask' && o.dirty != 'hold') {
+  if (o.dirty != 'ask' && o.dirty != 'hold' && o.dirty != 'usual') {
     return (
       options: o,
       remaining: rest,
-      error: "--dirty must be ask or hold (got '${o.dirty}')",
+      error: "--dirty must be ask, hold or usual (got '${o.dirty}')",
     );
   }
   final n = _digits.hasMatch(rounds) ? int.tryParse(rounds) : null;

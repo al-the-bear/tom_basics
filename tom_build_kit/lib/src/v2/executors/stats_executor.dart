@@ -38,6 +38,9 @@ class StatsExecutor extends CommandExecutor {
     final options = args.optionsFor(statsCommandName);
     final start = p.normalize(p.absolute(args.root ?? Directory.current.path));
     final root = findWorkspaceRootOrNull(start) ?? start;
+    if (options['scripts'] == true) {
+      return _scripts(sink, root, json: options['json'] == true);
+    }
     if (options['last'] == true) {
       final place = _placeOf(start, root);
       final last = const ResultStore().last(place);
@@ -65,6 +68,41 @@ class StatsExecutor extends CommandExecutor {
       );
     } else {
       sink.writeln(stats.render(top: top, root: root));
+    }
+    return const ToolResult.success();
+  }
+
+  /// `--scripts`: the run statistics of the scripts
+  /// (`testlog/results/script-stats.json`) of the workspace folder [root]
+  /// and, when it is another folder, of the Tom root above it.
+  static ToolResult _scripts(
+    StringSink sink,
+    String root, {
+    required bool json,
+  }) {
+    final folders = [
+      ...{root, ?tomRootAbove(root)},
+    ];
+    if (json) {
+      sink.writeln(
+        const JsonEncoder.withIndent('  ').convert({
+          'folders': [
+            for (final f in folders)
+              {
+                'folder': f,
+                'file': ScriptStats.fileOf(f),
+                'scripts': {
+                  for (final e in ScriptStats.load(f).scripts.entries)
+                    e.key: e.value.toJson(),
+                },
+              },
+          ],
+        }),
+      );
+      return const ToolResult.success();
+    }
+    for (final f in folders) {
+      sink.writeln(renderScriptStats(f, ScriptStats.load(f)));
     }
     return const ToolResult.success();
   }
@@ -263,4 +301,51 @@ class RunStats {
     }
     return lines.join('\n');
   }
+}
+
+/// The Tom root above [folder] (the nearest folder holding
+/// `.tom/tom_root.yaml`, [folder] itself included), or null.
+String? tomRootAbove(String folder) {
+  for (var dir = p.normalize(p.absolute(folder)); ; dir = p.dirname(dir)) {
+    if (File(p.join(dir, kTomRootFile)).existsSync()) return dir;
+    if (p.dirname(dir) == dir) return null;
+  }
+}
+
+/// The table `:stats --scripts` prints for [folder]: one row per script,
+/// the most recent run first.
+String renderScriptStats(String folder, ScriptStats stats) {
+  final b = StringBuffer(
+    'Scripts run through buildkit - $folder '
+    '(${ScriptStats.relativePath})\n',
+  );
+  if (stats.scripts.isEmpty) {
+    b.write('  no script counted yet\n');
+    return '$b';
+  }
+  final rows = stats.scripts.entries.toList()
+    ..sort((a, b) => b.value.lastRun.compareTo(a.value.lastRun));
+  final width = rows.map((e) => e.key.length).fold(6, (a, b) => a > b ? a : b);
+  String two(int n) => n.toString().padLeft(2, '0');
+  String when(DateTime t) {
+    final l = t.toLocal();
+    return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
+  }
+
+  b.writeln(
+    '  ${'script'.padRight(width)}  ${'runs'.padLeft(5)}  '
+    '${'last run'.padRight(16)}  ${'last'.padLeft(8)}  ${'average'.padLeft(8)}  code',
+  );
+  for (final e in rows) {
+    final s = e.value;
+    b.writeln(
+      '  ${e.key.padRight(width)}  ${'${s.runs}'.padLeft(5)}  '
+              '${when(s.lastRun).padRight(16)}  '
+              '${formatDuration(s.lastDuration).padLeft(8)}  '
+              '${formatDuration(s.averageDuration).padLeft(8)}  ${s.code ?? ''}'
+          .trimRight(),
+    );
+  }
+  b.write('  ${rows.length} script(s)\n');
+  return '$b';
 }

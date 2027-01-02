@@ -85,8 +85,8 @@ The rules for pull and reconcile (the root's repo_skills.md § 2.4):
   options: [
     OptionDefinition.option(
       name: 'dirty',
-      description: 'ask (default): stop for a decision on real changes here; hold: pull around them',
-      valueName: 'ask|hold',
+      description: 'ask (default): stop for a decision on real changes here; hold: pull around them; usual: pull around them when the usual rules cover every group (repo_skills.md § 2.5)',
+      valueName: 'ask|hold|usual',
     ),
     OptionDefinition.option(
       name: 'targets',
@@ -181,8 +181,8 @@ The lock safety net runs first (buildkit :locks --commit-dirty).
   options: [
     OptionDefinition.option(
       name: 'dirty',
-      description: 'ask (default): stop for a decision; hold: leave it; commit-all: commit it by path',
-      valueName: 'ask|hold|commit-all',
+      description: 'ask (default): stop for a decision; hold: leave it; usual: leave it when the usual rules cover every group (repo_skills.md § 2.5); commit-all: commit it by path',
+      valueName: 'ask|hold|usual|commit-all',
     ),
     _quiet,
   ],
@@ -363,7 +363,7 @@ class SkillPullCodeExecutor extends SkillCodeExecutor {
         final opts = args.optionsFor(command);
         final dirty = opts['dirty'] == null ? 'ask' : '${opts['dirty']}';
         if (!skillPullCodeDirtyModes.contains(dirty)) {
-          steps.log.error('$skill: --dirty must be ask or hold');
+          steps.log.error('$skill: --dirty must be ask, hold or usual');
           return 2;
         }
         SkillTargets? targets;
@@ -439,7 +439,7 @@ class SkillLocalPushExecutor extends SkillCodeExecutor {
     final dirty = given == null ? 'ask' : '$given';
     if (!skillLocalPushDirtyModes.contains(dirty)) {
       log.error(
-        "$skill: --dirty must be ask, hold or commit-all (got '$dirty')",
+        "$skill: --dirty must be ask, hold, usual or commit-all (got '$dirty')",
       );
       return _exit(2, command);
     }

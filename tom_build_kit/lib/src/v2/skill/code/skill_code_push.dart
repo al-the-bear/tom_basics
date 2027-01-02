@@ -210,7 +210,7 @@ class SkillPushCode {
 const skillLocalPushName = 'tom_local_push';
 
 /// The `--dirty=` modes of `tom_local_push`.
-const skillLocalPushDirtyModes = ['ask', 'hold', 'commit-all'];
+const skillLocalPushDirtyModes = ['ask', 'hold', 'usual', 'commit-all'];
 
 /// One `tom_local_push` run.
 class SkillLocalPush {
@@ -246,8 +246,8 @@ class SkillLocalPush {
   /// The run after the guard: its exit code.
   Future<int> run() async {
     await steps.commitResolvingLocks(_skill);
-    if (dirty == 'ask') {
-      final pf = await preflight(_skill, 'ask');
+    if (dirty == 'ask' || dirty == 'usual') {
+      final pf = await preflight(_skill, dirty);
       if (pf == 3) {
         log.stepDone(
           _skill,

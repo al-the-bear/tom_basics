@@ -24,11 +24,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart' show BuildArtefacts;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../../ws/ws_common.dart';
 import '../skill_common.dart';
 import 'dirty_kinds.dart';
+import 'dirty_usual.dart';
 
 /// How the scan classifies: the kinds' table and the freshness check
 /// (tests inject both).
@@ -89,17 +91,31 @@ class DwGroup {
 
 /// One repository of the scan.
 class DwRepo {
-  /// The repository at [abs], shown as [disp], with its [groups].
-  const DwRepo(this.abs, this.disp, this.groups);
+  /// The repository at [abs], shown as [disp], with its [groups]; what the
+  /// usual rules left out: the [ignored] never-tracked folders (rule 1) and
+  /// the stamp-only [stamps] (rule 3).
+  const DwRepo(
+    this.abs,
+    this.disp,
+    this.groups, {
+    this.ignored = const {},
+    this.stamps = const [],
+  });
   final String abs;
   final String disp;
   final List<DwGroup> groups;
+  final Map<String, List<String>> ignored;
+  final List<String> stamps;
 }
 
 /// The classified scan of a host.
 class DwScan {
   /// The scan of the root named [label].
-  const DwScan(this.label, this.repos, this.unknown);
+  DwScan(this.label, this.repos, this.unknown);
+
+  /// The usual rules, rule 4: `<disp> NUL <group>` -> the running todos the
+  /// group is left for.
+  final owners = <String, String>{};
 
   /// The root's folder name.
   final String label;
@@ -142,7 +158,14 @@ class DwScan {
           g.fingerprint,
           g.group == 'generated' ? (g.asGenerated ? 'yes' : 'no') : '-',
         ].join('\t'),
+        if (owners['${r.disp}\u0000${g.group}'] case final o?)
+          ['OWNER', label, r.disp, g.group, o].join('\t'),
       ],
+    for (final r in repos) ...[
+      for (final e in r.ignored.entries)
+        ['IGNORED', label, r.disp, e.key, '${e.value.length}'].join('\t'),
+      for (final path in r.stamps) ['STAMP', label, r.disp, path].join('\t'),
+    ],
     for (final u in unknown) ['UNKNOWN', label, u].join('\t'),
     'SCANNED\t${repos.length}',
   ];
@@ -239,9 +262,15 @@ Future<DwRepo> dwScanRepo(
   DwClassifier classifier, {
   required int now,
   Map<String, String>? env,
+  BuildArtefacts usual = BuildArtefacts.builtIn,
 }) async {
   final g = WsGit(abs, env);
-  final content = await skillContentPorcelain(g);
+  final filtered = await skillUsualFilter(
+    g,
+    await skillContentPorcelain(g),
+    usual,
+  );
+  final content = filtered.kept;
   final byGroup = await dwClassify(root, abs, content, classifier, now: now);
   final groups = <DwGroup>[];
   for (final name in skillDirtyGroups) {
@@ -263,7 +292,13 @@ Future<DwRepo> dwScanRepo(
       ),
     );
   }
-  return DwRepo(abs, disp, groups);
+  return DwRepo(
+    abs,
+    disp,
+    groups,
+    ignored: filtered.ignored,
+    stamps: filtered.stamps,
+  );
 }
 
 /// The classified scan of this host (`tom_dw_scan_tree`).
@@ -272,13 +307,50 @@ Future<DwScan> dwScanTree(
   DwClassifier classifier = const DwClassifier(),
   Map<String, String>? env,
   DateTime? now,
+  BuildArtefacts usual = BuildArtefacts.builtIn,
+  String? tomRoot,
+  bool readLeases = true,
 }) async {
   final at = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
   final repos = [
     for (final (abs, disp) in await skillDirtyRepos(set, env: env))
-      await dwScanRepo(set.root, abs, disp, classifier, now: at, env: env),
+      await dwScanRepo(
+        set.root,
+        abs,
+        disp,
+        classifier,
+        now: at,
+        env: env,
+        usual: usual,
+      ),
   ];
-  return DwScan(p.basename(set.root), repos, skillUnknownRepos(set));
+  final scan = DwScan(p.basename(set.root), repos, skillUnknownRepos(set));
+  scan.owners.addAll(
+    await skillOwnersOf(
+      [
+        for (final r in repos)
+          (
+            abs: r.abs,
+            disp: r.disp,
+            groups: {
+              for (final g in r.groups)
+                g.group: [for (final f in g.files) f.path],
+            },
+          ),
+      ],
+      await skillLoadClaims(
+        tomRoot: tomRoot ?? set.root,
+        dirty: [
+          for (final r in repos)
+            if (r.groups.isNotEmpty) r.abs,
+        ],
+        env: env,
+        readLeases: readLeases,
+      ),
+      env: env,
+    ),
+  );
+  return scan;
 }
 
 /// `tom_dw_resolve_repo <root-label> <disp>`: the repository's folder on

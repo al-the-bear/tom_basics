@@ -63,8 +63,10 @@ void main() {
     test('BK-FRN-1d --dirty and --rounds are validated', () {
       expect(
         fleetRunParseArgs(['--dirty=commit-all']).error,
-        "--dirty must be ask or hold (got 'commit-all')",
+        "--dirty must be ask, hold or usual (got 'commit-all')",
       );
+      expect(fleetRunParseArgs(['--dirty=usual']).error, isNull);
+      expect(fleetRunParseArgs(['--dirty=usual']).options.dirty, 'usual');
       expect(
         fleetRunParseArgs(['--rounds', '0']).error,
         "--rounds must be a positive integer (got '0')",

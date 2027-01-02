@@ -222,7 +222,22 @@ Future<int?> skillReconcileCodePrelude(
     }
   }
   if (lockSafetyNet) await steps.commitResolvingLocks(skill);
-  if (log.dryRun) await preflight(skill, dirty);
+  if (log.dryRun) {
+    await preflight(skill, dirty);
+  } else if (dirty == 'usual') {
+    // The usual rules (the root's repo_skills.md § 2.5): this host's groups
+    // are checked first; a group no rule covers stops with the document.
+    final pf = await preflight(skill, 'usual');
+    if (pf == 3) {
+      log.stepDone(
+        skill,
+        3,
+        'decision needed on uncommitted work no usual rule covers',
+      );
+      return 3;
+    }
+    if (pf != 0) return 1;
+  }
   return null;
 }
 

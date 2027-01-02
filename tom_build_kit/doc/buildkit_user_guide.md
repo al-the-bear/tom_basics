@@ -177,6 +177,7 @@ Usage: buildkit [options] <pipeline|:command> [args...] [<pipeline|:command> [ar
 | `--project <path>` | `-p` | Project(s) to run on |
 | `--root [dir]` | `-R` | Workspace root (bare: detected, path: specified workspace) |
 | `--workspace-recursion` | `-w` | Also run in the sub-workspaces the scan skips (each with its own `buildkit_master.yaml`) |
+| `--count-as <script id>` | | Count the run for that script in the run statistics (what a hook's or skill's wrapper passes; see *Script Command*) |
 | `--inner-first-git` | `-i` | Scan git repos, process innermost (deepest) first |
 | `--outer-first-git` | `-o` | Scan git repos, process outermost (shallowest) first |
 | `--top-repo` | `-T` | Find topmost git repo by traversing up from current directory (requires `-i` or `-o`) |
@@ -1680,9 +1681,44 @@ bk :stats                              # the last 30 days: slowest and most freq
 bk :stats --days 7 --command compiler  # one command, one week
 bk :stats --json                       # the same as one JSON document
 bk :stats --last -v                    # the latest run here as the run report, every item listed
+bk :stats --scripts                    # the scripts of the run statistics: runs, last run, last and average duration
+bk :stats --scripts --json             # the same as one JSON document
 ```
 
-The trend is each command's median duration per week of the window, oldest first.
+The trend is each command's median duration per week of the window, oldest first. `--scripts` lists the run
+statistics instead (see *Script Command*): those of the workspace folder and, when it is another folder, of the Tom
+root, the most recent run first.
+
+### Script Command
+
+buildkit counts what it runs, so it can tell how often each script runs and which never do. The counts are the run
+statistics, one file per workspace folder and at the Tom root, `testlog/results/script-stats.json` (never pushed out,
+`testlog/` is never tracked): per script `runs`, `lastRun`, `lastDuration`, `averageDuration`, and `code: wrapped` for
+a script started through `:script` (tom_aibuild_base `doc/script_stats.md`). A run counts in the file of the workspace
+folder holding the folder it runs in:
+
+- a pipeline as `pipeline:<name>` and each of its steps as `pipeline:<name>/<step>`;
+- a project program (`:tool <name>`) as `tool:<name>`, each generator `:regenerate` runs as `generator:<project>`;
+- each check rule `:check` runs as `rule:<id>` (not one taken from the verdict cache), each `:dcli` script under its
+  path;
+- with the global `--count-as <script id>` the whole run for that script instead (what a hook's or skill's wrapper
+  passes, so the call counts for it).
+
+The counts are written with the run record; `TOM_NO_RUN_RECORD=1` turns both off (`:script` still counts).
+
+The `script` command runs a script that is not yet Dart with the interpreter its shebang line names
+(`#!/usr/bin/env python3`), else its extension (`.py`, `.sh`, `.bash`, `.dart`, `.js`, `.mjs`, `.cjs`, `.ts`, `.rb`,
+`.pl`, `.ps1`), in the current folder, passing stdin, stdout, stderr and the exit code through, and counts the run
+under the script's path with the code `wrapped`: it runs through buildkit but is still not integrated. Options for the
+script go after `--`. Exit 2: no path, no such file, or no interpreter known for it.
+
+**Syntax:**
+
+```bash
+bk :script _bin/tom_run_record.py                          # run it, count it
+bk :script .claude/skills/_lib/dirty_work.py -- covered --scan x.tsv
+bk --count-as .claude/hooks/pre-commit :check --staged     # a hook's call counts for the hook
+```
 
 ### Config-schemas Command
 

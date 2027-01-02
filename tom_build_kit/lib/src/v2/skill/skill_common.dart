@@ -16,6 +16,7 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../ws/ws_common.dart';
 import '../ws/ws_messages.dart';
 import 'code/skill_artefacts.dart';
+import 'dirty/dirty_usual.dart';
 
 /// One repository a `:skill-*` command walks.
 class SkillEntry {
@@ -207,6 +208,8 @@ class SkillDirtyRepo {
     this.groups, {
     this.artefacts = const [],
     this.unpushed = const [],
+    this.ignored = const {},
+    this.stamps = const [],
   });
   final String abs;
 
@@ -221,6 +224,13 @@ class SkillDirtyRepo {
   /// The local commits on no remote that change real files, oldest last;
   /// [SkillUnpushed.files] their real files.
   final List<SkillUnpushed> unpushed;
+
+  /// The usual rules (repo_skills.md § 2.5), rule 1: the untracked paths in
+  /// a never-tracked folder (`<segments>/`), left out of [groups].
+  final Map<String, List<String>> ignored;
+
+  /// Rule 3: the paths whose change is their stamp alone, left out.
+  final List<String> stamps;
   int get files => groups.fold(0, (n, g) => n + g.files.length);
 }
 
@@ -238,6 +248,10 @@ class SkillDirtyScan {
 
   /// The root's folder name (the scan rows' `<root-label>`).
   final String label;
+
+  /// The usual rules, rule 4: `<disp> NUL <group>` -> the running todos the
+  /// group is left for (dirty_usual.dart [skillApplyOwners]).
+  final owners = <String, String>{};
 
   /// Every repository walked, in walk order (clean ones included).
   final List<SkillDirtyRepo> repos;
@@ -269,7 +283,14 @@ class SkillDirtyScan {
           '${g.newest}',
           g.fingerprint,
         ].join('\t'),
+        if (owners['${r.disp}\u0000${g.group}'] case final o?)
+          ['OWNER', label, r.disp, g.group, o].join('\t'),
       ],
+    for (final r in repos) ...[
+      for (final e in r.ignored.entries)
+        ['IGNORED', label, r.disp, e.key, '${e.value.length}'].join('\t'),
+      for (final path in r.stamps) ['STAMP', label, r.disp, path].join('\t'),
+    ],
     if (role == SkillRole.peer)
       for (final r in repos) ...[
         for (final f in r.artefacts)
@@ -290,9 +311,17 @@ class SkillDirtyScan {
       for (final r in repos)
         if (r.groups.isNotEmpty ||
             r.artefacts.isNotEmpty ||
-            r.unpushed.isNotEmpty)
+            r.unpushed.isNotEmpty ||
+            r.ignored.isNotEmpty ||
+            r.stamps.isNotEmpty)
           {
             'path': r.disp,
+            if (r.ignored.isNotEmpty)
+              'ignored': [
+                for (final e in r.ignored.entries)
+                  {'folder': e.key, 'count': e.value.length},
+              ],
+            if (r.stamps.isNotEmpty) 'stamps': r.stamps,
             'artefacts': [
               for (final f in r.artefacts) {'xy': f.xy, 'path': f.path},
             ],
@@ -304,6 +333,7 @@ class SkillDirtyScan {
               for (final g in r.groups)
                 {
                   'group': g.group,
+                  'owner': ?owners['${r.disp}\u0000${g.group}'],
                   'count': g.files.length,
                   'newestAge': g.newest,
                   'fingerprint': g.fingerprint,
@@ -406,7 +436,12 @@ Future<SkillDirtyRepo> skillScanRepo(
   bool upstream = false,
 }) async {
   final g = WsGit(abs, env);
-  final all = await skillContentPorcelain(g);
+  final usual = await skillUsualFilter(
+    g,
+    await skillContentPorcelain(g),
+    artefacts?.kinds ?? BuildArtefacts.builtIn,
+  );
+  final all = usual.kept;
   final putBack = <SkillDirtyFile>[];
   final content = <String>[];
   for (final line in all) {
@@ -460,6 +495,8 @@ Future<SkillDirtyRepo> skillScanRepo(
     groups,
     artefacts: putBack,
     unpushed: upstream ? const [] : await skillUnpushedReal(g, artefacts),
+    ignored: usual.ignored,
+    stamps: usual.stamps,
   );
 }
 

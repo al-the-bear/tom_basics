@@ -345,9 +345,8 @@ class SkillReconcileRun {
             e.abs,
           ]);
     if (r.exitCode == 0 && e.kind == 'upstream') {
-      final c = await _git(
-        e.abs,
-      ).run(['checkout', '--quiet', '--detach', e.pin!]);
+      final c = await _git(e.abs)
+          .run(['checkout', '--quiet', '--detach', e.pin!]);
       if (c.exitCode != 0) {
         return _failed(
           e.rel,
@@ -378,12 +377,8 @@ class SkillReconcileRun {
       for (final l in await skillContentPorcelain(g)) skillPorcelainPath(l),
     ];
     if (content.isNotEmpty) {
-      final moved = (await g.out([
-        'diff',
-        '--name-only',
-        head,
-        pin,
-      ])).split('\n');
+      final moved = (await g.out(['diff', '--name-only', head, pin]))
+          .split('\n');
       final blocking = [
         for (final f in content)
           if (moved.contains(f)) f,
@@ -515,28 +510,24 @@ class SkillReconcileRun {
     String branch,
     SkillArtefacts art,
   ) async {
-    final local = (await g.out([
-      'rev-list',
-      'HEAD',
-      '--not',
-      '--remotes',
-    ])).split('\n').where((l) => l.isNotEmpty).toList();
+    final local = (await g.out(['rev-list', 'HEAD', '--not', '--remotes']))
+        .split('\n')
+        .where((l) => l.isNotEmpty)
+        .toList();
     if (local.isEmpty) return true;
     final base = await g.out(['merge-base', 'HEAD', 'origin/$branch']);
     if (base.isEmpty) return true;
-    final range = (await g.out([
-      'rev-list',
-      '$base..HEAD',
-    ])).split('\n').where((l) => l.isNotEmpty).toList();
+    final range = (await g.out(['rev-list', '$base..HEAD']))
+        .split('\n')
+        .where((l) => l.isNotEmpty)
+        .toList();
     if (range.length != local.length || !range.every(local.contains)) {
       return true;
     }
-    final files = (await g.out([
-      'diff',
-      '--name-only',
-      base,
-      'HEAD',
-    ])).split('\n').where((l) => l.isNotEmpty).toList();
+    final files = (await g.out(['diff', '--name-only', base, 'HEAD']))
+        .split('\n')
+        .where((l) => l.isNotEmpty)
+        .toList();
     if (files.any((f) => !art.isArtefact(f))) return true;
     final backup =
         'refs/tom/dropped/$branch/${now.toUtc().toIso8601String().replaceAll(RegExp('[-:.]'), '')}';
@@ -1098,8 +1089,8 @@ class SkillReconcileExecutor extends CommandExecutor {
         exitCode: ReportExitCode.refused,
       );
     }
-    if (dirty != 'ask' && dirty != 'hold') {
-      sink.writeln("Error: --dirty must be ask or hold (got '$dirty').");
+    if (dirty != 'ask' && dirty != 'hold' && dirty != 'usual') {
+      sink.writeln("Error: --dirty must be ask, hold or usual (got '$dirty').");
       return ToolResult.failure(
         '--dirty: $dirty',
         exitCode: ReportExitCode.refused,
@@ -1109,7 +1100,7 @@ class SkillReconcileExecutor extends CommandExecutor {
       args: args,
       command: ':skill-reconcile-code',
       given: [
-        if (dirty == 'hold') '--dirty=hold',
+        if (dirty != 'ask') '--dirty=$dirty',
         if (ownSince != null) '--own-since=$ownSince',
         if (role == SkillRole.peer) '--role=peer',
         if (targetsFile != null) '--targets=$targetsFile',
@@ -1174,7 +1165,8 @@ class SkillReconcileExecutor extends CommandExecutor {
     }
     final run = SkillReconcileRun(
       set: set,
-      hold: dirty == 'hold',
+      // usual: the preflight checked the groups; what it let pass is held.
+      hold: dirty != 'ask',
       ownSince: ownSince,
       dryRun: args.dryRun,
       now: started,

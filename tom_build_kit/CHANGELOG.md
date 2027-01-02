@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.123.0
+
+### Added
+
+- On tom_aibuild_base ^0.65.0: the usual rules of the dirty work (the root's
+  `repo_skills.md` § 2.5). The scan leaves untracked files of a never-tracked
+  folder out (`IGNORED` rows) and a stamp-only change (`STAMP` rows), and
+  names the owner of a group every file of which a running todo claims - an
+  in-progress todo's `scope.project(s)` / `resources`, or an active lease of
+  this host (`OWNER` rows). `:skill-dirty-scan --repair` adds the folders to
+  the repository's own `.gitignore` in a commit of its own; `:skill-dirty-work
+  --scan` runs it. `--no-leases` leaves the lease tables unread.
+- The decision document starts with the proposal table (one row per group,
+  a row no rule covers marked NOT COVERED) and the question DW-0 (proceed as
+  proposed); `--apply` takes DW-0 (a) as every group's recommendation, and a
+  group a running todo owns is proposed as left for it.
+- `--dirty=usual` in `:skill-reconcile-code`, `:skill-pull-code`,
+  `:skill-local-push`, the fleet commands and `:skill-dirty-work --fleet`:
+  rules and proposals without a question; the document only when a group is
+  not covered. BK-DWU-1..8.
+- `:locks --commit-dirty` commits the resolving tracked lock of an example
+  package, and in a fork every tracked lock (rule 2).
+- On tom_aibuild_base ^0.65.0: the run statistics of the scripts buildkit
+  runs (build_tom tomchecks_p01_9), `testlog/results/script-stats.json` per
+  workspace folder and at the Tom root: every run counts its pipeline and
+  steps (`pipeline:<name>`, `pipeline:<name>/<step>`), project program
+  (`tool:<name>`), generators (`generator:<project>`), check rules
+  (`rule:<id>`) and `:dcli` scripts; the global `--count-as <script id>`
+  counts the whole run for a hook's or skill's script. BK-SCR-1, -2, -6.
+- `buildkit :script <path> [args] [-- args]`: runs a script that is not yet
+  Dart with the interpreter its shebang or extension names, passes stdin,
+  stdout, stderr and the exit code through, and counts the run under its
+  path with the code `wrapped`. BK-SCR-3, -4, -7.
+- `:stats --scripts` (`--json`) lists the run statistics: per script its
+  runs, last run, last and average duration and code. BK-SCR-5.
+
 ## 1.122.2
 
 ### Changed

@@ -44,6 +44,7 @@ import 'executors/regenerate_executor.dart';
 import 'executors/tool_executor.dart';
 import 'executors/md_links_executor.dart';
 import 'executors/mdformat_executor.dart';
+import 'executors/script_executor.dart';
 import 'executors/stats_executor.dart';
 import 'executors/docsite_executor.dart';
 import 'executors/buildsorter_executor.dart';
@@ -438,6 +439,7 @@ Map<String, CommandExecutor> createBuildkitExecutors() {
     diskcareCommandName: DiskcareExecutor(),
     modelCommandName: ModelExecutor(),
     toolCommandName: ToolExecutor(),
+    scriptCommandName: ScriptExecutor(),
     regenerateCommandName: RegenerateExecutor(),
     runCommandName: RunExecutor(),
     benchCommandName: BenchExecutor(),

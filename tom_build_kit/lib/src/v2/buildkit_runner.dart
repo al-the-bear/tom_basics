@@ -4,18 +4,21 @@
 library;
 
 import 'package:tom_aibuild_base/d4rt.dart' show ScriptEngine, ScriptHost;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart' show ScriptRuns;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../version.versioner.dart';
 import 'buildkit_executors.dart';
 import 'buildkit_tool.dart';
 import 'incremental/generator_steps.dart';
+import 'script_stats_recorder.dart';
 import 'step_handlers.dart';
 
 export 'step_handlers.dart' show buildkitPipelineStepHandlers;
 
-/// The recorder of buildkit's runs.
-RunRecorder buildkitRecorder() => RunRecorder(
+/// The recorder of buildkit's runs: the run record, then the run statistics
+/// of the scripts it ran (`testlog/results/script-stats.json`).
+RunRecorder buildkitRecorder() => ScriptStatsRecorder(
   tool: 'buildkit',
   toolVersion: BuildkitVersionInfo.versionShort,
 );
@@ -31,6 +34,8 @@ ToolRunner createBuildkitRunner({
   RunRecorder? recorder,
 }) {
   ScriptEngine.host = const ScriptHost('buildkit', BuildkitVersionInfo.version);
+  // The runs of rules and D4rt scripts count in the run statistics.
+  ScriptRuns.enabled = true;
   return _runner(output, executors, recorder);
 }
 

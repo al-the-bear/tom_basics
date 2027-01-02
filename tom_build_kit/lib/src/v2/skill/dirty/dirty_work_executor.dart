@@ -19,13 +19,14 @@ import 'package:tom_build_base/tom_build_base_v2.dart';
 import '../../executors/locks_executor.dart';
 import '../code/skill_log.dart';
 import '../fleet_status/fleet_skill_support.dart';
-import '../skill_common.dart' show skillWriteBaseline;
+import '../skill_common.dart' show skillEntries, skillWriteBaseline;
 import '../skill_fleet.dart';
 import 'dirty_apply.dart';
 import 'dirty_doc.dart';
 import 'dirty_fleet.dart';
 import 'dirty_preflight.dart';
 import 'dirty_scan.dart';
+import 'dirty_usual.dart';
 
 /// The command's name.
 const dirtyWorkCommandName = 'skill-dirty-work';
@@ -168,14 +169,14 @@ class _Run {
 
   /// `--scan`: the lock safety net (its log on stderr), then the rows.
   Future<int> scan() async {
-    await commitResolvingLocks(
-      SkillLog(
-        out: log.err,
-        err: log.err,
-        dryRun: log.dryRun,
-        quiet: log.quiet,
-      ),
+    final toErr = SkillLog(
+      out: log.err,
+      err: log.err,
+      dryRun: log.dryRun,
+      quiet: log.quiet,
     );
+    await commitResolvingLocks(toErr);
+    await repairNeverTracked(toErr);
     final rows = await scanRows(log);
     if (rows == null) return 1;
     for (final r in rows) {
@@ -247,6 +248,61 @@ class _Run {
           to.warn(
             'tom_dirty_work: ${at(0)}/${at(1)} does not resolve - it '
             'stays uncommitted work (${at(2)})',
+          );
+      }
+    }
+  }
+
+  /// `tom_repair_never_tracked tom_dirty_work`: rule 1 of the usual rules
+  /// (the root's `repo_skills.md` § 2.5) - a repository with untracked files
+  /// in a never-tracked folder gets the folder in its own `.gitignore`,
+  /// committed alone; its lines logged on [to]. Not on a peer. Never fails.
+  Future<void> repairNeverTracked(SkillLog to) async {
+    if ((env['TOM_FR_ROLE'] ?? '') == 'peer') return;
+    final found = await dwScanHost(
+      root,
+      classifier: x.classifier,
+      gitEnvironment: x.gitEnvironment,
+      now: x.now,
+      readLeases: false,
+    );
+    final scan = found.scan;
+    final set = _set();
+    if (scan == null || set == null) return;
+    final upstreams = {
+      for (final e in skillEntries(set, kinds: {'upstream'})) e.abs,
+    };
+    for (final r in scan.repos) {
+      if (r.ignored.isEmpty || upstreams.contains(r.abs)) continue;
+      final line = await skillRepairNeverTracked(
+        r.abs,
+        r.abs == set.root ? '.' : r.disp,
+        {
+          for (final f in r.ignored.keys)
+            f.substring(0, f.length - 1).split('/').last,
+        },
+        dryRun: to.dryRun,
+        env: x.gitEnvironment,
+      );
+      if (line == null) continue;
+      final space = line.indexOf(' ');
+      final f = line.substring(space + 1).split('\t');
+      String at(int i) => i < f.length ? f[i] : '';
+      switch (line.substring(0, space)) {
+        case 'REPAIRED':
+          to.info(
+            'tom_dirty_work: ${at(0)}: ${at(2)} added to its .gitignore and '
+            'committed (${at(1)}) - the usual rules, never tracked',
+          );
+        case 'WOULDREPAIR':
+          to.info(
+            'tom_dirty_work: DRY-RUN - would add ${at(2)} to the .gitignore of '
+            '${at(0)}',
+          );
+        case 'REPAIRHELD':
+          to.warn(
+            'tom_dirty_work: ${at(0)}: ${at(1)} missing in its .gitignore, not '
+            'added - ${at(2)}',
           );
       }
     }
@@ -339,8 +395,11 @@ class _Run {
   /// `--fleet`: the plan, the preflight, the notes.
   Future<int> fleet() async {
     final dirty = opts['dirty'];
-    if (dirty != null && dirty != 'ask' && dirty != 'hold') {
-      log.error("--dirty must be ask or hold (got '$dirty')");
+    if (dirty != null &&
+        dirty != 'ask' &&
+        dirty != 'hold' &&
+        dirty != 'usual') {
+      log.error("--dirty must be ask, hold or usual (got '$dirty')");
       return 1;
     }
     for (final flag in ['no-lock', 'force-lock']) {
@@ -477,9 +536,8 @@ class _Run {
     final base = doc.endsWith('.md') ? doc.substring(0, doc.length - 3) : doc;
     var rcAll = rc;
     try {
-      File(
-        '$base.results.tsv',
-      ).writeAsStringSync(results.map((r) => '${r.join('\t')}\n').join());
+      File('$base.results.tsv')
+          .writeAsStringSync(results.map((r) => '${r.join('\t')}\n').join());
       dwRecord(doc, results, now: x.now);
     } on FileSystemException catch (e) {
       log.err.writeln('dirty_work: ${e.message} (${e.path})');

@@ -360,24 +360,20 @@ void main() {
   });
 
   group('usage', () {
-    test(
-      'BK-CSK-32: an unknown argument, an undeclared option and a missing '
-      'fleet setup are exit 2 [2026-12-24]',
-      () async {
-        final r = await runCode(f, h1, [':skill-pull-code', 'extra']);
-        expect(r.exit, 2);
-        expect(r.err, contains('tom_pull_code: unknown argument(s): extra'));
-        final o = await runCode(f, h1, [':skill-pull-code', '--bogus']);
-        expect(o.exit, 2, reason: o.err);
-        expect(o.err, contains('has no option'));
-        File('$h1/.tom/fleet.yaml').deleteSync();
-        File('$h1/.tom/machine_id').deleteSync();
-        final s = await runCode(f, h1, [':skill-pull-code']);
-        expect(s.exit, 2);
-        expect(s.err, contains('fleet.yaml is missing'));
-      },
-      skip: codeSkip,
-    );
+    test('BK-CSK-32: an unknown argument, an undeclared option and a missing '
+        'fleet setup are exit 2 [2026-12-24]', () async {
+      final r = await runCode(f, h1, [':skill-pull-code', 'extra']);
+      expect(r.exit, 2);
+      expect(r.err, contains('tom_pull_code: unknown argument(s): extra'));
+      final o = await runCode(f, h1, [':skill-pull-code', '--bogus']);
+      expect(o.exit, 2, reason: o.err);
+      expect(o.err, contains('has no option'));
+      File('$h1/.tom/fleet.yaml').deleteSync();
+      File('$h1/.tom/machine_id').deleteSync();
+      final s = await runCode(f, h1, [':skill-pull-code']);
+      expect(s.exit, 2);
+      expect(s.err, contains('fleet.yaml is missing'));
+    }, skip: codeSkip);
   });
 
   group('the rules for pull and reconcile (repo_skills.md § 2.4)', () {
@@ -406,7 +402,7 @@ void main() {
         );
         final bad = await runCode(f, h1, [':skill-pull-code', '--dirty=maybe']);
         expect(bad.exit, 2);
-        expect(bad.err, contains('--dirty must be ask or hold'));
+        expect(bad.err, contains('--dirty must be ask, hold or usual'));
         final none = await runCode(f, h1, [
           ':skill-pull-code',
           '--targets=ztmp/none.tsv',

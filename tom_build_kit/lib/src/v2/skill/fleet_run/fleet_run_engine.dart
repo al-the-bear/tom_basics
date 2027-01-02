@@ -45,6 +45,7 @@ import '../ai/ai_drift.dart' as ai;
 import '../ai/ai_todo_corpus.dart' show AiTodoCorpus;
 import '../code/skill_git.dart' show SkillGit;
 import '../code/skill_log.dart';
+import '../dirty/dirty_doc.dart' show dwCovered, dwReadScan;
 import '../dirty/dirty_preflight.dart';
 import '../fleet_status/fleet_skill_support.dart' show fleetPadRight;
 import '../fleet_status/fleet_verify_verdicts.dart' show fleetSweepVerdict;
@@ -60,8 +61,10 @@ typedef FleetRunLocalAddresses = Future<List<String>> Function();
 /// The todo-corpus sweep (`tom_check_todo_corpus <ai dir> <root>`): its
 /// output, stdout and stderr together. The sweep itself belongs to the
 /// area `ai`; the fleet run only reads its verdict ([fleetSweepVerdict]).
-typedef FleetRunTodoCorpusSweep =
-    Future<String> Function(String aiDir, String root);
+typedef FleetRunTodoCorpusSweep = Future<String> Function(
+  String aiDir,
+  String root,
+);
 
 /// One plan (`FR_*`): the hosts of this layer (their roots as this run uses
 /// them: the test roots under `TOM_FLEET_WS_SUFFIX`), the walk order
@@ -1038,7 +1041,9 @@ class FleetRun {
     return false;
   }
 
-  static final _scanRow = RegExp(r'^(DIRTY|GROUP|UNKNOWN|SCANNED)\t');
+  static final _scanRow = RegExp(
+    r'^(DIRTY|GROUP|OWNER|IGNORED|STAMP|UNKNOWN|SCANNED)\t',
+  );
 
   /// `_fr_dirty_preflight <skill>`: uncommitted work on every host of the
   /// plan, scanned once (`tom_dirty_work --scan` there) into ONE decision
@@ -1141,6 +1146,23 @@ class FleetRun {
         '  dirty-work preflight: could not render the decision document',
       );
       return 1;
+    }
+    if (options.dirty == 'usual') {
+      // The usual rules (the root's repo_skills.md § 2.5).
+      final c = dwCovered(dwReadScan(text));
+      if (c.covered) {
+        log.info(
+          '  dirty-work preflight: --dirty=usual - every group is covered by '
+          'the usual rules; they stay where they are',
+        );
+        c.lines.forEach(log.info);
+        notes.add(
+          'uncommitted work held by the usual rules: ${dirty.length} '
+          'file(s) in $groups group(s) on $hosts',
+        );
+        return 0;
+      }
+      c.lines.where((l) => l.contains('NOT COVERED')).forEach(log.warn);
     }
     if (options.dirty == 'hold') {
       log.info(
@@ -1282,7 +1304,9 @@ class FleetRun {
   Future<bool> recordTargets(String mode, [String? previous]) async {
     peerFlags = [];
     if (options.dryRun) {
-      log.info('  target ($mode): recorded here and copied to the peers (--dry-run)');
+      log.info(
+        '  target ($mode): recorded here and copied to the peers (--dry-run)',
+      );
       peerFlags = ['--targets=ztmp/tom_fleet_targets_DRYRUN.tsv'];
       return true;
     }
@@ -1294,11 +1318,11 @@ class FleetRun {
     final rows = StringBuffer();
     var n = 0;
     Future<String> git(String dir, List<String> args) async {
-      final r = await walk.runner(
-        'git',
-        ['-C', dir, ...args],
-        environment: _env,
-      );
+      final r = await walk.runner('git', [
+        '-C',
+        dir,
+        ...args,
+      ], environment: _env);
       return r.exitCode == 0 ? r.stdout.trim() : '';
     }
 
@@ -1314,11 +1338,13 @@ class FleetRun {
         final rel = f[0], old = f[1];
         final abs = rel == '.' ? ws : '$ws/$rel';
         var tip = '';
-        final fetch = await walk.runner(
-          'git',
-          ['-C', abs, 'fetch', '-q', 'origin'],
-          environment: _env,
-        );
+        final fetch = await walk.runner('git', [
+          '-C',
+          abs,
+          'fetch',
+          '-q',
+          'origin',
+        ], environment: _env);
         if (fetch.exitCode == 0) {
           tip = await git(abs, ['rev-parse', '--verify', '-q', '@{u}']);
         }
@@ -1343,7 +1369,9 @@ class FleetRun {
         n++;
       }
       File(file).writeAsStringSync('$rows');
-      log.info('  target (round): what origin holds now, for $n repositories ($file)');
+      log.info(
+        '  target (round): what origin holds now, for $n repositories ($file)',
+      );
       if (kept.isNotEmpty) {
         notes.add(
           "target: ${kept.join(' ')} keep the previous round's target - "
@@ -1469,10 +1497,15 @@ class FleetRun {
       for (final l in lines)
         '${l.split('\t').first}\t${l.split('\t').length > 2 ? l.split('\t')[2] : ''}',
     };
-    final hosts = ({for (final l in lines) l.split('\t').first}.toList()..sort())
-        .join(' ');
+    final hosts = ({
+      for (final l in lines) l.split('\t').first,
+    }.toList()..sort()).join(' ');
     try {
-      decisionDoc = skillDirtyRenderDecisionDoc(tsv: tsv, skill: skill, now: now);
+      decisionDoc = skillDirtyRenderDecisionDoc(
+        tsv: tsv,
+        skill: skill,
+        now: now,
+      );
     } on Object {
       decisionDoc = null;
       return false;

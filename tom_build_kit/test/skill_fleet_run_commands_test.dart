@@ -148,9 +148,8 @@ void main() {
     );
 
     test('BK-FRN-21a suffix: the test roots converge', () async {
-      File(
-        f.fx.env['TOM_FIXTURE_HERMETIC_GITCONFIG']!,
-      ).copySync(p.join(f.hosts, 'gitconfig'));
+      File(f.fx.env['TOM_FIXTURE_HERMETIC_GITCONFIG']!)
+          .copySync(p.join(f.hosts, 'gitconfig'));
       final r = await run();
       final all = '${r.out}${r.err}';
       expect(r.exit, 0, reason: all);
@@ -270,9 +269,8 @@ void main() {
       f.fx.git(work, ['init', '-q', '-b', 'main']);
       final urlbase = RegExp(r'^FIXTURE_URLBASE=(\S*)$', multiLine: true)
           .firstMatch(
-            File(
-              p.join(f.fx.base.path, 'fleet', 'manifest.env'),
-            ).readAsStringSync(),
+            File(p.join(f.fx.base.path, 'fleet', 'manifest.env'))
+                .readAsStringSync(),
           )![1]!;
       File(p.join(work, 'repos.yaml')).writeAsStringSync(
         'version: 2\nworkspace: {description: "a fixture workspace"}\nrepos:\n'
@@ -419,28 +417,25 @@ void main() {
     setUp(() => f = FleetRunFixture.build(count: 1));
     tearDown(() => f.dispose());
 
-    test(
-      'BK-FRN-25a --no-lock, --dirty, --rounds, an unknown argument and an '
-      'undeclared option: exit 2',
-      () async {
-        for (final (args, msg) in [
-          (['--no-lock'], 'takes no fleet lock'),
-          (['--dirty=x'], "--dirty must be ask or hold (got 'x')"),
-          (['--rounds', '0'], "--rounds must be a positive integer (got '0')"),
-          (['bogus'], 'tom_full_reconcile_ai: unknown argument(s): bogus'),
-          (['--bogus'], 'has no option'),
-        ]) {
-          final r = await fleetRunBk(
-            f.host(1),
-            [':skill-full-reconcile-ai', ...args],
-            env: f.envFor(f.host(1)),
-            runner: f.runner,
-          );
-          expect(r.exit, 2, reason: '$args');
-          expect(r.err, contains(msg));
-        }
-      },
-    );
+    test('BK-FRN-25a --no-lock, --dirty, --rounds, an unknown argument and an '
+        'undeclared option: exit 2', () async {
+      for (final (args, msg) in [
+        (['--no-lock'], 'takes no fleet lock'),
+        (['--dirty=x'], "--dirty must be ask, hold or usual (got 'x')"),
+        (['--rounds', '0'], "--rounds must be a positive integer (got '0')"),
+        (['bogus'], 'tom_full_reconcile_ai: unknown argument(s): bogus'),
+        (['--bogus'], 'has no option'),
+      ]) {
+        final r = await fleetRunBk(
+          f.host(1),
+          [':skill-full-reconcile-ai', ...args],
+          env: f.envFor(f.host(1)),
+          runner: f.runner,
+        );
+        expect(r.exit, 2, reason: '$args');
+        expect(r.err, contains(msg));
+      }
+    });
   }, skip: fleetSkills == null ? 'no fleet skills' : null);
 
   group('BK-FRN-26 the single-host composites', () {
@@ -466,12 +461,10 @@ void main() {
             .resolveSymbolicLinksSync(),
       );
       Directory(p.join(root.path, '.tom')).createSync();
-      File(
-        p.join(root.path, '.tom', 'tom_root.yaml'),
-      ).writeAsStringSync('version: 1\n');
-      File(
-        p.join(root.path, '.tom', 'machine_id'),
-      ).writeAsStringSync('host1\n');
+      File(p.join(root.path, '.tom', 'tom_root.yaml'))
+          .writeAsStringSync('version: 1\n');
+      File(p.join(root.path, '.tom', 'machine_id'))
+          .writeAsStringSync('host1\n');
       File(p.join(root.path, '.tom', 'fleet.yaml')).writeAsStringSync(
         'version: 1\ndriver: host1\nhosts:\n  - id: host1\n'
         '    hostnames: ["fixture-host1"]\n    root: "${root.path}"\n'

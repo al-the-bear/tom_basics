@@ -31,8 +31,7 @@ const skillDirtyWorkOptions = <OptionDefinition>[
   ),
   OptionDefinition.flag(
     name: 'fleet',
-    description:
-        'Scan every reachable host; write ONE decision document for all of them',
+    description: 'Scan every reachable host; write ONE decision document for all of them',
   ),
   OptionDefinition.flag(
     name: 'apply',
@@ -72,9 +71,9 @@ const skillDirtyWorkOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'dirty',
     description:
-        'With --fleet: ask or hold (taken as the fleet run takes it; '
+        'With --fleet: ask, hold or usual (taken as the fleet run takes it; '
         '--fleet always asks)',
-    valueName: 'ask|hold',
+    valueName: 'ask|hold|usual',
   ),
   OptionDefinition.option(
     name: 'rounds',

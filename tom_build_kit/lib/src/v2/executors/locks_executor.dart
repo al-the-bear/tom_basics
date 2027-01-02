@@ -17,8 +17,10 @@ const String locksCommandName = 'locks';
 
 /// Runs [command] in [cwd]: its exit code and output (stderr, then
 /// stdout). Tests hand a stub.
-typedef LocksProcessRunner =
-    Future<(int, String)> Function(List<String> command, String cwd);
+typedef LocksProcessRunner = Future<(int, String)> Function(
+  List<String> command,
+  String cwd,
+);
 
 /// Runs a pub (or testkit) command; on Windows through the shell, where
 /// `dart` and `flutter` are `.bat` files.
@@ -49,9 +51,9 @@ String lastLine(String output, int code) {
 /// testkit run: the `Tests:` line first (it names how many failed); a
 /// non-zero exit without a failing test is `failed (exit <code>)`.
 String suiteVerdict(int code, String output) {
-  final m = RegExp(
-    r'Tests: \d+ \((\d+) passed, (\d+) failed',
-  ).allMatches(output).toList();
+  final m = RegExp(r'Tests: \d+ \((\d+) passed, (\d+) failed')
+      .allMatches(output)
+      .toList();
   final failed = m.isEmpty ? 0 : int.parse(m.last.group(2)!);
   if (failed > 0) return 'failed ($failed)';
   if (code != 0) return 'failed (exit $code)';
@@ -605,7 +607,9 @@ class _LocksRun {
       repoAbs = _realPath(repo.absolutePath);
       repoName = repo.path.isEmpty ? '.' : repo.path;
     }
-    final rel = p.split(p.relative(p.join(real, file), from: repoAbs)).join('/');
+    final rel = p
+        .split(p.relative(p.join(real, file), from: repoAbs))
+        .join('/');
     return (repoName, rel, repoAbs);
   }
 
@@ -1258,6 +1262,43 @@ class _LocksRun {
     'rebase-apply',
   ];
 
+  /// The repositories of the lock safety net: [repositories] and the forks
+  /// under `tom_ai/xternal` it leaves out, deepest first.
+  List<Repository> get _lockNetRepositories {
+    final out = [
+      for (final r in model.repositories)
+        if ((r.isRoot ||
+                r.entry?.kind == RepoKind.code ||
+                r.entry?.kind == RepoKind.fork ||
+                r.entry?.kind == RepoKind.workspace) &&
+            FileSystemEntity.typeSync(p.join(r.absolutePath, '.git')) !=
+                FileSystemEntityType.notFound)
+          r,
+    ];
+    out.sort((a, b) => b.path.length.compareTo(a.path.length));
+    return out;
+  }
+
+  /// The packages of [repo] whose modified tracked lock the safety net
+  /// commits: in a fork every package that tracks its lock; elsewhere the
+  /// applications, then the example packages that track theirs.
+  List<ApplicationPackage> _lockNetPackages(Repository repo) {
+    final fork = repo.entry?.kind == RepoKind.fork || isXternalFork(repo.path);
+    final apps = fork
+        ? const <ApplicationPackage>[]
+        : applicationsOf(repo.absolutePath, rootRelative: repo.path);
+    final seen = {for (final a in apps) a.path};
+    return [
+      ...apps,
+      for (final t in trackedLockPackagesOf(
+        repo.absolutePath,
+        rootRelative: repo.path,
+        fork: fork,
+      ))
+        if (seen.add(t.path)) t,
+    ];
+  }
+
   /// `--commit-dirty`: the safety net of push, reconcile and the dirty
   /// scans: each modified tracked lock of an application whose `pub get
   /// --enforce-lockfile` passes is committed, by path, the passing locks of
@@ -1266,9 +1307,11 @@ class _LocksRun {
   /// deleted lock and every lock of a repository in the middle of a merge,
   /// rebase or cherry-pick are not touched. A lock whose package's
   /// `pubspec.yaml` has uncommitted changes goes with them and is named
-  /// (`LOCKHELD`).
+  /// (`LOCKHELD`). The dirty work's usual rules, rule 2 (the root's
+  /// `repo_skills.md` § 2.5): every repository kind - the applications, the
+  /// tracked locks of example packages, and in a fork every tracked lock.
   Future<int> commitDirty(String host) async {
-    for (final repo in repositories) {
+    for (final repo in _lockNetRepositories) {
       final gitDir = Process.runSync('git', [
         '-C',
         repo.absolutePath,
@@ -1285,10 +1328,7 @@ class _LocksRun {
       }
       final passing = <(String, String)>[];
       final label = repo.path.isEmpty ? '.' : repo.path;
-      for (final a in applicationsOf(
-        repo.absolutePath,
-        rootRelative: repo.path,
-      )) {
+      for (final a in _lockNetPackages(repo)) {
         if (!_inside(a.directory)) continue;
         final status = Process.runSync('git', [
           '-C',

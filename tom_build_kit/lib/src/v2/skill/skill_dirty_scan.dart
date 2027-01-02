@@ -30,6 +30,7 @@ import 'package:tom_aibuild_base/tom_aibuild_base.dart'
 
 import 'code/skill_artefacts.dart';
 import 'code/skill_repo_steps.dart' show skillTomRoot;
+import 'dirty/dirty_usual.dart';
 import 'skill_common.dart';
 import 'skill_messages.dart';
 
@@ -115,6 +116,52 @@ class SkillDirtyScanExecutor extends CommandExecutor {
       artefacts: kinds,
       tomRoot: tomRoot,
     );
+    if (opts['repair'] == true) {
+      // Rule 1's repair (the usual rules): the driver commits the missing
+      // .gitignore lines; a peer takes the driver's committed state.
+      if (role == SkillRole.peer) return const ToolResult.success();
+      for (final r in scan.repos) {
+        if (r.ignored.isEmpty || upstreamOf(set, r.abs)) continue;
+        final names = {
+          for (final f in r.ignored.keys)
+            f.substring(0, f.length - 1).split('/').last,
+        };
+        final line = await skillRepairNeverTracked(
+          r.abs,
+          r.abs == set.root ? '.' : r.disp,
+          names,
+          dryRun: args.dryRun,
+          env: gitEnvironment,
+        );
+        if (line != null) sink.writeln(line);
+      }
+      return const ToolResult.success();
+    }
+    scan.owners.addAll(
+      await skillOwnersOf(
+        [
+          for (final r in scan.repos)
+            (
+              abs: r.abs,
+              disp: r.disp,
+              groups: {
+                for (final g in r.groups)
+                  g.group: [for (final f in g.files) f.path],
+              },
+            ),
+        ],
+        await skillLoadClaims(
+          tomRoot: tomRoot ?? set.root,
+          dirty: [
+            for (final r in scan.repos)
+              if (r.groups.isNotEmpty) r.abs,
+          ],
+          env: gitEnvironment,
+          readLeases: opts['no-leases'] != true,
+        ),
+        env: gitEnvironment,
+      ),
+    );
     final names = RepoNames([
       for (final r in scan.repos) r.abs == set.root ? '' : r.disp,
     ]);
@@ -185,3 +232,8 @@ class SkillDirtyScanExecutor extends CommandExecutor {
     return const ToolResult.success();
   }
 }
+
+/// Whether [abs] is an upstream entry of [set] (pinned: nothing is ever
+/// committed there).
+bool upstreamOf(RepoSet set, String abs) =>
+    skillEntries(set, kinds: {'upstream'}).any((e) => e.abs == abs);

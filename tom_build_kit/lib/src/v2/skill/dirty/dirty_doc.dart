@@ -99,7 +99,17 @@ DwRecommendation dwRecommend(
   String host,
   String repo, {
   String? asGeneratedMessage,
+  String? owner,
 }) {
+  if (owner != null && group != 'secret') {
+    return (
+      letter: 'c',
+      why:
+          "left for $owner - a running todo's work, its todo commits it (the "
+          'usual rules, rule 4)',
+      message: '',
+    );
+  }
   if (group == 'secret') {
     return (
       letter: 'c',
@@ -266,6 +276,21 @@ class DwRowHost {
 
   /// `ARTEFACT` rows: modified build artefacts on a peer (rule 4), counted.
   int artefacts = 0;
+
+  /// `OWNER` rows (the usual rules, rule 4): `root NUL repo NUL group` ->
+  /// the running todos the group is left for.
+  final owners = <String, String>{};
+
+  /// `IGNORED` rows (rule 1, the `.gitignore` line not added): `(root,
+  /// repo, folder, count)`.
+  final ignored = <(String, String, String, String)>[];
+
+  /// `STAMP` rows (rule 3): `(root, repo, path)`.
+  final stamps = <(String, String, String)>[];
+
+  /// The owner of [group] of [root] / [repo], or null.
+  String? ownerOf(String root, String repo, String group) =>
+      owners['$root\u0000$repo\u0000$group'];
 }
 
 /// `read_scan`: the hosts of a scan TSV (`<host>\t<scan line>` rows), in
@@ -313,6 +338,12 @@ Map<String, DwRowHost> dwReadScan(String tsv) {
           .add((parts[4], parts.length > 5 ? parts[5] : ''));
     } else if (kind == 'ARTEFACT') {
       h.artefacts++;
+    } else if (kind == 'OWNER' && parts.length >= 6) {
+      h.owners['${parts[2]}\u0000${parts[3]}\u0000${parts[4]}'] = parts[5];
+    } else if (kind == 'IGNORED' && parts.length >= 6) {
+      h.ignored.add((parts[2], parts[3], parts[4], parts[5]));
+    } else if (kind == 'STAMP' && parts.length >= 5) {
+      h.stamps.add((parts[2], parts[3], parts[4]));
     } else if (kind == 'GROUP' && parts.length >= 8) {
       final g = groupOf(parts[2], parts[3], parts[4]);
       g.count = int.parse(parts[5]);
@@ -376,7 +407,7 @@ String dwRender(
       _unpushed(out, host, u, ++un);
     }
     for (final r in hv.repos.values) {
-      final (q, rr) = _repo(out, host, r, scanName, qn, rn);
+      final (q, rr) = _repo(out, host, r, scanName, qn, rn, hosts);
       qn = q;
       rn = rr;
     }
@@ -529,7 +560,43 @@ void _header(
   }
   out
     ..add('# Uncommitted work on the fleet - ${_stamp(now)}')
-    ..add('')
+    ..add('');
+  final rows = dwProposalRows(hosts);
+  if (rows.isNotEmpty) {
+    final uncovered = rows.where((r) => !r.covered).length;
+    out
+      ..add(
+        '**The proposal** (the usual rules, `repo_skills.md` § 2.5): one row '
+        'per group; ${uncovered == 0 ? 'every row is covered by the rules' : '**$uncovered row(s) NOT COVERED by the rules** - they are why you see this document'}.',
+      )
+      ..add('')
+      ..addAll(dwTableLines(rows))
+      ..add('')
+      ..add(
+        '> **❓ DW-0 — proceed as proposed:** Carry out the proposal of every '
+        'row of the table?',
+      )
+      ..add(
+        '> - **(a)** yes - every group, conflict and unpushed repository takes '
+        'the proposal of its row; a question you answer below keeps your '
+        'answer',
+      )
+      ..add(
+        '> - (b) no - I decide per group below; what I leave unanswered stays '
+        'where it is',
+      )
+      ..add('>')
+      ..add(
+        '> *Recommendation:* (a) - read the rows marked NOT COVERED; the '
+        "others are the usual rules' answers.",
+      )
+      ..add('>')
+      ..add('> **Answer:**')
+      ..add('')
+      ..add('<!-- dw: id=DW-0 kind=proceed rec=a -->')
+      ..add('');
+  }
+  out
     ..add(
       '`$skill` stopped: it does not commit work it did not make. '
       '**$totalFiles file(s) in $totalGroups group(s)** are uncommitted on '
@@ -558,6 +625,28 @@ void _header(
     out.add(
       '- **Build artefacts put back on the peers** (not asked about, rule '
       '4): ${artefacts.join(', ')}',
+    );
+  }
+  final ignored = [
+    for (final e in hosts.entries)
+      for (final (_, repo, folder, n) in e.value.ignored)
+        '${e.key}: `$repo` $folder ($n file(s))',
+  ];
+  if (ignored.isNotEmpty) {
+    out.add(
+      "- **Never tracked, its .gitignore line not added** (the usual rules, "
+      "rule 1; not asked about - add the line, or see the skill's log for "
+      'why it was left): ${ignored.join('; ')}',
+    );
+  }
+  final stamps = [
+    for (final e in hosts.entries)
+      for (final (_, repo, path) in e.value.stamps) '${e.key}: `$repo` $path',
+  ];
+  if (stamps.isNotEmpty) {
+    out.add(
+      '- **A stamp-only change** (the usual rules, rule 3; no change, not '
+      'asked about): ${stamps.join('; ')}',
     );
   }
   final scanned = [
@@ -604,6 +693,122 @@ void _header(
     ..add('');
 }
 
+/// One row of the proposal table (the usual rules, `repo_skills.md` §
+/// 2.5): a group, a conflict or an unpushed repository.
+typedef DwProposalRow = ({
+  bool covered,
+  String host,
+  String label,
+  String what,
+  String age,
+  String owner,
+  String letter,
+  String text,
+});
+
+/// `proposal_rows`: one row per conflict, unpushed repository and group of
+/// [hosts], in the document's order; a group left for a running todo is
+/// covered (rule 4), every other row is not.
+List<DwProposalRow> dwProposalRows(Map<String, DwRowHost> hosts) {
+  final rows = <DwProposalRow>[];
+  for (final MapEntry(key: host, value: hv) in hosts.entries) {
+    for (final MapEntry(key: repo, value: c) in hv.conflicts.entries) {
+      rows.add((
+        covered: false,
+        host: host,
+        label: repo,
+        what: 'a conflict of real changes in ${c.files.length} file(s)',
+        age: '-',
+        owner: '-',
+        letter: 'c',
+        text: '(c) both kept for a merge by hand',
+      ));
+    }
+    for (final u in hv.unpushed.values) {
+      rows.add((
+        covered: false,
+        host: host,
+        label: u.repo == u.root ? u.repo : '${u.root} › ${u.repo}',
+        what: '${u.commits.length} local commit(s) on no remote',
+        age: '-',
+        owner: '-',
+        letter: 'b',
+        text: '(b) leave them unpushed',
+      ));
+    }
+    for (final r in hv.repos.values) {
+      final label = r.repo == r.root ? r.repo : '${r.root} › ${r.repo}';
+      for (final name in dwGroupOrder) {
+        final g = r.groups[name];
+        if (g == null) continue;
+        final owner = hv.ownerOf(r.root, r.repo, name);
+        final asGenerated = _asGeneratedMessage(name, g, host, r.repo);
+        final rec = dwRecommend(
+          name,
+          g.newest,
+          host,
+          r.repo,
+          asGeneratedMessage: asGenerated,
+          owner: owner,
+        );
+        final files = [...g.files]
+          ..sort((a, b) {
+            final ka = a.age >= 0 ? a.age : 1000000000000;
+            final kb = b.age >= 0 ? b.age : 1000000000000;
+            return ka != kb ? ka.compareTo(kb) : a.path.compareTo(b.path);
+          });
+        final first = files.isEmpty ? '' : '`${_cell(files.first.path)}`';
+        final more = g.count > 1 ? ', +${g.count - 1} more' : '';
+        final msg = rec.message;
+        final text = owner != null
+            ? '(c) leave for $owner'
+            : switch (rec.letter) {
+                'a' => '(a) commit${msg.isEmpty ? '' : ': `$msg`'}',
+                'b' => '(b) stash',
+                _ => '(c) leave',
+              };
+        rows.add((
+          covered: owner != null,
+          host: host,
+          label: label,
+          what:
+              '${g.count} ${(dwGroupTitle[name] ?? name).toLowerCase()}: '
+              '$first$more',
+          age: g.newest >= 0 ? dwHumanAge(g.newest) : '-',
+          owner: owner ?? '-',
+          letter: rec.letter,
+          text: text,
+        ));
+      }
+    }
+  }
+  return rows;
+}
+
+/// `table_lines`: the proposal table, a row no rule covers marked.
+List<String> dwTableLines(List<DwProposalRow> rows) => [
+  '| Rule | Host | Repository | What | Age | Owner | Proposal |',
+  '| --- | --- | --- | --- | --- | --- | --- |',
+  for (final r in rows)
+    '| ${r.covered ? "4 - a running todo's work" : '**⚠️ NOT COVERED - decide**'} '
+        '| ${r.host} | `${_cell(r.label)}` | ${r.what} | ${r.age} | '
+        '${_cell(r.owner)} | ${r.text} |',
+];
+
+/// `covered`: the proposal table as text lines, and whether the usual rules
+/// cover every row (`--dirty=usual` goes on without a document then).
+({List<String> lines, bool covered}) dwCovered(Map<String, DwRowHost> hosts) {
+  final rows = dwProposalRows(hosts);
+  return (
+    lines: [
+      for (final r in rows)
+        '${r.covered ? 'covered  ' : 'NOT COVERED'}  ${r.host}  ${r.label}  '
+            '${r.what}  (${r.age})  -> ${r.text}',
+    ],
+    covered: rows.every((r) => r.covered),
+  );
+}
+
 /// One group block before it is written.
 typedef _Block = ({
   String qid,
@@ -620,6 +825,7 @@ typedef _Block = ({
   String scanName,
   int qn,
   int rn,
+  Map<String, DwRowHost> hosts,
 ) {
   final nfiles = r.groups.values.fold(0, (n, g) => n + g.count);
   final label = r.repo == r.root ? r.repo : '${r.root} › ${r.repo}';
@@ -648,6 +854,7 @@ typedef _Block = ({
         host,
         r.repo,
         asGeneratedMessage: asGenerated,
+        owner: hosts[host]?.ownerOf(r.root, r.repo, name),
       ),
       asGenerated: asGenerated,
     ));
@@ -1005,6 +1212,25 @@ typedef DwPlan = ({List<DwPlanRow> rows, List<String> errors});
 DwPlan dwPlan(String text, {String unanswered = 'leave'}) {
   final answers = dwReadAnswers(text.split('\n'));
   final metas = [for (final m in _metaRe.allMatches(text)) _parseMeta(m[1]!)];
+  // DW-0 (the proposal table): (a) gives every unanswered question its
+  // proposal, as `recommended` does.
+  for (final m in metas) {
+    if (m['kind'] != 'proceed') continue;
+    final id = m['id'] ?? 'DW-0';
+    final String? letter;
+    try {
+      letter = dwParseAnswer(answers[id] ?? '').$1;
+    } on DwAnswerError catch (e) {
+      return (rows: const <DwPlanRow>[], errors: ['$id: $e']);
+    }
+    if (letter != null && !'ab'.contains(letter)) {
+      return (
+        rows: const <DwPlanRow>[],
+        errors: ['$id: ($letter) is not an option'],
+      );
+    }
+    if (letter == 'a') unanswered = 'recommended';
+  }
   final groups = [
     for (final m in metas)
       if (m['kind'] == 'group') m,

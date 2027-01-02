@@ -172,7 +172,7 @@ void main() {
       expect(
         bad.err,
         contains(
-          "tom_local_push: --dirty must be ask, hold or commit-all (got 'maybe')",
+          "tom_local_push: --dirty must be ask, hold, usual or commit-all (got 'maybe')",
         ),
       );
       final two = await runCode(f, h, [
@@ -323,9 +323,8 @@ void main() {
         '(test_lock_safety_net.sh pubspec) [2026-12-29]', () async {
       apps();
       dirtyBoth();
-      File(
-        '$l/appok/pubspec.yaml',
-      ).writeAsStringSync('dependencies: {}\n', mode: FileMode.append);
+      File('$l/appok/pubspec.yaml')
+          .writeAsStringSync('dependencies: {}\n', mode: FileMode.append);
       final head = f.head(l);
       final r = await runCode(f, h, [
         ':skill-push-code',
@@ -405,129 +404,137 @@ void main() {
     'convergence on single hosts (test_symmetric_code_convergence.sh)',
     timeout: Timeout.factor(Platform.isWindows ? 4 : 1),
     () {
-    late CodeFleet g;
-    setUp(() {
-      if (codeSkip != null) return;
-      g = CodeFleet.build(hosts: 3, prefix: 'bk_csk_conv_');
-      g.standInDrivers();
-    });
-    tearDown(() {
-      if (codeSkip == null) g.dispose();
-    });
+      late CodeFleet g;
+      setUp(() {
+        if (codeSkip != null) return;
+        g = CodeFleet.build(hosts: 3, prefix: 'bk_csk_conv_');
+        g.standInDrivers();
+      });
+      tearDown(() {
+        if (codeSkip == null) g.dispose();
+      });
 
-    String hd(int n, String rel) => g.head(p.join(g.h(n), rel));
+      String hd(int n, String rel) => g.head(p.join(g.h(n), rel));
 
-    test('BK-CSK-53: diverged unpushed commits of three hosts converge by pull '
+      test(
+        'BK-CSK-53: diverged unpushed commits of three hosts converge by pull '
         'and local push host after host, twice round; a further round changes '
-        'nothing [2026-12-24]', () async {
-      g.commitFile(
-        '${g.h(1)}/libs/lib',
-        'from_host1.txt',
-        'host1',
-        'lib: host1',
-      );
-      g.commitFile(
-        '${g.h(3)}/libs/lib',
-        'from_host3.txt',
-        'host3',
-        'lib: host3',
-      );
-      g.commitFile(
-        '${g.h(2)}/code/app',
-        'from_host2.txt',
-        'host2',
-        'app: host2',
-      );
-      g.commitFile(
-        '${g.h(3)}/code/app/inner',
-        'from_host3.txt',
-        'host3',
-        'inner: host3',
-      );
-      g.commitFile(g.h(2), 'notes_host2.txt', 'host2', 'root: host2');
-      Future<void> round() async {
-        for (final n in [1, 2, 3]) {
-          // The hosts hold unpushed commits on purpose and publish them with
-          // the local push next: --dirty=hold (repo_skills.md § 2.4, rule 6
-          // asks about them otherwise).
-          final pull = await runCode(g, g.h(n), [
-            ':skill-pull-code',
-            '--dirty=hold',
-          ]);
-          expect(pull.exit, 0, reason: all(pull));
-          final push = await runCode(g, g.h(n), [
-            ':skill-local-push',
-            '--dirty=hold',
-          ]);
-          expect(push.exit, 0, reason: all(push));
-        }
-      }
+        'nothing [2026-12-24]',
+        () async {
+          g.commitFile(
+            '${g.h(1)}/libs/lib',
+            'from_host1.txt',
+            'host1',
+            'lib: host1',
+          );
+          g.commitFile(
+            '${g.h(3)}/libs/lib',
+            'from_host3.txt',
+            'host3',
+            'lib: host3',
+          );
+          g.commitFile(
+            '${g.h(2)}/code/app',
+            'from_host2.txt',
+            'host2',
+            'app: host2',
+          );
+          g.commitFile(
+            '${g.h(3)}/code/app/inner',
+            'from_host3.txt',
+            'host3',
+            'inner: host3',
+          );
+          g.commitFile(g.h(2), 'notes_host2.txt', 'host2', 'root: host2');
+          Future<void> round() async {
+            for (final n in [1, 2, 3]) {
+              // The hosts hold unpushed commits on purpose and publish them with
+              // the local push next: --dirty=hold (repo_skills.md § 2.4, rule 6
+              // asks about them otherwise).
+              final pull = await runCode(g, g.h(n), [
+                ':skill-pull-code',
+                '--dirty=hold',
+              ]);
+              expect(pull.exit, 0, reason: all(pull));
+              final push = await runCode(g, g.h(n), [
+                ':skill-local-push',
+                '--dirty=hold',
+              ]);
+              expect(push.exit, 0, reason: all(push));
+            }
+          }
 
-      await round();
-      expect(
-        g.out('${g.h(1)}/libs/lib', ['log', '--format=%s']),
-        isNot(contains('lib: host3')),
-        reason: 'one round: the first host lacks the last one\'s commit',
+          await round();
+          expect(
+            g.out('${g.h(1)}/libs/lib', ['log', '--format=%s']),
+            isNot(contains('lib: host3')),
+            reason: 'one round: the first host lacks the last one\'s commit',
+          );
+          await round();
+          for (final (rel, name) in [
+            ('libs/lib', 'lib'),
+            ('code/app', 'app'),
+            ('code/app/inner', 'inner'),
+            ('.', 'root'),
+          ]) {
+            final o = g.tip(name, 'main');
+            expect(
+              [hd(1, rel), hd(2, rel), hd(3, rel)],
+              [o, o, o],
+              reason: rel,
+            );
+          }
+          expect(g.subjects('lib'), containsAll(['lib: host1', 'lib: host3']));
+          expect(g.subjects('app'), contains('app: host2'));
+          expect(g.subjects('inner'), contains('inner: host3'));
+          expect(g.subjects('root'), contains('root: host2'));
+          final before = [
+            for (final n in [1, 2, 3])
+              for (final r in ['.', 'libs/lib', 'code/app', 'code/app/inner'])
+                hd(n, r),
+          ];
+          await round();
+          expect([
+            for (final n in [1, 2, 3])
+              for (final r in ['.', 'libs/lib', 'code/app', 'code/app/inner'])
+                hd(n, r),
+          ], before);
+        },
+        skip: codeSkip,
       );
-      await round();
-      for (final (rel, name) in [
-        ('libs/lib', 'lib'),
-        ('code/app', 'app'),
-        ('code/app/inner', 'inner'),
-        ('.', 'root'),
-      ]) {
-        final o = g.tip(name, 'main');
-        expect([hd(1, rel), hd(2, rel), hd(3, rel)], [o, o, o], reason: rel);
-      }
-      expect(g.subjects('lib'), containsAll(['lib: host1', 'lib: host3']));
-      expect(g.subjects('app'), contains('app: host2'));
-      expect(g.subjects('inner'), contains('inner: host3'));
-      expect(g.subjects('root'), contains('root: host2'));
-      final before = [
-        for (final n in [1, 2, 3])
-          for (final r in ['.', 'libs/lib', 'code/app', 'code/app/inner'])
-            hd(n, r),
-      ];
-      await round();
-      expect([
-        for (final n in [1, 2, 3])
-          for (final r in ['.', 'libs/lib', 'code/app', 'code/app/inner'])
-            hd(n, r),
-      ], before);
-    }, skip: codeSkip);
 
-    test('BK-CSK-54: suffix and guard: a test root under _wsnew runs with '
-        'its folder\'s git configuration, and is refused without it, nothing '
-        'pushed [2026-12-24]', () async {
-      g.commitFile(
-        '${g.h(1)}/libs/lib',
-        'from_host1.txt',
-        'host1',
-        'lib: host1',
-      );
-      final ws = '${g.hosts}_wsnew';
-      Directory(g.hosts).renameSync(ws);
-      final root = '$ws/host1';
-      final refused = await runCode(g, root, [
-        ':skill-local-push',
-        '--dirty=hold',
-      ]);
-      expect(refused.exit, 2);
-      expect(
-        refused.err,
-        contains('tom_local_push: refused - the root $root is a test tree'),
-      );
-      expect(g.subjects('lib'), isNot(contains('lib: host1')));
-      File(g.env['GIT_CONFIG_GLOBAL']!).copySync('$ws/gitconfig');
-      final ok = await runCode(
-        g,
-        root,
-        [':skill-local-push', '--dirty=hold'],
-        extraEnv: {'GIT_CONFIG_GLOBAL': '$ws/gitconfig'},
-      );
-      expect(ok.exit, 0, reason: all(ok));
-      expect(g.subjects('lib'), contains('lib: host1'));
-    }, skip: codeSkip);
+      test('BK-CSK-54: suffix and guard: a test root under _wsnew runs with '
+          'its folder\'s git configuration, and is refused without it, nothing '
+          'pushed [2026-12-24]', () async {
+        g.commitFile(
+          '${g.h(1)}/libs/lib',
+          'from_host1.txt',
+          'host1',
+          'lib: host1',
+        );
+        final ws = '${g.hosts}_wsnew';
+        Directory(g.hosts).renameSync(ws);
+        final root = '$ws/host1';
+        final refused = await runCode(g, root, [
+          ':skill-local-push',
+          '--dirty=hold',
+        ]);
+        expect(refused.exit, 2);
+        expect(
+          refused.err,
+          contains('tom_local_push: refused - the root $root is a test tree'),
+        );
+        expect(g.subjects('lib'), isNot(contains('lib: host1')));
+        File(g.env['GIT_CONFIG_GLOBAL']!).copySync('$ws/gitconfig');
+        final ok = await runCode(
+          g,
+          root,
+          [':skill-local-push', '--dirty=hold'],
+          extraEnv: {'GIT_CONFIG_GLOBAL': '$ws/gitconfig'},
+        );
+        expect(ok.exit, 0, reason: all(ok));
+        expect(g.subjects('lib'), contains('lib: host1'));
+      }, skip: codeSkip);
     },
   );
 

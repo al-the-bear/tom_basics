@@ -802,6 +802,13 @@ const statsOptions = <OptionDefinition>[
         'Print the latest run of the current project (else the '
         'workspace folder) as the run report',
   ),
+  OptionDefinition.flag(
+    name: 'scripts',
+    description:
+        'List the scripts buildkit ran, from the run statistics '
+        '(testlog/results/script-stats.json of the workspace folder and '
+        'the Tom root): runs, last run, last and average duration, code',
+  ),
 ];
 
 /// Options for the docsite command.
@@ -2676,6 +2683,10 @@ and lists the slowest commands and parts (by median), the most frequent
 commands, and each command's median per week. `--last` prints the latest run
 of the current project (else of the workspace folder) as the run report:
 its failures, the passed groups (`-v` every item) and the total line.
+`--scripts` lists the scripts of the run statistics instead
+(`testlog/results/script-stats.json` of the workspace folder and of the Tom
+root): per script its runs, last run, last and average duration, and the
+code `wrapped` for one started through `:script` (`--json`: one document).
 ''',
   exitCodes: {0: 'printed', 2: 'with --last: no run recorded here'},
   options: statsOptions,
@@ -2687,6 +2698,41 @@ its failures, the passed groups (`-v` every item) and the total line.
     'buildkit :stats',
     'buildkit :stats --days 7 --command compiler',
     'buildkit :stats --last -v',
+    'buildkit :stats --scripts',
+  ],
+);
+
+/// Options for the script command.
+const scriptOptions = <OptionDefinition>[];
+
+const scriptCommand = CommandDefinition(
+  name: 'script',
+  description:
+      'Run a script that is not yet Dart (Python, shell, Node, ...) with the '
+      'interpreter its shebang or extension names, and count the run',
+  details: '''
+`buildkit :script <path> [args] [-- args]` runs the script with the
+interpreter its shebang line names (`#!/usr/bin/env python3`), else its
+extension (`.py`, `.sh`, `.bash`, `.dart`, `.js`, `.mjs`, `.cjs`, `.ts`,
+`.rb`, `.pl`, `.ps1`), in the current folder, and passes stdin, stdout,
+stderr and the exit code through; options for the script go after `--`.
+The run counts in the run statistics of the workspace folder
+(`testlog/results/script-stats.json`) under the script's path, with the code
+`wrapped`: the script runs through buildkit but is still not integrated.
+`buildkit :stats --scripts` lists them.
+''',
+  exitCodes: {
+    0: 'the script exited with 0 (else its exit code)',
+    2: 'no path, no such file, or no interpreter for it',
+  },
+  options: scriptOptions,
+  supportsProjectTraversal: false,
+  supportsGitTraversal: false,
+  requiresTraversal: false,
+  canRunStandalone: true,
+  examples: [
+    'buildkit :script _bin/tom_run_record.py',
+    'buildkit :script .claude/skills/_lib/dirty_work.py -- covered --scan x.tsv',
   ],
 );
 
@@ -3289,8 +3335,8 @@ the named clones with their work, never deletes them. -n shows the plan.
 const skillreconcileOptions = <OptionDefinition>[
   OptionDefinition.option(
     name: 'dirty',
-    description: 'ask (default): stop with exit 3 when there is uncommitted work; hold: leave it where it is and go on',
-    valueName: 'ask|hold',
+    description: 'ask (default): stop with exit 3 when there is uncommitted work; hold: leave it where it is and go on; usual: apply the usual rules (repo_skills.md § 2.5), stop only for a group none covers',
+    valueName: 'ask|hold|usual',
   ),
   OptionDefinition.option(
     name: 'own-since',
@@ -3735,6 +3781,14 @@ const skilldirtyscanOptions = <OptionDefinition>[
     description: 'driver (default) or peer (default: TOM_FR_ROLE): on a peer the modified build artefacts are left out of the groups (the reconcile puts them back) and the rows add ARTEFACT and UNPUSHED',
     valueName: 'driver|peer',
   ),
+  OptionDefinition.flag(
+    name: 'repair',
+    description: "The usual rules' repair instead of the scan (rule 1): a repository with untracked files in a never-tracked folder gets the folder in its own .gitignore, committed alone; prints REPAIRED, WOULDREPAIR (-n) or REPAIRHELD lines. Nothing on a peer",
+  ),
+  OptionDefinition.flag(
+    name: 'no-leases',
+    description: "Rule 4 without the lease tables (no fetch): only the in-progress todos name a group's owner",
+  ),
 ];
 
 const skilldirtyscanCommand = CommandDefinition(
@@ -3757,6 +3811,15 @@ committed). With --role peer (or TOM_FR_ROLE=peer) a modified build artefact
 (.tom/build_artefacts.yaml) is no group of its own: the reconcile puts it
 back, nobody is asked; --rows adds an ARTEFACT row for each and an UNPUSHED
 row for each local commit with real changes.
+
+The usual rules (the root's repo_skills.md § 2.5): an untracked file in a
+folder that is never tracked (neverTracked: of .tom/build_artefacts.yaml,
+testlog/, build/, ...) is no group but an IGNORED row per folder (rule 1;
+--repair adds the folder to the repository's .gitignore); a file whose change
+is its build stamp alone (stamps:, .generated-by) is a STAMP row (rule 3); a
+group every file of which a running todo claims - a lease of this host's
+queue runs, or an in-progress todo's scope.projects / resources - gets an
+OWNER row naming it (rule 4).
 ''',
   exitCodes: {
     0: 'the scan finished',
@@ -3772,6 +3835,7 @@ row for each local commit with real changes.
     'buildkit :skill-dirty-scan --json',
     'buildkit :skill-dirty-scan --baseline ztmp/base.tsv',
     'buildkit :skill-dirty-scan --role peer --rows',
+    'buildkit :skill-dirty-scan --repair',
   ],
 );
 
@@ -4341,6 +4405,14 @@ final buildkitTool = ToolDefinition(
           'Run nothing; list the commands and pipelines, or with a '
           'command the projects it would run on',
     ),
+    OptionDefinition.option(
+      name: 'count-as',
+      description:
+          'Count this run for a script in the run statistics '
+          '(testlog/results/script-stats.json): what a hook\'s or skill\'s '
+          'wrapper passes',
+      valueName: 'script id',
+    ),
     OptionDefinition.flag(
       name: 'workspace-recursion',
       abbr: 'w',
@@ -4370,6 +4442,7 @@ final buildkitTool = ToolDefinition(
     mdRelinkCommand,
     configSchemasCommand,
     statsCommand,
+    scriptCommand,
     checkCommand,
     locksCommand,
     publishCommand,

@@ -9,9 +9,12 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show BuildArtefacts, BuildArtefactsException;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 
 import '../code/skill_log.dart';
+import '../code/skill_repo_steps.dart' show skillTomRoot;
 import '../fleet_status/fleet_skill_support.dart';
 import '../skill_fleet.dart';
 import 'dirty_doc.dart';
@@ -27,21 +30,30 @@ Future<DwHostScan> dwScanHost(
   DwClassifier classifier = const DwClassifier(),
   Map<String, String>? gitEnvironment,
   DateTime? now,
+  bool readLeases = true,
 }) async {
   try {
     final set = RepoSet.discover(root);
     if (set == null) {
       return (scan: null, problem: 'No repos.yaml at or above $root.');
     }
+    final tomRoot =
+        skillTomRoot(set.root, gitEnvironment ?? Platform.environment) ??
+        set.root;
     final scan = await dwScanTree(
       set,
       classifier: classifier,
       env: gitEnvironment,
       now: now,
+      usual: BuildArtefacts.load(tomRoot),
+      tomRoot: tomRoot,
+      readLeases: readLeases,
     );
     return (scan: scan, problem: null);
   } on ReposManifestException catch (e) {
     return (scan: null, problem: '$e');
+  } on BuildArtefactsException catch (e) {
+    return (scan: null, problem: 'the build-artefact list cannot be read: $e');
   } on FileSystemException catch (e) {
     return (
       scan: null,
@@ -154,7 +166,10 @@ void skillDirtyAnnounce(
 
 /// The preflight of a skill run on its own (`tom_dw_local_preflight`):
 /// scans this host and, when there is uncommitted work and [mode]
-/// is `ask`, writes the decision document and announces it.
+/// is `ask`, writes the decision document and announces it. [mode] `usual`
+/// (the usual rules, the root's `repo_skills.md` § 2.5): when every group is
+/// a running todo's work the proposal table is logged and the run goes on
+/// (0); a group no rule covers brings the document, as under `ask`.
 ///
 /// Answers:
 /// - `0`: nothing to decide; [mode] `hold`; a fleet run ([fleetRun], default
@@ -192,6 +207,7 @@ Future<int> skillDirtyLocalPreflight({
   DwClassifier classifier = const DwClassifier(),
   Map<String, String>? gitEnvironment,
   DateTime? now,
+  bool readLeases = true,
 }) async {
   final env = environment ?? Platform.environment;
   final log = SkillLog(out: out, err: err, dryRun: dryRun, quiet: quiet);
@@ -206,6 +222,7 @@ Future<int> skillDirtyLocalPreflight({
     classifier: classifier,
     gitEnvironment: gitEnvironment,
     now: at,
+    readLeases: readLeases,
   );
   if (found.scan == null) {
     dwLogScanFailure(log, found.problem!);
@@ -229,6 +246,26 @@ Future<int> skillDirtyLocalPreflight({
       'uncommitted file(s) in ${scan.groups} group(s)',
     );
     return 0;
+  }
+  if (mode == 'usual') {
+    final table = dwCovered(dwReadScan(dwScanTsv(me, scan.rows())));
+    if (table.covered) {
+      log.info(
+        "$skill: --dirty=usual - every uncommitted group is a running todo's "
+        'work, left where it is:',
+      );
+      for (final l in table.lines) {
+        log.err.writeln('    $l');
+      }
+      return 0;
+    }
+    log.warn(
+      '$skill: --dirty=usual - a group no usual rule covers, the decision is '
+      'yours:',
+    );
+    for (final l in table.lines.where((l) => l.startsWith('NOT COVERED'))) {
+      log.err.writeln('    $l');
+    }
   }
   final tsv = dwScanTsvPath(ws, at);
   try {

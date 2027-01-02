@@ -438,74 +438,73 @@ void main() {
   });
 
   group('fleet and apply', skip: dwSkip, () {
-    test(
-      'BK-DWK-29: fleet_apply — --fleet writes one document (3); --apply '
-      'commits with the message, stashes, leaves the unanswered, records '
-      'the results, pushes nothing; a clean fleet exits 0 [2026-12-24]',
-      () async {
-        f.append('libs/lib/README.md', 'edit\n');
-        f.write('code/app/park.txt', 'park me\n');
-        f.write('forks/fork/leave.txt', 'leave me\n');
-        var r = await f.bk(['--fleet', '--no-vpn-check'], classifier: _noCheck);
-        expect(r.exit, 3, reason: '${r.out}${r.err}');
-        final doc = dwDocOf(r.out)!;
-        final text = File(doc).readAsStringSync();
-        expect(RegExp('❓ DW-').allMatches(text).length, 3);
-        expect(
-          dwAnswer(doc, 'libs/lib', 'modified', '(a) docs: readme note'),
-          isTrue,
-        );
-        expect(dwAnswer(doc, 'code/app', 'new', '(b)'), isTrue);
-        r = await f.bk(['--apply', doc], classifier: _noCheck);
-        expect(r.exit, 0, reason: '${r.out}${r.err}');
-        expect(
-          f.out(h('libs/lib'), ['log', '-1', '--pretty=%s']),
-          'docs: readme note',
-        );
-        expect(File(h('code/app/park.txt')).existsSync(), isFalse);
-        expect(
-          f.out(h('code/app'), ['stash', 'list']),
-          contains('tom_dirty_work'),
-        );
-        expect(File(h('forks/fork/leave.txt')).existsSync(), isTrue);
-        expect(File(doc).readAsStringSync(), contains('committed 1 path'));
-        expect(
-          r.out,
-          contains(
-            '[step] tom_dirty_work: ok — 2 group(s) committed/stashed; results appended to $doc',
-          ),
-        );
-        expect(
-          File(doc.replaceFirst(RegExp(r'\.md$'), '.results.tsv')).existsSync(),
-          isTrue,
-        );
-        expect(
-          f.out(h('libs/lib'), ['rev-list', '--count', 'origin/main..HEAD']),
-          '1',
-        );
-        File(h('forks/fork/leave.txt')).deleteSync();
-        f.git(h('code/app'), ['stash', 'drop', '-q']);
-        Directory(h('ztmp')).deleteSync(recursive: true);
-        r = await f.bk(['--fleet', '--no-vpn-check'], classifier: _noCheck);
-        expect(r.exit, 0, reason: '${r.out}${r.err}');
-        expect(
-          r.out,
-          contains(
-            'dirty-work preflight: nothing uncommitted on the scanned hosts',
-          ),
-        );
-        r = await f.bk(['--nonsense'], classifier: _noCheck);
-        expect(r.exit, 2, reason: 'an unknown option is refused before work');
-        r = await f.bk([], classifier: _noCheck);
-        expect(r.exit, 2);
-        expect(
-          r.err,
-          contains(
-            'tom_dirty_work: expected --fleet, --apply <doc>, --scan, --baseline <file> or --apply-group …',
-          ),
-        );
-      },
-    );
+    test('BK-DWK-29: fleet_apply — --fleet writes one document (3); --apply '
+        'commits with the message, stashes, leaves the unanswered, records '
+        'the results, pushes nothing; a clean fleet exits 0 [2026-12-24]', () async {
+      f.append('libs/lib/README.md', 'edit\n');
+      f.write('code/app/park.txt', 'park me\n');
+      f.write('forks/fork/leave.txt', 'leave me\n');
+      var r = await f.bk(['--fleet', '--no-vpn-check'], classifier: _noCheck);
+      expect(r.exit, 3, reason: '${r.out}${r.err}');
+      final doc = dwDocOf(r.out)!;
+      final text = File(doc).readAsStringSync();
+      // One question per group, DW-0 (the proposal) above them.
+      expect(RegExp(r'❓ DW-[1-9]').allMatches(text).length, 3);
+      expect(text, contains('❓ DW-0 '));
+      expect(
+        dwAnswer(doc, 'libs/lib', 'modified', '(a) docs: readme note'),
+        isTrue,
+      );
+      expect(dwAnswer(doc, 'code/app', 'new', '(b)'), isTrue);
+      r = await f.bk(['--apply', doc], classifier: _noCheck);
+      expect(r.exit, 0, reason: '${r.out}${r.err}');
+      expect(
+        f.out(h('libs/lib'), ['log', '-1', '--pretty=%s']),
+        'docs: readme note',
+      );
+      expect(File(h('code/app/park.txt')).existsSync(), isFalse);
+      expect(
+        f.out(h('code/app'), ['stash', 'list']),
+        contains('tom_dirty_work'),
+      );
+      expect(File(h('forks/fork/leave.txt')).existsSync(), isTrue);
+      expect(File(doc).readAsStringSync(), contains('committed 1 path'));
+      expect(
+        r.out,
+        contains(
+          '[step] tom_dirty_work: ok — 2 group(s) committed/stashed; results appended to $doc',
+        ),
+      );
+      expect(
+        File(doc.replaceFirst(RegExp(r'\.md$'), '.results.tsv')).existsSync(),
+        isTrue,
+      );
+      expect(
+        f.out(h('libs/lib'), ['rev-list', '--count', 'origin/main..HEAD']),
+        '1',
+      );
+      File(h('forks/fork/leave.txt')).deleteSync();
+      f.git(h('code/app'), ['stash', 'drop', '-q']);
+      Directory(h('ztmp')).deleteSync(recursive: true);
+      r = await f.bk(['--fleet', '--no-vpn-check'], classifier: _noCheck);
+      expect(r.exit, 0, reason: '${r.out}${r.err}');
+      expect(
+        r.out,
+        contains(
+          'dirty-work preflight: nothing uncommitted on the scanned hosts',
+        ),
+      );
+      r = await f.bk(['--nonsense'], classifier: _noCheck);
+      expect(r.exit, 2, reason: 'an unknown option is refused before work');
+      r = await f.bk([], classifier: _noCheck);
+      expect(r.exit, 2);
+      expect(
+        r.err,
+        contains(
+          'tom_dirty_work: expected --fleet, --apply <doc>, --scan, --baseline <file> or --apply-group …',
+        ),
+      );
+    });
 
     test('BK-DWK-30: a host that returns no scan is NOT scanned: named, and '
         'the fleet run exits 1, not 0; the remote host gets --scan '

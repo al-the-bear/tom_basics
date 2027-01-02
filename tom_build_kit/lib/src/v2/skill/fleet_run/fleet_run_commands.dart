@@ -92,8 +92,10 @@ const fleetRunOptionDefinitions = <OptionDefinition>[
     name: 'dirty',
     description:
         'ask (default): stop with ONE decision document; hold: leave '
-        'uncommitted work where it is and go on',
-    valueName: 'ask|hold',
+        'uncommitted work where it is and go on; usual: apply the usual '
+        'rules (repo_skills.md § 2.5), the document only for a group none '
+        'covers',
+    valueName: 'ask|hold|usual',
   ),
   OptionDefinition.flag(
     name: 'no-lock',
@@ -379,8 +381,8 @@ run it again with --dirty=hold. Started by a person, never scheduled.
   options: [
     OptionDefinition.option(
       name: 'dirty',
-      description: 'Passed to the code half (ask or hold)',
-      valueName: 'ask|hold',
+      description: 'Passed to the code half (ask, hold or usual)',
+      valueName: 'ask|hold|usual',
     ),
     _quiet,
   ],
