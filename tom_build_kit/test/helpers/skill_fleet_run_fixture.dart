@@ -2,7 +2,7 @@
 /// fixture fleet of `make_fixture_repos.sh` (through the `fleet_status`
 /// area's [FleetFixture]) with the skills linked into every host, a fleet
 /// setup naming `hostN@fixture`, and the stand-in `ssh` of
-/// test_symmetric_code_convergence.sh: `ssh ... <hostN@fixture> <command>`
+/// fleet_fx_symmetric_code_convergence_test.dart: `ssh ... <hostN@fixture> <command>`
 /// runs the command with the local bash in that host's tree, never leaving
 /// this machine. It is on the PATH of every process (a sub-skill or
 /// tom_fleet_status that calls ssh itself gets it) and the runner injected
@@ -24,7 +24,7 @@ import 'skill_fleet_status_fixture.dart';
 export 'skill_fleet_status_fixture.dart'
     show FleetFixture, fleetSkills, fleetPython;
 
-/// The stand-in ssh of test_symmetric_code_convergence.sh.
+/// The stand-in ssh of fleet_fx_symmetric_code_convergence_test.dart.
 const _standInSsh = r'''#!/usr/bin/env bash
 while [ $# -gt 0 ]; do
   case "$1" in

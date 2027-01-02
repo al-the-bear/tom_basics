@@ -1,5 +1,5 @@
 /// The fixtures of the `:skill-stash-triage` tests (build_tom 04_wst2): the
-/// repositories with real stashes of `_lib/fixtures/test_stash_triage.sh`,
+/// repositories with real stashes of `fleet_fx_stash_triage_test.dart`,
 /// built in a temporary folder with their own git configuration, the fixture
 /// fleet of `make_fixture_repos.sh`, and runners for the command (in process)
 /// and for the skill script (for the parity cases).

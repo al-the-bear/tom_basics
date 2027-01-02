@@ -1,5 +1,5 @@
 /// `buildkit :skill-dirty-work` (build_tom 04_wst2, area `dirty`): the
-/// cases of `.claude/skills/_lib/fixtures/test_dirty_work.sh` on the
+/// cases of `fleet_fx_dirty_work_test.dart` on the
 /// fixture fleet of `make_fixture_repos.sh` (one host each, the REAL
 /// command in-process), the scan's rows against `:skill-dirty-scan --rows`,
 /// the public preflight API and the "commit as generated" offer end to end.

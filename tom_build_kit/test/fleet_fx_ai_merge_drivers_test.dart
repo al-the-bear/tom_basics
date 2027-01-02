@@ -20,22 +20,9 @@ import 'package:test/test.dart';
 import 'helpers/fixture_paths.dart';
 import 'helpers/fleet_fixture.dart';
 
-/// The real tree's tom_binaries, or null.
-final String? _binaries = () {
-  if (fleetSkills == null) return null;
-  final r = Process.runSync(fixtureBash, [
-    '-c',
-    '. "\$1/tom_lib.sh" && cd "\$2" && tom_binaries_path',
-    '_',
-    fixturePath(fleetLib),
-    fixturePath(fleetRoot),
-  ]);
-  final path = '${r.stdout}'.trim();
-  return r.exitCode == 0 && path.isNotEmpty ? path : null;
-}();
+String? get _binaries => realBinaries;
 
-String get _bundle =>
-    p.join(_binaries!, 'merge_drivers', 'ai_merge_drivers.cjs');
+String get _bundle => realAiMergeDriverBundle!;
 
 final String? _skip =
     fleetSkip ??

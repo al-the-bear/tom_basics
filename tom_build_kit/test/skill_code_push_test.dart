@@ -1,8 +1,8 @@
 /// `buildkit :skill-push-code` and `:skill-local-push` (build_tom
 /// 04_wst2), the ports of `tom_push_code` and `tom_local_push`: the cases
 /// of `test_local_push_patch_branch.sh`, `test_lock_safety_net.sh` (push,
-/// merge, dry run), the push parts of `test_worktrees.sh` and the
-/// single-host parts of `test_symmetric_code_convergence.sh` (diverged
+/// merge, dry run), the push parts of `fleet_fx_worktrees_test.dart` and the
+/// single-host parts of `fleet_fx_symmetric_code_convergence_test.dart` (diverged
 /// commits of several hosts converge through pull and local push, one host
 /// after the other; a second round changes nothing), each on a fresh
 /// fixture fleet.
@@ -352,7 +352,7 @@ void main() {
     }, skip: codeSkip);
   });
 
-  group('run worktrees (test_worktrees.sh, the push parts)', () {
+  group('run worktrees (fleet_fx_worktrees_test.dart, the push parts)', () {
     test('BK-CSK-52: push_code and local push --dirty=hold exit 0 with a run '
         'tree under .worktrees: nothing of it walked, pushed or committed '
         '[2026-12-24]', () async {
@@ -401,7 +401,7 @@ void main() {
   // git process is slow enough that the file's five minutes do not suffice
   // (legiondary01, 2026-12-29: over five minutes for BK-CSK-53).
   group(
-    'convergence on single hosts (test_symmetric_code_convergence.sh)',
+    'convergence on single hosts (fleet_fx_symmetric_code_convergence_test.dart)',
     timeout: Timeout.factor(Platform.isWindows ? 4 : 1),
     () {
       late CodeFleet g;

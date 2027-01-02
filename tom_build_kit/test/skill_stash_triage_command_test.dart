@@ -1,5 +1,5 @@
 /// `:skill-stash-triage` (build_tom 04_wst2), the port of the fleet skill
-/// `tom_stash_triage`: the cases of `_lib/fixtures/test_stash_triage.sh` on
+/// `tom_stash_triage`: the cases of `fleet_fx_stash_triage_test.dart` on
 /// real repositories with real stashes (no ssh, no network), plus the walk
 /// over the repo-based quests of `_ai` and the refusals. Where the skill
 /// script can run (python3 with PyYAML), the command's stdout, stderr and

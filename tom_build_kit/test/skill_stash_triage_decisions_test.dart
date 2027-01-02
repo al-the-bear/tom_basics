@@ -2,7 +2,7 @@
 /// the class rule, the drop rule, the two axes' veto independence, the
 /// content judgement by file names, the format-only candidates, the patch
 /// names and labels, and the row layout of `tom_stash_triage.sh` — the cases
-/// `_lib/fixtures/test_stash_triage.sh` pins.
+/// `fleet_fx_stash_triage_test.dart` pins.
 ///
 /// Test IDs: BK-STT-1..9.
 library;

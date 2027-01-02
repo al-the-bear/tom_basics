@@ -1,4 +1,4 @@
-/// The agreement check of `_lib/skill_json.py` (`test_skill_json.sh`) and
+/// The agreement check of `_lib/skill_json.py` (`fleet_fx_skill_json_test.dart`) and
 /// the parts of `tom_reconcile_code.sh` around `:skill-reconcile-code`,
 /// ported as `skill_code_reconcile.dart` (build_tom 04_wst2):
 ///
@@ -32,7 +32,7 @@ import 'package:tom_build_kit/src/v2/skill/skill_reconcile_code.dart';
 
 import 'helpers/skill_code_fixture.dart';
 
-/// `report` of test_skill_json.sh.
+/// `report` of fleet_fx_skill_json_test.dart.
 String report(
   int code,
   List<Map<String, Object?>> changed,

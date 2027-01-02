@@ -2,7 +2,7 @@
 // skills' fixture tests fleet_fx_fleet_run_plan_test.dart (surface, suffix),
 // fleet_fx_fleet_network_report_test.dart (prefix, verdict, anchor, parse, ledger,
 // verdict_rc, notes), fleet_fx_skill_drift_preflight_test.dart,
-// fleet_fx_merge_driver_preflight_test.dart, test_symmetric_code_convergence.sh (verdict)
+// fleet_fx_merge_driver_preflight_test.dart, fleet_fx_symmetric_code_convergence_test.dart (verdict)
 // and fleet_fx_build_election_test.dart, against the Dart functions.
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/skill/fleet_run/fleet_run_commands.dart';

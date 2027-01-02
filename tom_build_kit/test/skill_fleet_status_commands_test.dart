@@ -1,6 +1,6 @@
 /// `:skill-fleet-status` and `:skill-fleet-verify` (build_tom 04_wst2), the
 /// ports of `tom_fleet_status` and `tom_fleet_verify`, on the fixture fleet
-/// of `make_fixture_repos.sh`: the cases of `test_fleet_status.sh` (11 the
+/// of `make_fixture_repos.sh`: the cases of `fleet_fx_fleet_status_test.dart` (11 the
 /// real probe, 11c a host without :skill-status, 12 the skill end to end, 13
 /// the stdin bootstrap, 14 no empty fields), of `fleet_fx_fleet_verify_test.dart` (11 a
 /// reporter that fails), and the staleness findings file

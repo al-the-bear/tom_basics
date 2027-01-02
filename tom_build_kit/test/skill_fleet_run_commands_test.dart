@@ -1,5 +1,5 @@
 // The fleet run's commands end to end (build_tom 04_wst2): the fleet parts
-// of test_symmetric_code_convergence.sh (converge, one_round, quiet, suffix,
+// of fleet_fx_symmetric_code_convergence_test.dart (converge, one_round, quiet, suffix,
 // guard, composite) and fleet_fx_workspaces_fleet_test.dart (fleet-report) on a fixture
 // fleet of make_fixture_repos.sh, the real sub-skills on every host through
 // the stand-in ssh (nothing leaves this machine), the dry run compared with

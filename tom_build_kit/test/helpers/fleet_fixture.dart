@@ -658,32 +658,36 @@ class SkillProbe {
 }
 
 /// Runs [script] under bash with the skills' library [lib] sourced (the
-/// shell fixtures' way to drive the library with stand-in functions), in a
-/// scratch folder of its own with a [HermeticGit] environment plus [extra].
-/// The snippet reports values to the test: `emit <key> <value>`, and
+/// shell fixtures' way to drive the library with stand-in functions; null:
+/// no library), in a scratch folder of its own, with [git]'s environment (a
+/// [HermeticGit] of its own when none is given) plus [extra]. The snippet
+/// reports values to the test: `emit <key> <value>`, and
 /// `emitrc <key> <command...>` - the command's stdout as `<key>` and its exit
-/// code as `<key>.rc` (in a subshell, as `$(...)` runs it). `$FX_SCRATCH`
-/// is the scratch folder.
+/// code as `<key>.rc` (in a subshell, as `$(...)` runs it). `$FX_SCRATCH` is
+/// the scratch folder, `$FX_LIB` the skills' `_lib`, `$FX_SKILLS` the skills.
 Future<SkillProbe> probeSkillLib(
   String script, {
-  String lib = 'fleet_run_lib.sh',
+  String? lib = 'fleet_run_lib.sh',
+  HermeticGit? git,
   Map<String, String> extra = const {},
   String? cwd,
 }) async {
   final scratch = FleetScratch.create('probe');
-  final git = HermeticGit.create(scratch);
+  final env = (git ?? HermeticGit.create(scratch)).env;
   final emitFile = File(p.join(scratch.path, 'emit.dat'))..writeAsStringSync('');
   final prelude =
-      '. "\$0/$lib" || exit 97\n'
+      '${lib == null ? '' : '. "\$0/$lib" || exit 97\n'}'
       'emit() { printf \'%s\\037%s\\036\' "\$1" "\$2" >> "\$FX_EMIT"; }\n'
       'emitrc() { local _k="\$1" _o _r; shift; _o="\$("\$@")"; _r=\$?; '
       'emit "\$_k" "\$_o"; emit "\$_k.rc" "\$_r"; }\n';
   final result = await Process.run(
     fixtureBash,
     ['-c', '$prelude$script', fixturePath(fleetLib)],
-    environment: git.env({
+    environment: env({
       'FX_EMIT': fixturePath(emitFile.path),
       'FX_SCRATCH': fixturePath(scratch.path),
+      'FX_LIB': fixturePath(fleetLib),
+      'FX_SKILLS': fixturePath(fleetSkills!),
       ...extra,
     }),
     includeParentEnvironment: false,
@@ -696,4 +700,75 @@ Future<SkillProbe> probeSkillLib(
     values[record.substring(0, i)] = record.substring(i + 1);
   }
   return SkillProbe._(result, values);
+}
+
+// ---------------------------------------------------------- the real tree
+
+/// The real tree's tom_binaries (its repos.yaml's `kind: binaries` entry,
+/// as `tom_binaries_path` reads it), or null.
+final String? realBinaries = () {
+  if (fleetSkills == null) return null;
+  final r = Process.runSync(fixtureBash, [
+    '-c',
+    '. "\$1/tom_lib.sh" && cd "\$2" && tom_binaries_path',
+    '_',
+    fixturePath(fleetLib),
+    fixturePath(fleetRoot),
+  ]);
+  final path = '${r.stdout}'.trim();
+  return r.exitCode == 0 && path.isNotEmpty ? path : null;
+}();
+
+/// The built `_ai` merge-driver bundle of [realBinaries], or null.
+String? get realAiMergeDriverBundle => realBinaries == null
+    ? null
+    : p.join(realBinaries!, 'merge_drivers', 'ai_merge_drivers.cjs');
+
+// ------------------------------------------------------- skills on a host
+
+/// Runs the skill [skill]'s script (`<skills>/<skill>/<skill>.sh`, or
+/// [script]) in the Tom root [host]: its working folder and `TOM_WS_ROOT`,
+/// with [env] (a [HermeticGit.env]) and a closed stdin (no terminal).
+/// Answers the exit code and everything it printed.
+Future<(int, String)> runSkillIn(
+  String host,
+  String skill,
+  List<String> args, {
+  required Map<String, String> env,
+  String? script,
+}) async {
+  final proc = await Process.start(
+    fixtureBash,
+    [fixturePath(script ?? p.join(fleetSkills!, skill, '$skill.sh')), ...args],
+    environment: {...env, 'TOM_WS_ROOT': fixturePath(host)},
+    includeParentEnvironment: false,
+    workingDirectory: host,
+  );
+  await proc.stdin.close();
+  final out = proc.stdout.transform(const SystemEncoding().decoder).join();
+  final err = proc.stderr.transform(const SystemEncoding().decoder).join();
+  final rc = await proc.exitCode;
+  return (rc, '${await out}${await err}');
+}
+
+/// The fixture git operations the fleet tests share.
+extension FixtureGitOps on HermeticGit {
+  /// Writes [content] (a line) to [file] of [repo], adds and commits it.
+  void commitFile(String repo, String file, String content, String message) {
+    File(p.join(repo, file))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('$content\n');
+    git(repo, ['add', '--', file]);
+    git(repo, ['commit', '-q', '-m', message]);
+  }
+
+  /// [dir]'s HEAD commit.
+  String head(String dir) => '${git(dir, ['rev-parse', 'HEAD']).stdout}'.trim();
+
+  /// The commit subjects of [ref] in [repo] (a clone or a bare origin).
+  List<String> subjects(String repo, [String ref = 'HEAD']) =>
+      '${git(repo, ['log', '--format=%s', ref]).stdout}'
+          .split('\n')
+          .where((l) => l.isNotEmpty)
+          .toList();
 }

@@ -16,7 +16,7 @@
 ///   `_tom_dw_scan_tree_shell` of `_lib/dirty_scan_lib.sh`), the rows are also
 ///   compared with what it prints, run with `TOM_SKILL_SHELL=1` so the skill
 ///   takes its shell path and not the buildkit it would find;
-/// - reconcile: the cases of `test_reconcile_code.sh`, with its expectations.
+/// - reconcile: the cases of `fleet_fx_reconcile_code_test.dart`, with its expectations.
 ///
 /// Without the skills (a tom_build_kit cloned on its own) the tests are
 /// skipped; without their shell implementations only the comparison with
@@ -1462,10 +1462,10 @@ void main() {
 
   // The cases of the shell fixtures (.claude/skills/_lib/fixtures) whose
   // verdict the :skill-* command itself decides and no test above checked
-  // (al_the_bear 05a_wst1): test_reconcile_code.sh `generated`,
+  // (al_the_bear 05a_wst1): fleet_fx_reconcile_code_test.dart `generated`,
   // test_local_push_patch_branch.sh `reconcile`,
-  // test_symmetric_code_convergence.sh (the per-host reconcile),
-  // test_reconcile_git_config.sh `hostile`, test_dirty_work.sh `unknown`.
+  // fleet_fx_symmetric_code_convergence_test.dart (the per-host reconcile),
+  // fleet_fx_reconcile_git_config_test.dart `hostile`, fleet_fx_dirty_work_test.dart `unknown`.
   group('the fleet fixtures\' buildkit cases', skip: _skip, () {
     Future<({int exit, String text, Map<String, dynamic>? json})> recon(
       String host, [

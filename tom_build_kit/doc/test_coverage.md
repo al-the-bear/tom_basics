@@ -897,7 +897,7 @@ The integration suites run on the machine's workspace clone (tom_test_support `T
 
 | ID | Feature | Status | How to Test |
 | --- | --- | --- | --- |
-| BK-SKS-1 | Status rows | ✅ | On a tree with a stale, a behind and an ahead clone, an upstream off its pin, a missing clone, run branches and an old tree, `--rows` are the expected rows (SHAs and commit times read from the fixture, the sync time and the old tree's size masked), and equal `status_probe.sh` while the skills carry it; the JSON carries what `test_fleet_status.sh` case 11 checks; messages for off pin, missing, the run branch, the old tree. |
+| BK-SKS-1 | Status rows | ✅ | On a tree with a stale, a behind and an ahead clone, an upstream off its pin, a missing clone, run branches and an old tree, `--rows` are the expected rows (SHAs and commit times read from the fixture, the sync time and the old tree's size masked), and equal `status_probe.sh` while the skills carry it; the JSON carries what `fleet_fx_fleet_status_test.dart` case 11 checks; messages for off pin, missing, the run branch, the old tree. |
 | BK-SKS-2 | `nobranch` | ✅ | A branch origin lacks: the expected `nobranch` row (and the probe's while the skills carry it), `skill-no-branch`. |
 | BK-SKS-3 | `-n` | ✅ | Nothing fetched. |
 | BK-SKD-1 | Scan rows | ✅ | `--rows` are the expected rows (ages masked), and equal the shell scan of `tom_dirty_work --scan` while the skills carry it: groups, fingerprints, a nested clone under its own path, an upstream, a run worktree, the root's own file, `_ai` and the binaries left out, the unknown repository, SCANNED; the JSON and messages. |

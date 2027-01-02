@@ -1,7 +1,7 @@
 /// The decision document of `:skill-dirty-work` (build_tom 04_wst2, area
 /// `dirty`): the port of `dirty_work.py` (render / plan / record) compared
 /// with the Python script byte for byte where the behaviour is unchanged,
-/// the case `doc` of `test_dirty_work.sh`, the classification of generated
+/// the case `doc` of `fleet_fx_dirty_work_test.dart`, the classification of generated
 /// files and the "commit as generated" offer (DP-part-hygiene-2).
 ///
 /// Test IDs: BK-DWK-1..12.

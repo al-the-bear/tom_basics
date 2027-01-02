@@ -1,6 +1,6 @@
 /// The pure decisions of `:skill-fleet-status` and `:skill-fleet-verify`
 /// (build_tom 04_wst2), with the cases the skills' fixture tests pin
-/// (`test_fleet_status.sh` cases 1-10, `fleet_fx_fleet_verify_test.dart` cases 1-10),
+/// (`fleet_fx_fleet_status_test.dart` cases 1-10, `fleet_fx_fleet_verify_test.dart` cases 1-10),
 /// and the walk API (`fleet_walk.dart`) with an injected process runner:
 /// the ssh it would run, the Git Bash wrap, reachability, coverage. No
 /// process is started.
