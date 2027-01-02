@@ -59,6 +59,8 @@
 
 ## 0.64.1
 
+Not published on its own: these changes reached pub.dev with 0.65.0.
+
 ### Added
 
 - The `deploy:` section of `buildkit.yaml` in the buildkit schema
