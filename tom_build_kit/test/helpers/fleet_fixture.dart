@@ -298,3 +298,295 @@ void makeExecutable(String path) {
   final r = Process.runSync('chmod', ['+x', path]);
   if (r.exitCode != 0) fail('chmod +x $path: ${r.stderr}');
 }
+
+// -------------------------------------------------------------- the fleet
+
+/// One host's row of a fixture `.tom/fleet.yaml` (the port of
+/// `fixture_setup.sh`'s `fixture_fleet_yaml`): a null field is left out.
+typedef FleetHostRow = ({
+  String id,
+  String? ssh,
+  String? root,
+  String? shell,
+  bool? ai,
+  bool? build,
+  String? platform,
+});
+
+/// Writes `<root>/.tom/fleet.yaml` with [driver] and [hosts]; each host's
+/// hostname pattern is `fixture-<id>`, which no real machine answers (a
+/// fixture names its host by `.tom/machine_id`).
+void writeFleetYaml(String root, String driver, List<FleetHostRow> hosts) {
+  final b = StringBuffer()
+    ..writeln('# A fixture fleet (fleet_fixture.dart).')
+    ..writeln('version: 1')
+    ..writeln('driver: $driver')
+    ..writeln('hosts:');
+  for (final h in hosts) {
+    b
+      ..writeln('  - id: ${h.id}')
+      ..writeln('    hostnames: ["fixture-${h.id}"]');
+    if (h.ssh != null) b.writeln('    ssh: ${h.ssh}');
+    if (h.root != null) b.writeln('    root: "${fixturePath(h.root!)}"');
+    if (h.shell != null) b.writeln('    shell: ${h.shell}');
+    if (h.ai != null) b.writeln('    ai: ${h.ai}');
+    if (h.build != null) b.writeln('    build: ${h.build}');
+    if (h.platform != null) b.writeln('    platform: ${h.platform}');
+  }
+  File(p.join(root, '.tom', 'fleet.yaml'))
+    ..createSync(recursive: true)
+    ..writeAsStringSync('$b');
+}
+
+/// Writes `<root>/.tom/tom_root.yaml` (the port of `fixture_root_marker`).
+void writeRootMarker(String root) {
+  File(p.join(root, '.tom', 'tom_root.yaml'))
+    ..createSync(recursive: true)
+    ..writeAsStringSync(
+      '# Marks this folder as the root of a Tom workspace (fixture).\n'
+      'version: 1\n',
+    );
+}
+
+/// A fixture fleet: the Dart port of `make_fixture_repos.sh`.
+///
+/// `remotes/` holds the bare origins root, app, inner, lib, only2, fork,
+/// state, bin, up and ondemand; `hosts/host<n>/` one Tom root per stand-in
+/// machine: a
+/// clone of root.git with its `.tom/tom_root.yaml`, `.tom/fleet.yaml`
+/// (host1..hostN, driver host1), `.tom/machine_id`, `repos.yaml` and the
+/// clones of the entries - `code/app` (with a `lib/app.versioner.dart`),
+/// `code/app/inner` (a clone inside another clone's folder), `libs/lib`,
+/// `only2` (host2 only), `forks/fork` on `tom/1.0-patches`, `state/_ai`,
+/// `bin/tom_binaries`, `up/up` detached at its pin (`up/ondemand` is cloned
+/// on no host), the link `wsA/_ai -> ../state/_ai`, and `tools/scratch`
+/// named under `unmanaged:`.
+///
+/// The origins are named `git@fxdart:<name>.git`, which an `insteadOf` rule
+/// of the test's [HermeticGit] maps onto its copy's `remotes/` (what
+/// `TOM_FIXTURE_GIT_URLS=1` does for the shell fixtures): repos.yaml and the
+/// clones hold no absolute path, so one template fleet is built per test
+/// file (and per [shape]) and copied per test; only the rule and each
+/// host's `.tom/fleet.yaml` are written for the copy.
+class FixtureFleet {
+  FixtureFleet._(this.dest, this.hostCount, this.upPin, this.ondemandPin);
+
+  /// The branch of the fork entry.
+  static const forkBranch = 'tom/1.0-patches';
+
+  /// The URL prefix of every origin.
+  static const urlBase = 'git@fxdart:';
+
+  /// The fleet's folder (`remotes/`, `hosts/`).
+  final String dest;
+
+  /// How many hosts.
+  final int hostCount;
+
+  /// The commit `up/up` is pinned to, and `up/ondemand`'s.
+  final String upPin;
+  final String ondemandPin;
+
+  String get remotes => p.join(dest, 'remotes');
+  String get hostsDir => p.join(dest, 'hosts');
+
+  /// The Tom root of host [n] (1-based).
+  String host(int n) => p.join(hostsDir, 'host$n');
+
+  /// The origin of [name] (`app`, `lib`, ...) as the clones name it.
+  String url(String name) => '$urlBase$name.git';
+
+  /// The bare origin folder of [name].
+  String remote(String name) => p.join(remotes, '$name.git');
+
+  /// What the shell fixtures source from `manifest.env`.
+  Map<String, String> get manifest => {
+    'FIXTURE_DEST': fixturePath(dest),
+    'FIXTURE_REMOTES': fixturePath(remotes),
+    'FIXTURE_URLBASE': urlBase,
+    'FIXTURE_HOSTS': fixturePath(hostsDir),
+    'FIXTURE_HOST_COUNT': '$hostCount',
+    'FIXTURE_UP_PIN': upPin,
+    'FIXTURE_ONDEMAND_PIN': ondemandPin,
+    'FIXTURE_FORK_BRANCH': forkBranch,
+  };
+
+  /// A fleet of [hosts] hosts in [dest] (created, empty) for the test whose
+  /// git is [git]: a copy of the template shape [shape] (built the first
+  /// time, with [extend] run on the built template fleet - e.g. packages
+  /// committed and pushed - so every copy starts from it).
+  static Future<FixtureFleet> create(
+    Directory dest,
+    HermeticGit git, {
+    int hosts = 2,
+    String shape = 'plain',
+    FutureOr<void> Function(FixtureFleet template, HermeticGit git)? extend,
+  }) async {
+    String? up;
+    String? ondemand;
+    await FixtureShapes.copy('fleet_${hosts}_$shape', dest, (t) async {
+      // The template's own git config, beside it (not copied with it).
+      final tgit = HermeticGit.create(
+        Directory('${t.path}.gitconfig')..createSync(recursive: true),
+      );
+      final f = await _build(t.path, hosts, tgit);
+      if (extend != null) await extend(f, tgit);
+      File(p.join(t.path, '.pins'))
+          .writeAsStringSync('${f.upPin}\n${f.ondemandPin}\n');
+    });
+    final pins = File(p.join(dest.path, '.pins')).readAsLinesSync();
+    up = pins[0];
+    ondemand = pins[1];
+    final fleet = FixtureFleet._(dest.path, hosts, up, ondemand);
+    fleet._relocate(git);
+    return fleet;
+  }
+
+  /// The copy's own paths: the origins' rule and each host's fleet.yaml.
+  void _relocate(HermeticGit git) {
+    git.git(dest, [
+      'config',
+      '--global',
+      'url.${fixturePath(remotes)}/.insteadOf',
+      urlBase,
+    ]);
+    for (var n = 1; n <= hostCount; n++) {
+      writeFleetYaml(host(n), 'host1', [
+        for (var k = 1; k <= hostCount; k++)
+          (
+            id: 'host$k',
+            ssh: null,
+            root: host(k),
+            shell: 'bash',
+            ai: true,
+            build: null,
+            platform: null,
+          ),
+      ]);
+    }
+  }
+
+  static Future<FixtureFleet> _build(
+    String dest,
+    int hosts,
+    HermeticGit git,
+  ) async {
+    final remotes = p.join(dest, 'remotes');
+    final seed = p.join(dest, '.seed');
+    Directory(remotes).createSync(recursive: true);
+    Directory(p.join(dest, 'hosts')).createSync(recursive: true);
+    git.git(dest, [
+      'config',
+      '--global',
+      'url.${fixturePath(remotes)}/.insteadOf',
+      urlBase,
+    ]);
+    String seedRepo(String name, String branch, String file, String content) {
+      final work = p.join(seed, name);
+      git.git(dest, ['init', '-q', '-b', branch, work]);
+      File(p.join(work, file))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('$content\n');
+      git.git(work, ['add', '-A']);
+      git.git(work, ['commit', '-q', '-m', 'seed $name']);
+      git.git(dest, [
+        'clone',
+        '-q',
+        '--bare',
+        work,
+        p.join(remotes, '$name.git'),
+      ]);
+      return '${git.git(work, ['rev-parse', 'HEAD']).stdout}'.trim();
+    }
+
+    seedRepo('app', 'main', 'lib/app.versioner.dart', 'const buildNumber = 1;');
+    seedRepo('inner', 'main', 'README.md', 'inner');
+    seedRepo('lib', 'main', 'README.md', 'lib');
+    seedRepo('only2', 'main', 'README.md', 'only2');
+    seedRepo('fork', forkBranch, 'README.md', 'fork');
+    seedRepo('state', 'main', 'quests/q/todos.q.todo.yaml', 'todos: []');
+    seedRepo('bin', 'main', 'tom/readme.txt', 'binaries');
+    final upPin = seedRepo('up', 'main', 'README.md', 'upstream');
+    final ondemandPin = seedRepo('ondemand', 'main', 'README.md', 'on demand');
+
+    final rootWork = p.join(seed, 'root');
+    git.git(dest, ['init', '-q', '-b', 'main', rootWork]);
+    writeRootMarker(rootWork);
+    File(p.join(rootWork, 'repos.yaml')).writeAsStringSync('''
+# repos.yaml of the fixture fleet (fleet_fixture.dart).
+version: 1
+root: {url: "${urlBase}root.git", branch: main}
+repos:
+  - {path: code/app, url: "${urlBase}app.git", kind: code, branch: main}
+  - {path: code/app/inner, url: "${urlBase}inner.git", kind: code, branch: main}
+  - {path: libs/lib, url: "${urlBase}lib.git", kind: code, branch: main}
+  - {path: only2, url: "${urlBase}only2.git", kind: code, branch: main, hosts: [host2]}
+  - {path: forks/fork, url: "${urlBase}fork.git", kind: fork, branch: $forkBranch, notes: "a patch series, fast-forward only"}
+  - {path: state/_ai, url: "${urlBase}state.git", kind: ai, branch: main}
+  - {path: bin/tom_binaries, url: "${urlBase}bin.git", kind: binaries, branch: main}
+  - {path: up/up, url: "${urlBase}up.git", kind: upstream, pin: $upPin}
+  - {path: up/ondemand, url: "${urlBase}ondemand.git", kind: upstream, pin: $ondemandPin, hosts: []}
+links:
+  - {path: wsA/_ai, target: ../state/_ai}
+unmanaged:
+  - {path: tools/scratch, notes: "a clone a tool makes and owns"}
+''');
+    File(p.join(rootWork, '.gitignore')).writeAsStringSync(
+      [
+        '/.tom/machine_id',
+        '/.tom/fleet.yaml',
+        '/ztmp/',
+        '/code/',
+        '/libs/',
+        '/only2/',
+        '/forks/',
+        '/state/',
+        '/bin/',
+        '/up/',
+        '/wsA/',
+        '/tools/',
+        '',
+      ].join('\n'),
+    );
+    git.git(rootWork, ['add', '-A']);
+    git.git(rootWork, ['commit', '-q', '-m', 'seed root']);
+    git.git(dest, [
+      'clone',
+      '-q',
+      '--bare',
+      rootWork,
+      p.join(remotes, 'root.git'),
+    ]);
+
+    final fleet = FixtureFleet._(dest, hosts, upPin, ondemandPin);
+    for (var n = 1; n <= hosts; n++) {
+      final h = fleet.host(n);
+      void clone(String name, String path, [List<String> extra = const []]) =>
+          git.git(dest, [
+            'clone',
+            '-q',
+            ...extra,
+            fleet.url(name),
+            p.join(h, path),
+          ]);
+      git.git(dest, ['clone', '-q', fleet.url('root'), h]);
+      File(p.join(h, '.tom', 'machine_id')).writeAsStringSync('host$n\n');
+      clone('app', 'code/app');
+      clone('inner', 'code/app/inner');
+      File(p.join(h, 'code', 'app', '.git', 'info', 'exclude'))
+          .writeAsStringSync('/inner/\n', mode: FileMode.append);
+      clone('lib', 'libs/lib');
+      if (n == 2) clone('only2', 'only2');
+      clone('fork', 'forks/fork', ['--branch', forkBranch]);
+      clone('state', 'state/_ai');
+      clone('bin', 'bin/tom_binaries');
+      clone('up', 'up/up', ['--no-checkout']);
+      git.git(p.join(h, 'up', 'up'), ['checkout', '-q', '--detach', upPin]);
+      Directory(p.join(h, 'wsA')).createSync();
+      Link(p.join(h, 'wsA', '_ai')).createSync(p.join('..', 'state', '_ai'));
+    }
+    Directory(seed).deleteSync(recursive: true);
+    fleet._relocate(git);
+    return fleet;
+  }
+}

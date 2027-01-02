@@ -111,6 +111,8 @@ The Dart port of the fleet skills' fixture suite (`.claude/skills/_lib/fixtures/
 - **Scratch:** `FleetScratch.create(<name>)`, a folder under the Tom root's `ztmp/` deleted after the test (`TOM_FIXTURE_KEEP=1` keeps it).
 - **Git:** `HermeticGit`, the test's own global configuration (the user's and the system's never reach a fixture; `include:` adds a hostile one on purpose).
 - **Shapes:** `FixtureShapes.copy(<shape>, <dest>, <build>)` builds a shape once per test file and copies it per test (an APFS clone on macOS, `cp -a --reflink=auto` on Linux, a tar on Windows); a file that uses shapes calls `FixtureShapes.dispose` in `tearDownAll`.
+- **Fleets:** `FixtureFleet.create(<dest>, git, hosts: 2, shape: <name>, extend: <callback>)`, the port of `make_fixture_repos.sh`: bare origins, a Tom root per stand-in host with the entries of its `repos.yaml` cloned, `.tom/fleet.yaml` and `.tom/machine_id`; the origins are `git@fxdart:<name>.git` URLs mapped by an `insteadOf` rule of the test's `HermeticGit`, so a template fleet (with `extend` run once on it) is copied per test. `manifest` holds what the shell fixtures read from `manifest.env`; `writeFleetYaml` and `writeRootMarker` are the ports of `fixture_setup.sh`.
+- **Timeouts:** every fleet fixture file sets `@Timeout(Duration(minutes: 5))`: the skills run as processes, far slower than 30 s on a loaded host.
 - **The skills' code:** `runSkillLib(<snippet>)` runs a function of `_lib/tom_lib.sh`, `runSkillScript` a skill's script, under the bash `fixtureBash` names.
 - **Parallel:** `dart test -P fleet` (the preset of `dart_test.yaml`) runs only these files, eight at a time; `testkit :test --test-args="-P fleet"` records the run.
 

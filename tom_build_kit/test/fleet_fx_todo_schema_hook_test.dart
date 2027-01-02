@@ -7,6 +7,8 @@
 ///
 /// Test IDs: BK-FXL-1..7.
 @TestOn('vm')
+// The skills run as processes: slow on a loaded host.
+@Timeout(Duration(minutes: 5))
 @Tags(['fleet-fixture'])
 library;
 
