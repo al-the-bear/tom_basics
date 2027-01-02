@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.124.0
+
+### Changed
+
+- The as-committed binaries build (`--as-committed`) puts back only what it
+  wrote: the state of every repository is recorded after each build step,
+  and a file is put back only when a step changed it, nobody touched it
+  since, and it is a build artefact (a version stamp, a bridge, a
+  reflection file, a lock, a Flutter plugin registrant). Every other file
+  changed during the run is left as it is and named (`LEFT`, message
+  `bin-left`, with why), so a session may go on working on the builder; a
+  non-artefact file the build overwrote keeps its content from before the
+  run in `ztmp/binaries_before_run_<yymmdd_hhmm>/`. BK-BIN-28, BK-BIN-29;
+  BK-BIN-18 follows the new contract.
+- On tom_aibuild_base ^0.65.3: `:locks` reports a lock behind a release its
+  package's own constraint excludes as HELD (needs its constraint raised);
+  the help and the user guide say so. BK-LCK-23.
+
 ## 1.123.0
 
 ### Added

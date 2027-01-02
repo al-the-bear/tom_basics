@@ -7,7 +7,7 @@
 /// ignored folder are checked in seconds; the real build is run by hand on
 /// each platform.
 ///
-/// Test IDs: BK-BIN-1..27.
+/// Test IDs: BK-BIN-1..29.
 @TestOn('vm')
 @Timeout(Duration(minutes: 3))
 library;
@@ -1024,7 +1024,11 @@ void main() {
     expect(r.exit, 0, reason: r.text);
 
     expect(out(ws, ['rev-parse', 'HEAD']), head, reason: 'no commit');
-    expect(out(ws, ['status', '--porcelain', '-uall']), statusBefore);
+    expect(
+      out(ws, ['status', '--porcelain', '-uall']),
+      isNot(equals(statusBefore)),
+      reason: 'the files left differ',
+    );
     expect(
       File(p.join(tk, 'lib', 'src', 'version.versioner.dart'))
           .readAsStringSync(),
@@ -1036,15 +1040,29 @@ void main() {
           .readAsStringSync(),
       'registrant 1',
     );
-    expect(File(p.join(tk, 'lib', 'other.dart')).readAsStringSync(), 'theirs');
+    // A file the build wrote that is no build artefact is left as it is
+    // and named: the restore cannot tell it from a session's edit during
+    // the same step. Its content from before the run is kept beside.
+    expect(
+      File(p.join(tk, 'lib', 'other.dart')).readAsStringSync(),
+      'overwritten by the build',
+    );
     expect(
       File(p.join(tk, 'lib', 'src', 'new_from_build.dart')).existsSync(),
-      isFalse,
+      isTrue,
     );
     final restored = '${messages(r.json, 'bin-restored')}';
     expect(restored, contains('tools/tom_test_kit/pubspec.lock (put back)'));
-    expect(restored, contains('new_from_build.dart (removed'));
-    expect(restored, contains('other.dart (its content from before the run)'));
+    final left = messages(r.json, 'bin-left');
+    expect('$left', contains('lib/src/new_from_build.dart'));
+    expect('$left', contains('lib/other.dart'));
+    final saved = Directory(p.join(ws, 'ztmp'))
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith(p.join('lib', 'other.dart')))
+        .single;
+    expect(saved.readAsStringSync(), 'theirs');
+    expect('$left', contains(p.relative(saved.path, from: ws)));
     expect(messages(r.json, 'bin-not-restored'), isEmpty);
 
     final all = [for (final c in calls) ...c];
@@ -1150,6 +1168,66 @@ compiler:
       ),
     );
     expect(commands, isNot(contains('tom_plain')));
+  });
+
+  test('BK-BIN-28: --as-committed: a file another session edits or adds '
+      'while the build runs keeps that edit and is named (LEFT); a build '
+      'artefact only the build changed is put back [2027-01-02]', () async {
+    binaries();
+    final tk = committedWorkspace();
+    write(p.join(tk, 'lib', 'a.dart'), 'committed');
+    git(ws, ['add', 'tools/tom_test_kit/lib/a.dart']);
+    git(ws, ['commit', '-qm', 'a']);
+    onBuild = (args) {
+      // The build's write: a lock.
+      write(p.join(tk, 'pubspec.lock'), 'lock 2');
+      // Another session, during the run: an edit and a new file.
+      write(p.join(tk, 'lib', 'a.dart'), 'edited during the run');
+      write(p.join(tk, 'lib', 'new_by_them.dart'), 'theirs');
+    };
+
+    final r = await bk('skill-build-binaries', ['--as-committed']);
+    expect(r.exit, 0, reason: r.text);
+
+    expect(File(p.join(tk, 'pubspec.lock')).readAsStringSync(), 'lock 1');
+    expect(
+      File(p.join(tk, 'lib', 'a.dart')).readAsStringSync(),
+      'edited during the run',
+    );
+    expect(
+      File(p.join(tk, 'lib', 'new_by_them.dart')).readAsStringSync(),
+      'theirs',
+    );
+    final left = '${messages(r.json, 'bin-left')}';
+    expect(left, contains('tools/tom_test_kit/lib/a.dart'));
+    expect(left, contains('tools/tom_test_kit/lib/new_by_them.dart'));
+    expect(
+      '${messages(r.json, 'bin-restored')}',
+      contains('tools/tom_test_kit/pubspec.lock (put back)'),
+    );
+    expect(messages(r.json, 'bin-not-restored'), isEmpty);
+  });
+
+  test('BK-BIN-29: the restore decision: a file no build step changed, or '
+      'one changed since the step that wrote it, or no build artefact, is '
+      'left; a build artefact a step changed and nobody touched since is '
+      'restored [2027-01-02]', () {
+    expect(
+      binRestoreDecision(wrote: false, unchangedSince: false, artefact: true),
+      BinRestoreDecision.notByTheBuild,
+    );
+    expect(
+      binRestoreDecision(wrote: true, unchangedSince: false, artefact: true),
+      BinRestoreDecision.changedSince,
+    );
+    expect(
+      binRestoreDecision(wrote: true, unchangedSince: true, artefact: false),
+      BinRestoreDecision.notAnArtefact,
+    );
+    expect(
+      binRestoreDecision(wrote: true, unchangedSince: true, artefact: true),
+      BinRestoreDecision.restore,
+    );
   });
 
   test('BK-BIN-27: --as-committed: the :pubget of the full build enforces '

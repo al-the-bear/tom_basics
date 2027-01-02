@@ -169,6 +169,7 @@ final binBuildMessages = MessageCatalog([
   binCommitFailed,
   binNotCurrent,
   binRestored,
+  binLeft,
   binNotRestored,
 ]);
 
@@ -189,6 +190,7 @@ final binAllMessages = MessageCatalog([
   binCommitFailed,
   binNotCurrent,
   binRestored,
+  binLeft,
   binNotRestored,
   binUnrelated,
   binPushFailed,
@@ -215,10 +217,27 @@ const binRestored = MessageDefinition(
   label: 'RESTORED',
   summary: 'Files the build changed were put back.',
   description:
-      'A build of the committed state (--as-committed) leaves every '
-      'repository as it was: each tracked file the build changed (a Flutter '
-      'plugin registrant, a lock) was checked out again, each file it added '
-      'removed, each file changed before the run given that content back.',
+      'A build of the committed state (--as-committed) puts back what it '
+      'wrote: each build artefact a build step changed (a Flutter plugin '
+      'registrant, a lock, a version stamp, a bridge or reflection file) '
+      'and nobody touched since was checked out again, removed when the '
+      'build added it, or given its content from before the run.',
+);
+
+/// `bin-left`: what an as-committed build did not put back, because it
+/// may be someone's work.
+const binLeft = MessageDefinition(
+  code: 'bin-left',
+  level: MessageLevel.warning,
+  label: 'LEFT',
+  summary: 'Files changed during the run were left as they are.',
+  description:
+      'A build of the committed state (--as-committed) puts back only the '
+      'build artefacts a build step changed and nobody touched since. A '
+      'file no step changed, one changed again after the step, or one that '
+      'is no build artefact may be a session\'s work on the same checkout: '
+      'it is left as it is and named. One the build overwrote keeps its '
+      'content from before the run in a saved copy under ztmp/.',
 );
 
 /// `bin-not-restored`: a file an as-committed build could not put back.

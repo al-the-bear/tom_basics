@@ -40,11 +40,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:tom_aibuild_base/tom_aibuild_base.dart'
+    show BuildArtefacts, BuildArtefactsException;
 import 'package:tom_build_base/tom_build_base_v2.dart';
 import 'package:yaml/yaml.dart';
 
 import '../../platform_utils.dart';
 import '../incremental/generator_lock.dart';
+import '../executors/locks_executor.dart' show findTomRoot;
 import '../incremental/generator_steps.dart' show generatorVersion;
 import '../pub_get_runner.dart' show isTrackedFile;
 import 'binaries_messages.dart';
@@ -184,6 +187,39 @@ const binFreshnessCheck = [
 /// What a repository had changed before an as-committed run: each changed or
 /// untracked path (relative, `/`) with its content (null: not a file).
 typedef BinSnapshot = Map<String, Map<String, List<int>?>>;
+
+/// What an as-committed build does with a file whose state differs from
+/// before the run ([binRestoreDecision]).
+enum BinRestoreDecision {
+  /// Put back: a build step changed it, nobody since, and it is a build
+  /// artefact.
+  restore,
+
+  /// Left: no build step changed it (someone else did, during the run).
+  notByTheBuild,
+
+  /// Left: changed again after the step that wrote it.
+  changedSince,
+
+  /// Left: a build step changed it, but it is no build artefact, so the
+  /// restore cannot tell it from a session's edit during the same step.
+  notAnArtefact,
+}
+
+/// Whether an as-committed build puts a file back: only what a build step
+/// [wrote], [unchangedSince] that step, and that is a build [artefact]
+/// (a version stamp, a bridge, a reflection file, a lock, a plugin
+/// registrant); every other change is someone's work and stays.
+BinRestoreDecision binRestoreDecision({
+  required bool wrote,
+  required bool unchangedSince,
+  required bool artefact,
+}) {
+  if (!wrote) return BinRestoreDecision.notByTheBuild;
+  if (!unchangedSince) return BinRestoreDecision.changedSince;
+  if (!artefact) return BinRestoreDecision.notAnArtefact;
+  return BinRestoreDecision.restore;
+}
 
 /// Whether [name] is a file a swap set aside (`<name>.old`, `<name>.old.<n>`).
 bool binIsOld(String name) =>
@@ -476,6 +512,12 @@ class SkillBinariesBuild {
   late final RunReport report;
   late final DateTime _started;
 
+  /// An as-committed run: the repositories' changed paths as the last step
+  /// left them, and each path a step changed with its content after that
+  /// step ([_recordWrites]).
+  BinSnapshot? _last;
+  final BinSnapshot _written = {};
+
   /// The commands run (or, with -n, that would run).
   final planned = <String>[];
 
@@ -594,9 +636,29 @@ class SkillBinariesBuild {
       environment: _environment,
       workingDirectory: set.root,
     );
+    _recordWrites();
     if (r.exitCode == 0) return true;
     _stepFailed(label, args, r);
     return false;
+  }
+
+  /// After a step of an as-committed run: every path whose state the step
+  /// changed (its content, or whether git names it) is recorded with its
+  /// content now, what the restore compares against.
+  void _recordWrites() {
+    final last = _last;
+    if (last == null) return;
+    final now = _snapshot();
+    for (final repo in {...last.keys, ...now.keys}) {
+      final a = last[repo] ?? const <String, List<int>?>{};
+      final b = now[repo] ?? const <String, List<int>?>{};
+      for (final f in {...a.keys, ...b.keys}) {
+        final changed =
+            a.containsKey(f) != b.containsKey(f) || !_sameBytes(a[f], b[f]);
+        if (changed) (_written[repo] ??= {})[f] = _bytes(repo, f);
+      }
+    }
+    _last = now;
   }
 
   Future<void> _build() async {
@@ -641,6 +703,7 @@ class SkillBinariesBuild {
     // an as-committed run puts every repository back to it.
     final before = dryRun ? const <String, Set<String>>{} : _changedPaths();
     final snapshot = dryRun || !asCommitted ? null : _snapshot();
+    _last = snapshot;
 
     // 1. The generators.
     final generators = [
@@ -799,6 +862,7 @@ class SkillBinariesBuild {
         continue;
       }
       final r = await _compileSelf(b.projectDir!, source, built);
+      _recordWrites();
       if (r.exitCode != 0 || !File(built).existsSync()) {
         report.add(
           binBuildFailed.raise(
@@ -901,6 +965,7 @@ class SkillBinariesBuild {
           environment: _environment,
           workingDirectory: set.root,
         );
+        _recordWrites();
         if (r.exitCode != 0) _stepFailed('the dependencies', args, r);
         final reached = binProjectsInOutput(r.output, set.root);
         for (final x in selection.projects) {
@@ -914,6 +979,7 @@ class SkillBinariesBuild {
             environment: _environment,
             workingDirectory: x.dir,
           );
+          _recordWrites();
           if (own.exitCode != 0) {
             _stepFailed('the dependencies of ${x.name}', pubget, own);
           }
@@ -957,6 +1023,7 @@ class SkillBinariesBuild {
       environment: _environment,
       workingDirectory: set.root,
     );
+    _recordWrites();
     if (r.exitCode == 0) return;
     report.add(
       binNotCurrent.raise(
@@ -992,57 +1059,84 @@ class SkillBinariesBuild {
     return true;
   }
 
-  /// Puts every repository of [snapshot] back as it was before the run: a
-  /// tracked file the build changed is checked out, a file it added is
-  /// removed, a file changed before the run gets that content back. Each is
-  /// named (`restored`); a repository whose git status still differs is an
-  /// error (`not-restored`).
+  /// Puts back what the build changed in every repository of [snapshot],
+  /// and only that ([binRestoreDecision]): a build artefact a step changed
+  /// and nobody touched since is checked out, removed or given its content
+  /// from before the run (`restored`). Every other file whose state differs
+  /// is someone's work during the run and stays as it is, named with why
+  /// (`left`); one the build overwrote keeps its content from before the run
+  /// in a saved copy. A repository whose git status still differs in
+  /// anything else is an error (`not-restored`).
   void _restore(BinSnapshot snapshot) {
     final restored = <String>[];
+    final left = <String>[];
     final failed = <String>[];
+    final BuildArtefacts artefacts;
+    try {
+      artefacts = BuildArtefacts.load(findTomRoot(set.root));
+    } on BuildArtefactsException catch (e) {
+      failed.add('the build-artefact list cannot be read: $e; nothing put back');
+      _reportRestore(restored, left, failed);
+      return;
+    }
+    final saveRoot = p.join(
+      findTomRoot(set.root) ?? set.root,
+      'ztmp',
+      'binaries_before_run_${_stamp(_started)}',
+    );
     for (final MapEntry(key: repo, value: was) in snapshot.entries) {
       final rel = p.relative(repo, from: set.root);
       final name = rel == '.' ? p.basename(repo) : rel;
-      for (final f in binChangedPaths(repo)) {
-        if (was.containsKey(f)) continue;
-        if (isTrackedFile(repo, f)) {
-          final r = Process.runSync('git', [
-            'checkout',
-            '--',
-            f,
-          ], workingDirectory: repo);
-          if (r.exitCode == 0) {
-            restored.add('$name: $f (put back)');
-          } else {
-            failed.add('$name: $f: ${'${r.stderr}'.trim()}');
-          }
+      final written = _written[repo] ?? const <String, List<int>?>{};
+      final keep = <String>{};
+      final candidates = {
+        for (final f in binChangedPaths(repo))
+          if (!was.containsKey(f)) f,
+        for (final MapEntry(key: f, value: bytes) in was.entries)
+          if (!_sameBytes(bytes, _bytes(repo, f))) f,
+      };
+      for (final f in candidates.toList()..sort()) {
+        if (_isBelow(p.join(repo, f), saveRoot)) {
+          keep.add(f);
           continue;
         }
-        try {
-          File(p.joinAll([repo, ...p.posix.split(f)])).deleteSync();
-          restored.add('$name: $f (removed: the build added it)');
-        } on FileSystemException catch (e) {
-          failed.add('$name: $f: ${e.message}');
-        }
-      }
-      for (final MapEntry(key: f, value: bytes) in was.entries) {
-        final file = File(p.joinAll([repo, ...p.posix.split(f)]));
-        if (_sameBytes(bytes, _bytes(repo, f))) continue;
-        try {
-          if (bytes == null) {
-            file.deleteSync();
-          } else {
-            file.parent.createSync(recursive: true);
-            file.writeAsBytesSync(bytes);
+        final decision = binRestoreDecision(
+          wrote: written.containsKey(f),
+          unchangedSince: _sameBytes(written[f], _bytes(repo, f)),
+          artefact: artefacts.kinds.any((k) => k.matches(f)),
+        );
+        if (decision != BinRestoreDecision.restore) {
+          keep.add(f);
+          var why = switch (decision) {
+            BinRestoreDecision.notByTheBuild =>
+              'changed during the run, not by the build',
+            BinRestoreDecision.changedSince =>
+              'changed again after the build wrote it',
+            _ => 'the build changed it, but it is no build artefact',
+          };
+          final before = was[f];
+          if (decision == BinRestoreDecision.notAnArtefact &&
+              before != null) {
+            final copy = File(p.joinAll([saveRoot, name, ...p.posix.split(f)]));
+            try {
+              copy.parent.createSync(recursive: true);
+              copy.writeAsBytesSync(before);
+              why += '; its content from before the run is in '
+                  '${p.relative(copy.path, from: set.root)}';
+            } on FileSystemException catch (e) {
+              why += '; its content from before the run could not be kept '
+                  '(${e.message})';
+            }
           }
-          restored.add('$name: $f (its content from before the run)');
-        } on FileSystemException catch (e) {
-          failed.add('$name: $f: ${e.message}');
+          left.add('$name: $f ($why)');
+          continue;
         }
+        _putBack(repo, name, f, was, restored, failed);
       }
-      final after = binChangedPaths(repo);
-      final lost = was.keys.toSet().difference(after);
-      final extra = after.difference(was.keys.toSet());
+      final after = binChangedPaths(repo).difference(keep);
+      final expected = was.keys.toSet().difference(keep);
+      final lost = expected.difference(after);
+      final extra = after.difference(expected);
       if (lost.isNotEmpty || extra.isNotEmpty) {
         failed.add(
           '$name: git status differs from before the run '
@@ -1050,6 +1144,65 @@ class SkillBinariesBuild {
         );
       }
     }
+    _reportRestore(restored, left, failed);
+  }
+
+  /// Puts [f] of [repo] back as [was] had it: its content from before the
+  /// run, or (clean then) the committed file, or removed when the build
+  /// added it.
+  void _putBack(
+    String repo,
+    String name,
+    String f,
+    Map<String, List<int>?> was,
+    List<String> restored,
+    List<String> failed,
+  ) {
+    final file = File(p.joinAll([repo, ...p.posix.split(f)]));
+    try {
+      if (was.containsKey(f)) {
+        final bytes = was[f];
+        if (bytes == null) {
+          if (file.existsSync()) file.deleteSync();
+        } else {
+          file.parent.createSync(recursive: true);
+          file.writeAsBytesSync(bytes);
+        }
+        restored.add('$name: $f (its content from before the run)');
+      } else if (isTrackedFile(repo, f)) {
+        final r = Process.runSync('git', [
+          'checkout',
+          '--',
+          f,
+        ], workingDirectory: repo);
+        if (r.exitCode == 0) {
+          restored.add('$name: $f (put back)');
+        } else {
+          failed.add('$name: $f: ${'${r.stderr}'.trim()}');
+        }
+      } else {
+        file.deleteSync();
+        restored.add('$name: $f (removed: the build added it)');
+      }
+    } on FileSystemException catch (e) {
+      failed.add('$name: $f: ${e.message}');
+    }
+  }
+
+  static bool _isBelow(String path, String folder) =>
+      p.isWithin(folder, path) || p.equals(folder, path);
+
+  static String _stamp(DateTime t) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(t.year % 100)}${two(t.month)}${two(t.day)}_'
+        '${two(t.hour)}${two(t.minute)}';
+  }
+
+  void _reportRestore(
+    List<String> restored,
+    List<String> left,
+    List<String> failed,
+  ) {
     if (restored.isNotEmpty) {
       restored.sort();
       report.add(
@@ -1057,7 +1210,20 @@ class SkillBinariesBuild {
           finding:
               '${restored.length} file(s) the build changed were put back:',
           evidence: [ReportEvidence('files', restored)],
-          state: 'Every repository is as it was before the run; no commit.',
+          state: 'What the build wrote is as it was before the run; no '
+              'commit.',
+        ),
+      );
+    }
+    if (left.isNotEmpty) {
+      report.add(
+        binLeft.raise(
+          finding:
+              '${left.length} file(s) changed during the run were left as '
+              'they are:',
+          evidence: [ReportEvidence('files', left)],
+          state: 'Someone may be working on them: check each, nothing was '
+              'put back.',
         ),
       );
     }

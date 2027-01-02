@@ -2976,11 +2976,16 @@ way on every builder; a build by hand without it behaves as described above.
   runs instead, and a generated file that is not current is reported (`NOT CURRENT`), never rewritten.
   No generator lock is moved.
 - buildkit itself is compiled without a version-stamp step, its `pub get` enforcing its lock.
-- No commit: every tracked file the build changed (a Flutter plugin registrant, a lock) is checked out
-  again, every file it added is removed, and a file that had changes before the run gets that content
-  back, so `git status` of every repository walked is what it was. Each is named (`RESTORED`); one that
-  cannot be put back is an error (`NOT RESTORED`). Because it puts back whatever changed during the
-  run, it is meant for a builder no one works on while it builds.
+- No commit, and only what the build wrote is put back: the state of every repository walked is
+  recorded before the run and after each build step. A build artefact (a version stamp, a bridge, a
+  reflection file, a lock, a Flutter plugin registrant) that a step changed and nobody touched since is
+  checked out again, removed when the build added it, or given its content from before the run
+  (`RESTORED`). Every other file whose state differs is left as it is and named (`LEFT`, with why): no
+  step changed it, it changed again after the step that wrote it, or it is no build artefact, so the
+  restore cannot tell it from a session's edit on the same checkout. One the build overwrote keeps its
+  content from before the run in a saved copy under `ztmp/binaries_before_run_<yymmdd_hhmm>/`. A file
+  that cannot be put back is an error (`NOT RESTORED`). So a session may go on working on the builder
+  while it builds.
 
 ## The Merge Drivers
 
