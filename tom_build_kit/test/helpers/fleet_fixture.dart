@@ -627,3 +627,73 @@ List<String> withoutPyYaml(String program, List<String> args) => [
   program,
   ...args,
 ];
+
+// ------------------------------------------------------------- the probes
+
+/// What a [probeSkillLib] run reported.
+class SkillProbe {
+  SkillProbe._(this.result, this.values);
+
+  /// The bash process.
+  final ProcessResult result;
+
+  /// The values the snippet reported with `emit` / `emitrc`.
+  final Map<String, String> values;
+
+  /// The value [key] reported; fails the test when it was not reported.
+  String operator [](String key) {
+    final v = values[key];
+    if (v == null) {
+      fail('the probe reported no "$key" (${values.keys.join(', ')}): '
+          '${result.stdout}${result.stderr}');
+    }
+    return v;
+  }
+
+  /// The exit code `emitrc <key>` recorded for [key].
+  int rc(String key) => int.parse(this['$key.rc']);
+
+  /// Everything the snippet printed.
+  String get output => '${result.stdout}${result.stderr}';
+}
+
+/// Runs [script] under bash with the skills' library [lib] sourced (the
+/// shell fixtures' way to drive the library with stand-in functions), in a
+/// scratch folder of its own with a [HermeticGit] environment plus [extra].
+/// The snippet reports values to the test: `emit <key> <value>`, and
+/// `emitrc <key> <command...>` - the command's stdout as `<key>` and its exit
+/// code as `<key>.rc` (in a subshell, as `$(...)` runs it). `$FX_SCRATCH`
+/// is the scratch folder.
+Future<SkillProbe> probeSkillLib(
+  String script, {
+  String lib = 'fleet_run_lib.sh',
+  Map<String, String> extra = const {},
+  String? cwd,
+}) async {
+  final scratch = FleetScratch.create('probe');
+  final git = HermeticGit.create(scratch);
+  final emitFile = File(p.join(scratch.path, 'emit.dat'))..writeAsStringSync('');
+  final prelude =
+      '. "\$0/$lib" || exit 97\n'
+      'emit() { printf \'%s\\037%s\\036\' "\$1" "\$2" >> "\$FX_EMIT"; }\n'
+      'emitrc() { local _k="\$1" _o _r; shift; _o="\$("\$@")"; _r=\$?; '
+      'emit "\$_k" "\$_o"; emit "\$_k.rc" "\$_r"; }\n';
+  final result = await Process.run(
+    fixtureBash,
+    ['-c', '$prelude$script', fixturePath(fleetLib)],
+    environment: git.env({
+      'FX_EMIT': fixturePath(emitFile.path),
+      'FX_SCRATCH': fixturePath(scratch.path),
+      ...extra,
+    }),
+    includeParentEnvironment: false,
+    workingDirectory: cwd,
+  );
+  final values = <String, String>{};
+  for (final record in emitFile.readAsStringSync().split('\x1e')) {
+    final i = record.indexOf('\x1f');
+    if (i < 0) continue;
+    values[record.substring(0, i)] = record.substring(i + 1);
+  }
+  return SkillProbe._(result, values);
+}

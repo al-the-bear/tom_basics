@@ -2,9 +2,9 @@
 /// ports of `tom_fleet_status` and `tom_fleet_verify`, on the fixture fleet
 /// of `make_fixture_repos.sh`: the cases of `test_fleet_status.sh` (11 the
 /// real probe, 11c a host without :skill-status, 12 the skill end to end, 13
-/// the stdin bootstrap, 14 no empty fields), of `test_fleet_verify.sh` (11 a
+/// the stdin bootstrap, 14 no empty fields), of `fleet_fx_fleet_verify_test.dart` (11 a
 /// reporter that fails), and the staleness findings file
-/// `test_fleet_network_report.sh` reads. Peers are reached through a
+/// `fleet_fx_fleet_network_report_test.dart` reads. Peers are reached through a
 /// stand-in for ssh that runs the remote command with the local bash: no
 /// host is ever dialled. Where Python can run the scripts, the command's
 /// output is compared with the script's on the same tree.

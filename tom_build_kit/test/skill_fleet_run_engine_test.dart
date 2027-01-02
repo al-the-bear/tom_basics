@@ -1,7 +1,7 @@
 // The fleet run's engine (build_tom 04_wst2): the cases of
-// test_fleet_run_plan.sh (suffix, plan, rounds, dirty, composite, fleetrun),
-// test_fleet_network_report.sh (report, notes, the staleness preflight),
-// test_build_watchdog.sh (ok, status, timeout, disabled) and the VPN refusal,
+// fleet_fx_fleet_run_plan_test.dart (suffix, plan, rounds, dirty, composite, fleetrun),
+// fleet_fx_fleet_network_report_test.dart (report, notes, the staleness preflight),
+// fleet_fx_build_watchdog_test.dart (ok, status, timeout, disabled) and the VPN refusal,
 // on the stand-ins of helpers/skill_fleet_run_stub.dart: no network, no ssh.
 import 'dart:io';
 
@@ -574,7 +574,7 @@ exit 1
     });
   });
 
-  group('BK-FRN-18 the build watchdog (test_build_watchdog.sh)', () {
+  group('BK-FRN-18 the build watchdog (fleet_fx_build_watchdog_test.dart)', () {
     Future<int> watch(int budget, String script, StringBuffer err) =>
         fleetRunWithWatchdog(
           budget,

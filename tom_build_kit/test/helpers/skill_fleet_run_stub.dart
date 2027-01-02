@@ -1,5 +1,5 @@
 /// The stand-ins of the fleet run's engine tests (build_tom 04_wst2): the
-/// four-host registry of test_fleet_run_plan.sh and a [FleetRun] whose
+/// four-host registry of fleet_fx_fleet_run_plan_test.dart and a [FleetRun] whose
 /// network primitives are replaced (`stub_live`): the plan, the passes, the
 /// ledger and the report are real; nothing leaves this machine.
 library;
@@ -8,7 +8,7 @@ import 'package:tom_build_kit/src/v2/skill/code/skill_log.dart';
 import 'package:tom_build_kit/src/v2/skill/fleet_run/fleet_run_commands.dart';
 import 'package:tom_build_kit/src/v2/skill/fleet_status/fleet_walk.dart';
 
-/// The registry of test_fleet_run_plan.sh's `each_fleet_host` stand-in.
+/// The registry of fleet_fx_fleet_run_plan_test.dart's `each_fleet_host` stand-in.
 const fleetRunTestRegistry = <FleetHost>[
   FleetHost(
     id: 'mac1',

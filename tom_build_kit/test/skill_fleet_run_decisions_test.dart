@@ -1,9 +1,9 @@
 // The pure decisions of the fleet run (build_tom 04_wst2): the cases of the
-// skills' fixture tests test_fleet_run_plan.sh (surface, suffix),
-// test_fleet_network_report.sh (prefix, verdict, anchor, parse, ledger,
-// verdict_rc, notes), test_skill_drift_preflight.sh,
-// test_merge_driver_preflight.sh, test_symmetric_code_convergence.sh (verdict)
-// and test_build_election.sh, against the Dart functions.
+// skills' fixture tests fleet_fx_fleet_run_plan_test.dart (surface, suffix),
+// fleet_fx_fleet_network_report_test.dart (prefix, verdict, anchor, parse, ledger,
+// verdict_rc, notes), fleet_fx_skill_drift_preflight_test.dart,
+// fleet_fx_merge_driver_preflight_test.dart, test_symmetric_code_convergence.sh (verdict)
+// and fleet_fx_build_election_test.dart, against the Dart functions.
 import 'package:test/test.dart';
 import 'package:tom_build_kit/src/v2/skill/fleet_run/fleet_run_commands.dart';
 
@@ -404,7 +404,7 @@ void main() {
     });
   });
 
-  group('BK-FRN-7 the builder election (test_build_election.sh)', () {
+  group('BK-FRN-7 the builder election (fleet_fx_build_election_test.dart)', () {
     List<FleetRunCandidate> fleet(List<String> rows) => [
       for (final r in rows)
         (
