@@ -69,11 +69,13 @@ tom_build_kit/
 The `--exclude-projects` option supports two kinds of glob patterns, auto-detected at match time:
 
 **Basename patterns** (no `/` or `**` in the pattern):
+
 - Matched against the project directory's basename only
 - Example: `--exclude-projects 'zom_*'` excludes all projects whose folder name starts with `zom_`
 - Example: `--exclude-projects 'tom_d4rt*'` excludes `tom_d4rt` and `tom_d4rt_generator`
 
 **Path patterns** (contain `/` or `**`):
+
 - Matched against the workspace-relative path of the project
 - Example: `--exclude-projects 'basics/*'` excludes all projects under the basics sub-repo
 - Example: `--exclude-projects '**/basics/*'` matches regardless of leading path segments
@@ -81,6 +83,7 @@ The `--exclude-projects` option supports two kinds of glob patterns, auto-detect
 **Auto-detection rule:** If the pattern contains `/` or `**`, it is treated as a path pattern. Otherwise it is treated as a basename pattern. Both types can be combined in a single invocation by passing `--exclude-projects` multiple times.
 
 This same logic applies to:
+
 - `--exclude-projects` CLI flag on all tools (via `ToolBase._filterProjectsByName`)
 - `--exclude-projects` CLI flag on buildkit (via `_filterProjectPaths`)
 - `exclude-projects` list in `buildkit_master.yaml` navigation section
@@ -98,7 +101,18 @@ A marker file `buildkit_skip.yaml` in a directory root excludes that directory f
 - Each test gets a fresh fixture installed in `setUp` or at test start
 - Each test reverts its changes in `tearDown`; untracked files a test creates are its own to delete
 - Tests **must not depend on execution order**
-- Test files run one at a time (`dart_test.yaml` `concurrency: 1`); they share the one clone, which its lock serialises anyway
+- Test files run one at a time (`dart_test.yaml` `concurrency: 1`); they share the one clone, which its lock serialises anyway. The fleet fixture tests do not, and run in parallel with `dart test -P fleet`
+
+## The fleet fixture tests
+
+The Dart port of the fleet skills' fixture suite (`.claude/skills/_lib/fixtures/run_all.sh` of the Tom root; al_the_bear 05a_wst1a2 and its group todos) lives in `test/fleet_fx_<name>_test.dart`, tagged `fleet-fixture`, ids `BK-FX<group>-<n>`. It never takes the workspace clone; its helper is `test/helpers/fleet_fixture.dart`:
+
+- **Named skips:** `fleetSkip` when no `.claude/skills` is above the package (a bare checkout), `skipWithout(<tool>)` for a missing tool; a missing input is a skip with its reason, never a pass or a false failure.
+- **Scratch:** `FleetScratch.create(<name>)`, a folder under the Tom root's `ztmp/` deleted after the test (`TOM_FIXTURE_KEEP=1` keeps it).
+- **Git:** `HermeticGit`, the test's own global configuration (the user's and the system's never reach a fixture; `include:` adds a hostile one on purpose).
+- **Shapes:** `FixtureShapes.copy(<shape>, <dest>, <build>)` builds a shape once per test file and copies it per test (an APFS clone on macOS, `cp -a --reflink=auto` on Linux, a tar on Windows); a file that uses shapes calls `FixtureShapes.dispose` in `tearDownAll`.
+- **The skills' code:** `runSkillLib(<snippet>)` runs a function of `_lib/tom_lib.sh`, `runSkillScript` a skill's script, under the bash `fixtureBash` names.
+- **Parallel:** `dart test -P fleet` (the preset of `dart_test.yaml`) runs only these files, eight at a time; `testkit :test --test-args="-P fleet"` records the run.
 
 ## Test Ids
 

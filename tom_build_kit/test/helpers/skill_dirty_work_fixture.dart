@@ -16,23 +16,12 @@ import 'package:tom_build_kit/src/v2/skill/dirty/dirty_fleet.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_scan.dart';
 import 'package:tom_build_kit/src/v2/skill/dirty/dirty_work_executor.dart';
 import 'package:tom_build_kit/src/v2/skill/skill_dirty_scan.dart';
-import 'fixture_paths.dart';
 
-/// `.claude/skills` above this package, or null.
-final String? dwSkills = () {
-  var dir = Directory.current.absolute.path;
-  while (true) {
-    final candidate = p.join(dir, '.claude', 'skills');
-    if (File(
-      p.join(candidate, '_lib', 'fixtures', 'make_fixture_repos.sh'),
-    ).existsSync()) {
-      return candidate;
-    }
-    final parent = p.dirname(dir);
-    if (parent == dir) return null;
-    dir = parent;
-  }
-}();
+import 'fixture_paths.dart';
+import 'fleet_fixture.dart' show fleetSkills;
+
+/// `.claude/skills` above this package, or null (the fleet fixtures' lookup).
+final String? dwSkills = fleetSkills;
 
 /// Why the fixture cases are skipped, or null.
 final String? dwSkip = dwSkills == null
@@ -88,7 +77,9 @@ class DwFixture {
       'TOM_FIXTURE_GIT_URLS': '1',
     };
     final built = Process.runSync(fixtureBash, [
-      fixturePath(p.join(dwSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh')),
+      fixturePath(
+        p.join(dwSkills!, '_lib', 'fixtures', 'make_fixture_repos.sh'),
+      ),
       fixturePath(dest),
       '--hosts',
       '1',

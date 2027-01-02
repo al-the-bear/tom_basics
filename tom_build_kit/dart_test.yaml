@@ -6,3 +6,15 @@ reporter: expanded
 # workspace clone (tom_test_support TomWorkspaceClone), held under an exclusive
 # lock: a second suite waits for the first to release it.
 concurrency: 1
+
+tags:
+  # The fleet fixture tests (the Dart port of .claude/skills/_lib/fixtures,
+  # test/helpers/fleet_fixture.dart): each builds its own scratch fixture
+  # and never takes the workspace clone.
+  fleet-fixture: {}
+
+presets:
+  # `dart test -P fleet`: only the fleet fixture tests, files in parallel.
+  fleet:
+    include_tags: fleet-fixture
+    concurrency: 8
