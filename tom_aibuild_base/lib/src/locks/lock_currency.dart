@@ -35,7 +35,9 @@ enum LockVerdict {
   /// A newer allowed version exists that the lock could take.
   stale,
 
-  /// Every newer allowed version needs something the lock does not resolve.
+  /// Every newer allowed version needs something the lock does not resolve,
+  /// or the package's own constraint allows no newer release (only raising
+  /// it moves the lock).
   held,
 }
 
@@ -73,8 +75,9 @@ class LockResolution {
 /// The hosted `tom_*` resolutions of a lock behind pub.dev, in lock order.
 ///
 /// [pubspecText] gives the package's own constraints on its direct
-/// dependencies (a newer version they exclude does not count); without it
-/// every published version counts. Pre-releases count only for a
+/// dependencies: a newer version they exclude is never stale, and when they
+/// allow none the resolution is held by that constraint; without it every
+/// published version counts. Pre-releases count only for a
 /// resolution that is a pre-release itself; retracted versions never.
 /// Throws [PubDevUnavailable] when pub.dev cannot be read.
 Future<List<LockResolution>> assessLock({
@@ -98,15 +101,34 @@ Future<List<LockResolution>> assessLock({
     final pkg = await publishedListing(index, e.name, e.version);
     if (pkg == null) continue;
     final constraint = direct[e.name];
-    final newer = [
+    final published = [
       for (final v in pkg.versions)
         if (!v.retracted &&
             comparePubVersions(v.version, e.version) > 0 &&
-            (!isPreRelease(v.version) || isPreRelease(e.version)) &&
-            (constraint == null || allows(constraint, v.version)))
+            (!isPreRelease(v.version) || isPreRelease(e.version)))
           v.version,
     ];
-    if (newer.isEmpty) continue;
+    final newer = [
+      for (final v in published)
+        if (constraint == null || allows(constraint, v)) v,
+    ];
+    if (newer.isEmpty) {
+      // A newer release the package's own constraint excludes: only raising
+      // the constraint moves the lock, a decision (held, never stale).
+      if (published.isNotEmpty && constraint != null) {
+        out.add(
+          LockResolution(
+            name: e.name,
+            locked: e.version,
+            newest: published.last,
+            verdict: LockVerdict.held,
+            constraint: constraint,
+            blocker: 'its constraint raised${assess.ownHold(e.name)}',
+          ),
+        );
+      }
+      continue;
+    }
     String? newestAdmissible;
     for (final v in newer.reversed) {
       if (await assess.blocker(e.name, v, const {}) == null) {
@@ -190,7 +212,7 @@ class _Assessment {
             in (await index.package(dep.key))?.versions ?? const <PubVersion>[])
           if (_eligible(dep.key, v) && allows(dep.value, v.version)) v.version,
       ];
-      if (candidates.isEmpty) return reason + _ownHold(dep.key);
+      if (candidates.isEmpty) return reason + ownHold(dep.key);
       final inner = await _firstMovable(dep.key, candidates, here);
       if (inner != null) return '$reason, held by $inner';
     }
@@ -207,7 +229,7 @@ class _Assessment {
             v.version,
       ];
       final reason = '${d.key} ${d.value} needs $name ${_unquoted(constraint)}';
-      if (candidates.isEmpty) return reason + _ownHold(d.key);
+      if (candidates.isEmpty) return reason + ownHold(d.key);
       final inner = await _firstMovable(d.key, candidates, here);
       if (inner != null) return '$reason, held by $inner';
     }
@@ -252,7 +274,7 @@ class _Assessment {
             (!isPreRelease(v.version) || isPreRelease(locked)))
           v.version,
     ];
-    if (candidates.isEmpty) return _ownHold(dep);
+    if (candidates.isEmpty) return ownHold(dep);
     final root = here.first.substring(0, here.first.indexOf('@'));
     final freed = {
       ...await _freed(root),
@@ -306,7 +328,7 @@ class _Assessment {
 
   /// `, held by the package's constraint <name> <c>` when the package's
   /// own constraint on [name] keeps every version that would do out.
-  String _ownHold(String name) => direct[name] == null
+  String ownHold(String name) => direct[name] == null
       ? ''
       : ", held by the package's constraint $name ${_unquoted(direct[name]!)}";
 

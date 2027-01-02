@@ -6,7 +6,7 @@
 /// `locks.current` on the fixture tree, with its settings `everyLock`,
 /// `undeclaredPaths` and `floors` on planted faults.
 ///
-/// Test IDs: AIBBAS-LCK-1..27.
+/// Test IDs: AIBBAS-LCK-1..28.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -279,6 +279,51 @@ dependency_overrides:
       expect(stale(r), [('tom_a', '1.0.0', '1.2.0')]);
       expect(r.single.constraint, '^1.0.0');
     });
+    test(
+      'AIBBAS-LCK-28: a newer release the package\'s own constraint '
+      'excludes, with none it allows, is held by that constraint (1.x '
+      'and 0.x alike); pre-releases and retracted versions do not count; '
+      'a version it allows still makes the lock stale [2027-01-02]',
+      () async {
+        var r = await assess(
+          lock({
+            'tom_a': ('hosted', '1.0.0'),
+            'tom_z': ('hosted', '0.64.0'),
+            'tom_p': ('hosted', '1.0.0'),
+          }),
+          [
+            pkg('tom_a', {'1.0.0': {}, '2.0.0': {}}),
+            pkg('tom_z', {'0.64.0': {}, '0.65.2': {}}),
+            pkg('tom_p', {'1.0.0': {}, '2.0.0-dev.1': {}}),
+          ],
+          pubspec:
+              'name: c\ndependencies:\n  tom_a: ^1.0.0\n  tom_z: ^0.64.0\n'
+              '  tom_p: ^1.0.0\n',
+        );
+        expect(stale(r), isEmpty);
+        expect(held(r), [
+          (
+            'tom_a',
+            '2.0.0',
+            "its constraint raised, held by the package's "
+                'constraint tom_a ^1.0.0',
+          ),
+          (
+            'tom_z',
+            '0.65.2',
+            "its constraint raised, held by the package's "
+                'constraint tom_z ^0.64.0',
+          ),
+        ]);
+        // A version the constraint allows comes first: stale, not held.
+        r = await assess(lock({'tom_a': ('hosted', '1.0.0')}), [
+          pkg('tom_a', {'1.0.0': {}, '1.1.0': {}, '2.0.0': {}}),
+        ], pubspec: 'name: c\ndependencies:\n  tom_a: ^1.0.0\n');
+        expect(stale(r), [('tom_a', '1.0.0', '1.1.0')]);
+        expect(held(r), isEmpty);
+      },
+    );
+
     test('AIBBAS-LCK-15: another locked tom_* package that excludes a newer '
         'version holds it, unless a published version of that package admits '
         'it (pub moves both) [2026-12-23]', () async {
@@ -314,11 +359,22 @@ dependency_overrides:
         }),
         model,
       ], pubspec: 'name: c\ndependencies:\n  tom_d: ^1.0.0\n');
-      expect(
-        held(own).single.$3,
-        "tom_d 1.0.0 needs tom_m ^1.0.0, held by the package's constraint "
-        'tom_d ^1.0.0',
-      );
+      // tom_d itself is held by that constraint (2.0.0 is out of ^1.0.0),
+      // and tom_m by tom_d.
+      expect(held(own), [
+        (
+          'tom_d',
+          '2.0.0',
+          "its constraint raised, held by the package's "
+              'constraint tom_d ^1.0.0',
+        ),
+        (
+          'tom_m',
+          '2.0.0',
+          'tom_d 1.0.0 needs tom_m ^1.0.0, held by the '
+              "package's constraint tom_d ^1.0.0",
+        ),
+      ]);
       // Its own dependency kept by the package's constraint.
       final kept = await assess(
         lock({'tom_m': ('hosted', '1.0.0'), 'tom_n': ('hosted', '1.0.0')}),
@@ -331,7 +387,15 @@ dependency_overrides:
         ],
         pubspec: 'name: c\ndependencies:\n  tom_m: ^1.0.0\n',
       );
+      // tom_m itself is held by the package's constraint (2.0.0 is out of
+      // ^1.0.0), and tom_n by it.
       expect(held(kept), [
+        (
+          'tom_m',
+          '2.0.0',
+          "its constraint raised, held by the package's "
+              'constraint tom_m ^1.0.0',
+        ),
         (
           'tom_n',
           '1.1.0',

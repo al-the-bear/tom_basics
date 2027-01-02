@@ -243,7 +243,11 @@ pub cache (`PUB_CACHE`, else `~/.pub-cache`) holds one it lacks — a release
 fetched since by another package's `pub get` — so a repair right after a
 release sees the new version. A newer version that needs something the lock does
 not resolve holds the resolution: `pub upgrade` cannot move it, so it is no
-finding (`buildkit :locks --check` lists it as HELD with the constraint). It
+finding (`buildkit :locks --check` lists it as HELD with the constraint). So
+does a newer release the package's own constraint excludes when it allows none
+(`^0.64.0` against 0.65.2): only raising the constraint moves the lock, a
+decision (HELD `needs its constraint raised, held by the package's constraint
+<name> <constraint>`). It
 holds when a third-party dependency's constraint excludes the locked version and
 something keeps that dependency: the package's own constraint on it, or a locked
 package outside what `pub upgrade --unlock-transitive <package>` frees (the

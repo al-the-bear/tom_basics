@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.65.3
+
+### Fixed
+
+- `assessLock` reports a resolution held by the package's own constraint:
+  a newer release the constraint excludes, with none it allows (`^0.64.0`
+  against 0.65.2), is HELD with `its constraint raised, held by the
+  package's constraint <name> <constraint>` instead of passing unreported.
+  Only raising the constraint moves it, a decision; it is never stale, and
+  `locks.current` still reports only stale resolutions. AIBBAS-LCK-28;
+  AIBBAS-LCK-15 names the new holds.
+
 ## 0.65.2
 
 ### Fixed
