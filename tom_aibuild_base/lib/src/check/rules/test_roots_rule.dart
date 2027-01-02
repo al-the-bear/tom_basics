@@ -93,34 +93,39 @@ List<String> stripDartComments(String source) {
   return out;
 }
 
-/// The findings in one test [source]: `(line, kind, text)`.
+/// The findings in one test [source]: `(line, kind, text)`. A pattern
+/// counts only where it starts in code: comments and the text of a string
+/// (a program or fixture the test carries, on one line or many) are left
+/// out.
 List<(int, String, String)> cloneRootFindings(String source) {
   final raw = source.split('\n');
-  final code = stripDartComments(source);
-  final hasAcquire = _acquire.hasMatch(code.join('\n'));
-  // A program or sample the test carries as a string is no code of it.
-  final inString = dartLinesInsideStrings(source);
+  final hasAcquire = _acquire.hasMatch(stripDartComments(source).join('\n'));
+  final mask = dartCodeMask(source);
   final out = <(int, String, String)>[];
-  for (var i = 0; i < code.length; i++) {
-    if (i < inString.length && inString[i]) continue;
-    final line = code[i];
+  var offset = 0;
+  for (var i = 0; i < raw.length; i++) {
+    final line = raw[i];
+    final start = offset;
+    offset += line.length + 1;
+    bool inCode(Match m) => mask[start + m.start];
+    bool has(RegExp re) => re.allMatches(line).any(inCode);
     final kinds = <String>{};
-    if (_walker.hasMatch(line)) kinds.add('walker');
-    for (final m in _finder.allMatches(line)) {
+    if (has(_walker)) kinds.add('walker');
+    for (final m in _finder.allMatches(line).where(inCode)) {
       final name = m.group(1)!, args = m.group(2)!.trim();
       if (name == 'findWorkspaceRoot' && args.isEmpty) continue;
       if (args.isEmpty || args.contains('Directory.current')) {
         kinds.add('finder');
       }
     }
-    if (_climb.hasMatch(line) && !_directive.hasMatch(line)) kinds.add('climb');
-    if (_context.hasMatch(line)) kinds.add('context');
-    if (_live.hasMatch(line) && !hasAcquire) kinds.add('live');
+    if (has(_climb) && !_directive.hasMatch(line)) kinds.add('climb');
+    if (has(_context)) kinds.add('context');
+    if (has(_live) && !hasAcquire) kinds.add('live');
     if (kinds.isEmpty) continue;
     final above = i > 0 ? raw[i - 1] : '';
-    if (_marker.hasMatch(raw[i]) || _marker.hasMatch(above)) continue;
+    if (_marker.hasMatch(line) || _marker.hasMatch(above)) continue;
     for (final k in kinds) {
-      out.add((i + 1, k, raw[i].trim()));
+      out.add((i + 1, k, line.trim()));
     }
   }
   return out;
@@ -144,7 +149,7 @@ class CloneRootRule extends CheckRule {
   String get id => 'tests.clone-root';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title =>

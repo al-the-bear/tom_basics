@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.65.1
+
+### Fixed
+
+- `tests.clone-root` counts a pattern only where it starts in code: a
+  program or fixture a test carries in a single-line string (`write('a.dart',
+  "var f = File('../x');")`) is no finding, a climb in code on the same line
+  still is. `dartCodeMask` (`check/dart_source.dart`) tells code from
+  comments and string text. AIBBAS-REP-17, AIBBAS-DSRC-4.
+- `dartLinesInsideStrings` keeps the line count past a backslash at the end
+  of a line inside a string. AIBBAS-DSRC-5.
+- `tests.clone-root` and `dartdoc.references` carry version 2, so results
+  cached before 0.65.0 are judged again.
+
 ## 0.65.0
 
 ### Changed

@@ -1,6 +1,6 @@
 /// Tests for `dartLinesInsideStrings` (dart_source.dart).
 ///
-/// Test IDs: AIBBAS-DSRC-1..3.
+/// Test IDs: AIBBAS-DSRC-1..5.
 library;
 
 import 'package:test/test.dart';
@@ -66,6 +66,33 @@ after
       true,
       false,
       false,
+    ]);
+  });
+
+  test('AIBBAS-DSRC-4: the code mask: code outside strings and comments, '
+      'an interpolation inside a string code again [2027-01-02]', () {
+    const source = r"""a 'b' // c
+"d${e}f" /* g */ h""";
+    final mask = dartCodeMask(source);
+    String code() => String.fromCharCodes([
+      for (var i = 0; i < source.length; i++)
+        mask[i] ? source.codeUnitAt(i) : 0x2E,
+    ]);
+    // Quotes, string text, interpolation openers and comments are no
+    // code; the expression and braces of an interpolation are.
+    expect(code(), 'a ... ....\n....e}.. ....... h');
+  });
+
+  test('AIBBAS-DSRC-5: a backslash at the end of a line inside a string '
+      'keeps the line count [2027-01-02]', () {
+    const source = "final s = '''\nx\\\ny\n''';\nafter\n";
+    expect(dartLinesInsideStrings(source), [
+      false, // final s = '''
+      true, // x\
+      true, // y
+      true, // ''';
+      false, // after
+      false, // after the last newline
     ]);
   });
 }

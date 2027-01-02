@@ -156,7 +156,7 @@ class DartdocReferencesRule extends CheckRule {
   String get id => 'dartdoc.references';
 
   @override
-  int get version => 1;
+  int get version => 2;
 
   @override
   String get title => 'Doc comments point at libraries and names that exist';

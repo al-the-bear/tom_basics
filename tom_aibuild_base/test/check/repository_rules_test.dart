@@ -3,7 +3,7 @@
 /// check_build_tool_test_roots.py's and check_build_cleanup_references.py's
 /// tests ported.
 ///
-/// Test IDs: AIBBAS-REP-1..16.
+/// Test IDs: AIBBAS-REP-1..17.
 library;
 
 import 'dart:io';
@@ -203,6 +203,18 @@ final bad = File('../../tom_workspace.yaml');
 """;
       expect(cloneRootFindings(source), [
         (11, 'climb', "final bad = File('../../tom_workspace.yaml');"),
+      ]);
+    });
+
+    test('AIBBAS-REP-17: a program a single-line string carries (a fixture '
+        'the test writes) is no code either; a climb in code on the same '
+        'line still is [2027-01-02]', () {
+      const source = r'''
+write('example/a.dart', "var f = File('../../elsewhere/thing.yaml');");
+write('b.dart', "Directory.current.parent"); File('../out.txt');
+''';
+      expect(cloneRootFindings(source), [
+        (2, 'climb', '''write('b.dart', "Directory.current.parent"); File('../out.txt');'''),
       ]);
     });
 

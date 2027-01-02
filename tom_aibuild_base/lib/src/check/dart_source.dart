@@ -1,6 +1,7 @@
 /// What the line-based rules need to know of a Dart file's lexical
-/// structure: which lines lie inside a string literal (a program or a doc
-/// sample a test carries as text is no code of the file).
+/// structure: which characters are code and which lines lie inside a string
+/// literal (a program or a doc sample a test carries as text is no code of
+/// the file).
 library;
 
 /// For each line of [source] (split at `\n`), whether the line starts inside
@@ -8,9 +9,17 @@ library;
 /// earlier line. Comments are read as comments (a quote in one opens
 /// nothing); interpolations (`${...}`) are followed, strings inside them
 /// included.
-List<bool> dartLinesInsideStrings(String source) {
-  final inside = <bool>[false];
-  final s = source;
+List<bool> dartLinesInsideStrings(String source) => _scan(source).lines;
+
+/// For each character of [source], whether it is code: not inside a comment
+/// and not part of a string literal (its quotes and text). The expression of
+/// an interpolation (`${...}`) is code again, its braces included. A pattern
+/// matched on a line counts only where it starts in code.
+List<bool> dartCodeMask(String source) => _scan(source).code;
+
+({List<bool> lines, List<bool> code}) _scan(String s) {
+  final lines = <bool>[false];
+  final code = List<bool>.filled(s.length, false);
   var i = 0;
 
   // The delimiter of each open string, innermost last; a `{` of an
@@ -34,7 +43,8 @@ List<bool> dartLinesInsideStrings(String source) {
         stack.removeLast();
       }
       final t = top();
-      inside.add(t != null && t != '{' && t.replaceAll('r', '').length == 3);
+      code[i] = t == null || t == '{';
+      lines.add(t != null && t != '{' && t.replaceAll('r', '').length == 3);
       i++;
       continue;
     }
@@ -65,10 +75,10 @@ List<bool> dartLinesInsideStrings(String source) {
         i += 2;
       } else if (t == '{' && c == '{') {
         stack.add('{');
-        i++;
+        code[i++] = true;
       } else if (t == '{' && c == '}') {
         stack.removeLast();
-        i++;
+        code[i++] = true;
       } else {
         final raw =
             c == 'r' &&
@@ -82,7 +92,7 @@ List<bool> dartLinesInsideStrings(String source) {
           stack.add(raw ? 'r$delimiter' : delimiter);
           i = q + delimiter.length;
         } else {
-          i++;
+          code[i++] = true;
         }
       }
       continue;
@@ -91,7 +101,8 @@ List<bool> dartLinesInsideStrings(String source) {
     final raw = t.startsWith('r');
     final delimiter = raw ? t.substring(1) : t;
     if (!raw && c == r'\') {
-      i += 2;
+      // An escaped newline is still the end of a line.
+      i += i + 1 < s.length && s[i + 1] == '\n' ? 1 : 2;
     } else if (at(delimiter)) {
       stack.removeLast();
       i += delimiter.length;
@@ -102,5 +113,5 @@ List<bool> dartLinesInsideStrings(String source) {
       i++;
     }
   }
-  return inside;
+  return (lines: lines, code: code);
 }
