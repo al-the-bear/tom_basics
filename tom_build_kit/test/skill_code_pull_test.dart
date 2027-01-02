@@ -1,7 +1,7 @@
 /// `buildkit :skill-pull-code` (build_tom 04_wst2), the port of
-/// `tom_pull_code`: the cases of `test_pull_code_remote_tips.sh`,
-/// `test_pull_code_replaced_history.sh`, `test_moved_entry_moved.sh` and
-/// the pull part of `test_new_entry_cloned.sh`, each on a fresh fixture
+/// `tom_pull_code`: the cases of `fleet_fx_pull_code_remote_tips_test.dart`,
+/// `fleet_fx_pull_code_replaced_history_test.dart`, `fleet_fx_moved_entry_moved_test.dart` and
+/// the pull part of `fleet_fx_new_entry_cloned_test.dart`, each on a fresh fixture
 /// fleet (`make_fixture_repos.sh`), plus the usage errors and a comparison
 /// with the script's output on two identical fleets.
 ///
@@ -46,7 +46,7 @@ void main() {
   // BK-CSK-21, -22, -23 and -25 hold local commits on purpose: --dirty=hold,
   // as their shell fixtures do; the ask before a pull (repo_skills.md § 2.4,
   // rule 6) is BK-CSK-33's.
-  group('remote tips (test_pull_code_remote_tips.sh)', () {
+  group('remote tips (fleet_fx_pull_code_remote_tips_test.dart)', () {
     test('BK-CSK-20: tips: a remote merge history arrives as is, twice exit 0, '
         'no conflict reported [2026-12-24]', () async {
       final l2 = '$h2/libs/lib';
@@ -133,7 +133,7 @@ void main() {
     );
   });
 
-  group('replaced history (test_pull_code_replaced_history.sh)', () {
+  group('replaced history (fleet_fx_pull_code_replaced_history_test.dart)', () {
     test(
       'BK-CSK-24: a replaced origin history is named, nothing merged, '
       'origin keeps the new history; others still pulled [2026-12-24]',
@@ -170,7 +170,7 @@ void main() {
     );
   });
 
-  group('moved entries (test_moved_entry_moved.sh)', () {
+  group('moved entries (fleet_fx_moved_entry_moved_test.dart)', () {
     test('BK-CSK-25: moved: the clone goes to the new path with its unpushed '
         'commit and untracked file, reported [2026-12-24]', () async {
       final lib1 = '$h1/libs/lib';
@@ -295,7 +295,7 @@ void main() {
     }, skip: codeSkip);
   });
 
-  group('new entries (test_new_entry_cloned.sh, the pull part)', () {
+  group('new entries (fleet_fx_new_entry_cloned_test.dart, the pull part)', () {
     test('BK-CSK-29: pull_added: an entry another host added is cloned on its '
         'branch from its url, reported [2026-12-24]', () async {
       f.bare('newpkg');

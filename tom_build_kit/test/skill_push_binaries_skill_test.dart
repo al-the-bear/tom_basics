@@ -1,6 +1,6 @@
 /// `buildkit :skill-push-binaries` without `--json` (build_tom 04_wst2), the
 /// port of `tom_push_binaries`: the push side of
-/// `test_push_binaries_per_platform.sh` (cases 1 disjoint, 2 same platform,
+/// `fleet_fx_push_binaries_per_platform_test.dart` (cases 1 disjoint, 2 same platform,
 /// 3 unpushed, 4 dry run, 5 replaced history, 6 commit message, 9 a rebase
 /// that cannot start, 10 a rebase that starts late), a missing clone, a
 /// repos.yaml without the binaries entry and the setup refusal, each on a

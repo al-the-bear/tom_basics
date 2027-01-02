@@ -1,6 +1,6 @@
 /// `buildkit :skill-push-code` and `:skill-local-push` (build_tom
 /// 04_wst2), the ports of `tom_push_code` and `tom_local_push`: the cases
-/// of `test_local_push_patch_branch.sh`, `test_lock_safety_net.sh` (push,
+/// of `fleet_fx_local_push_patch_branch_test.dart`, `test_lock_safety_net.sh` (push,
 /// merge, dry run), the push parts of `fleet_fx_worktrees_test.dart` and the
 /// single-host parts of `fleet_fx_symmetric_code_convergence_test.dart` (diverged
 /// commits of several hosts converge through pull and local push, one host
@@ -47,7 +47,7 @@ void main() {
     if (codeSkip == null) f.dispose();
   });
 
-  group('a fork on its patch branch (test_local_push_patch_branch.sh)', () {
+  group('a fork on its patch branch (fleet_fx_local_push_patch_branch_test.dart)', () {
     test(
       'BK-CSK-40: level: nothing pushed, no failure, no main [2026-12-24]',
       () async {

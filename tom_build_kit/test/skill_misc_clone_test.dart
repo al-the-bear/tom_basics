@@ -1,5 +1,5 @@
 /// `buildkit :skill-clone` (build_tom 04_wst2), the port of `tom_clone`: the
-/// clone cases of `test_new_entry_cloned.sh` (clone, clone_only,
+/// clone cases of `fleet_fx_new_entry_cloned_test.dart` (clone, clone_only,
 /// clone_refuse, clone_quests, clone_nested_bin, clone_plain_ai,
 /// clone_wssetup) on the fixture fleet of `make_fixture_repos.sh`, the dry
 /// run and the usage errors, and the command's output compared with the

@@ -1463,7 +1463,7 @@ void main() {
   // The cases of the shell fixtures (.claude/skills/_lib/fixtures) whose
   // verdict the :skill-* command itself decides and no test above checked
   // (al_the_bear 05a_wst1): fleet_fx_reconcile_code_test.dart `generated`,
-  // test_local_push_patch_branch.sh `reconcile`,
+  // fleet_fx_local_push_patch_branch_test.dart `reconcile`,
   // fleet_fx_symmetric_code_convergence_test.dart (the per-host reconcile),
   // fleet_fx_reconcile_git_config_test.dart `hostile`, fleet_fx_dirty_work_test.dart `unknown`.
   group('the fleet fixtures\' buildkit cases', skip: _skip, () {

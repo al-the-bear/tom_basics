@@ -1,5 +1,5 @@
 /// `buildkit :skill-pull-binaries` (build_tom 04_wst2), the port of
-/// `tom_pull_binaries`: the pull side of `test_push_binaries_per_platform.sh`
+/// `tom_pull_binaries`: the pull side of `fleet_fx_push_binaries_per_platform_test.dart`
 /// (cases 7 replaced history, 8 same history, 11 an unpushed build), a
 /// missing clone, the dry run and the setup refusal, each on a fresh
 /// sandbox of two host roots sharing one bare origin; where the script runs

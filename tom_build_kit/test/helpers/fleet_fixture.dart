@@ -144,7 +144,13 @@ class HermeticGit {
       ..['GIT_CONFIG_NOSYSTEM'] = '1'
       ..['TOM_FIXTURE_HERMETIC_GITCONFIG'] = fixturePath(config.path)
       ..['TOM_FIXTURE_GIT_URLS'] = '1'
-      ..['TOM_PULL_LIBRARY_LOCKS'] = '0';
+      ..['TOM_PULL_LIBRARY_LOCKS'] = '0'
+      // No run records (tom_build_base's RunRecorder): a buildkit run in a
+      // fixture tree under the real root's ztmp/ would write its record into
+      // the real root's testlog/results/ (pushing the real runs out of its
+      // last 20), one outside every root into the fixture root's untracked
+      // testlog/, which the pushing skills name as uncommitted work.
+      ..['TOM_NO_RUN_RECORD'] = '1';
     if (Platform.isWindows) {
       final msys = out['MSYS'] ?? '';
       if (!msys.contains('winsymlinks:')) {
@@ -771,4 +777,36 @@ extension FixtureGitOps on HermeticGit {
           .split('\n')
           .where((l) => l.isNotEmpty)
           .toList();
+}
+
+/// [probeSkillLib] on [fleet] (whose git is [git]): the snippet gets what the
+/// shell fixtures read from `manifest.env` (`FIXTURE_REMOTES`,
+/// `FIXTURE_URLBASE`, `FIXTURE_HOSTS`, the pins, `FIXTURE_FORK_BRANCH`),
+/// `H1`..`H<n>` (the hosts), `GIT`, `cf <repo> <file> <content> <message>`
+/// (write, add, commit) and `fixture_url <remote folder>` (the URL a clone
+/// names that origin by).
+Future<SkillProbe> probeFleet(
+  FixtureFleet fleet,
+  HermeticGit git,
+  String script, {
+  String? lib,
+  Map<String, String> extra = const {},
+  String? cwd,
+}) {
+  final hosts = [
+    for (var n = 1; n <= fleet.hostCount; n++)
+      'H$n=\'${fixturePath(fleet.host(n))}\'',
+  ].join('; ');
+  return probeSkillLib(
+    '$hosts\nGIT=git\n'
+    r'''
+cf() { printf '%s\n' "$3" > "$1/$2" && git -C "$1" add -- "$2" && git -C "$1" commit -q -m "$4"; }
+fixture_url() { printf '%s%s' "$FIXTURE_URLBASE" "$(basename "$1")"; }
+'''
+    '$script',
+    lib: lib,
+    git: git,
+    extra: {...fleet.manifest, ...extra},
+    cwd: cwd,
+  );
 }

@@ -2,7 +2,7 @@
 // test_create_all_binaries.sh (asis, core, watchdog, notbuilt, dirty,
 // nobuild, nobinaries) on three hermetic hosts behind the stand-in ssh, the REAL
 // sub-skills on every host and only build_binaries.sh a stub; the fleet-build
-// part of test_push_binaries_per_platform.sh (each builder pushes only its
+// part of fleet_fx_push_binaries_per_platform_test.dart (each builder pushes only its
 // platform, origin keeps all of them, no history rewritten); the dry run
 // compared with tom_create_all_binaries.sh's; and the pure parts.
 @TestOn('vm')
@@ -244,7 +244,7 @@ void main() {
         for (var n = 1; n <= 3; n++) {
           expect(b.onOrigin('tom/plat$n/tool'), isTrue, reason: 'plat$n');
         }
-        // The fleet build of test_push_binaries_per_platform.sh: each builder
+        // The fleet build of fleet_fx_push_binaries_per_platform_test.dart: each builder
         // pushed only its platform, origin keeps all, history not rewritten.
         expect(
           Process.runSync('git', [
