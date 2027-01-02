@@ -2598,7 +2598,9 @@ A lock is stale when a hosted `tom_*` resolution is behind the newest version
 on pub.dev that its constraint allows (read once per run, kept for an hour in
 `~/.tom/cache/pub_dev/`, read again when a lock resolves a version the kept
 answer lacks); a newer version that needs something the lock does
-not resolve holds it (HELD, with the constraint), and is no finding. The rules
+not resolve holds it (HELD, with the constraint), and so does a newer release
+the package's own constraint excludes when it allows none (HELD, needs its
+constraint raised: a decision); neither is a finding. The rules
 `locks.tracked` and `locks.current` of `:check` judge the same way.
 
 - `--check` (the default): every application tracks its lock (FAIL), and no

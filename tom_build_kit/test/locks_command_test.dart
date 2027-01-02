@@ -9,7 +9,7 @@
 /// pub cache entry dropped after a release are test_consumer_locks.py's and
 /// move_consumers.sh's cases (the publishing scripts), ported.
 ///
-/// Test IDs: BK-LCK-1..18.
+/// Test IDs: BK-LCK-1..23.
 @Timeout(Duration(minutes: 3))
 library;
 
@@ -777,6 +777,52 @@ repos:
     (code, text) = await locks([], index: _Offline());
     expect(code, 2, reason: text);
     expect(text, contains('NOT MEASURED'));
+  });
+
+  test('BK-LCK-23: a lock behind a release its package\'s own constraint '
+      'excludes is HELD (needs its constraint raised) in --check and '
+      '--upgrade, never stale, and nothing runs; a lock one patch behind a '
+      'release inside the constraint is STALE [2027-01-02]', () async {
+    trackLocks();
+    write(
+      'code/sub/tool/pubspec.yaml',
+      'name: tool\ndependencies:\n  tom_z: ^0.64.0\n  tom_y: ^1.0.0\n',
+    );
+    write(
+      'code/sub/tool/pubspec.lock',
+      lock({'tom_z': ('hosted', '0.64.0'), 'tom_y': ('hosted', '1.0.0')}),
+    );
+    final index = MapPubDevIndex([
+      pkg('tom_z', ['0.64.0', '0.65.3']),
+      pkg('tom_y', ['1.0.0', '1.0.1']),
+    ]);
+    var (code, text) = await locks([], index: index);
+    expect(code, 1, reason: text);
+    expect(text, contains('STALE code/sub/tool: tom_y 1.0.0 -> 1.0.1'));
+    expect(
+      text,
+      contains(
+        'HELD  code/sub/tool: tom_z 0.64.0 -> 0.65.3 needs its constraint '
+        "raised, held by the package's constraint tom_z ^0.64.0",
+      ),
+    );
+    expect(text, contains('1 stale, 1 held'));
+    // With tom_y current, only the hold is left: listed, no failure, and
+    // --upgrade reports it HELD without running pub.
+    write(
+      'code/sub/tool/pubspec.lock',
+      lock({'tom_z': ('hosted', '0.64.0'), 'tom_y': ('hosted', '1.0.1')}),
+    );
+    (code, text) = await locks([], index: index);
+    expect(code, 0, reason: text);
+    expect(text, contains('0 stale, 1 held'));
+    (code, text) = await locks(
+      ['--upgrade', '--path', 'code/sub'],
+      index: index,
+    );
+    expect(calls, isEmpty);
+    expect(text, contains('HELD  code/sub/tool: tom_z 0.64.0 -> 0.65.3'));
+    expect(text, contains('locks: 0 moved, 1 held'));
   });
 
   test('BK-LCK-10: --upgrade moves each stale lock with pub upgrade '
