@@ -96,7 +96,7 @@ class ToolPipelineExecutor {
 
     final nestedWorkspaces = _discoverNestedWorkspaces(
       rootDir: workspaceRoot,
-      masterFileName: '${tool.name}_master.yaml',
+      masterFileName: '${tool.configName}_master.yaml',
     );
     if (nestedWorkspaces.isEmpty) return true;
 
@@ -711,7 +711,7 @@ class ToolPipelineExecutor {
           // A skip file leaves the folder out, a workspace in it included.
           if (File(p.join(entity.path, 'tom_skip.yaml')).existsSync() ||
               File(
-                p.join(entity.path, '${tool.name}_skip.yaml'),
+                p.join(entity.path, '${tool.configName}_skip.yaml'),
               ).existsSync()) {
             continue;
           }

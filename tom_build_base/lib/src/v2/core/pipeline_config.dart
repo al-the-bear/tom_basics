@@ -156,7 +156,7 @@ class ToolPipelineConfigLoader {
     required String fromDirectory,
   }) {
     if (tool.mode != ToolMode.multiCommand) return false;
-    return _findMasterFile(tool.name, fromDirectory) != null;
+    return _findMasterFile(tool.configName, fromDirectory) != null;
   }
 
   /// [handlers]: the prefixes of the tool's step handlers
@@ -169,15 +169,15 @@ class ToolPipelineConfigLoader {
     final dir = fromDirectory ?? Directory.current.path;
     if (!isEligible(tool: tool, fromDirectory: dir)) return null;
 
-    final masterFile = _findMasterFile(tool.name, dir);
+    final masterFile = _findMasterFile(tool.configName, dir);
     if (masterFile == null || !masterFile.existsSync()) return null;
 
     final parsed = loadYaml(masterFile.readAsStringSync());
     if (parsed is! YamlMap) return null;
 
     final root = parsed;
-    final toolSection = root[tool.name] is YamlMap
-        ? root[tool.name] as YamlMap
+    final toolSection = root[tool.configName] is YamlMap
+        ? root[tool.configName] as YamlMap
         : null;
 
     final pipelinesNode =
@@ -211,7 +211,7 @@ class ToolPipelineConfigLoader {
   }) {
     if (tool.mode != ToolMode.multiCommand) return null;
     final file = findProjectFile(
-      tool.name,
+      tool.configName,
       fromDirectory ?? Directory.current.path,
     );
     if (file == null) return null;

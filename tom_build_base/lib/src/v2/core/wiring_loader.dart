@@ -202,7 +202,7 @@ class WiringLoader {
     if (tool.wiringFile == null) return {};
 
     final fileName = tool.wiringFile!.isEmpty
-        ? '${tool.name}_master.yaml'
+        ? '${tool.configName}_master.yaml'
         : tool.wiringFile!;
 
     final file = File('$workspaceRoot/$fileName');

@@ -100,7 +100,8 @@ This document lists all testable features across `tom_build_base` and tracks tes
 | 85 | [Command Usage Exit Code](#85-command-usage-exit-code) | 2 | 2✅ | `v2/core/command_usage_exit_code_test.dart` | [→](#85-command-usage-exit-code) |
 | 86 | [Repeated Commands](#86-repeated-commands) | 5 | 5✅ | `v2/core/repeated_command_test.dart` | [→](#86-repeated-commands) |
 | 87 | [Pipeline Arguments](#87-pipeline-arguments) | 11 | 11✅ | `v2/core/pipeline_arguments_test.dart` | [→](#87-pipeline-arguments) |
-| — | **Total** | **1370** | **1370✅** | | |
+| 88 | [Configuration Name](#88-configuration-name) | 4 | 4✅ | `v2/core/config_name_test.dart` | [→](#88-configuration-name) |
+| — | **Total** | **1374** | **1374✅** | | |
 
 > Every row links to a section, and the counts are measured from
 > `dart test --reporter json -j 1` rather than maintained by hand. Run it
@@ -1745,6 +1746,19 @@ over quietly, as one without the command's natures is.
 | BLDBAS-PARG-9 | A handler step | ✅ | Gets the arguments quoted in its body and as `PipelineStepRequest.arguments`. |
 | BLDBAS-PARG-10 | Tool and print steps | ✅ | The dry-run preview shows the arguments as given. |
 | BLDBAS-PARG-11 | cmd command lines | ✅ | Double quotes reach `cmd` as `%TOM_CMD_QUOTE%`; on Windows a quoted path, `&` in quotes and `%CD%` work through `ProcessRunner.runShell`. |
+
+---
+
+## 88. Configuration Name
+
+**Test file:** `test/v2/core/config_name_test.dart`
+
+| ID | Feature | Status | Description |
+| --- | --- | --- | --- |
+| BLDBAS-CFGN-1 | The default | ✅ | `configName` defaults to the name; `copyWith(name:)` keeps a set one and lets a defaulted one follow. |
+| BLDBAS-CFGN-2 | Pipelines | ✅ | A tool reads the pipelines of `<configName>_master.yaml`; steps named after its `pipelineName` parse. |
+| BLDBAS-CFGN-3 | Defines | ✅ | `:define` writes into `<configName>_master.yaml`, under the `<configName>:` section; no file of the tool's own name. |
+| BLDBAS-CFGN-4 | Serializer | ✅ | `--dump-definitions` writes `config_name:`, and it reads back. |
 
 ---
 

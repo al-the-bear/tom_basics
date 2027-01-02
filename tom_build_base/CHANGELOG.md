@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.85.0
+
+### Added
+
+- `ToolDefinition.configName` (default: the tool's `name`): the name every
+  configuration file is found by — `<configName>_master.yaml` (pipelines,
+  defines, macros, wiring, required environment), its `<configName>:`
+  section, the projects' `<configName>.yaml`, `<configName>_skip.yaml` and the
+  nested workspaces' master files. A superset of another tool reads that
+  tool's configuration (agentkit: `configName: 'buildkit'`). `copyWith`
+  keeps a set `configName`; one that only defaulted follows a new `name`.
+  `--dump-definitions` writes it as `config_name:`. BLDBAS-CFGN-1..4.
+
 ## 2.84.2
 
 ### Fixed

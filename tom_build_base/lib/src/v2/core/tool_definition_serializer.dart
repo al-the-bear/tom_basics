@@ -35,6 +35,7 @@ class ToolDefinitionSerializer {
     buf.writeln('version: ${tool.version}');
     buf.writeln('description: ${_yamlString(tool.description)}');
     buf.writeln('mode: ${_modeToString(tool.mode)}');
+    buf.writeln('config_name: ${tool.configName}');
     buf.writeln('pipeline_name: ${tool.pipelineName}');
 
     // Features
@@ -57,8 +58,9 @@ class ToolDefinitionSerializer {
       tool.worksWithNatures,
       tool.worksWithNatureNames,
     );
-    if (toolWorksWith != null)
+    if (toolWorksWith != null) {
       buf.writeln('works_with_natures: $toolWorksWith');
+    }
     if (tool.natureDeclarations.isNotEmpty) {
       // JSON is YAML: the declarations in one line, read back as they are.
       buf.writeln(
@@ -114,6 +116,7 @@ class ToolDefinitionSerializer {
     final version = map['version']?.toString() ?? '1.0.0';
     final description = map['description'] as String? ?? '';
     final mode = _modeFromString(map['mode'] as String? ?? 'multi_command');
+    final configName = map['config_name']?.toString();
     final pipelineName = map['pipeline_name']?.toString();
 
     // Parse features
@@ -167,6 +170,7 @@ class ToolDefinitionSerializer {
       version: version,
       description: description,
       mode: mode,
+      configName: configName,
       pipelineName: pipelineName,
       features: features,
       globalOptions: globalOptions,

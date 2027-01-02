@@ -620,6 +620,28 @@ const myTool = ToolDefinition(
 );
 ```
 
+### Reading another tool's configuration (`configName`)
+
+Every configuration file is found by the tool's `configName`, which defaults to its `name`:
+`<configName>_master.yaml` (its pipelines, defines, macros, wiring and required environment), its
+`<configName>:` section, the projects' `<configName>.yaml`, `<configName>_skip.yaml` and the nested
+workspaces' `<configName>_master.yaml`. A tool that is a superset of another sets it to that tool's name and
+reads its configuration; with `pipelineName` the same, the other tool's pipeline steps (`buildkit :versioner`)
+run in-process:
+
+```dart
+final agentkitTool = ToolDefinition(
+  name: 'agentkit',            // help, usage lines, the binary run for nested workspaces
+  configName: 'buildkit',      // buildkit_master.yaml, the buildkit: section, buildkit.yaml
+  pipelineName: 'buildkit',    // `buildkit :<command>` steps run in-process
+  description: 'buildkit\'s commands and more',
+  commands: [...buildkitCommands, ...moreCommands],
+);
+```
+
+`copyWith(name: ...)` keeps a `configName` that was set, and lets one that only defaulted to the name follow
+the new name.
+
 ### Tool Inheritance (copyWith)
 
 Create derived tools by copying and modifying an existing definition:

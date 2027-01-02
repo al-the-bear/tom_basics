@@ -140,6 +140,15 @@ class ToolDefinition {
   /// Tool mode (multi-command, single-command, hybrid).
   final ToolMode mode;
 
+  /// The name the tool's configuration is found by: `<configName>_master.yaml`
+  /// (its pipelines, defines and macros), its `<configName>:` section and the
+  /// projects' `<configName>.yaml`.
+  ///
+  /// Defaults to [name]. A tool that is a superset of another reads that
+  /// tool's configuration: agentkit, which has every buildkit command, reads
+  /// `buildkit_master.yaml` (`configName: 'buildkit'`).
+  final String configName;
+
   /// Prefix used for delegated pipeline command entries.
   ///
   /// Example: for buildkit this is usually `buildkit`, enabling
@@ -254,6 +263,7 @@ class ToolDefinition {
     this.version = '1.0.0',
     this.versionString,
     this.mode = ToolMode.multiCommand,
+    String? configName,
     String? pipelineName,
     this.features = const NavigationFeatures(),
     this.globalOptions = const [],
@@ -271,7 +281,8 @@ class ToolDefinition {
     this.strictCommandOptions = false,
     this.usageErrorExitCode = 1,
     this.builtInHelpTopics = true,
-  }) : pipelineName = pipelineName ?? name;
+  }) : configName = configName ?? name,
+       pipelineName = pipelineName ?? name;
 
   /// Whether this tool has any wiring configuration (code-level or file-level).
   bool get hasWiring => wiringFile != null || defaultIncludes != null;
@@ -436,6 +447,7 @@ class ToolDefinition {
     String? version,
     String? versionString,
     ToolMode? mode,
+    String? configName,
     String? pipelineName,
     NavigationFeatures? features,
     List<OptionDefinition>? globalOptions,
@@ -460,6 +472,9 @@ class ToolDefinition {
       version: version ?? this.version,
       versionString: versionString ?? this.versionString,
       mode: mode ?? this.mode,
+      // A configName that only defaulted to the name follows a new name.
+      configName:
+          configName ?? (this.configName == this.name ? null : this.configName),
       pipelineName: pipelineName ?? this.pipelineName,
       features: features ?? this.features,
       globalOptions: globalOptions ?? this.globalOptions,

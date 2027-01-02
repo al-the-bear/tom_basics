@@ -1512,7 +1512,7 @@ class ToolRunner {
         _macroDefineCommands.contains(cmdName) &&
         _effectiveTool.mode == ToolMode.multiCommand) {
       output.writeln(
-        ':$cmdName works on ${_effectiveTool.name}_master.yaml, not on '
+        ':$cmdName works on ${_effectiveTool.configName}_master.yaml, not on '
         'projects: not run (--list)',
       );
       return const ToolResult.success();
@@ -2351,18 +2351,18 @@ class ToolRunner {
         return 'Command: :unmacro\nRemove a runtime macro.\nUsage: ${tool.name} :unmacro name';
       case 'define':
         return '''Command: :define
-Persist a define in ${tool.name}_master.yaml under the ${tool.name}: section.
+Persist a define in ${tool.configName}_master.yaml under the ${tool.configName}: section.
 Usage: ${tool.name} :define [-m MODE] name=value
 Options:
   -m MODE  Store as mode-specific define (e.g., DEV-defines:)''';
       case 'defines':
         return '''Command: :defines
-List all persisted defines from ${tool.name}_master.yaml.
+List all persisted defines from ${tool.configName}_master.yaml.
 Shows both default defines and mode-specific defines (DEV-defines:, CI-defines:, etc.)
 Usage: ${tool.name} :defines''';
       case 'undefine':
         return '''Command: :undefine
-Remove a persisted define from ${tool.name}_master.yaml.
+Remove a persisted define from ${tool.configName}_master.yaml.
 Usage: ${tool.name} :undefine [-m MODE] name
 Options:
   -m MODE  Remove from mode-specific defines (e.g., DEV-defines:)''';
@@ -2409,7 +2409,7 @@ Options:
   ToolResult? _checkMasterYamlMissing() {
     if (_isMacroDefineFeatureEligible()) return null;
     final wsRoot = findWorkspaceRootOrNull(Directory.current.path);
-    final expected = '${_effectiveTool.name}_master.yaml';
+    final expected = '${_effectiveTool.configName}_master.yaml';
     final where = wsRoot == null
         ? 'Not inside a workspace: no $kBuildkitMasterYaml above '
               '${Directory.current.path}.'
@@ -2594,7 +2594,7 @@ Options:
       return const ToolResult.success();
     }
 
-    final toolSection = doc[tool.name] as Map<String, dynamic>? ?? {};
+    final toolSection = doc[tool.configName] as Map<String, dynamic>? ?? {};
     final allDefines = <String, Map<String, String>>{};
 
     // Collect default defines
@@ -2653,7 +2653,7 @@ Options:
 
     String? removedValue;
     final result = _withMasterYaml((doc) {
-      final toolSection = doc[tool.name] as Map<String, dynamic>?;
+      final toolSection = doc[tool.configName] as Map<String, dynamic>?;
       if (toolSection == null) return;
 
       // Determine the key: 'defines' or '{MODE}-defines'
@@ -2671,7 +2671,7 @@ Options:
         toolSection.remove(definesKey);
         // Clean up empty tool section
         if (toolSection.isEmpty) {
-          doc.remove(tool.name);
+          doc.remove(tool.configName);
         }
       } else {
         toolSection[definesKey] = sorted;
@@ -2712,7 +2712,7 @@ Options:
   Map<String, dynamic>? _readMasterYaml() {
     final wsRoot = findWorkspaceRootOrNull(Directory.current.path);
     if (wsRoot == null) return null;
-    final path = '$wsRoot/${tool.name}_master.yaml';
+    final path = '$wsRoot/${tool.configName}_master.yaml';
     final file = File(path);
     if (!file.existsSync()) return null;
 
@@ -2728,7 +2728,7 @@ Options:
         'Not inside a workspace (no $kBuildkitMasterYaml found)',
       );
     }
-    final path = '$wsRoot/${tool.name}_master.yaml';
+    final path = '$wsRoot/${tool.configName}_master.yaml';
     final file = File(path);
     if (!file.existsSync()) {
       return const ToolResult.failure('Tool master yaml not found');
@@ -2796,15 +2796,15 @@ Options:
   ///
   /// Returns the existing or newly created section.
   Map<String, dynamic> _ensureToolSection(Map<String, dynamic> doc) {
-    final existing = doc[tool.name];
+    final existing = doc[tool.configName];
     if (existing is Map<String, dynamic>) return existing;
     if (existing is Map) {
       final converted = Map<String, dynamic>.from(existing);
-      doc[tool.name] = converted;
+      doc[tool.configName] = converted;
       return converted;
     }
     final newSection = <String, dynamic>{};
-    doc[tool.name] = newSection;
+    doc[tool.configName] = newSection;
     return newSection;
   }
 
@@ -2838,7 +2838,7 @@ Options:
     final doc = _readMasterYaml();
     if (doc == null) return const {};
 
-    final toolSection = doc[tool.name] as Map<String, dynamic>? ?? {};
+    final toolSection = doc[tool.configName] as Map<String, dynamic>? ?? {};
     final defines = _readToolDefines(toolSection, 'defines');
 
     // Overlay mode-specific defines (later modes override earlier ones)
@@ -2852,8 +2852,8 @@ Options:
 
   /// Load defines for a specific project folder, merged with master defines.
   ///
-  /// Reads `buildkit.yaml` (or `{tool.name}.yaml`) in [projectPath],
-  /// extracts `defines:` and `{tool.name}: defines:`, and overlays
+  /// Reads `buildkit.yaml` in [projectPath], extracts `defines:` and
+  /// `{tool.configName}: defines:`, and overlays
   /// mode-specific sections. Project defines override [masterDefines].
   Map<String, String> _loadProjectDefines(
     String projectPath,
@@ -2873,7 +2873,8 @@ Options:
       // Extract from top-level defines:
       _mergeDefineSection(merged, projectDoc['defines']);
       // Extract from tool-specific section, e.g. buildkit: defines:
-      final toolSection = projectDoc[tool.name] as Map<String, dynamic>? ?? {};
+      final toolSection =
+          projectDoc[tool.configName] as Map<String, dynamic>? ?? {};
       _mergeDefineSection(merged, toolSection['defines']);
 
       // Overlay mode-specific defines from project
@@ -3188,8 +3189,9 @@ Options:
   }
 
   YamlMap? _loadRequiredEnvironmentSection(String wsRoot) {
-    final candidates = <String>['${tool.name}_master.yaml'];
-    if (tool.name == 'buildkit' && !candidates.contains(kBuildkitMasterYaml)) {
+    final candidates = <String>['${tool.configName}_master.yaml'];
+    if (tool.configName == 'buildkit' &&
+        !candidates.contains(kBuildkitMasterYaml)) {
       candidates.add(kBuildkitMasterYaml);
     }
 
