@@ -2321,7 +2321,9 @@ const publishCommand = CommandDefinition(
 `buildkit [selection] :publish --verify [--preflight] [--allow-drift] [--strict]`
 
 Each selected Dart package goes to pub.dev in build order (a dependency before
-its consumers); the first that fails before its upload stops the run. Per
+its consumers, and a selected hosted dev dependency before the package whose
+dry run resolves it; a cycle through a dev dependency gives way to the
+dependencies); the first that fails before its upload stops the run. Per
 package:
 
 1. A package already on pub.dev at its version is passed (`--dry-run` stages
@@ -2390,6 +2392,9 @@ tests on the local tree instead, before a publish; `--strict` fails a skip.
   },
   options: publishOptions,
   worksWithNatures: {DartProjectFolder},
+  // `pub publish --dry-run` resolves dev dependencies: a selected package's
+  // hosted dev dependency goes to pub.dev first.
+  devDependencyOrder: true,
   supportsProjectTraversal: true,
   supportsGitTraversal: false,
   requiresTraversal: true,

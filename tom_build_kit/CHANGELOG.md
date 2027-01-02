@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.125.0
+
+### Changed
+
+- On tom_build_base ^2.86.0: `:publish` orders its selection by hosted dev
+  dependencies too (`devDependencyOrder`): `pub publish --dry-run` resolves
+  them, so a selected package's dev dependency is uploaded before it. A
+  cycle through a dev dependency gives way to the dependencies. BK-PUB-47.
+
 ## 1.124.0
 
 ### Changed

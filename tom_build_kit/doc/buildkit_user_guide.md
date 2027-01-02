@@ -1534,7 +1534,8 @@ reach or a buildkit older than 1.116.0 is a warning of the pull, never its failu
 ### Publish Command
 
 The `publish` command takes the selected Dart packages to pub.dev from a staged copy, in build order (a dependency
-before its consumers); the first package that fails before its upload stops the run, since its consumers would resolve the version that
+before its consumers, and a selected hosted dev dependency before the package whose `pub publish --dry-run`
+resolves it; a cycle through a dev dependency gives way to the dependencies); the first package that fails before its upload stops the run, since its consumers would resolve the version that
 did not go out. A package with `publish_to: none` is left out. Per package:
 
 1. A package already on pub.dev at its version is passed (`--dry-run` stages and checks it all the same). pub.dev
