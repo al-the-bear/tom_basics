@@ -238,7 +238,7 @@ String skillReleaseVisibilityFromFile(String file, String url) {
   return '?';
 }
 
-/// The exit of a [_Release] step that ends the run.
+/// The exit of a [SkillRelease] step that ends the run.
 class _Stop implements Exception {
   const _Stop(this.code);
   final int code;
