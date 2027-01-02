@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.86.0
+
+### Added
+
+- A build order that counts `dev_dependencies` too wherever they make no
+  cycle: `BuildOrderComputer.computeBuildOrder(..., preferDev: true)` takes
+  every dev-dependency edge, drops those inside a cycle so the dependencies
+  decide, and fails only on a cycle of dependencies. A command asks for it
+  with `CommandDefinition.devDependencyOrder` (the runner sets
+  `ProjectTraversalInfo.preferDevDependencies`); `--include-dev` still
+  includes every dev dependency. For `:publish`, whose `pub publish
+  --dry-run` resolves dev dependencies. BO-COMP-13, BLDBAS-RUN-86.
+
 ## 2.85.0
 
 ### Added

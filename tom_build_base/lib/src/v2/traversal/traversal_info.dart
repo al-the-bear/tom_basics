@@ -94,6 +94,12 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
   /// `--include-dev` to opt in.
   final bool includeDevDependencies;
 
+  /// Order by `dev_dependencies` too wherever they make no cycle (a
+  /// dev-dependency edge inside a cycle gives way to the dependencies). Set
+  /// by a command that asks for it ([CommandDefinition.devDependencyOrder]);
+  /// `--include-dev` includes every dev dependency instead.
+  final bool preferDevDependencies;
+
   /// When true, ignore workspace boundaries and *_skip.yaml markers.
   /// Activated by `--no-skip`.
   final bool ignoreSkipMarkers;
@@ -112,6 +118,7 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
     this.natureSelectors = const [],
     this.buildOrder = true,
     this.includeDevDependencies = false,
+    this.preferDevDependencies = false,
     this.ignoreSkipMarkers = false,
   });
 
@@ -130,6 +137,7 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
     List<String>? natureSelectors,
     bool? buildOrder,
     bool? includeDevDependencies,
+    bool? preferDevDependencies,
     bool? ignoreSkipMarkers,
   }) {
     return ProjectTraversalInfo(
@@ -147,6 +155,8 @@ class ProjectTraversalInfo extends BaseTraversalInfo {
       buildOrder: buildOrder ?? this.buildOrder,
       includeDevDependencies:
           includeDevDependencies ?? this.includeDevDependencies,
+      preferDevDependencies:
+          preferDevDependencies ?? this.preferDevDependencies,
       ignoreSkipMarkers: ignoreSkipMarkers ?? this.ignoreSkipMarkers,
     );
   }

@@ -85,12 +85,22 @@ class BuildOrderComputer {
   /// Returns ordered list of paths (dependencies first), or null if
   /// a circular dependency is detected.
   ///
+  /// [preferDev] - Order by dev_dependencies too wherever they make no
+  /// cycle: a dev-dependency edge inside a cycle is dropped and the
+  /// dependencies decide (`:publish`, whose dry run resolves dev
+  /// dependencies, uploads a selected dev dependency first).
+  ///
   /// Use [computeBuildOrderResult] instead when you also need to know which
   /// projects participate in a detected cycle (for diagnostics).
   static List<String>? computeBuildOrder(
     List<String> allProjectPaths, {
     bool includeDev = false,
-  }) => computeBuildOrderResult(allProjectPaths, includeDev: includeDev).order;
+    bool preferDev = false,
+  }) => computeBuildOrderResult(
+    allProjectPaths,
+    includeDev: includeDev,
+    preferDev: preferDev,
+  ).order;
 
   /// Compute build order and report cycle participants on failure.
   ///
@@ -100,6 +110,7 @@ class BuildOrderComputer {
   static BuildOrderResult computeBuildOrderResult(
     List<String> allProjectPaths, {
     bool includeDev = false,
+    bool preferDev = false,
   }) {
     // Build name → path mapping
     final nameToPath = <String, String>{};
@@ -135,7 +146,7 @@ class BuildOrderComputer {
           }
         }
 
-        if (includeDev) {
+        if (includeDev || preferDev) {
           final devDeps = yaml['dev_dependencies'] as YamlMap?;
           if (devDeps != null) {
             for (final depName in devDeps.keys.cast<String>()) {
@@ -149,53 +160,77 @@ class BuildOrderComputer {
       } catch (_) {}
     }
 
-    // Kahn's algorithm - topological sort
-    final inDegree = <String, int>{};
-    for (final path in allProjectPaths) {
-      inDegree[path] = 0;
-    }
-    for (final entry in pathToDeps.entries) {
-      inDegree[entry.key] = entry.value.length;
-    }
-
-    // Queue with alphabetic tie-breaking for deterministic output
-    final queue = <String>[];
-    for (final path in allProjectPaths) {
-      if (inDegree[path] == 0) queue.add(path);
-    }
-    queue.sort((a, b) => (pathToName[a] ?? a).compareTo(pathToName[b] ?? b));
-
-    final result = <String>[];
-    while (queue.isNotEmpty) {
-      final current = queue.removeAt(0);
-      result.add(current);
-
-      // Reduce in-degree for dependents
-      for (final entry in pathToDeps.entries) {
-        if (entry.value.contains(current)) {
-          inDegree[entry.key] = inDegree[entry.key]! - 1;
-          if (inDegree[entry.key] == 0) {
-            queue.add(entry.key);
-            queue.sort(
-              (a, b) => (pathToName[a] ?? a).compareTo(pathToName[b] ?? b),
-            );
-          }
-        }
+    while (true) {
+      final result = _kahn(allProjectPaths, pathToDeps, pathToName);
+      if (result.length == allProjectPaths.length) {
+        return BuildOrderResult(result, const []);
       }
-    }
-
-    if (result.length != allProjectPaths.length) {
       // Kahn's algorithm leaves the cycles AND everything depending on them
       // unplaced; report only the cycles themselves (strongly connected
       // components), each with its edges, so the reader sees where to cut.
       final cycles = _cycles(pathToDeps, devOnly, pathToName);
-      final participants = [
-        for (final cycle in cycles) ...cycle.members,
-      ]..sort();
-      return BuildOrderResult(null, participants, cycles);
+      // preferDev: the dev-dependency edges inside a cycle give way to the
+      // dependencies, and the order is tried again.
+      var dropped = false;
+      if (preferDev && !includeDev) {
+        final members = {
+          for (final cycle in cycles)
+            for (final m in cycle.members) m,
+        };
+        for (final path in allProjectPaths) {
+          if (!members.contains(pathToName[path])) continue;
+          final inCycle = [
+            for (final to in devOnly[path]!)
+              if (members.contains(pathToName[to])) to,
+          ];
+          for (final to in inCycle) {
+            pathToDeps[path]!.remove(to);
+            devOnly[path]!.remove(to);
+            dropped = true;
+          }
+        }
+      }
+      if (!dropped) {
+        final participants = [for (final cycle in cycles) ...cycle.members]
+          ..sort();
+        return BuildOrderResult(null, participants, cycles);
+      }
     }
+  }
 
-    return BuildOrderResult(result, const []);
+  /// Kahn's algorithm over [deps] (each path's dependencies), alphabetical
+  /// by name among the projects ready at once: the projects it could place,
+  /// dependencies first.
+  static List<String> _kahn(
+    List<String> paths,
+    Map<String, Set<String>> deps,
+    Map<String, String> pathToName,
+  ) {
+    final inDegree = <String, int>{
+      for (final path in paths) path: deps[path]!.length,
+    };
+    int byName(String a, String b) =>
+        (pathToName[a] ?? a).compareTo(pathToName[b] ?? b);
+    final queue = [
+      for (final path in paths)
+        if (inDegree[path] == 0) path,
+    ]..sort(byName);
+    final result = <String>[];
+    while (queue.isNotEmpty) {
+      final current = queue.removeAt(0);
+      result.add(current);
+      for (final entry in deps.entries) {
+        if (entry.value.contains(current)) {
+          inDegree[entry.key] = inDegree[entry.key]! - 1;
+          if (inDegree[entry.key] == 0) {
+            queue
+              ..add(entry.key)
+              ..sort(byName);
+          }
+        }
+      }
+    }
+    return result;
   }
 
   /// The strongly connected components with more than one project

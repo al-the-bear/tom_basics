@@ -1131,10 +1131,14 @@ class ToolRunner {
     }
 
     final configDefaults = TraversalDefaults.load(executionRoot);
-    final traversalInfo = cliArgs.toProjectTraversalInfo(
-      executionRoot: executionRoot,
-      configDefaults: configDefaults,
-    );
+    final traversalInfo = cliArgs
+        .toProjectTraversalInfo(
+          executionRoot: executionRoot,
+          configDefaults: configDefaults,
+        )
+        .copyWith(
+          preferDevDependencies: resolved.any((e) => e.cmd.devDependencyOrder),
+        );
 
     // Security boundary: reject a --scan path outside the workspace.
     final scanPathError = validateScanRootsWithinRoot(
@@ -1709,10 +1713,12 @@ class ToolRunner {
       traversalInfo = gitInfo;
     } else {
       // Use project traversal (default)
-      traversalInfo = cliArgs.toProjectTraversalInfo(
-        executionRoot: executionRoot,
-        configDefaults: configDefaults,
-      );
+      traversalInfo = cliArgs
+          .toProjectTraversalInfo(
+            executionRoot: executionRoot,
+            configDefaults: configDefaults,
+          )
+          .copyWith(preferDevDependencies: cmd?.devDependencyOrder ?? false);
     }
 
     // Security boundary: reject a --scan path outside the workspace before any

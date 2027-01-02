@@ -316,6 +316,7 @@ abstract class BuildBase {
         final orderResult = BuildOrderComputer.computeBuildOrderResult(
           allDartPaths,
           includeDev: pi.includeDevDependencies,
+          preferDev: pi.preferDevDependencies,
         );
         if (orderResult.hasCycle) {
           // A dependency cycle means no valid build order exists. Rather than

@@ -84,6 +84,13 @@ class CommandDefinition {
   /// of them at once, each project's printed output kept together.
   final bool parallel;
 
+  /// Whether the command's build order counts `dev_dependencies` too,
+  /// wherever they make no cycle: a command whose step resolves them for
+  /// each project (`:publish`, whose `pub publish --dry-run` resolves dev
+  /// dependencies) needs a selected dev dependency handled first. Off by
+  /// default: a dev dependency is not needed to build a package.
+  final bool devDependencyOrder;
+
   /// Whether the command needs the tool's `required-environment` (the
   /// binaries, variables and folders it runs). False for a command that only
   /// reads the tree, such as a listing: a run made of such commands only is
@@ -128,6 +135,7 @@ class CommandDefinition {
     this.canRunStandalone = false,
     this.hidden = false,
     this.parallel = false,
+    this.devDependencyOrder = false,
     this.needsEnvironment = true,
     this.usageExitCode,
     this.details,

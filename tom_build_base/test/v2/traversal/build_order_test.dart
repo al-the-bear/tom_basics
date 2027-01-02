@@ -235,6 +235,57 @@ void main() {
       },
     );
 
+    test(
+      'BO-COMP-13: preferDev orders a dev dependency first where it makes '
+      'no cycle; a cycle through a dev edge is broken by the dependency '
+      'edges; a cycle of dependencies still has no order [2027-01-02]',
+      () {
+        String name(String path) => path.split('/').last;
+        // lib_a's tests need lib_z: alphabetical order would be a, z.
+        createProject('lib_a', devDeps: ['lib_z']);
+        createProject('lib_z');
+        var paths = ['${tempDir.path}/lib_a', '${tempDir.path}/lib_z'];
+        expect(
+          BuildOrderComputer.computeBuildOrder(paths)!.map(name),
+          ['lib_a', 'lib_z'],
+        );
+        expect(
+          BuildOrderComputer.computeBuildOrder(paths, preferDev: true)!
+              .map(name),
+          ['lib_z', 'lib_a'],
+        );
+
+        // lib_x's tests need lib_y, which depends on lib_x: the dependency
+        // wins, lib_x first.
+        createProject('lib_x', devDeps: ['lib_y']);
+        createProject('lib_y', deps: ['lib_x']);
+        paths = [
+          for (final n in ['lib_a', 'lib_x', 'lib_y', 'lib_z'])
+            '${tempDir.path}/$n',
+        ];
+        final order = BuildOrderComputer.computeBuildOrder(
+          paths,
+          preferDev: true,
+        )!.map(name).toList();
+        expect(order.indexOf('lib_x'), lessThan(order.indexOf('lib_y')));
+        expect(order.indexOf('lib_z'), lessThan(order.indexOf('lib_a')));
+        expect(
+          BuildOrderComputer.computeBuildOrder(paths, includeDev: true),
+          isNull,
+        );
+
+        // A cycle of dependencies: no order, with or without dev edges.
+        createProject('lib_p', deps: ['lib_q']);
+        createProject('lib_q', deps: ['lib_p']);
+        final cyclic = BuildOrderComputer.computeBuildOrderResult([
+          '${tempDir.path}/lib_p',
+          '${tempDir.path}/lib_q',
+        ], preferDev: true);
+        expect(cyclic.hasCycle, isTrue);
+        expect(cyclic.cycleParticipants, ['lib_p', 'lib_q']);
+      },
+    );
+
     test('BO-COMP-5: External deps are ignored [2026-02-20]', () {
       createProject('my_app', deps: ['http', 'path']); // external
       createProject('my_lib');

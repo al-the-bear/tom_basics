@@ -524,6 +524,62 @@ void main() {
         }
       });
 
+      test('BLDBAS-RUN-86: a command with devDependencyOrder visits a dev '
+          'dependency first; a plain command keeps the dependency order '
+          '[2027-01-02]', () async {
+        final tempRoot = await Directory.systemTemp.createTemp('bb_devorder_');
+        final previousCwd = Directory.current.path;
+        try {
+          // a_proj's tests need z_proj: alphabetical order would be a, z.
+          Directory('${tempRoot.path}/a_proj').createSync();
+          File('${tempRoot.path}/a_proj/pubspec.yaml').writeAsStringSync(
+            'name: a_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n'
+            'dev_dependencies:\n  z_proj: ^1.0.0\n',
+          );
+          Directory('${tempRoot.path}/z_proj').createSync();
+          File('${tempRoot.path}/z_proj/pubspec.yaml').writeAsStringSync(
+            'name: z_proj\nversion: 1.0.0\nenvironment:\n  sdk: ^3.0.0\n',
+          );
+          Directory.current = tempRoot.path;
+          Future<List<String>> order(List<String> commands) async {
+            final log = <String>[];
+            final runner = ToolRunner(
+              tool: _devOrderTool,
+              verbose: false,
+              executors: {
+                'plain': _OrderTrackingExecutor('plain', log),
+                'devfirst': _OrderTrackingExecutor('devfirst', log),
+              },
+            );
+            final result = await runner.run([
+              '--root',
+              tempRoot.path,
+              '--scan',
+              '.',
+              '-r',
+              ...commands,
+            ]);
+            expect(result.success, isTrue);
+            return [for (final e in log) e.split('|').first];
+          }
+
+          expect(await order([':plain']), ['a_proj', 'z_proj']);
+          expect(await order([':devfirst']), ['z_proj', 'a_proj']);
+          // In a run with both, the order the dev-first command asks for.
+          expect(await order([':plain', ':devfirst']), [
+            'z_proj',
+            'z_proj',
+            'a_proj',
+            'a_proj',
+          ]);
+        } finally {
+          Directory.current = previousCwd;
+          if (tempRoot.existsSync()) {
+            await tempRoot.delete(recursive: true);
+          }
+        }
+      });
+
       // AC2: the --project path guards (within-root + existence) must also
       // cover a --project placed AFTER the command name, which lands in the
       // per-command args rather than the global projectPatterns.
@@ -2366,6 +2422,32 @@ const _twoTraversalCommandsTool = ToolDefinition(
       requiresTraversal: true,
       supportsProjectTraversal: true,
       worksWithNatures: {DartProjectFolder},
+    ),
+  ],
+);
+
+/// A tool with a plain command and one that orders by dev dependencies.
+const _devOrderTool = ToolDefinition(
+  name: 'devordertool',
+  description: 'Test tool for the dev-dependency build order',
+  version: '1.0.0',
+  mode: ToolMode.multiCommand,
+  features: NavigationFeatures.projectTool,
+  commands: [
+    CommandDefinition(
+      name: 'plain',
+      description: 'Plain command',
+      requiresTraversal: true,
+      supportsProjectTraversal: true,
+      worksWithNatures: {DartProjectFolder},
+    ),
+    CommandDefinition(
+      name: 'devfirst',
+      description: 'A command whose step resolves dev dependencies',
+      requiresTraversal: true,
+      supportsProjectTraversal: true,
+      worksWithNatures: {DartProjectFolder},
+      devDependencyOrder: true,
     ),
   ],
 );
